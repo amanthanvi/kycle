@@ -22,6 +22,30 @@ The project has minimal dependency on Xcode-only features. Some pieces keep thei
 
 Dependencies are vendored under `vendor/` and consumed as local Swift Package Manager packages. Each has an update script under `vendor/scripts/`. There is no remote dependency resolution at build time.
 
+## Merging fixes from upstream AltTab
+
+Kycle keeps AltTab's full git history, so upstream bug fixes can be merged rather than re-implemented. `upstream` is a remote pointing at `https://github.com/lwouis/alt-tab-macos`.
+
+```sh
+git fetch upstream master
+git checkout -b merge-upstream
+git merge upstream/master
+```
+
+Expect conflicts, and resolve them by these rules:
+
+* Anything under `src/pro/`, `UpgradeTab.swift`, AppCenter, the licence, trial or upgrade prompts: keep Kycle's deletion. If upstream changed a deleted file, the conflict is "modified by them, deleted by us"; delete it again.
+* A new gate (a call that checks a licence, trial or "Pro" state before allowing a feature): remove the gate and keep the feature.
+* New user-facing strings that say "AltTab": rename to "Kycle" in the source and in every catalog under `resources/l10n/`, then run `scripts/l10n/extract_l10n_strings.sh` and `python3 scripts/l10n/validate_localizations.py`.
+* New preference migrations: keep them, and keep their version thresholds as upstream's numbers. Kycle's own version must stay above the highest threshold (see [releasing.md](releasing.md)).
+* New network endpoints, analytics, or links to upstream's website: remove them. `src/api/Endpoints.swift` should only hold this repository's URLs and the attribution link.
+* New bundled assets: check that the project may redistribute them. Apple's fonts must not be bundled.
+* `project.pbxproj`: both targets keep hand-maintained file lists, so re-check that files Kycle deleted stay out and new upstream files are in the right target.
+
+When running `gh` in this checkout, note that it prefers a remote named `upstream` as the default repository. This checkout pins the default with `gh repo set-default amanthanvi/kycle`; do the same in a fresh clone before opening a pull request, or it will target AltTab's repository.
+
+Afterwards run `bash ai/build.sh` and `bash ai/test.sh`, and search the result for `Pro`, `trial`, `license` and `alt-tab.app` before opening the pull request.
+
 ## Mac development notes
 
 The app is deeply integrated with the OS and relies on retro-engineered private APIs (for example, to find windows across Spaces). They are undocumented, may change in any macOS release, and are why the app cannot be distributed on the Mac App Store. The ones in use are documented next to the code that calls them, in `src/macos/api-wrappers/`.
