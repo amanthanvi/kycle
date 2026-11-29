@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# Builds a Kycle release on the maintainer's Mac: Release build signed with their Developer ID,
+# optional notarization, zip, Sparkle EdDSA signature, and a one-item appcast.xml.
+# It publishes nothing: no tag, no push, no upload. It prints the `gh release create` command.
+# See docs/releasing.md for the prerequisites.
+#
+# Usage: scripts/release.sh <version>         e.g. scripts/release.sh 12.0.0
+# Environment:
+#   KYCLE_NOTARY_PROFILE  notarytool keychain profile (`xcrun notarytool store-credentials`).
+#                         Unset: notarization is skipped with a warning.
+set -euo pipefail
+
+REPO_SLUG="amanthanvi/kycle"
+APP_NAME="Kycle"
+BUNDLE_ID="com.amanthanvi.kycle"
+SPARKLE_KEY_ACCOUNT="kycle"
+# Preference migrations compare against upstream AltTab's versions, so ours must stay above them.
+LAST_UPSTREAM_VERSION="11.10.2"
+
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+
+die() { printf '\nerror: %s\n' "$*" >&2; exit 1; }
+step() { printf '\n==> %s\n' "$*"; }
+warn() { printf '\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n'; printf '!!! %s\n' "$@"; printf '!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n'; } >&2
+
+# 0 if $1 > $2, for dotted numeric versions.
+version_gt() {
+    local -a a b
+    local i
+    IFS=. read -ra a <<< "$1"
+    IFS=. read -ra b <<< "$2"
+    for i in 0 1 2; do
+        (( ${a[i]:-0} > ${b[i]:-0} )) && return 0
+        (( ${a[i]:-0} < ${b[i]:-0} )) && return 1
+    done
+    return 1
+}
+
+[ $# -eq 1 ] || die "usage: scripts/release.sh <version>   (e.g. 12.0.0)"
+VERSION="$1"
+# No leading zeros: bash arithmetic reads 08 as a malformed octal number.
+NUMBER='(0|[1-9][0-9]*)'
+[[ "$VERSION" =~ ^$NUMBER\.$NUMBER\.$NUMBER$ ]] || die "version must look like 12.0.0 (no leading zeros), got '$VERSION'"
+version_gt "$VERSION" "$LAST_UPSTREAM_VERSION" || die "version must be above upstream's $LAST_UPSTREAM_VERSION (see docs/releasing.md)"
+
+TAG="v$VERSION"
+ZIP_NAME="$APP_NAME-$VERSION.zip"
+DOWNLOAD_URL="https://github.com/$REPO_SLUG/releases/download/$TAG/$ZIP_NAME"
+RELEASE_DIR="$ROOT/build/release"
+DERIVED_DATA="$RELEASE_DIR/DerivedData"
+OUT="$RELEASE_DIR/$TAG"
+APP="$DERIVED_DATA/Build/Products/Release/$APP_NAME.app"
+ZIP="$OUT/$ZIP_NAME"
+APPCAST="$OUT/appcast.xml"
+BUILD_LOG="$RELEASE_DIR/xcodebuild.log"
+SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
+SCRATCH="$(mktemp -d)"
+trap 'rm -rf "$SCRATCH"' EXIT
+
+step "Checking tools"
+for tool in git xcodebuild xcrun codesign ditto plutil spctl stat file xmllint; do
+    command -v "$tool" >/dev/null || die "'$tool' not found (install Xcode and its command line tools)"
+done
+xcrun --find swift >/dev/null 2>&1 || die "'swift' not found through xcrun (install Xcode)"
+[ -x "$SIGN_UPDATE" ] || die "$SIGN_UPDATE is missing or not executable"
+if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
+    xcrun --find notarytool >/dev/null 2>&1 || die "'notarytool' not found through xcrun (needs Xcode 13+)"
+    xcrun --find stapler >/dev/null 2>&1 || die "'stapler' not found through xcrun"
+fi
+
+step "Checking the working tree"
+[ -z "$(git status --porcelain)" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
+COMMIT="$(git rev-parse HEAD)"
+echo "Releasing $TAG from commit $COMMIT"
+
+# Installed copies only accept a higher version, so a release at or below an earlier one would never be offered.
+LATEST_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+if [ -n "$LATEST_TAG" ]; then
+    version_gt "$VERSION" "${LATEST_TAG#v}" || die "version must be above the latest release tag $LATEST_TAG"
+fi
+
+# The key every installed copy trusts. A build that embeds another one (a stray override in the
+# gitignored config/local.xcconfig) would verify against itself and still strand those installs.
+COMMITTED_ED_PUBLIC_KEY="$(awk '/^SPARKLE_PUBLIC_ED_KEY *=/ { sub(/^[^=]*= */, ""); print; exit }' config/base.xcconfig)"
+[ -n "$COMMITTED_ED_PUBLIC_KEY" ] || die "could not read SPARKLE_PUBLIC_ED_KEY from config/base.xcconfig"
+
+MIN_SYSTEM_VERSION="$(awk -F ' *= *' '$1 == "MACOSX_DEPLOYMENT_TARGET" { print $2 }' config/base.xcconfig)"
+[[ "$MIN_SYSTEM_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '$MIN_SYSTEM_VERSION')"
+
+step "Building $APP_NAME $VERSION (Release); log: ${BUILD_LOG#"$ROOT"/}"
+mkdir -p "$RELEASE_DIR"
+rm -rf "$DERIVED_DATA" "$OUT"
+if ! xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
+        -derivedDataPath "$DERIVED_DATA" CURRENT_PROJECT_VERSION="$VERSION" build >"$BUILD_LOG" 2>&1; then
+    tail -n 40 "$BUILD_LOG" >&2
+    die "the Release build failed; full log in $BUILD_LOG"
+fi
+[ -d "$APP" ] || die "build succeeded but $APP is missing"
+
+step "Checking the app's version and code signatures"
+info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
+[ "$(info CFBundleShortVersionString)" = "$VERSION" ] || die "CFBundleShortVersionString is '$(info CFBundleShortVersionString)', expected $VERSION"
+[ "$(info CFBundleVersion)" = "$VERSION" ] || die "CFBundleVersion is '$(info CFBundleVersion)', expected $VERSION"
+[ "$(info LSMinimumSystemVersion)" = "$MIN_SYSTEM_VERSION" ] || die "LSMinimumSystemVersion is '$(info LSMinimumSystemVersion)', expected $MIN_SYSTEM_VERSION"
+[ "$(info CFBundleIdentifier)" = "$BUNDLE_ID" ] || die "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
+ED_PUBLIC_KEY="$(info SUPublicEDKey)" || die "the app's Info.plist has no SUPublicEDKey"
+[ "$ED_PUBLIC_KEY" = "$COMMITTED_ED_PUBLIC_KEY" ] || die "the app embeds SUPublicEDKey '$ED_PUBLIC_KEY', not the committed one in config/base.xcconfig; remove the override from config/local.xcconfig"
+codesign --verify --deep --strict "$APP" || die "codesign --verify --deep --strict rejected $APP"
+signature_field() { codesign -dv "$2" 2>&1 | awk -F= -v k="$1" '$1 == k { print substr($0, length(k) + 2); exit }'; }
+APP_TEAM="$(signature_field TeamIdentifier "$APP")"
+if [ -z "$APP_TEAM" ] || [ "$APP_TEAM" = "not set" ]; then
+    die "$APP_NAME.app has no team identifier; Release must be signed with a Developer ID (set CODE_SIGN_IDENTITY in config/local.xcconfig)"
+fi
+grep -q '^Authority=Developer ID Application' <<< "$(codesign -dvv "$APP" 2>&1)" || die "$APP_NAME.app is not signed with a 'Developer ID Application' certificate"
+# Every Mach-O inside the bundle must carry the app's own team, a secure timestamp and the hardened
+# runtime: notarization rejects anything else, and nothing may keep someone else's signature.
+checked=0
+while IFS= read -r -d '' file; do
+    [[ "$(file -b "$file")" == Mach-O* ]] || continue
+    rel="${file#"$APP"/}"
+    details="$(codesign -dvv "$file" 2>&1)" || die "$rel is not signed"
+    team="$(signature_field TeamIdentifier "$file")"
+    [ "$team" = "$APP_TEAM" ] || die "$rel is signed by team '$team', not the app's team"
+    grep -q '^Timestamp=' <<< "$details" || die "$rel has no secure timestamp"
+    grep -q 'flags=.*runtime' <<< "$details" || die "$rel lacks the hardened runtime"
+    checked=$((checked + 1))
+done < <(find "$APP" -type f -print0)
+echo "codesign --verify --deep --strict: OK; $checked Mach-O files signed by the app's team with timestamp and hardened runtime"
+
+step "Zipping"
+mkdir -p "$OUT"
+# Kept beside the release for symbolicating crash logs; not part of what gets published.
+[ -d "$APP.dSYM" ] && ditto "$APP.dSYM" "$OUT/$APP_NAME.app.dSYM"
+make_zip() { rm -f "$ZIP"; ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"; }
+make_zip
+
+if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
+    step "Notarizing with keychain profile '$KYCLE_NOTARY_PROFILE' (this uploads the zip to Apple)"
+    xcrun notarytool submit "$ZIP" --keychain-profile "$KYCLE_NOTARY_PROFILE" --wait --timeout 30m \
+        --output-format json > "$SCRATCH/notary.json" || true
+    status="$(plutil -extract status raw -o - "$SCRATCH/notary.json" 2>/dev/null || true)"
+    submission="$(plutil -extract id raw -o - "$SCRATCH/notary.json" 2>/dev/null || true)"
+    if [ "$status" != "Accepted" ]; then
+        [ -n "$submission" ] && xcrun notarytool log "$submission" --keychain-profile "$KYCLE_NOTARY_PROFILE" >&2 || true
+        die "notarization did not succeed (status '${status:-unknown}', submission '${submission:-none}')"
+    fi
+    echo "Notarization accepted (submission $submission)"
+    xcrun stapler staple "$APP"
+    xcrun stapler validate "$APP"
+    spctl --assess --type execute -vv "$APP" || die "Gatekeeper rejected the notarized app"
+    make_zip
+    NOTARIZED=yes
+else
+    warn "KYCLE_NOTARY_PROFILE is not set: SKIPPING NOTARIZATION." \
+         "Gatekeeper will block this build on every other Mac. Do not publish it." \
+         "To notarize, see docs/releasing.md, then: KYCLE_NOTARY_PROFILE=<profile> scripts/release.sh $VERSION"
+    NOTARIZED=no
+    echo "Gatekeeper's verdict on the un-notarized app (a rejection is expected):"
+    spctl --assess --type execute -vv "$APP" 2>&1 | sed 's/^/  /' || true
+fi
+
+step "Signing the zip for Sparkle (Keychain account '$SPARKLE_KEY_ACCOUNT'; macOS may ask to allow Keychain access)"
+signature_and_length="$("$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$ZIP")" || die "sign_update failed; is the Sparkle key in this Mac's login Keychain under account '$SPARKLE_KEY_ACCOUNT'?"
+ED_SIGNATURE="$(sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p' <<< "$signature_and_length")"
+LENGTH="$(stat -f %z "$ZIP")"
+[ -n "$ED_SIGNATURE" ] || die "could not read the signature from sign_update's output"
+grep -q "length=\"$LENGTH\"" <<< "$signature_and_length" || die "sign_update's length doesn't match the zip's size ($LENGTH)"
+# Installed copies verify updates against their own SUPublicEDKey, so check against the one this
+# build embeds. A mismatch means the Keychain key or the app's key is wrong; publishing would
+# strand every install.
+cat > "$SCRATCH/verify.swift" <<'SWIFT'
+import CryptoKit
+import Foundation
+let args = CommandLine.arguments
+guard args.count == 4, let keyData = Data(base64Encoded: args[1]), let signature = Data(base64Encoded: args[2]),
+      let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
+      let file = FileManager.default.contents(atPath: args[3]) else { exit(2) }
+exit(key.isValidSignature(signature, for: file) ? 0 : 1)
+SWIFT
+xcrun swift "$SCRATCH/verify.swift" "$ED_PUBLIC_KEY" "$ED_SIGNATURE" "$ZIP" \
+    || die "the zip's EdDSA signature does not verify with the app's SUPublicEDKey ($ED_PUBLIC_KEY)"
+echo "EdDSA signature verifies with the app's SUPublicEDKey"
+
+step "Writing appcast.xml"
+PUB_DATE="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
+cat > "$APPCAST" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>$APP_NAME</title>
+    <link>https://github.com/$REPO_SLUG</link>
+    <language>en</language>
+    <item>
+      <title>Version $VERSION</title>
+      <pubDate>$PUB_DATE</pubDate>
+      <sparkle:version>$VERSION</sparkle:version>
+      <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>$MIN_SYSTEM_VERSION</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/$REPO_SLUG/releases/tag/$TAG</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[<p><a href="https://github.com/$REPO_SLUG/releases/tag/$TAG">Release notes for $APP_NAME $VERSION</a></p>]]></description>
+      <enclosure url="$DOWNLOAD_URL" length="$LENGTH" type="application/octet-stream" sparkle:edSignature="$ED_SIGNATURE"/>
+    </item>
+  </channel>
+</rss>
+XML
+xmllint --noout "$APPCAST" || die "the generated appcast.xml is not well-formed XML"
+
+step "Done"
+echo "Output (not published):"
+ls -l "$ZIP" "$APPCAST"
+if [ "$NOTARIZED" = no ]; then
+    warn "This build is NOT notarized. Gatekeeper blocks it on other Macs; don't publish it." \
+         "Run again with KYCLE_NOTARY_PROFILE set to get a publishable build."
+    exit 0
+fi
+cat <<EOF
+
+To publish, push commit ${COMMIT:0:12} to GitHub, then run:
+
+  gh release create $TAG --repo $REPO_SLUG --target $COMMIT --title "$APP_NAME $VERSION" --generate-notes \\
+    "${ZIP#"$ROOT"/}" "${APPCAST#"$ROOT"/}"
+
+Installed copies poll https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml,
+so this release must be published as the latest one (not a draft or pre-release).
+EOF

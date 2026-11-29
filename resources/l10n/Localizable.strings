@@ -1,0 +1,771 @@
+/* No comment provided by engineer. */
+"3-finger Horizontal Swipe" = "3-finger Horizontal Swipe";
+
+/* No comment provided by engineer. */
+"3-finger Vertical Swipe" = "3-finger Vertical Swipe";
+
+/* No comment provided by engineer. */
+"4-finger Horizontal Swipe" = "4-finger Horizontal Swipe";
+
+/* No comment provided by engineer. */
+"4-finger Vertical Swipe" = "4-finger Vertical Swipe";
+
+/* Illustration: page.recipe1 */
+"A little time." = "A little time.";
+
+/* No comment provided by engineer. */
+"A new version of Kycle is available" = "A new version of Kycle is available";
+
+/* Menubar option. %@ is Kycle */
+"About %@" = "About %@";
+
+/* No comment provided by engineer. */
+"Accessibility" = "Accessibility";
+
+/* No comment provided by engineer. */
+"Active app" = "Active app";
+
+/* No comment provided by engineer. */
+"Active screen" = "Active screen";
+
+/* No comment provided by engineer. */
+"Add a pattern" = "Add a pattern";
+
+/* No comment provided by engineer. */
+"Add a running app" = "Add a running app";
+
+/* No comment provided by engineer. */
+"Add an app from disk" = "Add an app from disk";
+
+/* No comment provided by engineer. */
+"Additional controls" = "Additional controls";
+
+/* No comment provided by engineer. */
+"After keys are released" = "After keys are released";
+
+/* No comment provided by engineer. */
+"All apps" = "All apps";
+
+/* No comment provided by engineer. */
+"All screens" = "All screens";
+
+/* No comment provided by engineer. */
+"All Spaces" = "All Spaces";
+
+/* No comment provided by engineer. */
+"Allowed" = "Allowed";
+
+/* No comment provided by engineer. */
+"Alphabetical Order" = "Alphabetical Order";
+
+/* Alert when AltTab runs alongside Kycle */
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you.";
+
+/* Alert title when AltTab runs alongside Kycle */
+"AltTab is also running" = "AltTab is also running";
+
+/* No comment provided by engineer. */
+"Always" = "Always";
+
+/* No comment provided by engineer. */
+"and press" = "and press";
+
+/* No comment provided by engineer. */
+"Animations" = "Animations";
+
+/* No comment provided by engineer. */
+"App Icons" = "App Icons";
+
+/* No comment provided by engineer. */
+"App is hidden" = "App is hidden";
+
+/* No comment provided by engineer. */
+"App is running but has no open window" = "App is running but has no open window";
+
+/* No comment provided by engineer. */
+"App under the cursor" = "App under the cursor";
+
+/* No comment provided by engineer. */
+"Apparition delay of Switcher" = "Apparition delay of Switcher";
+
+/* No comment provided by engineer. */
+"Appearance" = "Appearance";
+
+/* No comment provided by engineer. */
+"Application Name" = "Application Name";
+
+/* No comment provided by engineer. */
+"Application Name - Window Title" = "Application Name - Window Title";
+
+/* No comment provided by engineer. */
+"Applies in other Appearances" = "Applies in other Appearances";
+
+/* No comment provided by engineer. */
+"Arrow keys" = "Arrow keys";
+
+/* No comment provided by engineer. */
+"Arrow keys already assigned to other actions:\n%@" = "Arrow keys already assigned to other actions:\n%@";
+
+/* No comment provided by engineer. */
+"Auto" = "Auto";
+
+/* No comment provided by engineer. */
+"Auto-install updates periodically" = "Auto-install updates periodically";
+
+/* No comment provided by engineer. */
+"Brief description of the bug" = "Brief description of the bug";
+
+/* No comment provided by engineer. */
+"Brief description of the change" = "Brief description of the change";
+
+/* No comment provided by engineer. */
+"Bundle ID" = "Bundle ID";
+
+/* No comment provided by engineer. */
+"Cancel" = "Cancel";
+
+/* No comment provided by engineer. */
+"Capture windows in the background" = "Capture windows in the background";
+
+/* No comment provided by engineer. */
+"Check for updates now…" = "Check for updates now…";
+
+/* No comment provided by engineer. */
+"Check for updates periodically" = "Check for updates periodically";
+
+/* Menubar option */
+"Check for updates…" = "Check for updates…";
+
+/* Menubar option */
+"Check permissions…" = "Check permissions…";
+
+/* Onboarding popover; opens Settings on Appearance */
+"Choose a style" = "Choose a style";
+
+/* Permissions window button */
+"Close" = "Close";
+
+/* No comment provided by engineer. */
+"Close window" = "Close window";
+
+/* No comment provided by engineer. */
+"Conflicting shortcut" = "Conflicting shortcut";
+
+/* Permissions window */
+"Continue without thumbnails" = "Continue without thumbnails";
+
+/* No comment provided by engineer. */
+"Controls" = "Controls";
+
+/* LetsMove replacement alert */
+"Could not move to Applications folder" = "Could not move to Applications folder";
+
+/* No comment provided by engineer. */
+"Create GitHub issue" = "Create GitHub issue";
+
+/* No comment provided by engineer. */
+"Cursor follows focus" = "Cursor follows focus";
+
+/* No comment provided by engineer. */
+"Customize more…" = "Customize more…";
+
+/* No comment provided by engineer. */
+"Dark" = "Dark";
+
+/* Menubar option */
+"Debug Logs" = "Debug Logs";
+
+/* Name of the Accessibility permission since macOS 27: the first half of \"Device Control and Data Access\", as System Settings shows it */
+"Device Control" = "Device Control";
+
+/* No comment provided by engineer. */
+"Disabled" = "Disabled";
+
+/* LetsMove replacement alert */
+"Do Not Move" = "Do Not Move";
+
+/* No comment provided by engineer. */
+"Don't hide" = "Don't hide";
+
+/* No comment provided by engineer. */
+"Don't show discovery tips again" = "Don't show discovery tips again";
+
+/* No comment provided by engineer. */
+"Done" = "Done";
+
+/* No comment provided by engineer. */
+"Don’t check for updates periodically" = "Don’t check for updates periodically";
+
+/* No comment provided by engineer. */
+"e.g. com.example.app" = "e.g. com.example.app";
+
+/* No comment provided by engineer. */
+"e.g. Debug" = "e.g. Debug";
+
+/* No comment provided by engineer. */
+"End" = "End";
+
+/* No comment provided by engineer. */
+"Exceptions" = "Exceptions";
+
+/* No comment provided by engineer. */
+"Export settings…" = "Export settings…";
+
+/* No comment provided by engineer. */
+"Fade in animation of Preview" = "Fade in animation of Preview";
+
+/* No comment provided by engineer. */
+"Fade out animation of Switcher" = "Fade out animation of Switcher";
+
+/* No comment provided by engineer. */
+"Failed to import settings" = "Failed to import settings";
+
+/* No comment provided by engineer. */
+"Filtering" = "Filtering";
+
+/* No comment provided by engineer. */
+"Find a window by typing" = "Find a window by typing";
+
+/* No comment provided by engineer. */
+"Focus" = "Focus";
+
+/* No comment provided by engineer. */
+"Focus selected window" = "Focus selected window";
+
+/* No comment provided by engineer. */
+"Fullscreen/Defullscreen window" = "Fullscreen/Defullscreen window";
+
+/* No comment provided by engineer. */
+"General" = "General";
+
+/* No comment provided by engineer. */
+"Gesture" = "Gesture";
+
+/* No comment provided by engineer. */
+"Go back" = "Go back";
+
+/* Menubar callout button
+   Permissions window button */
+"Grant permission" = "Grant permission";
+
+/* No comment provided by engineer. */
+"Group apps" = "Group apps";
+
+/* No comment provided by engineer. */
+"Group tabs" = "Group tabs";
+
+/* No comment provided by engineer. */
+"Help improve Kycle" = "Help improve Kycle";
+
+/* No comment provided by engineer. */
+"Hide" = "Hide";
+
+/* No comment provided by engineer. */
+"Hide colored circles on mouse hover" = "Hide colored circles on mouse hover";
+
+/* No comment provided by engineer. */
+"Hide Space number labels" = "Hide Space number labels";
+
+/* No comment provided by engineer. */
+"Hide status icons" = "Hide status icons";
+
+/* No comment provided by engineer. */
+"Hide windows" = "Hide windows";
+
+/* No comment provided by engineer. */
+"Hide/Show app" = "Hide/Show app";
+
+/* No comment provided by engineer. */
+"Hold" = "Hold";
+
+/* Onboarding popover, above the key to keep down */
+"hold" = "hold";
+
+/* LetsMove replacement alert */
+"I can move myself to the Applications folder if you'd like." = "I can move myself to the Applications folder if you'd like.";
+
+/* No comment provided by engineer. */
+"I think the app could be improved with…" = "I think the app could be improved with…";
+
+/* No comment provided by engineer. */
+"Ignore shortcuts" = "Ignore shortcuts";
+
+/* No comment provided by engineer. */
+"Import settings…" = "Import settings…";
+
+/* Illustration: window.japan */
+"Japan" = "Japan";
+
+/* Illustration: page.japan, window.japan */
+"Japan itinerary" = "Japan itinerary";
+
+/* Illustration: window.japan */
+"Japan trip" = "Japan trip";
+
+/* Alert when AltTab runs alongside Kycle; leaves AltTab running and never asks again */
+"Keep Both" = "Keep Both";
+
+/* No comment provided by engineer. */
+"Keep holding %@ then press %@" = "Keep holding %1$@ then press %2$@";
+
+/* About window, under the copyright line */
+"Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3.";
+
+/* No comment provided by engineer. */
+"Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle.";
+
+/* No comment provided by engineer. */
+"Kycle couldn’t start." = "Kycle couldn’t start.";
+
+/* About window; links to the upstream project */
+"Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle is a fork of AltTab by Louis Pontoise and contributors";
+
+/* Onboarding popover */
+"Kycle is ready" = "Kycle is ready";
+
+/* Menubar callout. %@ is one or more feature names, e.g. Thumbnails */
+"Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle is running without Screen Recording permissions. %@ won’t show.";
+
+/* No comment provided by engineer. */
+"Kycle preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Kycle preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:";
+
+/* No comment provided by engineer. */
+"Kycle preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "Kycle preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:";
+
+/* Permissions window title */
+"Kycle requires some permissions" = "Kycle requires some permissions";
+
+/* Permissions window */
+"Kycle requires this permission to focus windows for you." = "Kycle requires this permission to focus windows for you.";
+
+/* Permissions window */
+"Kycle requires this permission to show you pictures of each window." = "Kycle requires this permission to show you pictures of each window.";
+
+/* No comment provided by engineer. */
+"Kycle will show if the window is currently minimized or fullscreen with a status icon." = "Kycle will show if the window is currently minimized or fullscreen with a status icon.";
+
+/* No comment provided by engineer. */
+"Language" = "Language";
+
+/* No comment provided by engineer. */
+"Language Change" = "Language Change";
+
+/* No comment provided by engineer. */
+"Large" = "Large";
+
+/* No comment provided by engineer. */
+"Later" = "Later";
+
+/* No comment provided by engineer. */
+"Light" = "Light";
+
+/* No comment provided by engineer. */
+"macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@.";
+
+/* No comment provided by engineer. */
+"Medium" = "Medium";
+
+/* No comment provided by engineer. */
+"Menubar icon" = "Menubar icon";
+
+/* No comment provided by engineer. */
+"Middle" = "Middle";
+
+/* No comment provided by engineer. */
+"Minimize/Deminimize window" = "Minimize/Deminimize window";
+
+/* No comment provided by engineer. */
+"Miscellaneous" = "Miscellaneous";
+
+/* LetsMove replacement alert */
+"Move to Applications Folder" = "Move to Applications Folder";
+
+/* LetsMove replacement alert */
+"Move to Applications folder?" = "Move to Applications folder?";
+
+/* No comment provided by engineer. */
+"Multiple screens" = "Multiple screens";
+
+/* No comment provided by engineer. */
+"Never" = "Never";
+
+/* Permissions window: a step the user hasn't reached yet */
+"Next" = "Next";
+
+/* No comment provided by engineer. */
+"No Window" = "No Window";
+
+/* No comment provided by engineer. */
+"Non-active apps" = "Non-active apps";
+
+/* No comment provided by engineer. */
+"Non-visible Spaces" = "Non-visible Spaces";
+
+/* Illustration: app.notes, window.checklist */
+"Notes" = "Notes";
+
+/* Illustration: window.checklist */
+"Notes — List" = "Notes — List";
+
+/* No comment provided by engineer. */
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
+
+/* No comment provided by engineer. */
+"OK" = "OK";
+
+/* No comment provided by engineer. */
+"Only on different screen" = "Only on different screen";
+
+/* No comment provided by engineer. */
+"Open Trackpad Settings…" = "Open Trackpad Settings…";
+
+/* No comment provided by engineer. */
+"Order windows by" = "Order windows by";
+
+/* No comment provided by engineer. */
+"Ordering & Grouping" = "Ordering & Grouping";
+
+/* No comment provided by engineer. */
+"Overridden in Shortcut:" = "Overridden in Shortcut:";
+
+/* LetsMove replacement alert */
+"Please drag Kycle into the Applications folder manually." = "Please drag Kycle into the Applications folder manually.";
+
+/* No comment provided by engineer. */
+"Please fill in the form" = "Please fill in the form";
+
+/* Onboarding popover, above the key to press */
+"press" = "press";
+
+/* Window search hint; placeholder is the configured keyboard shortcut */
+"Press %@" = "Press %@";
+
+/* Onboarding popover, once the shortcut was used; %@ is the keyboard shortcut */
+"Press %@ any time" = "Press %@ any time";
+
+/* No comment provided by engineer. */
+"Preview selected window" = "Preview selected window";
+
+/* %@ is Kycle */
+"Quit %@" = "Quit %@";
+
+/* Alert when AltTab runs alongside Kycle; asks AltTab to quit */
+"Quit AltTab" = "Quit AltTab";
+
+/* No comment provided by engineer. */
+"Quit app" = "Quit app";
+
+/* No comment provided by engineer. */
+"Recently Created First" = "Recently Created First";
+
+/* No comment provided by engineer. */
+"Recently Focused First" = "Recently Focused First";
+
+/* VoiceOver description of an app notification badge */
+"Red badge" = "Red badge";
+
+/* VoiceOver description of an app notification badge */
+"Red badge with number %@" = "Red badge with number %@";
+
+/* No comment provided by engineer. */
+"Report a bug" = "Report a bug";
+
+/* No comment provided by engineer. */
+"Report on current version" = "Report on current version";
+
+/* No comment provided by engineer. */
+"Reset settings and restart" = "Reset settings and restart";
+
+/* No comment provided by engineer. */
+"Restart Now" = "Restart Now";
+
+/* Illustration: window.recipes */
+"Safari — Food" = "Safari — Food";
+
+/* Illustration: window.japan */
+"Safari — Trip" = "Safari — Trip";
+
+/* No comment provided by engineer. */
+"Screen including menu bar" = "Screen including menu bar";
+
+/* No comment provided by engineer. */
+"Screen including mouse" = "Screen including mouse";
+
+/* No comment provided by engineer. */
+"Screen Recording" = "Screen Recording";
+
+/* No comment provided by engineer. */
+"Screen showing Kycle" = "Screen showing Kycle";
+
+/* No comment provided by engineer. */
+"Search" = "Search";
+
+/* No comment provided by engineer. */
+"Select next window" = "Select next window";
+
+/* No comment provided by engineer. */
+"Select previous window" = "Select previous window";
+
+/* No comment provided by engineer. */
+"Select windows on mouse hover" = "Select windows on mouse hover";
+
+/* No comment provided by engineer. */
+"Select windows using arrow keys" = "Select windows using arrow keys";
+
+/* No comment provided by engineer. */
+"Select windows using vim keys" = "Select windows using vim keys";
+
+/* Menubar option */
+"Send feedback" = "Send feedback";
+
+/* No comment provided by engineer. */
+"Settings imported" = "Settings imported";
+
+/* Menubar option */
+"Settings…" = "Settings…";
+
+/* No comment provided by engineer. */
+"Shortcut" = "Shortcut";
+
+/* No comment provided by engineer. */
+"Shortcut already assigned to: %@" = "Shortcut already assigned to: %@";
+
+/* No comment provided by engineer. */
+"Shortcuts when active" = "Shortcuts when active";
+
+/* Menubar option */
+"Show" = "Show";
+
+/* No comment provided by engineer. */
+"Show all windows" = "Show all windows";
+
+/* No comment provided by engineer. */
+"Show apps with no open window" = "Show apps with no open window";
+
+/* No comment provided by engineer. */
+"Show at the end" = "Show at the end";
+
+/* No comment provided by engineer. */
+"Show fullscreen windows" = "Show fullscreen windows";
+
+/* No comment provided by engineer. */
+"Show hidden windows" = "Show hidden windows";
+
+/* No comment provided by engineer. */
+"Show minimized windows" = "Show minimized windows";
+
+/* No comment provided by engineer. */
+"Show on" = "Show on";
+
+/* No comment provided by engineer. */
+"Show one window per app" = "Show one window per app";
+
+/* No comment provided by engineer. */
+"Show only %@ windows (active app)" = "Show only %@ windows (active app)";
+
+/* No comment provided by engineer. */
+"Show separate window for each tab" = "Show separate window for each tab";
+
+/* No comment provided by engineer. */
+"Show single window for all tabs" = "Show single window for all tabs";
+
+/* No comment provided by engineer. */
+"Show the search hint" = "Show the search hint";
+
+/* No comment provided by engineer. */
+"Show titles" = "Show titles";
+
+/* No comment provided by engineer. */
+"Show windows from applications" = "Show windows from applications";
+
+/* No comment provided by engineer. */
+"Show windows from screens" = "Show windows from screens";
+
+/* No comment provided by engineer. */
+"Show windows from Spaces" = "Show windows from Spaces";
+
+/* No comment provided by engineer. */
+"Size" = "Size";
+
+/* No comment provided by engineer. */
+"Skipped" = "Skipped";
+
+/* No comment provided by engineer. */
+"Small" = "Small";
+
+/* Illustration: page.recipe2 */
+"Something good." = "Something good.";
+
+/* No comment provided by engineer. */
+"Source code" = "Source code";
+
+/* No comment provided by engineer. */
+"Space Order" = "Space Order";
+
+/* No comment provided by engineer. */
+"Start" = "Start";
+
+/* No comment provided by engineer. */
+"Start at login" = "Start at login";
+
+/* No comment provided by engineer. */
+"Suggest a change" = "Suggest a change";
+
+/* No comment provided by engineer. */
+"Switch between 3 different styles. You can customize them." = "Switch between 3 different styles. You can customize them.";
+
+/* No comment provided by engineer. */
+"Sync with global value" = "Sync with global value";
+
+/* No comment provided by engineer. */
+"System" = "System";
+
+/* No comment provided by engineer. */
+"System Default" = "System Default";
+
+/* Onboarding popover, once the shortcut was used */
+"That's it" = "That's it";
+
+/* No comment provided by engineer. */
+"The application needs to restart to apply the imported settings." = "The application needs to restart to apply the imported settings.";
+
+/* No comment provided by engineer. */
+"The application needs to restart to apply the language change." = "The application needs to restart to apply the language change.";
+
+/* No comment provided by engineer. */
+"Theme" = "Theme";
+
+/* LetsMove replacement alert */
+"This will keep your Downloads folder uncluttered." = "This will keep your Downloads folder uncluttered.";
+
+/* No comment provided by engineer. */
+"Thumbnails" = "Thumbnails";
+
+/* Menubar callout subject */
+"Thumbnails and window previews" = "Thumbnails and window previews";
+
+/* No comment provided by engineer. */
+"Title truncation" = "Title truncation";
+
+/* No comment provided by engineer. */
+"Titles" = "Titles";
+
+/* Alert when AltTab runs alongside Kycle; %@ is the “Start at login” setting, which AltTab names the same way */
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "To stop AltTab from opening at login, turn off “%@” in its settings, or remove it.";
+
+/* Illustration: page.route */
+"Tokyo · Hakone · Kyoto" = "Tokyo · Hakone · Kyoto";
+
+/* No comment provided by engineer. */
+"Trackpad haptic feedback" = "Trackpad haptic feedback";
+
+/* No comment provided by engineer. */
+"Trigger" = "Trigger";
+
+/* Illustration: window.checklist */
+"Trip checklist" = "Trip checklist";
+
+/* Illustration: window.checklist */
+"Trip list" = "Trip list";
+
+/* No comment provided by engineer. */
+"Try again" = "Try again";
+
+/* Onboarding popover */
+"Try it right now" = "Try it right now";
+
+/* No comment provided by engineer. */
+"Unassign existing shortcut and continue" = "Unassign existing shortcut and continue";
+
+/* No comment provided by engineer. */
+"Update now" = "Update now";
+
+/* No comment provided by engineer. */
+"Updates policy" = "Updates policy";
+
+/* No comment provided by engineer. */
+"Usage" = "Usage";
+
+/* No comment provided by engineer. */
+"Version" = "Version";
+
+/* No comment provided by engineer. */
+"View existing discussions" = "View existing discussions";
+
+/* About window; opens the GNU GPL text bundled with the app */
+"View the license" = "View the license";
+
+/* No comment provided by engineer. */
+"Vim keys" = "Vim keys";
+
+/* No comment provided by engineer. */
+"Vim keys already assigned to other actions:\n%@" = "Vim keys already assigned to other actions:\n%@";
+
+/* No comment provided by engineer. */
+"Visible Spaces" = "Visible Spaces";
+
+/* Illustration: window.recipes */
+"Weekend recipes" = "Weekend recipes";
+
+/* No comment provided by engineer. */
+"What did you expect? What happened? Steps to reproduce…" = "What did you expect? What happened? Steps to reproduce…";
+
+/* No comment provided by engineer. */
+"What happened, and what did you expect?" = "What happened, and what did you expect?";
+
+/* No comment provided by engineer. */
+"What would make Kycle more useful for you?" = "What would make Kycle more useful for you?";
+
+/* No comment provided by engineer. */
+"When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date.";
+
+/* No comment provided by engineer. */
+"When fullscreen" = "When fullscreen";
+
+/* No comment provided by engineer. */
+"When no open window" = "When no open window";
+
+/* No comment provided by engineer. */
+"Window is fullscreen" = "Window is fullscreen";
+
+/* No comment provided by engineer. */
+"Window is minimized" = "Window is minimized";
+
+/* No comment provided by engineer. */
+"Window is on every Space" = "Window is on every Space";
+
+/* No comment provided by engineer. */
+"Window is on Space %d" = "Window is on Space %d";
+
+/* Menubar callout subject: the preview-selected-window feature */
+"Window previews" = "Window previews";
+
+/* No comment provided by engineer. */
+"Window Title" = "Window Title";
+
+/* No comment provided by engineer. */
+"Window title contains" = "Window title contains";
+
+/* No comment provided by engineer. */
+"Windows under the cursor" = "Windows under the cursor";
+
+/* Permissions window */
+"Windows will show as app icons" = "Windows will show as app icons";
+
+/* No comment provided by engineer. */
+"You can’t undo this action." = "You can’t undo this action.";
+
+/* No comment provided by engineer. */
+"You may need to disable some conflicting system gestures" = "You may need to disable some conflicting system gestures";
+
+/* No comment provided by engineer. */
+"You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting.";
+
+/* No comment provided by engineer. */
+"Your browser will open a prefilled GitHub issue." = "Your browser will open a prefilled GitHub issue.";
+
+/* No comment provided by engineer. */
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.";
+
+/* No comment provided by engineer. */
+"Your settings reset every time Kycle restarts." = "Your settings reset every time Kycle restarts.";
