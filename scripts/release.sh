@@ -8,6 +8,8 @@
 # Environment:
 #   KYCLE_NOTARY_PROFILE  notarytool keychain profile (`xcrun notarytool store-credentials`).
 #                         Unset: notarization is skipped with a warning.
+#   KYCLE_SPARKLE_KEY_FILE  file holding the Sparkle EdDSA private key (for CI). Unset: the key is read
+#                         from the login Keychain, account "kycle".
 set -euo pipefail
 
 REPO_SLUG="amanthanvi/kycle"
@@ -160,8 +162,14 @@ else
     spctl --assess --type execute -vv "$APP" 2>&1 | sed 's/^/  /' || true
 fi
 
-step "Signing the zip for Sparkle (Keychain account '$SPARKLE_KEY_ACCOUNT'; macOS may ask to allow Keychain access)"
-signature_and_length="$("$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$ZIP")" || die "sign_update failed; is the Sparkle key in this Mac's login Keychain under account '$SPARKLE_KEY_ACCOUNT'?"
+if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
+    step "Signing the zip for Sparkle (key file from KYCLE_SPARKLE_KEY_FILE)"
+    [ -r "$KYCLE_SPARKLE_KEY_FILE" ] || die "KYCLE_SPARKLE_KEY_FILE is set but '$KYCLE_SPARKLE_KEY_FILE' is not a readable file"
+    signature_and_length="$("$SIGN_UPDATE" --ed-key-file "$KYCLE_SPARKLE_KEY_FILE" "$ZIP")" || die "sign_update failed with the key file"
+else
+    step "Signing the zip for Sparkle (Keychain account '$SPARKLE_KEY_ACCOUNT'; macOS may ask to allow Keychain access)"
+    signature_and_length="$("$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$ZIP")" || die "sign_update failed; is the Sparkle key in this Mac's login Keychain under account '$SPARKLE_KEY_ACCOUNT'?"
+fi
 ED_SIGNATURE="$(sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p' <<< "$signature_and_length")"
 LENGTH="$(stat -f %z "$ZIP")"
 [ -n "$ED_SIGNATURE" ] || die "could not read the signature from sign_update's output"
