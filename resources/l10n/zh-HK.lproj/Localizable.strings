@@ -98,6 +98,7 @@
 "Japan itinerary" = "日本行程";
 "Japan trip" = "日本之旅";
 "Keep holding %@ then press %@" = "按住 %@，然後按 %@";
+"Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle 不提供任何保證。它是自由軟件：你可以依據 GNU General Public License 第 3 版的條款再發佈及修改它。";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle 無法存取鍵盤或滑鼠。你可以重試或結束 Kycle。";
 "Kycle couldn’t start." = "Kycle 無法啟動。";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle 是 Louis Pontoise 及貢獻者開發的 AltTab 的分支";
@@ -223,6 +224,7 @@
 "Usage" = "使用情況";
 "Version" = "版本";
 "View existing discussions" = "查看現有討論";
+"View the license" = "檢視授權條款";
 "Vim keys" = "Vim 按鍵";
 "Vim keys already assigned to other actions:\n%@" = "Vim 按鍵已指派給其他動作:\n%@";
 "Visible Spaces" = "可見的空間";

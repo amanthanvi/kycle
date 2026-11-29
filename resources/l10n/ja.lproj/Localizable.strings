@@ -98,6 +98,7 @@
 "Japan itinerary" = "日本旅行の日程";
 "Japan trip" = "日本旅行";
 "Keep holding %@ then press %@" = "%@を押したまま%@を押す";
+"Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycleは完全に無保証です。Kycleはフリーソフトウェアです。GNU General Public Licenseバージョン3の条件の下で、再頒布や改変を行うことができます。";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycleがキーボードまたはマウスにアクセスできませんでした。再試行するか、Kycleを終了してください。";
 "Kycle couldn’t start." = "Kycleを起動できませんでした。";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle は、Louis Pontoise と貢献者による AltTab のフォークです";
@@ -223,6 +224,7 @@
 "Usage" = "使用状況";
 "Version" = "バージョン";
 "View existing discussions" = "既存のディスカッションを表示";
+"View the license" = "ライセンスを表示";
 "Vim keys" = "Vim キー";
 "Vim keys already assigned to other actions:\n%@" = "Vim キーはすでに他のアクションに割り当てられています:\n%@";
 "Visible Spaces" = "表示中の Space";

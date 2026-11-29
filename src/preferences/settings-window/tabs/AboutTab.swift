@@ -10,12 +10,12 @@ class AboutTab {
         let appText = StackView([
             BoldLabel(App.name),
             NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.version),
-            NSTextField(labelWithString: App.licence),
             HyperlinkLabel(NSLocalizedString("Source code", comment: ""), Endpoints.repository),
+            HyperlinkLabel(NSLocalizedString("View the license", comment: "About window; opens the GNU GPL text bundled with the app"), action: App.showLicenceWindow),
             makeForkAttribution(),
         ], .vertical)
         appText.spacing = GridView.interPadding / 2
-        let rowToSeparate = 3
+        let rowToSeparate = 2
         appText.views[rowToSeparate].topAnchor.constraint(equalTo: appText.views[rowToSeparate - 1].bottomAnchor, constant: GridView.interPadding).isActive = true
         let appInfo = NSStackView(views: [appIcon, appText])
         appIcon.translatesAutoresizingMaskIntoConstraints = false
@@ -37,6 +37,51 @@ class AboutTab {
         label.cell?.wraps = true
         label.preferredMaxLayoutWidth = 190
         return label
+    }
+
+    /// The legal notices GPL-3.0 asks an interactive program to show: copyright, no warranty, and
+    /// the licence the user may redistribute under. The link to the licence text is in the hero above.
+    static func makeLegalNotice(_ width: CGFloat) -> NSTextField {
+        let notice = NSLocalizedString("Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3.", comment: "About window, under the copyright line")
+        let label = NSTextField(wrappingLabelWithString: App.copyright + "\n" + notice)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        label.textColor = .secondaryLabelColor
+        label.alignment = .center
+        label.preferredMaxLayoutWidth = width
+        return label
+    }
+}
+
+/// Shows the GPL text that ships in the bundle (LICENCE.md), read-only and in a monospaced font,
+/// because the file's layout depends on its fixed-width line breaks.
+class LicenceWindow: NSPanel {
+    static var shared: LicenceWindow?
+
+    override var canBecomeKey: Bool { SecondaryWindows.canBecomeKey }
+
+    convenience init() {
+        self.init(contentRect: NSRect(x: 0, y: 0, width: 580, height: 600), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        applySecondaryWindowChrome("GNU General Public License", hiddenTitlebar: false)
+        contentView = Self.makeTextView()
+        setFrameAutosaveNameSafely("LicenceWindow")
+        Self.shared = self
+    }
+
+    private static func makeTextView() -> NSScrollView {
+        let scrollView = NSTextView.scrollableTextView()
+        let textView = scrollView.documentView as! NSTextView
+        textView.isEditable = false
+        textView.enabledTextCheckingTypes = 0
+        textView.textContainerInset = NSSize(width: 12, height: 12)
+        textView.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+        textView.string = try! String(contentsOf: Bundle.main.url(forResource: "LICENCE", withExtension: "md")!, encoding: .utf8)
+        return scrollView
+    }
+
+    override func close() {
+        hideAppIfLastWindowIsClosed()
+        super.close()
     }
 }
 
@@ -81,11 +126,14 @@ class AboutWindow: NSPanel {
         stack.translatesAutoresizingMaskIntoConstraints = false
         let aboutView = AboutTab.makeContentView(false, true)
         let columnWidth = frame.width - 2 * Self.contentPadding
+        let legalNotice = AboutTab.makeLegalNotice(columnWidth)
         usageTextView = NSTextView.makeReadOnlyMarkdownView(columnWidth)
         let acknowledgmentsView = AcknowledgmentsTab.makeContentView(columnWidth: columnWidth, shouldFit: false, verticallyStacked: true)
         acknowledgmentsView.translatesAutoresizingMaskIntoConstraints = false
         stack.addArrangedSubview(aboutView)
+        stack.addArrangedSubview(legalNotice)
         stack.addArrangedSubview(usageTextView)
+        stack.setCustomSpacing(GridView.interPadding, after: aboutView)
         stack.addArrangedSubview(acknowledgmentsView)
         stack.setCustomSpacing(15, after: usageTextView)
         documentView.addSubview(stack)
@@ -98,6 +146,8 @@ class AboutWindow: NSPanel {
             documentView.widthAnchor.constraint(equalTo: scrollView.contentView.widthAnchor),
             aboutView.leadingAnchor.constraint(equalTo: stack.leadingAnchor),
             aboutView.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
+            legalNotice.leadingAnchor.constraint(equalTo: stack.leadingAnchor),
+            legalNotice.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
             usageTextView.leadingAnchor.constraint(equalTo: stack.leadingAnchor),
             usageTextView.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
             acknowledgmentsView.leadingAnchor.constraint(equalTo: stack.leadingAnchor),

@@ -12,7 +12,7 @@ class App: NSApplication {
     static let bundleURL = Bundle.main.bundleURL
     static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as! String
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as! String
-    static let licence = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as! String
+    static let copyright = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as! String
     static let appIcon: CGImage = {
         let url = Bundle.main.url(forResource: "app", withExtension: "png")!
         let source = CGImageSourceCreateWithURL(url as CFURL, nil)!
@@ -175,6 +175,11 @@ class App: NSApplication {
     @objc static func showAboutWindow() {
         initializeAboutWindowIfNeeded()
         showSecondaryWindow(AboutWindow.shared!)
+    }
+
+    static func showLicenceWindow() {
+        if LicenceWindow.shared == nil { _ = LicenceWindow() }
+        showSecondaryWindow(LicenceWindow.shared!)
     }
 
     static func showSecondaryWindow(_ window: NSWindow) {
