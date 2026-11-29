@@ -194,6 +194,11 @@ codesign --force --sign - --options runtime "$DEST/Helpers/Updater.app"
 cp "$TMP/bin/sign_update" "$DEST/bin/"
 chmod +x "$DEST/bin/sign_update" "$DEST/Helpers/Autoupdate"
 
+# 11. The licence, which also reproduces the notices of the third-party code Sparkle bundles (ed25519,
+#     bsdiff, ...). The MIT terms require it to accompany every copy.
+#     docs/acknowledgments.md reproduces this text for the app to show: update it if the diff touches it.
+cp "$TMP/src/LICENSE" "$DEST/"
+
 apply_local_patches "$DEST"
 
 # Write Package.swift (regenerated each update so the manifest stays in sync with the layout).
