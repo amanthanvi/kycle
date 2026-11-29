@@ -197,7 +197,6 @@
 "Start" = "Mulai";
 "Start at login" = "Jalankan saat masuk";
 "Suggest a change" = "Sarankan perubahan";
-"Support this project" = "Dukung proyek ini";
 "Switch between 3 different styles. You can customize them." = "Beralih antara 3 gaya berbeda. Anda dapat menyesuaikannya.";
 "Sync with global value" = "Sinkronkan dengan nilai global";
 "System" = "Sistem";
@@ -227,7 +226,6 @@
 "Vim keys" = "Tombol Vim";
 "Vim keys already assigned to other actions:\n%@" = "Tombol Vim sudah ditetapkan untuk tindakan lain:\n%@";
 "Visible Spaces" = "Ruang terlihat";
-"Website" = "Situs web";
 "Weekend recipes" = "Resep akhir pekan";
 "What did you expect? What happened? Steps to reproduce…" = "Apa yang Anda harapkan? Apa yang terjadi? Langkah-langkah untuk mereproduksi…";
 "What happened, and what did you expect?" = "Apa yang terjadi, dan apa yang Anda harapkan?";

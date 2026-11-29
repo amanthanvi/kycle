@@ -7,6 +7,10 @@ PRODUCT_BUNDLE_IDENTIFIER = com.amanthanvi.kycle
 // users on the last compatible build rather than breaking them.
 // Keep the value bare: scripts/release.sh awk-splits this line to fill that tag.
 MACOSX_DEPLOYMENT_TARGET = 12.0
+// Version of builds that don't pass one: scripts/release.sh overrides it on the xcodebuild command line.
+// Info.plist needs a value (App.version force-unwraps CFBundleVersion), and it must stay above upstream's
+// last version, 11.10.2, because preference migrations compare against upstream's version numbers.
+CURRENT_PROJECT_VERSION = 12.0.0
 SWIFT_VERSION = 5.8 // xcode 14.2 translates this to 5.0; xcode 16.2 as 5.8
 SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
 INFOPLIST_FILE = Info.plist
@@ -23,5 +27,7 @@ SWIFT_OBJC_BRIDGING_HEADER = alt-tab-macos-Bridging-Header.h
 CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES
 DEAD_CODE_STRIPPING = YES
 OTHER_LDFLAGS = $(inherited) -weak_framework ScreenCaptureKit // SDK 26 header bug: a stray `;` between API_AVAILABLE and `@interface SCScreenshotConfiguration` detaches the annotation, so the class ref links strongly and dyld aborts at launch on any macOS below 26
-DOMAIN = alt-tab.app
-API_DOMAIN = alt-tab.app/api
+// Public half of the EdDSA key that signs update archives (the private half never enters the repo). Sparkle
+// rejects any update not signed by it. Override per build in local.xcconfig. xcconfig reads `//` as the start of
+// a comment, so a key containing `//` must spell it `/$()/`.
+SPARKLE_PUBLIC_ED_KEY = WQW+9s9viSY4K9zeAiMh3Q7eGxZCoBR33piTJfQVM6U=

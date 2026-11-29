@@ -197,7 +197,6 @@
 "Start" = "Начало";
 "Start at login" = "Запускать при входе в систему";
 "Suggest a change" = "Предложить изменение";
-"Support this project" = "Поддержать проект";
 "Switch between 3 different styles. You can customize them." = "Переключайтесь между 3 различными стилями. Их можно настроить.";
 "Sync with global value" = "Синхронизировать с общим значением";
 "System" = "Система";
@@ -227,7 +226,6 @@
 "Vim keys" = "Клавиши Vim";
 "Vim keys already assigned to other actions:\n%@" = "Клавиши Vim уже назначены другим действиям:\n%@";
 "Visible Spaces" = "Видимые пространства";
-"Website" = "Сайт";
 "Weekend recipes" = "Мои рецепты";
 "What did you expect? What happened? Steps to reproduce…" = "Что вы ожидали? Что произошло? Шаги для воспроизведения…";
 "What happened, and what did you expect?" = "Что произошло и чего вы ожидали?";

@@ -1,0 +1,163 @@
+import Cocoa
+import XCTest
+
+/// Runs the whole first-launch path (`PreferencesMigrations.migratePreferences()`) against an isolated suite,
+/// with AltTab's domains supplied as fixtures through `AltTabSettingsImport.readDomain`.
+final class AltTabSettingsImportTests: XCTestCase {
+    var defaults: UserDefaults!
+    var suiteName: String!
+    var altTab: [String: [String: Any]] = [:]
+    private var originalReadDomain: ((String) -> [String: Any]?)!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "com.amanthanvi.kycle.tests.alttab-import"
+        defaults = TestDefaults.make(suiteName)
+        PreferencesMigrations.defaults = defaults
+        PreferencesMigrations.domainName = suiteName
+        originalReadDomain = AltTabSettingsImport.readDomain
+        altTab = [:]
+        AltTabSettingsImport.readDomain = { [unowned self] in self.altTab[$0] }
+    }
+
+    override func tearDown() {
+        AltTabSettingsImport.readDomain = originalReadDomain
+        PreferencesMigrations.defaults = .standard
+        PreferencesMigrations.domainName = App.bundleIdentifier
+        TestDefaults.tearDown(defaults, suiteName)
+        super.tearDown()
+    }
+
+    func testWithoutAltTabKycleStartsAsAFreshInstall() {
+        PreferencesMigrations.migratePreferences()
+        XCTAssertTrue(PreferencesMigrations.isFreshInstall)
+        XCTAssertEqual(Set(kycle.keys), ["preferencesVersion", "isFreshInstall"])
+    }
+
+    func testCurrentAltTabSettingsAreAdoptedWithoutItsMachineState() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = [
+            "preferencesVersion": "11.10.2", "isFreshInstall": true,
+            "appearanceStyle": "1", "startAtLogin": "false", "AppleLanguages": ["fr"],
+            "settingsWindowShownOnFirstLaunch": "true", "crashPolicy": "2", "theme": "1",
+            "NSWindow Frame SettingsWindow": "0 0 700 500", "NSStatusItem VisibleCC Item-0": true,
+            "SUEnableAutomaticChecks": false, "SULastCheckTime": Date(), "SUHasLaunchedBefore": true,
+            "MSAppCenterInstallId": "id", "searchDiscovery.exposures": 3,
+        ]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "1")
+        XCTAssertEqual(defaults.string(forKey: "startAtLogin"), "false")
+        XCTAssertEqual(defaults.stringArray(forKey: "AppleLanguages"), ["fr"])
+        XCTAssertEqual(Set(kycle.keys), ["appearanceStyle", "startAtLogin", "AppleLanguages", "preferencesVersion", "isFreshInstall", AltTabSettingsImport.doneKey])
+        XCTAssertEqual(defaults.string(forKey: "preferencesVersion"), App.version)
+        XCTAssertFalse(PreferencesMigrations.isFreshInstall, "an AltTab user skips onboarding, like an upgrade")
+        XCTAssertTrue(defaults.bool(forKey: AltTabSettingsImport.doneKey))
+    }
+
+    func testOldAltTabSettingsTakeTheMigrationsAnUpgradeWouldHaveRun() throws {
+        altTab[AltTabSettingsImport.bundleIdentifier] = [
+            "preferencesVersion": "10.3.0", "holdShortcut": "⌘", "language": "5", "showAppsOrWindows": "1", "crashPolicy": "0",
+        ]
+        PreferencesMigrations.migratePreferences()
+        let hold = try XCTUnwrap(defaults.dictionary(forKey: "holdShortcut"), "10.4.0 turns a key-equivalent string into storage")
+        XCTAssertEqual(hold["string"] as? String, "⌘")
+        XCTAssertEqual(defaults.string(forKey: "language"), "2", "10.12.0 remaps the language index")
+        XCTAssertEqual(defaults.string(forKey: "showAppsOrWindows2"), "1", "10.13.0 makes grouping per-shortcut")
+        XCTAssertNil(defaults.object(forKey: "crashPolicy"))
+        XCTAssertEqual(defaults.string(forKey: "preferencesVersion"), App.version)
+    }
+
+    func testChoicesDowngradedByAnEndedTrialAreRestored() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = [
+            "preferencesVersion": "11.10.2", "appearanceStyle": "0", "appearanceSize": "1", "shortcutStyle": "1",
+            "appearanceStyleOverride": "0", "shortcutStyleOverride": "1",
+        ]
+        altTab[AltTabSettingsImport.licenceSuiteName] = [
+            "proTransition.rememberedAppearanceStyle": 2, "proTransition.rememberedAppearanceSize": 3,
+            "proTransition.rememberedShortcutStyle": 2, "proTransition.rememberedAppearanceStyleOverride": 1,
+            "proTransition.rememberedShortcutStyleOverride": 9, "trialStartDate": 1,
+        ]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "2")
+        XCTAssertEqual(defaults.string(forKey: "appearanceSize"), "3")
+        XCTAssertEqual(defaults.string(forKey: "shortcutStyle"), "2")
+        XCTAssertEqual(defaults.string(forKey: "appearanceStyleOverride"), "1")
+        XCTAssertEqual(defaults.string(forKey: "shortcutStyleOverride"), "1", "an out-of-range remembered index is ignored")
+        XCTAssertNil(defaults.object(forKey: "trialStartDate"))
+        XCTAssertNil(defaults.object(forKey: "proTransition.rememberedAppearanceStyle"))
+    }
+
+    func testAChoiceMadeAfterTheDowngradeIsKept() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceSize": "2"]
+        altTab[AltTabSettingsImport.licenceSuiteName] = ["proTransition.rememberedAppearanceSize": 3]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "appearanceSize"), "2")
+    }
+
+    func testTheUpdatePolicyIsMirroredToSparkle() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "updatePolicy": "0", "SUEnableAutomaticChecks": true]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "updatePolicy"), "0")
+        XCTAssertEqual(defaults.object(forKey: "SUEnableAutomaticChecks") as? Bool, false)
+        XCTAssertEqual(defaults.object(forKey: "SUAutomaticallyUpdate") as? Bool, false)
+    }
+
+    func testExistingKyclePreferencesAreNeverReplaced() {
+        defaults.set("1.0.0", forKey: "preferencesVersion")
+        defaults.set("2", forKey: "appearanceStyle")
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1", "startAtLogin": "false"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "2")
+        XCTAssertNil(defaults.object(forKey: "startAtLogin"))
+        XCTAssertNil(defaults.object(forKey: AltTabSettingsImport.doneKey))
+    }
+
+    func testSettingsImportedFromAFileAreNotReplaced() {
+        defaults.set("2", forKey: "appearanceStyle")
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "2")
+    }
+
+    func testResetSettingsDoesNotImportAgain() {
+        defaults.set(true, forKey: AltTabSettingsImport.doneKey)
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertNil(defaults.object(forKey: "appearanceStyle"))
+    }
+
+    func testTheImportHappensOnce() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
+        PreferencesMigrations.migratePreferences()
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "2", "startAtLogin": "false"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "1")
+        XCTAssertNil(defaults.object(forKey: "startAtLogin"))
+    }
+
+    func testALaunchThatDiedMidImportImportsAgain() {
+        defaults.setPersistentDomain(["appearanceStyle": "2", "theme": "1", AltTabSettingsImport.doneKey: false], forName: suiteName)
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "1")
+        XCTAssertNil(defaults.object(forKey: "theme"))
+        XCTAssertTrue(defaults.bool(forKey: AltTabSettingsImport.doneKey))
+    }
+
+    func testAnAltTabDomainWithNothingToKeepIsAFreshInstall() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["SUHasLaunchedBefore": true, "NSWindow Frame SettingsWindow": "0 0 1 1"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertTrue(PreferencesMigrations.isFreshInstall)
+        XCTAssertEqual(Set(kycle.keys), ["preferencesVersion", "isFreshInstall"])
+    }
+
+    private var kycle: [String: Any] { defaults.persistentDomain(forName: suiteName) ?? [:] }
+}
+
+// Test-target stand-in: the owned preferences this file's fixtures use (production: `Preferences.defaultValues`' keys).
+extension Preferences {
+    static let ownedKeys: Set<String> = [
+        "appearanceStyle", "appearanceSize", "shortcutStyle", "appearanceStyleOverride", "appearanceSizeOverride",
+        "shortcutStyleOverride", "holdShortcut", "language", "showAppsOrWindows2", "startAtLogin", "updatePolicy",
+        "exceptions", "settingsWindowShownOnFirstLaunch", "screenRecordingPermissionSkipped",
+    ]
+}

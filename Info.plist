@@ -44,16 +44,12 @@
 
 	<!-- ===== Sparkle (auto-update framework — reads these directly from the bundle) ===== -->
 	<key>SUPublicEDKey</key>
-	<string>2e9SQOBoaKElchSa/4QDli/nvYkyuDNfynfzBF6vJK4=</string>
+	<string>$(SPARKLE_PUBLIC_ED_KEY)</string>
+	<key>SUEnableSystemProfiling</key>
+	<false/>
 	<key>SUEnableAutomaticChecks</key>
 	<string>true</string>
 	<key>SUScheduledCheckInterval</key>
 	<string>604800</string>
-
-	<!-- ===== Build-time secrets (substituted from xcconfig; override per-dev via config/local.xcconfig) ===== -->
-	<key>Domain</key>
-	<string>$(DOMAIN)</string>
-	<key>ApiDomain</key>
-	<string>$(API_DOMAIN)</string>
 </dict>
 </plist>

@@ -197,7 +197,6 @@
 "Start" = "開頭";
 "Start at login" = "登入時啟動";
 "Suggest a change" = "建議變更";
-"Support this project" = "支援這個專案";
 "Switch between 3 different styles. You can customize them." = "在 3 種不同的樣式之間切換。您可以自訂這些樣式。";
 "Sync with global value" = "與全域值同步";
 "System" = "系統";
@@ -227,7 +226,6 @@
 "Vim keys" = "Vim 鍵";
 "Vim keys already assigned to other actions:\n%@" = "Vim 鍵已指派給其他動作：\n%@";
 "Visible Spaces" = "可見的 Spaces";
-"Website" = "網站";
 "Weekend recipes" = "週末食譜";
 "What did you expect? What happened? Steps to reproduce…" = "您預期什麼？發生了什麼？重現步驟…";
 "What happened, and what did you expect?" = "發生了什麼事？您預期的結果是什麼？";

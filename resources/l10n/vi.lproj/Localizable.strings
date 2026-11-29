@@ -197,7 +197,6 @@
 "Start" = "Đầu";
 "Start at login" = "Khởi động khi đăng nhập";
 "Suggest a change" = "Đề xuất thay đổi";
-"Support this project" = "Ủng hộ dự án này";
 "Switch between 3 different styles. You can customize them." = "Chuyển đổi giữa 3 kiểu khác nhau. Bạn có thể tùy chỉnh chúng.";
 "Sync with global value" = "Đồng bộ với giá trị chung";
 "System" = "Hệ thống";
@@ -227,7 +226,6 @@
 "Vim keys" = "Phím Vim";
 "Vim keys already assigned to other actions:\n%@" = "Phím Vim đã được gán cho các hành động khác:\n%@";
 "Visible Spaces" = "Không gian hiển thị";
-"Website" = "Trang web";
 "Weekend recipes" = "Món ngon";
 "What did you expect? What happened? Steps to reproduce…" = "Bạn mong đợi điều gì? Đã xảy ra chuyện gì? Các bước tái hiện…";
 "What happened, and what did you expect?" = "Điều gì đã xảy ra và bạn mong đợi điều gì?";
