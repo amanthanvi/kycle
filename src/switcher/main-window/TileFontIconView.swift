@@ -1,71 +1,10 @@
 import Cocoa
 
-// To add an SF Symbol: open SF Symbols.app, search for the symbol, press Cmd-C to copy
-// its character, paste the rawValue below, then add the same character to the --text=
-// argument of scripts/assets/subset_font.sh so it ships in the bundled font subset.
-enum Symbols: String {
-    // Switcher status icons
-    case circledPlusSign = "􀁌"       // plus.circle
-    case circledMinusSign = "􀁎"      // minus.circle
-    case circledSlashSign = "􀕧"      // circle.slash
-    case circledNumber0 = "􀀸"        // 0.circle
-    case circledNumber10 = "􀓵"       // 10.circle
-    case circledStar = "􀕬"           // star.circle
-    case filledCircledStar = "􀕭"     // star.circle.fill
-    case circledInfo = "􀅴"           // info.circle
-    // Preferences sidebar tab icons
-    case paintpalette = "􀝥"          // paintpalette
-    case command = "􀆔"               // command
-    case gearshape = "􀣋"             // gearshape
-    case handRaised = "􀉻"            // hand.raised
-    // Inline button icons
-    case link = "􀉣"                  // link
-    case arrowTriangleBranch = "􀙠"  // arrow.triangle.branch
-    // Permission window icons
-    case accessibility = "􀕾"         // accessibility
-    case display = "􀢹"               // display
-    // Feedback window icons
-    case ladybug = "􀯔"               // ladybug
-    case lightbulb = "􀛭"             // lightbulb
-    // Segmented-control / button icons
-    case plus = "􀅼"                  // plus
-    case minus = "􀅽"                 // minus
-    case minusCircleFill = "􀁏"       // minus.circle.fill
-    // ShortcutStylePreference
-    case cursorarrowRays = "􀇰"       // cursorarrow.rays
-    case pauseRectangle = "􀊛"        // pause.rectangle
-    case magnifyingglass = "􀊫"       // magnifyingglass
-    // AppearanceSizePreference
-    case moonphaseWaningGibbousInverse = "􁐎"   // moonphase.waning.gibbous.inverse
-    case moonphaseLastQuarterInverse = "􁐏"     // moonphase.last.quarter.inverse
-    case moonphaseWaningCrescentInverse = "􁐐"  // moonphase.waning.crescent.inverse
-    case sparkles = "􀆿"              // sparkles
-    // AppearanceThemePreference
-    case sunMax = "􀆭"                // sun.max
-    case moonFill = "􀆺"              // moon.fill
-    case laptopcomputer = "􀟛"        // laptopcomputer
-}
-
 class TileFontIconView: NSView {
     enum Rendering {
         case symbol
         case badge
     }
-
-    struct SymbolCacheKey: Hashable {
-        // periphery:ignore - read by the synthesized Hashable
-        var symbol: String
-        // periphery:ignore - read by the synthesized Hashable
-        var size: CGFloat
-        // periphery:ignore - read by the synthesized Hashable
-        var colorKey: String
-    }
-
-    static let paragraphStyle = {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineHeightMultiple = 0.85
-        return paragraphStyle
-    }()
 
     private struct BadgeSizing {
         static let containerFromIconRatio = CGFloat(0.43)
@@ -84,8 +23,6 @@ class TileFontIconView: NSView {
         let textHeight: CGFloat
     }
 
-    static var symbolCache = [SymbolCacheKey: NSAttributedString]()
-
     static func badgeBaseSize(forIconSize iconSize: CGFloat) -> CGFloat {
         max((iconSize * BadgeSizing.containerFromIconRatio).rounded(), BadgeSizing.minContainerHeight)
     }
@@ -95,20 +32,20 @@ class TileFontIconView: NSView {
     private let symbolColor: NSColor
     private let badgeFillColor: NSColor
     private let badgeTextColor: NSColor
-    private let symbolFont: NSFont
+    private let symbolLayout: InlineSymbolLayout
     private let badgeFont: NSFont
     private let badgeContainerHeight: CGFloat
     private let badgeHorizontalPadding: CGFloat
-    /// Readable so `--qa-state` can report the badge as drawn (`QaTile.dockLabel`).
+    /// The badge's text, or the symbol's name. Readable so `--qa-state` can report the badge as drawn
+    /// (`QaTile.dockLabel`).
     private(set) var text = ""
-    private var cachedSymbolAttributedString: NSAttributedString?
     private var cachedBadgeAttributedString: NSAttributedString?
     private var cachedBadgeTextSize = NSSize.zero
 
     convenience init(symbol: Symbols, tooltip: String? = nil, size: CGFloat = Appearance.fontHeight, color: NSColor = Appearance.fontColor) {
         self.init(rendering: .symbol, initialText: symbol.rawValue, size: size, symbolColor: color, badgeFillColor: .clear, badgeTextColor: .clear)
         toolTip = tooltip
-        frame.size = symbolSizeForCurrentText()
+        frame.size = symbolLayout.cellSize
     }
 
     convenience init(badgeSize: CGFloat,
@@ -129,14 +66,13 @@ class TileFontIconView: NSView {
         self.symbolColor = symbolColor
         self.badgeFillColor = badgeFillColor
         self.badgeTextColor = badgeTextColor
-        symbolFont = NSFont(name: "SF Pro Text", size: (size * 0.85).rounded())!
+        symbolLayout = InlineSymbolLayout.cached(fontHeight: size)
         let badgeMetrics = Self.badgeMetrics(size)
         badgeContainerHeight = badgeMetrics.containerHeight
         badgeHorizontalPadding = Self.badgeHorizontalPadding(badgeMetrics.containerHeight)
         badgeFont = NSFont.systemFont(ofSize: badgeMetrics.textHeight)
         text = initialText
         super.init(frame: .zero)
-        cachedSymbolAttributedString = rendering == .symbol ? cachedSymbolText(initialText) : nil
         if rendering == .badge {
             cachedBadgeAttributedString = badgeAttributedText(initialText)
             cachedBadgeTextSize = cachedBadgeAttributedString!.size()
@@ -150,26 +86,13 @@ class TileFontIconView: NSView {
     override var isOpaque: Bool { false }
     override var intrinsicContentSize: NSSize { frame.size }
 
-    static func warmCaches(symbols: [Symbols], extraStrings: [String] = [], size: CGFloat, color: NSColor) {
-        let font = NSFont(name: "SF Pro Text", size: (size * 0.85).rounded())!
-        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: paragraphStyle]
-        let colorKey = symbolColorKey(color)
-        let strings = symbols.map { $0.rawValue } + extraStrings
-        for s in strings {
-            let key = SymbolCacheKey(symbol: s, size: size, colorKey: colorKey)
-            if symbolCache[key] == nil {
-                symbolCache[key] = NSAttributedString(string: s, attributes: attributes)
-            }
-        }
-    }
-
     func setText(_ text: String) {
         guard text.count <= 4 && rendering == .badge else { setFilledStar(); return }
         replaceTextIfNeeded(text)
     }
 
     func setFilledStar() {
-        replaceTextIfNeeded(rendering == .badge ? "" : Symbols.filledCircledStar.rawValue)
+        replaceTextIfNeeded(rendering == .badge ? "" : Symbols.filledCircledAsterisk.rawValue)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -183,11 +106,7 @@ class TileFontIconView: NSView {
     private func replaceTextIfNeeded(_ newText: String) {
         guard newText != text else { return }
         text = newText
-        if rendering == .symbol {
-            cachedSymbolAttributedString = cachedSymbolText(newText)
-            frame.size = symbolSizeForCurrentText()
-            invalidateIntrinsicContentSize()
-        } else {
+        if rendering == .badge {
             cachedBadgeAttributedString = badgeAttributedText(newText)
             cachedBadgeTextSize = cachedBadgeAttributedString!.size()
         }
@@ -195,8 +114,8 @@ class TileFontIconView: NSView {
     }
 
     private func drawSymbol() {
-        guard let cachedSymbolAttributedString else { return }
-        cachedSymbolAttributedString.draw(at: .zero)
+        guard let context = NSGraphicsContext.current else { return }
+        InlineSymbolCache.draw(text, layout: symbolLayout, tint: InlineSymbolCache.Tint(symbolColor), cellOrigin: .zero, in: context)
     }
 
     private func drawBadge() {
@@ -214,10 +133,6 @@ class TileFontIconView: NSView {
     private func anchoredBadgeRect() -> NSRect {
         let size = badgeFrameSize(textWidth: cachedBadgeTextSize.width, text: text)
         return NSRect(x: (frame.width - size.width).rounded(), y: 0, width: size.width, height: size.height)
-    }
-
-    private func symbolSizeForCurrentText() -> NSSize {
-        cachedSymbolAttributedString?.size() ?? .zero
     }
 
     private func badgeFrameSize(textWidth: CGFloat, text: String) -> NSSize {
@@ -257,19 +172,5 @@ class TileFontIconView: NSView {
 
     private static func badgeTextHeight(fromRawContainerHeight rawContainerHeight: CGFloat) -> CGFloat {
         min(max((rawContainerHeight * BadgeSizing.textFromContainerRatio).rounded(), BadgeSizing.minTextHeight), BadgeSizing.maxTextHeight)
-    }
-
-    private func cachedSymbolText(_ value: String) -> NSAttributedString {
-        let key = SymbolCacheKey(symbol: value, size: symbolSize, colorKey: Self.symbolColorKey(symbolColor))
-        if let cached = Self.symbolCache[key] {
-            return cached
-        }
-        let cached = NSAttributedString(string: value, attributes: [.font: symbolFont, .foregroundColor: symbolColor, .paragraphStyle: Self.paragraphStyle])
-        Self.symbolCache[key] = cached
-        return cached
-    }
-
-    static func symbolColorKey(_ color: NSColor) -> String {
-        (color.usingColorSpace(.deviceRGB) ?? color).description
     }
 }
