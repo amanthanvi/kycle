@@ -19,11 +19,11 @@
     "deadcode": "periphery scan"
   },
   "devDependencies": {
-    "@commitlint/cli": "^8.1.0",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^8.1.0",
-    "glob": "^10.0.0",
+    "glob": "^14.0.2",
     "husky": "^3.0.4",
-    "lint-staged": "^13.0.0"
+    "lint-staged": "^17.6.3"
   },
   "engines": {
     "node": ">=18.0.0"
