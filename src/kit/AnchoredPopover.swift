@@ -1,5 +1,4 @@
 import Cocoa
-import Carbon.HIToolbox.Events
 
 /// A status item can have a frame before its window and visible rect are ready. NSPopover.show
 /// silently does nothing in that state. Keep the request until layout makes it usable, or cancel it.
@@ -10,8 +9,6 @@ class AnchoredPopover: NSPopover {
     static var qaPositioningView: ((NSView) -> NSView)?
     #endif
     var isWaitingForAnchor: Bool { pending != nil }
-    var takesKeyboardFocus = true
-    var dismissesOnEscapeAndOutsideClick = false
     var settleTimeout = StatusItemAnchor.settleTimeout
     private var generation = UInt64(0)
     private var pending: (() -> Bool)?
@@ -25,7 +22,6 @@ class AnchoredPopover: NSPopover {
     private var closedObserver: NSObjectProtocol?
     private var floatingAnchor: NSWindow?
     private var appearanceObservation: NSKeyValueObservation?
-    private var dismissalMonitors = [Any]()
 
     func present(_ content: NSView, from item: NSStatusItem?, canPresent: @escaping () -> Bool = { true }, onShown: (() -> Void)? = nil) {
         present(content, from: item?.button, anchorIsHidden: { [weak item] in !(item?.isVisible ?? false) }, canPresent: canPresent, onShown: onShown)
@@ -92,8 +88,6 @@ class AnchoredPopover: NSPopover {
         showingGeneration = nil
         onShown = nil
         appearanceObservation = nil
-        dismissalMonitors.forEach { NSEvent.removeMonitor($0) }
-        dismissalMonitors = []
         stopObservingAnchor()
         removeObserver(&shownObserver)
         removeObserver(&closedObserver)
@@ -112,36 +106,8 @@ class AnchoredPopover: NSPopover {
             if shown {
                 self.pending = nil
                 self.stopObservingAnchor()
-                self.monitorDismissalEvents()
             }
         }
-    }
-
-    private func monitorDismissalEvents() {
-        guard dismissesOnEscapeAndOutsideClick else { return }
-        let events: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
-        // Nonactivating popovers need dismissal events while another app is active, including with a floating anchor.
-        dismissalMonitors = [
-            NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] in
-                self?.handleDismissalEvent($0, isGlobal: true)
-            },
-            NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] in
-                self?.handleDismissalEvent($0)
-                return $0
-            },
-        ].compactMap { $0 }
-    }
-
-    func handleDismissalEvent(_ event: NSEvent, isGlobal: Bool = false) {
-        guard dismissesOnEscapeAndOutsideClick, isShown else { return }
-        switch event.type {
-        case .keyDown:
-            guard event.keyCode == kVK_Escape else { return }
-        case .leftMouseDown, .rightMouseDown, .otherMouseDown:
-            if !isGlobal, let window = contentViewController?.view.window, event.window === window { return }
-        default: return
-        }
-        close()
     }
 
     /// An icon macOS never places produces no layout event to retry on (measured on macOS 27 with the item switched
@@ -182,11 +148,11 @@ class AnchoredPopover: NSPopover {
 
     private func display(relativeTo view: NSView, hidingArrow: Bool) -> Bool {
         if responds(to: NSSelectorFromString("setShouldHideAnchor:")) { setValue(hidingArrow, forKey: "shouldHideAnchor") }
-        if takesKeyboardFocus { NSApp.activate(ignoringOtherApps: true) }
+        NSApp.activate(ignoringOtherApps: true)
         show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
         if isShown, let window = contentViewController?.view.window {
             if behavior == .applicationDefined { window.hidesOnDeactivate = false }
-            if takesKeyboardFocus { window.makeKey() }
+            window.makeKey()
         }
         return isShown
     }
@@ -250,7 +216,6 @@ class AnchoredPopover: NSPopover {
     }
 
     deinit {
-        dismissalMonitors.forEach { NSEvent.removeMonitor($0) }
         for observer in [updateObserver, shownObserver, closedObserver].compactMap({ $0 }) {
             NotificationCenter.default.removeObserver(observer)
         }

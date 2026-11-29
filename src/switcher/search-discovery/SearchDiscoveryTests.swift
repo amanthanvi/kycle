@@ -5,7 +5,7 @@ import XCTest
 final class SearchDiscoveryTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private var context: SearchDiscoveryPolicy.Context {
-        .init(access: .trial(day: 5), windowCount: 8, hasShortcut: true)
+        .init(windowCount: 8, hasShortcut: true)
     }
 
     func testMascotFillsItsSlotWithoutClippingTheArtwork() throws {
@@ -44,24 +44,6 @@ final class SearchDiscoveryTests: XCTestCase {
         XCTAssertTrue(c.isEligible(history: history))
     }
 
-    func testTrialCalendarReservesExistingPrompts() {
-        for day in -1...15 {
-            var c = context
-            c.access = .trial(day: day)
-            XCTAssertEqual(c.isEligible(history: .init(hasSearched: false)),
-                           [1, 2, 4, 5, 6, 7, 8, 9, 10].contains(day), "day \(day)")
-        }
-    }
-
-    func testPurchaseAndExpirationStopDiscovery() {
-        var c = context
-        XCTAssertTrue(c.isEligible(history: .init(hasSearched: false)))
-        c.access = .pro
-        XCTAssertFalse(c.isEligible(history: .init(hasSearched: false)))
-        c.access = .locked
-        XCTAssertFalse(c.isEligible(history: .init(hasSearched: false)))
-    }
-
     func testUnknownOrUsedSearchNeverOffersHint() {
         XCTAssertFalse(context.isEligible(history: .init()))
         XCTAssertFalse(context.isEligible(history: .init(hasSearched: true)))
@@ -84,7 +66,7 @@ final class SearchDiscoveryTests: XCTestCase {
 
     func testRefusalSearchAndCompetingUIHavePriority() {
         let mutations: [(inout SearchDiscoveryPolicy.Context) -> Void] = [
-            { $0.enabled = false }, { $0.optedOut = true }, { $0.searchActive = true },
+            { $0.enabled = false }, { $0.searchActive = true },
             { $0.blockedByOtherUI = true }, { $0.hasShortcut = false },
         ]
         for mutate in mutations {
@@ -128,8 +110,7 @@ final class SearchDiscoveryTests: XCTestCase {
 
     #if DEBUG
     func testQAPreviewBypassesDiscoveryEligibilityOnlyForItsSession() {
-        let c = SearchDiscoveryPolicy.Context(access: .locked, windowCount: 1, enabled: false,
-                                              optedOut: true, hasShortcut: true)
+        let c = SearchDiscoveryPolicy.Context(windowCount: 1, enabled: false, hasShortcut: true)
         let history = SearchDiscoveryPolicy.History(hasSearched: true, exposures: 3, lastExposure: now)
         let preview = SearchDiscoveryPolicy.Opportunity()
         preview.isPreview = true
@@ -263,7 +244,6 @@ final class SearchDiscoveryTests: XCTestCase {
             XCTAssertFalse(panel.hintLabel.isSelectable)
             XCTAssertFalse(panel.hintLabel.cell!.usesSingleLineMode)
             XCTAssertTrue(try XCTUnwrap(panel.hintLabel.accessibilityLabel()?.contains("Command Shift F")))
-            XCTAssertFalse(panel.hintLabel.stringValue.contains("Pro"))
             XCTAssertFalse(panel.hintLabel.frame.intersects(panel.dismissButton.frame))
             XCTAssertTrue(NSRect(origin: .zero, size: size).contains(panel.hintLabel.frame))
             XCTAssertEqual(panel.background.layer?.borderWidth, 0)
@@ -352,20 +332,17 @@ final class SearchDiscoveryTests: XCTestCase {
 
     func testMessageAndTipUseEqualSharedBodyInsets() throws {
         _ = NSApplication.shared
-        for emphasized in [false, true] {
-            let message = MascotMessageView(title: "Trial status", message: "Get Pro to keep these features",
-                emphasizeMessage: emphasized)
-            let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: false)
-            window.contentView = message
-            window.setContentSize(message.fittingSize)
-            message.layoutSubtreeIfNeeded()
-            let bubble = try XCTUnwrap(message.arrangedSubviews.last as? SpeechBubbleView)
-            let content = try XCTUnwrap(bubble.subviews.first)
-            XCTAssertEqual(content.frame.minX - 11, 18, accuracy: 0.5)
-            XCTAssertEqual(bubble.bounds.maxX - content.frame.maxX - 1, 18, accuracy: 0.5)
-            XCTAssertEqual(content.frame.minY - 1, 18, accuracy: 0.5)
-            XCTAssertEqual(bubble.bounds.maxY - content.frame.maxY - 1, 18, accuracy: 0.5)
-        }
+        let message = MascotMessageView(title: "Send feedback", message: "Tell us what you think")
+        let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: false)
+        window.contentView = message
+        window.setContentSize(message.fittingSize)
+        message.layoutSubtreeIfNeeded()
+        let bubble = try XCTUnwrap(message.arrangedSubviews.last as? SpeechBubbleView)
+        let content = try XCTUnwrap(bubble.subviews.first)
+        XCTAssertEqual(content.frame.minX - 11, 18, accuracy: 0.5)
+        XCTAssertEqual(bubble.bounds.maxX - content.frame.maxX - 1, 18, accuracy: 0.5)
+        XCTAssertEqual(content.frame.minY - 1, 18, accuracy: 0.5)
+        XCTAssertEqual(bubble.bounds.maxY - content.frame.maxY - 1, 18, accuracy: 0.5)
         let panel = SearchDiscoveryPanel()
         _ = panel.prepare(shortcut: "S", spokenShortcut: "S", dark: false, highContrast: false, maxWidth: 560)
         XCTAssertEqual(panel.hintLabel.alignmentRect(forFrame: panel.hintLabel.frame).minX - 11, 18)
@@ -429,7 +406,6 @@ final class SearchDiscoveryTests: XCTestCase {
         var history = SearchDiscoveryPolicy.History(hasSearched: false)
         history.hasUsedExtraShortcut = false
         var context = SearchDiscoveryPolicy.Context(
-            access: .trial(day: 5),
             windowCount: 3,
             hasShortcut: true,
             extraShortcut: true

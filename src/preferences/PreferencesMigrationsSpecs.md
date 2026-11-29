@@ -10,7 +10,7 @@
 
 ## Behavior & edge cases
 
-- `didUpdate` records a strictly increasing numeric version before `preferencesVersion` is overwritten. The late reminder reads it once at usable startup. Fresh installs, equal versions, downgrades, empty saved versions and `#VERSION#` development placeholders return false. `testUpdateDetectionRequiresAnExistingOlderRelease` covers these boundaries.
+- **Fresh install** is recorded the first time `migratePreferences()` runs, the only moment that can still see a nil `preferencesVersion`, under its own `isFreshInstall` key. It is written once and never reclassified, so a new user whose first launch is interrupted resumes onboarding on the next launch, while an upgrading user goes straight to Settings. An existing defaults domain without the key (an upgrade) records `false`.
 
 - **Version gating (`shouldRun`)** uses `String.compare(_, options: .numeric)`. A migration with threshold `T` runs iff the stored version is **≤ T** (i.e. compare is *not* `.orderedDescending`). The `.numeric` option is load-bearing: lexically `"9" > "10"`, but numerically `9 < 10`, so a user on `9.x` still gets a `10.x` migration.
 - **Order matters**: `updateToNewPreferences` runs migrations newest-threshold-first; some depend on keys earlier ones leave behind. The per-migration tests isolate each, but the registration list in `updateToNewPreferences` is the integration contract.
@@ -25,7 +25,9 @@
 
 Mirrors `PreferencesMigrationsTests.swift` 1:1.
 
-### A. Version gating (`shouldRun`)
+### A. Version gating (`shouldRun`) and fresh install
+- **testFreshInstallIsRecordedOnceAndNeverReclassified** — the first recorded `true` survives a later `false`.
+- **testAnUpgradingUserIsNotAFreshInstall** — the first recorded `false` survives a later `true`.
 - **testVersionGatingRunsForOlderStoredVersion** — stored `6.0.0` ≤ threshold `10.13.0` → runs.
 - **testVersionGatingRunsForEqualVersion** — stored == threshold → runs.
 - **testVersionGatingSkipsForNewerStoredVersion** — stored `11.0.0` > `10.13.0` → skipped.

@@ -4,7 +4,7 @@
 
 ## Summary
 
-The Pro windows and the switcher show usage counts ("Search uses during your trial: 1,234").
+The switcher's VoiceOver description of an app's notification badge shows its count ("Red badge with number 1,234").
 `UsageStatsTestable` formats those counts for display.
 
 ## Behavior & edge cases

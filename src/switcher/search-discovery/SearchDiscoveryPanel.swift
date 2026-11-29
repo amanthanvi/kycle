@@ -7,7 +7,7 @@ final class SearchDiscoveryPanel: NSPanel {
     )
     static let dismissLabel = NSLocalizedString("Don't show discovery tips again", comment: "")
     let titleLabel = NSTextField(labelWithString: "")
-    private let rabbit = ProMascotView()
+    private let rabbit = MascotView()
     private let root = NSView()
     let hintLabel = NSTextField(labelWithString: "")
     let dismissButton = SearchDiscoveryCloseButton()
@@ -207,7 +207,7 @@ final class SearchDiscoveryCloseButton: NSButton {
     }
 }
 
-final class ProMascotView: NSImageView {
+final class MascotView: NSImageView {
     private static let artwork = NSImage(named: "pro-rabbit")
 
     init() {
@@ -227,10 +227,10 @@ final class MascotMessageView: NSStackView {
     private let heading = NSTextField(wrappingLabelWithString: "")
     private let detail = NSTextField(wrappingLabelWithString: "")
 
-    init(title: String, message: String, emphasizeMessage: Bool = false) {
+    init(title: String, message: String) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let rabbit = ProMascotView()
+        let rabbit = MascotView()
         rabbit.wantsLayer = true
         let shadow = NSShadow()
         shadow.shadowColor = NSColor.black.withAlphaComponent(0.28)
@@ -240,10 +240,10 @@ final class MascotMessageView: NSStackView {
         rabbit.translatesAutoresizingMaskIntoConstraints = false
         rabbit.widthAnchor.constraint(equalToConstant: 76).isActive = true
         rabbit.heightAnchor.constraint(equalToConstant: 76).isActive = true
-        heading.font = .systemFont(ofSize: emphasizeMessage ? 13 : 18, weight: emphasizeMessage ? .regular : .semibold)
-        heading.textColor = emphasizeMessage ? .secondaryLabelColor : .labelColor
-        detail.font = .systemFont(ofSize: emphasizeMessage ? 20 : 13, weight: emphasizeMessage ? .bold : .regular)
-        detail.textColor = emphasizeMessage ? .labelColor : .secondaryLabelColor
+        heading.font = .systemFont(ofSize: 18, weight: .semibold)
+        heading.textColor = .labelColor
+        detail.font = .systemFont(ofSize: 13)
+        detail.textColor = .secondaryLabelColor
         heading.isSelectable = false
         detail.isSelectable = false
         update(title: title, message: message)
@@ -260,16 +260,10 @@ final class MascotMessageView: NSStackView {
         spacing = 10
     }
 
-    func update(title: String, message: String, proGradient: Bool = false) {
+    func update(title: String, message: String) {
         heading.stringValue = title
         detail.stringValue = message
         detail.setAccessibilityLabel(message)
-        guard proGradient, let range = message.range(of: ProBadgeView.proLabel) else { return }
-        let text = NSMutableAttributedString(string: message,
-            attributes: [.font: detail.font!, .foregroundColor: detail.textColor!])
-        text.replaceCharacters(in: NSRange(range, in: message),
-            with: ProGradient.makeProTextAttachment(font: detail.font!))
-        detail.attributedStringValue = text
     }
 
     @available(*, unavailable)

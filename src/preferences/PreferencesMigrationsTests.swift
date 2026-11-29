@@ -32,13 +32,18 @@ final class PreferencesMigrationsTests: XCTestCase {
 
     // MARK: - A. Version gating (shouldRun)
 
-    func testUpdateDetectionRequiresAnExistingOlderRelease() {
-        for previous in [nil, "", "#VERSION#", "11.10.0", "11.11.0"] {
-            XCTAssertFalse(PreferencesMigrations.isVersionUpgrade(from: previous, to: "11.10.0"))
-        }
-        XCTAssertTrue(PreferencesMigrations.isVersionUpgrade(from: "11.9.0", to: "11.10.0"))
-        XCTAssertTrue(PreferencesMigrations.isVersionUpgrade(from: "7.0.0", to: "11.10.0"))
-        XCTAssertFalse(PreferencesMigrations.isVersionUpgrade(from: "11.9.0", to: "#VERSION#"))
+    func testFreshInstallIsRecordedOnceAndNeverReclassified() {
+        XCTAssertFalse(PreferencesMigrations.isFreshInstall)
+        PreferencesMigrations.markFreshInstallIfUnknown(true)
+        XCTAssertTrue(PreferencesMigrations.isFreshInstall)
+        PreferencesMigrations.markFreshInstallIfUnknown(false)
+        XCTAssertTrue(PreferencesMigrations.isFreshInstall, "a later launch must not reclassify a fresh install")
+    }
+
+    func testAnUpgradingUserIsNotAFreshInstall() {
+        PreferencesMigrations.markFreshInstallIfUnknown(false)
+        PreferencesMigrations.markFreshInstallIfUnknown(true)
+        XCTAssertFalse(PreferencesMigrations.isFreshInstall)
     }
 
     func testVersionGatingRunsForOlderStoredVersion() {
@@ -396,10 +401,6 @@ enum ShowHowPreference {
 
 extension App {
     static let version = "99.99.99"
-}
-
-extension ProTransitionState {
-    static func markFreshInstallIfUnknown(_ value: Bool) {}
 }
 
 // Preferences encoding surface used by the migrations

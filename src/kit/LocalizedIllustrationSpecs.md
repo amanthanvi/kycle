@@ -35,30 +35,24 @@ kerning and centered offsets based on the floored half-width of the glyph outlin
 preserve the approved native SVG placement. A 116-case pixel comparison covers light/dark,
 long text and Arabic.
 
-Optional `data-rtl-transform` values move comparison groups and reverse their arrow without
+Optional `data-rtl-transform` values move before/after groups and reverse their arrow without
 mirroring window contents. `data-dark-fill` changes only declared text colors. Both are
 compiled from the artwork, not hardcoded per illustration in Swift. Prepared images are
 cached by bundle, resource, locale, appearance, direction and text overrides, bounded at
 48 entries. Shared drawer caches are bounded at four bundles. Drawing an existing image
 does not repeat string substitution or fitting. Illustrations stay outside switcher input.
 
-All Settings appearance cards, Customize previews, Day 4 cards, Pro feature comparisons,
-and permission scenes use these resources. The rabbit and app/menu icons remain branding;
-interactive keycaps, success ticks, speech bubbles and ordinary controls remain native.
-Pro badges are native ProBadgeView overlays, never part of SVG artwork. Comparison headings
-and captions remain SVG text. An optional ID-to-string override supplies evidence-dependent
-wording (such as “With Pro”); overrides participate in the image cache key.
+All Settings appearance cards, Customize previews and permission scenes use these resources.
+The rabbit and app/menu icons remain branding; interactive keycaps, success ticks, speech
+bubbles and ordinary controls remain native. An optional ID-to-string override replaces an
+illustration's text by identifier; overrides participate in the image cache key.
 
 Every compiled resource is checked for native vector drawing. The compiler rejects unsupported
-features and external resources. Canonical sources retain bounded text metadata and no Pro badge. The two comparison desktops remain stationary;
-only the switcher is scaled for Auto Size. All three Settings styles are reviewed at native sizes.
-Switcher illustrations select the second item when available, consistently across Show/Hide
-and comparison variants. Search places its field inside the switcher above two matching
-Japan windows, compared with twelve smaller unfiltered windows. Shortcut captions sit
-below their examples, with a clear gap after the continuation dots. Comparison captions share
-a 218-unit baseline. Search shows tightly bounded yellow query matches in the two result
-titles, without a caret in its query field. Permission scenes retain their content scale with 12 extra points of desktop padding
-on each side, and use the same centered shaft-and-chevron arrow as the comparisons.
+features and external resources. Canonical sources retain bounded text metadata. All three
+Settings styles are reviewed at native sizes. Switcher illustrations select the second item
+when available, consistently across Show/Hide variants. Permission scenes retain their content
+scale with 12 extra points of desktop padding on each side, and use a centered shaft-and-chevron
+arrow between their before and after groups.
 English example titles fit at their authored font sizes without truncation; use shorter examples
 instead of relying on localization fitting. Customize Show/Hide pairs retain the same scene.
 The visible state outlines the affected accessory in red; the hidden state removes both the
@@ -77,12 +71,12 @@ outlines; text advance widths alone do not visually center the digits.
 Illustrations are decorative and excluded from the accessibility tree. Their surrounding headings,
 instructions and interactive controls provide the meaning without narrating example window content.
 
-All example window names, page content and comparison captions have entries in all 21 app
+All example window names and page content have entries in all 21 app
 language tables. Short examples must fit without truncation in every authored text slot.
 Safari branding, physical keycap legends and numeric Space labels are language-independent.
 The coverage test reads the shipped language tables and checks every compiled text node.
 
-Search result titles are translated as complete phrases, so word order can vary by language.
+Highlighted titles are translated as complete phrases, so word order can vary by language.
 `data-highlight-query` and `data-highlight-i18n` identify the localized matching word;
 `data-highlight-fill`, `data-highlight-text-fill` and `data-highlight-layout` own its colors
 and baseline-relative offset, height, horizontal padding and corner radius. Native drawing
