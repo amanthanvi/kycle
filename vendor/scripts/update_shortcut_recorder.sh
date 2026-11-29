@@ -43,6 +43,10 @@ patch_sr_bundle() {
 }
 patch_sr_bundle
 
+# The licence travels with the code: CC BY 4.0 requires the licence and attribution to accompany it.
+# docs/acknowledgments.md reproduces this text for the app to show: update it if the diff touches it.
+cp "$TMP/src/LICENSE.txt" "$TMP/src/ATTRIBUTION.md" "$DEST/"
+
 apply_local_patches "$DEST"
 
 # Write Package.swift (regenerated each update so the manifest stays in sync with the layout)

@@ -98,6 +98,7 @@
 "Japan itinerary" = "Japonya gezi planı";
 "Japan trip" = "Japonya gezisi";
 "Keep holding %@ then press %@" = "%@ tuşunu basılı tutarken %@ tuşuna basın";
+"Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle hiçbir garanti olmaksızın sunulur. Özgür bir yazılımdır: GNU General Public License sürüm 3’ün koşulları altında yeniden dağıtabilir ve değiştirebilirsiniz.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle klavyeye veya fareye erişemedi. Yeniden deneyebilir veya Kycle’dan çıkabilirsiniz.";
 "Kycle couldn’t start." = "Kycle başlatılamadı.";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle, Louis Pontoise ve katkıda bulunanların geliştirdiği AltTab’ın bir çatalıdır";
@@ -223,6 +224,7 @@
 "Usage" = "Kullanım";
 "Version" = "Sürüm";
 "View existing discussions" = "Mevcut tartışmaları görüntüle";
+"View the license" = "Lisansı görüntüle";
 "Vim keys" = "Vim tuşları";
 "Vim keys already assigned to other actions:\n%@" = "Vim tuşları zaten başka eylemlere atanmış:\n%@";
 "Visible Spaces" = "Görünen Alanlar";

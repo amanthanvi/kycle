@@ -98,6 +98,7 @@
 "Japan itinerary" = "Lịch đi Nhật Bản";
 "Japan trip" = "Du lịch Nhật Bản";
 "Keep holding %@ then press %@" = "Tiếp tục giữ %@ rồi nhấn %@";
+"Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle được cung cấp mà hoàn toàn không có bảo hành. Đây là phần mềm tự do: bạn có thể phân phối lại và sửa đổi nó theo các điều khoản của GNU General Public License, phiên bản 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle không thể truy cập bàn phím hoặc chuột. Bạn có thể thử lại hoặc thoát Kycle.";
 "Kycle couldn’t start." = "Không thể khởi động Kycle.";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle là một bản fork của AltTab do Louis Pontoise và các cộng tác viên phát triển";
@@ -223,6 +224,7 @@
 "Usage" = "Sử dụng";
 "Version" = "Phiên bản";
 "View existing discussions" = "Xem các thảo luận hiện có";
+"View the license" = "Xem giấy phép";
 "Vim keys" = "Phím Vim";
 "Vim keys already assigned to other actions:\n%@" = "Phím Vim đã được gán cho các hành động khác:\n%@";
 "Visible Spaces" = "Không gian hiển thị";

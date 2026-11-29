@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1A7E0C1E0000000000000001 /* LICENCE.md in Resources */ = {isa = PBXBuildFile; fileRef = D04BA459034C1885CA43A807 /* LICENCE.md */; };
+		1A7E0C1E0000000000000002 /* NOTICE.md in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E0C1E0000000000000003 /* NOTICE.md */; };
 		A11420261114000000000005 /* StatusItemLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11420261114000000000001 /* StatusItemLifecycleTests.swift */; };
 		A11420261114000000000004 /* StatusItemLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11420261114000000000000 /* StatusItemLifecycle.swift */; };
 		A11420261114000000000003 /* StatusItemLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11420261114000000000000 /* StatusItemLifecycle.swift */; };
@@ -444,6 +446,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		1A7E0C1E0000000000000003 /* NOTICE.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = NOTICE.md; sourceTree = "<group>"; };
 		A11420261114000000000002 /* StatusItemLifecycleSpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = StatusItemLifecycleSpecs.md; sourceTree = "<group>"; };
 		A11420261114000000000001 /* StatusItemLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemLifecycleTests.swift; sourceTree = "<group>"; };
 		A11420261114000000000000 /* StatusItemLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemLifecycle.swift; sourceTree = "<group>"; };
@@ -1308,6 +1311,7 @@
 				D04BA4336B6004A0A99849AD /* package.json */,
 				D04BA703DCD38D9757093312 /* scripts */,
 				D04BA459034C1885CA43A807 /* LICENCE.md */,
+				1A7E0C1E0000000000000003 /* NOTICE.md */,
 				D04BA2C9EF33A646D0977195 /* .github */,
 				4807A6C423A9CD190052A53E /* Frameworks */,
 				D04BA6251F309645757C6000 /* src */,
@@ -1926,6 +1930,8 @@
 				C79742CA78D3CC74B6920437 /* menubar-0.pdf in Resources */,
 				64C6A0192E08311D01D96E4E /* menubar-1.pdf in Resources */,
 				7D589F3A0C8DF93BA9E094C5 /* menubar-2.pdf in Resources */,
+				1A7E0C1E0000000000000001 /* LICENCE.md in Resources */,
+				1A7E0C1E0000000000000002 /* NOTICE.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

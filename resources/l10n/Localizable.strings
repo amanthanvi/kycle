@@ -299,6 +299,9 @@
 /* No comment provided by engineer. */
 "Keep holding %@ then press %@" = "Keep holding %1$@ then press %2$@";
 
+/* About window, under the copyright line */
+"Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3.";
+
 /* No comment provided by engineer. */
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle.";
 
@@ -673,6 +676,9 @@
 
 /* No comment provided by engineer. */
 "View existing discussions" = "View existing discussions";
+
+/* About window; opens the GNU GPL text bundled with the app */
+"View the license" = "View the license";
 
 /* No comment provided by engineer. */
 "Vim keys" = "Vim keys";

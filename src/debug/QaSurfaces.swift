@@ -199,7 +199,7 @@ enum QaSurfaces {
             sheet.orderOut(nil)
         }
         if !keepSettings { SettingsWindow.qaDiscard() }
-        let windows: [NSWindow?] = [AboutWindow.shared, FeedbackWindow.shared, PermissionsWindow.shared]
+        let windows: [NSWindow?] = [AboutWindow.shared, LicenceWindow.shared, FeedbackWindow.shared, PermissionsWindow.shared]
         windows.compactMap { $0 }.filter { $0.isVisible }.forEach { $0.close() }
         PermissionsWindow.qaForcedStatus = nil
         current = nil

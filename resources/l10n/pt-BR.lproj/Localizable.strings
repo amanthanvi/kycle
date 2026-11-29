@@ -98,6 +98,7 @@
 "Japan itinerary" = "Roteiro no Japão";
 "Japan trip" = "Tour no Japão";
 "Keep holding %@ then press %@" = "Continue segurando %@ e pressione %@";
+"Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "O Kycle é fornecido sem nenhuma garantia. É software livre: você pode redistribuí-lo e modificá-lo nos termos da GNU General Public License, versão 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "O Kycle não conseguiu acessar o teclado ou o mouse. Você pode tentar novamente ou encerrar o Kycle.";
 "Kycle couldn’t start." = "Não foi possível iniciar o Kycle.";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "O Kycle é um fork do AltTab, criado por Louis Pontoise e colaboradores";
@@ -223,6 +224,7 @@
 "Usage" = "Uso";
 "Version" = "Versão";
 "View existing discussions" = "Ver discussões existentes";
+"View the license" = "Ver a licença";
 "Vim keys" = "Teclas Vim";
 "Vim keys already assigned to other actions:\n%@" = "Teclas Vim já atribuídas a outras ações:\n%@";
 "Visible Spaces" = "Espaços visíveis";
