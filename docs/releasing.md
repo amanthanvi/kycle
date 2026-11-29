@@ -47,7 +47,7 @@ The script:
 3. checks the version keys, that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
 4. zips the app with `ditto`;
 5. if a notary profile is set: submits the zip to Apple's notary service, waits, staples the ticket to the app, checks it with Gatekeeper and zips it again;
-6. signs the zip with `sign_update --account kycle` and checks the signature against the `SUPublicEDKey` in the built app;
+6. signs the zip with `sign_update --account kycle` (or `--ed-key-file` when `KYCLE_SPARKLE_KEY_FILE` is set) and checks the signature against the `SUPublicEDKey` in the built app;
 7. writes `appcast.xml`, listing just this release: version, minimum macOS (`MACOSX_DEPLOYMENT_TARGET` from `config/base.xcconfig`), download URL, size and EdDSA signature.
 
 It leaves `build/release/v<version>/Kycle-<version>.zip` and `build/release/v<version>/appcast.xml`, plus the app's `.dSYM` for symbolicating crash logs (`build/` is gitignored). Re-running it replaces that release's output. The `gh release create` command is printed only for a notarized build.
@@ -83,6 +83,6 @@ The same steps could run in a GitHub Actions macOS job; this repository doesn't 
 
 - the Developer ID certificate and its private key as a base64 `.p12`, its password, and a password for a temporary keychain to import it into;
 - notarization credentials: an App Store Connect API key (`.p8` contents, key ID, issuer ID), or an Apple ID, app-specific password and team ID;
-- the Sparkle private key, passed to `sign_update` with `--ed-key-file` instead of `--account`.
+- the Sparkle private key, written to a file for the job.
 
-The script would also need small changes for CI, because it reads the notary profile and the Sparkle key from the login keychain.
+The script already accepts the Sparkle key from a file: set `KYCLE_SPARKLE_KEY_FILE` to its path and it signs with `sign_update --ed-key-file` instead of reading the login keychain. The notary profile would still need a CI equivalent, since the script reads it from the keychain.

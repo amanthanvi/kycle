@@ -8,7 +8,15 @@
 # Environment:
 #   KYCLE_NOTARY_PROFILE  notarytool keychain profile (`xcrun notarytool store-credentials`).
 #                         Unset: notarization is skipped with a warning.
+#   KYCLE_SPARKLE_KEY_FILE  file holding the Sparkle EdDSA private key (for CI). Unset: the key is read
+#                         from the login Keychain, account "kycle".
 set -euo pipefail
+
+# Before the cd below, so a relative path is relative to the caller's directory.
+case "${KYCLE_SPARKLE_KEY_FILE:-}" in
+    "" | /*) ;;
+    *) KYCLE_SPARKLE_KEY_FILE="$PWD/$KYCLE_SPARKLE_KEY_FILE" ;;
+esac
 
 REPO_SLUG="amanthanvi/kycle"
 APP_NAME="Kycle"
@@ -67,6 +75,9 @@ xcrun --find swift >/dev/null 2>&1 || die "'swift' not found through xcrun (inst
 if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
     xcrun --find notarytool >/dev/null 2>&1 || die "'notarytool' not found through xcrun (needs Xcode 13+)"
     xcrun --find stapler >/dev/null 2>&1 || die "'stapler' not found through xcrun"
+fi
+if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
+    { [ -f "$KYCLE_SPARKLE_KEY_FILE" ] && [ -r "$KYCLE_SPARKLE_KEY_FILE" ]; } || die "KYCLE_SPARKLE_KEY_FILE is set but '$KYCLE_SPARKLE_KEY_FILE' is not a readable file"
 fi
 
 step "Checking the working tree"
@@ -160,14 +171,20 @@ else
     spctl --assess --type execute -vv "$APP" 2>&1 | sed 's/^/  /' || true
 fi
 
-step "Signing the zip for Sparkle (Keychain account '$SPARKLE_KEY_ACCOUNT'; macOS may ask to allow Keychain access)"
-signature_and_length="$("$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$ZIP")" || die "sign_update failed; is the Sparkle key in this Mac's login Keychain under account '$SPARKLE_KEY_ACCOUNT'?"
+if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
+    step "Signing the zip for Sparkle (key file from KYCLE_SPARKLE_KEY_FILE)"
+    # On a malformed key, sign_update prints the key file's contents to stdout. Never echo this capture.
+    signature_and_length="$("$SIGN_UPDATE" --ed-key-file "$KYCLE_SPARKLE_KEY_FILE" "$ZIP")" || die "sign_update failed with the key file"
+else
+    step "Signing the zip for Sparkle (Keychain account '$SPARKLE_KEY_ACCOUNT'; macOS may ask to allow Keychain access)"
+    signature_and_length="$("$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$ZIP")" || die "sign_update failed; is the Sparkle key in this Mac's login Keychain under account '$SPARKLE_KEY_ACCOUNT'?"
+fi
 ED_SIGNATURE="$(sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p' <<< "$signature_and_length")"
 LENGTH="$(stat -f %z "$ZIP")"
 [ -n "$ED_SIGNATURE" ] || die "could not read the signature from sign_update's output"
 grep -q "length=\"$LENGTH\"" <<< "$signature_and_length" || die "sign_update's length doesn't match the zip's size ($LENGTH)"
 # Installed copies verify updates against their own SUPublicEDKey, so check against the one this
-# build embeds. A mismatch means the Keychain key or the app's key is wrong; publishing would
+# build embeds. A mismatch means the signing key (Keychain or file) or the app's key is wrong; publishing would
 # strand every install.
 cat > "$SCRATCH/verify.swift" <<'SWIFT'
 import CryptoKit

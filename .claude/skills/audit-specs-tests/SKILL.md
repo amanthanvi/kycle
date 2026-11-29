@@ -1,13 +1,13 @@
 ---
 name: audit-specs-tests
-description: Audit the AltTab test suite for spec/test/code consistency. For every co-located triad in `src/` (`Foo.swift` + `FooSpecs.md` + `FooTests.swift`), it cross-checks that each XCTest method has a matching scenario line in the spec and vice-versa, flags drift between a scenario's description and the test's doc-comment, and reports orphan tests, orphan scenarios, and unpaired files. Use after adding or editing any `*Tests.swift` / `*Specs.md`, before committing a test change, or to get an overall health check of the suite.
+description: Audit the Kycle test suite for spec/test/code consistency. For every co-located triad in `src/` (`Foo.swift` + `FooSpecs.md` + `FooTests.swift`), it cross-checks that each XCTest method has a matching scenario line in the spec and vice-versa, flags drift between a scenario's description and the test's doc-comment, and reports orphan tests, orphan scenarios, and unpaired files. Use after adding or editing any `*Tests.swift` / `*Specs.md`, before committing a test change, or to get an overall health check of the suite.
 ---
 
 # /audit-specs-tests
 
 ## Project context
 
-AltTab co-locates tests and a living spec next to the source they cover. The convention (see the plan in `.claude/plans/` and `src/switcher/state/` as a worked example) is a **triad** per concept:
+Kycle co-locates tests and a living spec next to the source they cover. The convention (see `src/switcher/state/` as a worked example, and the triad rule in `AGENTS.md`) is a **triad** per concept:
 
 ```
 src/<feature>/
@@ -36,7 +36,7 @@ Pair by base name in the **same folder**: `<Base>Tests.swift` ⇔ `<Base>Specs.m
    find src -name '*Tests.swift' | sort
    find src -name '*Specs.md' | sort
    ```
-   Also list any test files still under `unit-tests/` and flag them as **not yet migrated** (the target end-state is zero test files outside `src/`).
+   Also flag any `*Tests.swift` or `*Specs.md` outside `src/` (the convention is that all of them live next to the source under `src/`).
 
 2. **For each `*Tests.swift`, extract the test methods and their doc-comments.** Test names:
    ```sh
@@ -61,5 +61,5 @@ Pair by base name in the **same folder**: `<Base>Tests.swift` ⇔ `<Base>Specs.m
 
 - A per-triad status table: `folder/Base` · #tests · #scenarios · status (✅ in sync / ⚠️ drift / ❌ unpaired).
 - A punch list grouped by finding type (orphan tests, orphan scenarios, description drift, unpaired, undocumented kernel branches), each with the file + line.
-- The count of test files still outside `src/` (migration progress).
+- Any test or spec files found outside `src/`.
 - If nothing is wrong, say so plainly. Then offer to fix the drift (regenerate stale spec scenario indexes) and list exactly which files would change.
