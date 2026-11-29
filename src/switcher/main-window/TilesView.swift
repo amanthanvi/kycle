@@ -35,6 +35,7 @@ class TilesView {
         initialized = true
         growPoolToCoverWindows()
         Self.updateCachedSizes()
+        warmStatusIcons()
     }
 
     static func growPoolToCoverWindows() {
@@ -310,9 +311,13 @@ class TilesView {
         layoutCache.iconWidth = iconCellSize.width
         layoutCache.iconHeight = iconCellSize.height
         layoutCache.comfortableReadabilityWidth = TileView.widthOfComfortableReadability()
-        TileFontIconView.symbolCache.removeAll()
-        let spaceNumberStrings = (0...19).map { StatusIconsView.symbolForSpace($0) }
-        TileFontIconView.warmCaches(symbols: [.circledPlusSign, .circledMinusSign, .circledSlashSign, .circledStar], extraStrings: spaceNumberStrings, size: Appearance.fontHeight, color: Appearance.fontColor)
+    }
+
+    /// Off the summon path: launch and appearance changes. A size the auto-size pass picks later renders its
+    /// icons on first draw.
+    private static func warmStatusIcons() {
+        let scale = NSScreen.screens.map { $0.backingScaleFactor }.max() ?? 2
+        InlineSymbolCache.warm(StatusIconsView.commonSymbols, layout: .cached(fontHeight: Appearance.fontHeight), tint: InlineSymbolCache.Tint(Appearance.fontColor), scale: scale)
     }
 
     static func updateBackgroundView() {
@@ -384,6 +389,7 @@ class TilesView {
         lastRowSignature.removeAll()
         cachedSearchBarHeight = nil
         Self.updateCachedSizes()
+        warmStatusIcons()
     }
 
     static func highlight(_ indexInRecycledViews: Int) {

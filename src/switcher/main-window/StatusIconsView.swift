@@ -2,6 +2,7 @@ import Cocoa
 
 class StatusIconsView: FlippedView {
     struct Icon {
+        /// A system symbol name
         var symbol: String
         var tooltip: String?
         var visible = false
@@ -12,12 +13,14 @@ class StatusIconsView: FlippedView {
     static let fullscreenIdx = 2
     static let minimizedIdx = 3
 
-    private static let defaultSymbols: [(Symbols, String?)] = [
-        (.circledNumber0, nil),
-        (.circledSlashSign, NSLocalizedString("App is hidden", comment: "")),
-        (.circledPlusSign, NSLocalizedString("Window is fullscreen", comment: "")),
-        (.circledMinusSign, NSLocalizedString("Window is minimized", comment: "")),
+    private static let defaultSymbols: [(String, String?)] = [
+        (symbolForSpace(0), nil),
+        (Symbols.circledSlashSign.rawValue, NSLocalizedString("App is hidden", comment: "")),
+        (Symbols.circledPlusSign.rawValue, NSLocalizedString("Window is fullscreen", comment: "")),
+        (Symbols.circledMinusSign.rawValue, NSLocalizedString("Window is minimized", comment: "")),
     ]
+    /// The symbols `TilesView` renders ahead of the first summon: every status icon, with Spaces up to 19.
+    static let commonSymbols = defaultSymbols.map { $0.0 } + [Symbols.circledAsterisk.rawValue] + (1...19).map { symbolForSpace($0) }
 
     var icons: [Icon]
     private var visibleCount = 0
@@ -36,37 +39,16 @@ class StatusIconsView: FlippedView {
     }
 
     override init(frame: NSRect) {
-        icons = Self.defaultSymbols.map { Icon(symbol: $0.0.rawValue, tooltip: $0.1) }
-        iconCellSize = Self.measureIconCellSize()
+        icons = Self.defaultSymbols.map { Icon(symbol: $0.0, tooltip: $0.1) }
+        iconCellSize = InlineSymbolLayout.cached(fontHeight: Appearance.fontHeight).cellSize
         super.init(frame: frame)
-    }
-
-    private static func measureIconCellSize() -> NSSize {
-        let font = NSFont(name: "SF Pro Text", size: (Appearance.fontHeight * 0.85).rounded())!
-        let measureAttrs: [NSAttributedString.Key: Any] = [.font: font, .paragraphStyle: TileFontIconView.paragraphStyle]
-        return NSAttributedString(string: Symbols.circledNumber0.rawValue, attributes: measureAttrs).size()
     }
 
     /// Re-apply appearance-baked metrics so a recycled instance survives an appearance change
     /// without being reallocated (which would free this tooltip owner; see TileView.reapplyAppearance).
     func reapplyAppearance() {
-        iconCellSize = Self.measureIconCellSize()
+        iconCellSize = InlineSymbolLayout.cached(fontHeight: Appearance.fontHeight).cellSize
         tooltipsDirty = true
-    }
-
-    static func cachedAttrString(for symbol: String) -> NSAttributedString {
-        let size = Appearance.fontHeight
-        let color = Appearance.fontColor
-        let key = TileFontIconView.SymbolCacheKey(symbol: symbol, size: size, colorKey: TileFontIconView.symbolColorKey(color))
-        if let cached = TileFontIconView.symbolCache[key] { return cached }
-        let font = NSFont(name: "SF Pro Text", size: (size * 0.85).rounded())!
-        let str = NSAttributedString(string: symbol, attributes: [
-            .font: font,
-            .foregroundColor: color,
-            .paragraphStyle: TileFontIconView.paragraphStyle,
-        ])
-        TileFontIconView.symbolCache[key] = str
-        return str
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -82,7 +64,7 @@ class StatusIconsView: FlippedView {
     }
 
     func setSpaceStar() {
-        icons[Self.spaceIdx].symbol = Symbols.circledStar.rawValue
+        icons[Self.spaceIdx].symbol = Symbols.circledAsterisk.rawValue
         icons[Self.spaceIdx].tooltip = NSLocalizedString("Window is on every Space", comment: "")
     }
 
@@ -91,11 +73,9 @@ class StatusIconsView: FlippedView {
         icons[Self.spaceIdx].tooltip = String(format: NSLocalizedString("Window is on Space %d", comment: ""), number)
     }
 
+    /// SF Symbols has circled numbers from 0 to 50; `TileView` shows Spaces past 30 as on every Space.
     static func symbolForSpace(_ number: Int) -> String {
-        let (base, offset) = number <= 9
-            ? (Symbols.circledNumber0.rawValue, number * 2)
-            : (Symbols.circledNumber10.rawValue, number - 10)
-        return String(UnicodeScalar(Int(base.unicodeScalars.first!.value) + offset)!)
+        "\(number).circle"
     }
 
     var spaceVisible: Bool { icons[Self.spaceIdx].visible }
@@ -144,9 +124,11 @@ class StatusIconsView: FlippedView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard visibleCount > 0 else { return }
+        guard visibleCount > 0, let context = NSGraphicsContext.current else { return }
+        let layout = InlineSymbolLayout.cached(fontHeight: Appearance.fontHeight)
+        let tint = InlineSymbolCache.Tint(Appearance.fontColor)
         forEachVisibleIcon { icon, rect in
-            Self.cachedAttrString(for: icon.symbol).draw(at: rect.origin)
+            InlineSymbolCache.draw(icon.symbol, layout: layout, tint: tint, cellOrigin: rect.origin, in: context)
         }
     }
 }

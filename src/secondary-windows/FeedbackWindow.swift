@@ -461,8 +461,7 @@ class FeedbackKindCard: NSButton {
         return nil
     }
 
-    // Rendered from the bundled SF Pro Text subset. Template tinting is applied at runtime
-    // via contentTintColor — same pattern as PermissionView.
+    // A template image, tinted via contentTintColor
     private static func makeIcon(symbol: Symbols, tint: NSColor) -> NSView {
         let image = NSImage.fromSymbol(symbol, pointSize: 28)
         let iv = NSImageView(image: image)

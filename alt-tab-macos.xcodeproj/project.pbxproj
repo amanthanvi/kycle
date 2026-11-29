@@ -22,6 +22,9 @@
 		F01500000000000000000011 /* LocalizedIllustration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01500000000000000000001 /* LocalizedIllustration.swift */; };
 		F01500000000000000000012 /* LocalizedIllustration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01500000000000000000001 /* LocalizedIllustration.swift */; };
 		F01500000000000000000013 /* LocalizedIllustrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01500000000000000000002 /* LocalizedIllustrationTests.swift */; };
+		5F530FCCFEB22261AF3A884A /* SymbolImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B8FFB6F6F8411B4CB30357 /* SymbolImages.swift */; };
+		228A947EBB8E55202A94D610 /* SymbolImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B8FFB6F6F8411B4CB30357 /* SymbolImages.swift */; };
+		745C4A6520584499AF53CA04 /* SymbolImagesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F301CEF19982FC2E1EA72BC /* SymbolImagesTests.swift */; };
 		F01500000000000000000014 /* native-illustrations in Resources */ = {isa = PBXBuildFile; fileRef = F01500000000000000000003 /* native-illustrations */; };
 		1C96108A0CB2565233FE100B /* TableGroupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C961FB3DCF4906FEEF4A23D /* TableGroupView.swift */; };
 		1C96182D2ECA735740ED474E /* ImageTextButtonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9617C5839903D752070CF2 /* ImageTextButtonView.swift */; };
@@ -455,6 +458,8 @@
 		F01700000000000000000001 /* IllustrationDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IllustrationDrawer.swift; sourceTree = "<group>"; };
 		F01500000000000000000001 /* LocalizedIllustration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizedIllustration.swift; sourceTree = "<group>"; };
 		F01500000000000000000002 /* LocalizedIllustrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizedIllustrationTests.swift; sourceTree = "<group>"; };
+		C1B8FFB6F6F8411B4CB30357 /* SymbolImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolImages.swift; sourceTree = "<group>"; };
+		9F301CEF19982FC2E1EA72BC /* SymbolImagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolImagesTests.swift; sourceTree = "<group>"; };
 		F01500000000000000000003 /* native-illustrations */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "resources/native-illustrations"; sourceTree = SOURCE_ROOT; };
 		02540420CE27E6C973652426 /* menubar-0.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "menubar-0.pdf"; sourceTree = "<group>"; };
 		126D5AA615CEE89F73C22DA7 /* menubar-1.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "menubar-1.pdf"; sourceTree = "<group>"; };
@@ -1388,6 +1393,8 @@
 				F01700000000000000000001 /* IllustrationDrawer.swift */,
 				F01500000000000000000001 /* LocalizedIllustration.swift */,
 				F01500000000000000000002 /* LocalizedIllustrationTests.swift */,
+				C1B8FFB6F6F8411B4CB30357 /* SymbolImages.swift */,
+				9F301CEF19982FC2E1EA72BC /* SymbolImagesTests.swift */,
 				AA2026092800000000000011 /* AnchoredPopover.swift */,
 				AA2026092800000000000014 /* AnchoredPopoverTests.swift */,
 				D04BA6D57A1456C07318B8EA /* GridView.swift */,
@@ -1973,6 +1980,8 @@
 				F01700000000000000000012 /* IllustrationDrawer.swift in Sources */,
 				F01500000000000000000012 /* LocalizedIllustration.swift in Sources */,
 				F01500000000000000000013 /* LocalizedIllustrationTests.swift in Sources */,
+				228A947EBB8E55202A94D610 /* SymbolImages.swift in Sources */,
+				745C4A6520584499AF53CA04 /* SymbolImagesTests.swift in Sources */,
 				10F5AECE239ADA681CF68695 /* SearchDiscoveryShortcut.swift in Sources */,
 				389D13E4E7FFA467D5BC68D8 /* SearchDiscoveryPolicy.swift in Sources */,
 				31F45195947F044608CC5D8A /* SearchDiscoveryPanel.swift in Sources */,
@@ -2134,6 +2143,7 @@
 				CDEFF4734BFF97A6FFE04CC9 /* SegmentSymbol.swift in Sources */,
 				F01700000000000000000011 /* IllustrationDrawer.swift in Sources */,
 				F01500000000000000000011 /* LocalizedIllustration.swift in Sources */,
+				5F530FCCFEB22261AF3A884A /* SymbolImages.swift in Sources */,
 				C966F89BC7C0D1E5F7C9B26E /* SearchDiscoveryShortcut.swift in Sources */,
 				254094A701BAF49F701F7EFF /* SearchDiscoveryPolicy.swift in Sources */,
 				E7DC5BA37EF80DD2802D96BD /* SearchDiscoveryPanel.swift in Sources */,
