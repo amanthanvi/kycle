@@ -119,7 +119,7 @@ class GeneralTab {
             return
         }
         let filtered = dict.filter { Preferences.ownedKeys.contains($0.key) }
-        UserDefaults.standard.setPersistentDomain(filtered, forName: App.bundleIdentifier)
+        UserDefaults.standard.setPersistentDomain(filtered.merging(PreferencesMigrations.afterReplacingTheDomain) { $1 }, forName: App.bundleIdentifier)
         CachedUserDefaults.cache.withLock { $0.removeAll() }
         Preferences.invalidateAllCache()
         let alert = NSAlert()

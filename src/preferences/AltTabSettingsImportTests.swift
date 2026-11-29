@@ -53,6 +53,19 @@ final class AltTabSettingsImportTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: AltTabSettingsImport.doneKey))
     }
 
+    func testAltTabsScreenRecordingAnswerIsNotAdopted() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1", "screenRecordingPermissionSkipped": "true"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertNil(defaults.object(forKey: "screenRecordingPermissionSkipped"), "macOS grants Screen Recording per app, so Kycle asks for itself")
+        XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "1")
+    }
+
+    func testANewerAltTabStillHasItsDroppedMenubarIconMapped() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.12.0", "menubarIcon": "4"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "1", "legacy filled becomes filled, though no migration threshold is above 11.10.2")
+    }
+
     func testOldAltTabSettingsTakeTheMigrationsAnUpgradeWouldHaveRun() throws {
         altTab[AltTabSettingsImport.bundleIdentifier] = [
             "preferencesVersion": "10.3.0", "holdShortcut": "⌘", "language": "5", "showAppsOrWindows": "1", "crashPolicy": "0",
@@ -125,6 +138,14 @@ final class AltTabSettingsImportTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "appearanceStyle"))
     }
 
+    func testAfterAResetTheNextLaunchIsNotAFirstLaunch() {
+        PreferencesMigrations.afterReplacingTheDomain.forEach { defaults.set($0.value, forKey: $0.key) }
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
+        PreferencesMigrations.migratePreferences()
+        XCTAssertNil(defaults.object(forKey: "appearanceStyle"), "AltTab's settings are not imported again")
+        XCTAssertFalse(PreferencesMigrations.isFreshInstall, "onboarding is not replayed for someone who reset or loaded a settings file")
+    }
+
     func testTheImportHappensOnce() {
         altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
         PreferencesMigrations.migratePreferences()
@@ -158,6 +179,6 @@ extension Preferences {
     static let ownedKeys: Set<String> = [
         "appearanceStyle", "appearanceSize", "shortcutStyle", "appearanceStyleOverride", "appearanceSizeOverride",
         "shortcutStyleOverride", "holdShortcut", "language", "showAppsOrWindows2", "startAtLogin", "updatePolicy",
-        "exceptions", "settingsWindowShownOnFirstLaunch", "screenRecordingPermissionSkipped",
+        "exceptions", "settingsWindowShownOnFirstLaunch", "screenRecordingPermissionSkipped", "menubarIcon",
     ]
 }

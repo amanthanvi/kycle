@@ -165,7 +165,7 @@ class Preferences {
 
     static func resetAll() {
         UserDefaults.standard.removePersistentDomain(forName: App.bundleIdentifier)
-        UserDefaults.standard.set(true, forKey: AltTabSettingsImport.doneKey)
+        PreferencesMigrations.afterReplacingTheDomain.forEach { UserDefaults.standard.set($0.value, forKey: $0.key) }
         invalidateAllCache()
     }
 

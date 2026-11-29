@@ -11,6 +11,11 @@ class PreferencesMigrations {
     /// launch left unfinished still resumes onboarding on the next one.
     static var isFreshInstall: Bool { defaults.bool(forKey: "isFreshInstall") }
 
+    /// Bookkeeping to restore after wiping or replacing the whole domain (reset, settings file import). Without
+    /// it the next launch looks like a first one: it would import AltTab's settings again, and replay onboarding
+    /// for someone who has been using the app.
+    static let afterReplacingTheDomain: [String: Bool] = [AltTabSettingsImport.doneKey: true, "isFreshInstall": false]
+
     static func removeCorruptedPreferences() {
         // from v5.1.0+, there are crash reports of users somehow having their hold shortcuts set to ""
         ["holdShortcut", "holdShortcut2", "holdShortcut3", "holdShortcut4", "holdShortcut5"].forEach {
@@ -39,6 +44,8 @@ class PreferencesMigrations {
     static func migrateImported(_ altTabVersion: String) {
         guard altTabVersion != "#VERSION#" else { return }
         updateToNewPreferences(altTabVersion)
+        // An AltTab newer than every threshold runs no migration, yet still stores the icons Kycle dropped.
+        migrateLegacyMenubarIcons()
     }
 
     /// Only the first launch knows; later ones must not reclassify the user.

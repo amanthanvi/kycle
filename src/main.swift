@@ -14,12 +14,18 @@ if let command = CliClient.detectCommand() {
 // - SIGTRAP: if the app crashes in swift code (e.g. unexpected nil object), SIGTRAP is sent
 // - SIGKILL: if we stop the app using SIGKILL (e.g. stopping from IntelliJ, or from the terminal), there is no chance to intercept it
 //
-// SIGTRAP keeps an in-handler exit because it is SYNCHRONOUS: the thread is stopped ON the trapping
-// instruction, so ignoring it would re-run that instruction forever and a queued handler would never get a
-// turn. The process is going down either way there, so the stack dump is worth the risk of running the
-// handler.
+// SIGTRAP is handled in the handler itself because it is SYNCHRONOUS: the thread is stopped ON the trapping
+// instruction, so a queued handler would never get a turn. The process is going down either way there, so
+// the cleanup is worth the risk of running it in a handler.
+//
+// The handler then restores the default action and returns, which re-runs the trapping instruction: the
+// second trap ends the process as a crash, so macOS writes a report to ~/Library/Logs/DiagnosticReports with
+// the stack that actually crashed. Exiting here instead would look like a normal quit and leave nothing to
+// diagnose. An uncaught NSException arrives this way too: `NSApplicationCrashOnExceptions` (App.init) makes
+// AppKit trap on it.
 signal(SIGTRAP) { s in
-    emergencyExit("Exiting after receiving signal", s)
+    emergencyCleanup("Crashing after receiving signal", s)
+    signal(SIGTRAP, SIG_DFL)
 }
 // - SIGTERM: if the app is quit/force-quit from Activity Monitor, it will receive SIGTERM and applicationWillTerminate won't be called
 // - SIGINT/SIGHUP: if the app was launched from a terminal, ctrl-C reaches its whole process group and
@@ -56,9 +62,10 @@ sigemptyset(&handledMask)
 pthread_sigmask(SIG_UNBLOCK, &handledMask, nil)
 
 // - if the app crashes in objective-c code, an NSException may be sent
-// we intercept the exception, and do an emergency exit
+// We clean up and return: the runtime then aborts, which macOS records as a crash with the exception's
+// backtrace.
 NSSetUncaughtExceptionHandler { (exception) in
-    emergencyExit("Exiting after receiving uncaught NSException", exception)
+    emergencyCleanup("Crashing after uncaught NSException", exception)
 }
 
 App.shared.run()
@@ -70,11 +77,9 @@ func printStackTrace() {
     }
 }
 
-// during an emergency exit, we re-enable the native command+tab, and log
-// note: _exit, not exit. exit runs atexit handlers and static destructors, which tear down
-// framework state (e.g. mutexes) while other threads are still running. AppKit's event thread
-// then crashes with 'mutex lock failed: Invalid argument'
-fileprivate func emergencyExit(_ logs: Any?...) {
+/// What must happen however the process ends: the native command+tab comes back, and in-flight captures
+/// finish.
+fileprivate func emergencyCleanup(_ logs: Any?...) {
     setNativeCommandTabEnabled(true)
     print(logs)
     printStackTrace()
@@ -82,6 +87,14 @@ fileprivate func emergencyExit(_ logs: Any?...) {
     StapledTicket.restoreBeforeExit()
     fflush(stdout)
     fflush(stderr)
+}
+
+// For a requested quit (TERM, INT, HUP), not a crash.
+// note: _exit, not exit. exit runs atexit handlers and static destructors, which tear down
+// framework state (e.g. mutexes) while other threads are still running. AppKit's event thread
+// then crashes with 'mutex lock failed: Invalid argument'
+fileprivate func emergencyExit(_ logs: Any?...) {
+    emergencyCleanup(logs)
     _exit(0)
 }
 

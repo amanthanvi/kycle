@@ -32,9 +32,9 @@ class App: NSApplication {
     private static let switcherUiRepaintCoalescer = RepaintCoalescer()
 
     override init() {
-        // An exception that escapes to the run loop must reach `NSSetUncaughtExceptionHandler` (main.swift:
-        // `emergencyExit`, which restores the native ⌘Tab) instead of AppKit logging it and carrying on with
-        // half-updated state.
+        // An exception that escapes to the run loop must end the process through main.swift's crash path
+        // (`emergencyCleanup`, which restores the native ⌘Tab, then a crash macOS reports) instead of AppKit
+        // logging it and carrying on with half-updated state.
         UserDefaults.standard.register(defaults: ["NSApplicationCrashOnExceptions": true])
         super.init()
         _ = Self.activity

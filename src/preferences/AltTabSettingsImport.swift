@@ -15,9 +15,11 @@ enum AltTabSettingsImport {
     static var readDomain: (String) -> [String: Any]? = { name in
         App.bundleIdentifier == bundleIdentifier ? nil : UserDefaults.standard.persistentDomain(forName: name)
     }
-    /// Owned keys that record this install's first run rather than a choice. Leaving it out makes Kycle open
-    /// its Settings once, showing the imported values.
-    private static let excludedOwnedKeys: Set<String> = ["settingsWindowShownOnFirstLaunch"]
+    /// Owned keys that record what happened to AltTab's install rather than a choice. Without
+    /// `settingsWindowShownOnFirstLaunch` Kycle opens its Settings once, showing the imported values. Without
+    /// `screenRecordingPermissionSkipped` Kycle asks for Screen Recording itself: macOS grants it per app, so
+    /// AltTab's answer says nothing about Kycle, and nothing clears that flag once AltTab was granted later.
+    private static let excludedOwnedKeys: Set<String> = ["settingsWindowShownOnFirstLaunch", "screenRecordingPermissionSkipped"]
     /// Not an owned preference, but the user's choice: `LanguagePreference` writes the app language here.
     private static let extraKeys: Set<String> = ["AppleLanguages"]
     /// Bookkeeping the importing launch writes for itself.
