@@ -196,7 +196,6 @@
 "Start" = "Start";
 "Start at login" = "Starta vid inloggning";
 "Suggest a change" = "Föreslå en ändring";
-"Support this project" = "Stöd projektet";
 "Switch between 3 different styles. You can customize them." = "Växla mellan 3 olika stilar. Du kan anpassa dem.";
 "Sync with global value" = "Synkronisera med globalt värde";
 "System" = "System";
@@ -226,7 +225,6 @@
 "Vim keys" = "Vim-tangenter";
 "Vim keys already assigned to other actions:\n%@" = "Vim-tangenter är redan tilldelade andra åtgärder:\n%@";
 "Visible Spaces" = "Synliga skrivbord";
-"Website" = "Webbplats";
 "Weekend recipes" = "Helgrecept";
 "What did you expect? What happened? Steps to reproduce…" = "Vad förväntade du dig? Vad hände? Steg för att återskapa…";
 "What happened, and what did you expect?" = "Vad hände och vad förväntade du dig?";

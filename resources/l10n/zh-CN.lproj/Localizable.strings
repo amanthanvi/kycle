@@ -196,7 +196,6 @@
 "Start" = "起始";
 "Start at login" = "登录时启动";
 "Suggest a change" = "提出改动建议";
-"Support this project" = "支持此项目";
 "Switch between 3 different styles. You can customize them." = "在 3 种不同的样式之间切换。您可以自定义它们。";
 "Sync with global value" = "与全局值同步";
 "System" = "系统";
@@ -226,7 +225,6 @@
 "Vim keys" = "Vim 键";
 "Vim keys already assigned to other actions:\n%@" = "Vim 键已分配给其他操作：\n%@";
 "Visible Spaces" = "可见的桌面";
-"Website" = "网站";
 "Weekend recipes" = "周末食谱";
 "What did you expect? What happened? Steps to reproduce…" = "您期望什么？发生了什么？重现步骤…";
 "What happened, and what did you expect?" = "发生了什么？您期望的结果是什么？";

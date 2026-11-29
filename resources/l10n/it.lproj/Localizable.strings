@@ -196,7 +196,6 @@
 "Start" = "Inizio";
 "Start at login" = "Avvia al login";
 "Suggest a change" = "Suggerisci una modifica";
-"Support this project" = "Supporta questo progetto";
 "Switch between 3 different styles. You can customize them." = "Passa tra 3 stili diversi. Puoi personalizzarli.";
 "Sync with global value" = "Sincronizza con il valore globale";
 "System" = "Sistema";
@@ -226,7 +225,6 @@
 "Vim keys" = "Tasti Vim";
 "Vim keys already assigned to other actions:\n%@" = "Tasti Vim già assegnati ad altre azioni:\n%@";
 "Visible Spaces" = "Spazi visibili";
-"Website" = "Sito web";
 "Weekend recipes" = "Ricette del weekend";
 "What did you expect? What happened? Steps to reproduce…" = "Cosa ti aspettavi? Cosa è successo? Passaggi per riprodurre…";
 "What happened, and what did you expect?" = "Cosa è successo e cosa ti aspettavi?";

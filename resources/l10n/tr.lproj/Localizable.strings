@@ -196,7 +196,6 @@
 "Start" = "Başlat";
 "Start at login" = "Oturum açıldığında başlat";
 "Suggest a change" = "Değişiklik öner";
-"Support this project" = "Bu projeyi destekleyin";
 "Switch between 3 different styles. You can customize them." = "3 farklı stil arasında geçiş yapın. Onları özelleştirebilirsiniz.";
 "Sync with global value" = "Genel değerle eşitle";
 "System" = "Sistem";
@@ -226,7 +225,6 @@
 "Vim keys" = "Vim tuşları";
 "Vim keys already assigned to other actions:\n%@" = "Vim tuşları zaten başka eylemlere atanmış:\n%@";
 "Visible Spaces" = "Görünen Alanlar";
-"Website" = "Web sitesi";
 "Weekend recipes" = "Hafta sonu tarifleri";
 "What did you expect? What happened? Steps to reproduce…" = "Ne bekliyordunuz? Ne oldu? Yeniden oluşturma adımları…";
 "What happened, and what did you expect?" = "Ne oldu ve ne olmasını bekliyordunuz?";

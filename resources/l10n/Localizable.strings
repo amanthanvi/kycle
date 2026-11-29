@@ -593,9 +593,6 @@
 /* No comment provided by engineer. */
 "Suggest a change" = "Suggest a change";
 
-/* Menubar option */
-"Support this project" = "Support this project";
-
 /* No comment provided by engineer. */
 "Switch between 3 different styles. You can customize them." = "Switch between 3 different styles. You can customize them.";
 
@@ -682,9 +679,6 @@
 
 /* No comment provided by engineer. */
 "Visible Spaces" = "Visible Spaces";
-
-/* No comment provided by engineer. */
-"Website" = "Website";
 
 /* Illustration: window.recipes */
 "Weekend recipes" = "Weekend recipes";

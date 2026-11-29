@@ -196,7 +196,6 @@
 "Start" = "البداية";
 "Start at login" = "البدء عند تسجيل الدخول";
 "Suggest a change" = "اقتراح تغيير";
-"Support this project" = "دعم هذا المشروع";
 "Switch between 3 different styles. You can customize them." = "التبديل بين 3 أنماط مختلفة. يمكنك تخصيصها.";
 "Sync with global value" = "المزامنة مع القيمة العامة";
 "System" = "النظام";
@@ -226,7 +225,6 @@
 "Vim keys" = "مفاتيح Vim";
 "Vim keys already assigned to other actions:\n%@" = "مفاتيح Vim معيّنة بالفعل لإجراءات أخرى:\n%@";
 "Visible Spaces" = "المساحات المرئية";
-"Website" = "الموقع الإلكتروني";
 "Weekend recipes" = "وصفات للعطلة";
 "What did you expect? What happened? Steps to reproduce…" = "ماذا توقعت؟ ماذا حدث؟ خطوات إعادة الإنتاج…";
 "What happened, and what did you expect?" = "ماذا حدث، وماذا كنت تتوقع؟";

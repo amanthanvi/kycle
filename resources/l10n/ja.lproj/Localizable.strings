@@ -196,7 +196,6 @@
 "Start" = "先頭";
 "Start at login" = "ログイン時に起動";
 "Suggest a change" = "変更を提案";
-"Support this project" = "このプロジェクトを支援";
 "Switch between 3 different styles. You can customize them." = "3 種類のスタイルを切り替えられます。カスタマイズも可能です。";
 "Sync with global value" = "全体の値と同期";
 "System" = "システム";
@@ -226,7 +225,6 @@
 "Vim keys" = "Vim キー";
 "Vim keys already assigned to other actions:\n%@" = "Vim キーはすでに他のアクションに割り当てられています:\n%@";
 "Visible Spaces" = "表示中の Space";
-"Website" = "Web サイト";
 "Weekend recipes" = "週末のレシピ";
 "What did you expect? What happened? Steps to reproduce…" = "期待した動作、実際に起きたこと、再現手順…";
 "What happened, and what did you expect?" = "何が起きましたか？期待していた動作は何ですか？";
