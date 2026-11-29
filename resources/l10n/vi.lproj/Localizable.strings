@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "Vuốt dọc 3 ngón tay";
 "4-finger Horizontal Swipe" = "Vuốt ngang 4 ngón tay";
 "4-finger Vertical Swipe" = "Vuốt dọc 4 ngón tay";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) được đính kèm để giúp chẩn đoán sự cố.";
 "A little time." = "Một lát.";
 "A new version of AltTab is available" = "Đã có phiên bản mới của AltTab";
 "About %@" = "Giới thiệu về %@";
@@ -19,7 +18,8 @@
 "All Spaces" = "Tất cả Không gian";
 "Allowed" = "Cho phép";
 "Alphabetical Order" = "Thứ tự bảng chữ cái";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab đã gặp sự cố ở lần dùng trước. Gửi báo cáo sự cố sẽ giúp khắc phục vấn đề";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab không thể truy cập bàn phím hoặc chuột. Bạn có thể thử lại hoặc thoát AltTab.";
+"AltTab couldn’t start." = "Không thể khởi động AltTab.";
 "AltTab is ready" = "AltTab đã sẵn sàng";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab đang chạy mà không có quyền Ghi màn hình. %@ sẽ không hiển thị.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Tệp cài đặt của AltTab là một liên kết tượng trưng. macOS không hỗ trợ liên kết tượng trưng cho cài đặt. Vui lòng dùng một tệp hợp lệ thay cho liên kết tượng trưng tại đây:";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "AltTab cần quyền này để hiển thị hình ảnh của từng cửa sổ.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab sẽ hiển thị biểu tượng trạng thái nếu cửa sổ đang được thu nhỏ hoặc ở chế độ toàn màn hình.";
 "Always" = "Luôn luôn";
-"Always send crash reports" = "Luôn gửi báo cáo sự cố";
 "and press" = "và nhấn";
 "Animations" = "Hoạt ảnh";
 "App Icons" = "Biểu tượng ứng dụng";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "Áp dụng trong các Giao diện khác";
 "Arrow keys" = "Phím mũi tên";
 "Arrow keys already assigned to other actions:\n%@" = "Phím mũi tên đã được gán cho các hành động khác:\n%@";
-"Ask whether to send crash reports" = "Hỏi trước khi gửi báo cáo sự cố";
 "Auto" = "Tự động";
 "Auto-install updates periodically" = "Tự động cài đặt cập nhật định kỳ";
 "Brief description of the bug" = "Mô tả ngắn gọn về lỗi";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "Tiếp tục không có hình thu nhỏ";
 "Controls" = "Điều khiển";
 "Could not move to Applications folder" = "Không thể di chuyển vào thư mục Ứng dụng";
-"Couldn't submit feedback" = "Không thể gửi phản hồi";
-"Crash reports policy" = "Chính sách báo cáo sự cố";
 "Create GitHub issue" = "Tạo issue trên GitHub";
 "Cursor follows focus" = "Con trỏ theo tiêu điểm";
 "Customize more…" = "Tùy chỉnh thêm…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "Không hiện mẹo khám phá tính năng nữa";
 "Done" = "Xong";
 "Don’t check for updates periodically" = "Không kiểm tra cập nhật định kỳ";
-"Don’t send" = "Không gửi";
 "e.g. com.example.app" = "ví dụ: com.example.app";
 "e.g. Debug" = "ví dụ: Debug";
 "End" = "Cuối";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "Di chuyển vào thư mục Ứng dụng?";
 "Multiple screens" = "Nhiều màn hình";
 "Never" = "Không bao giờ";
-"Never send crash reports" = "Không bao giờ gửi báo cáo sự cố";
 "Next" = "Tiếp theo";
 "No Window" = "Không có cửa sổ";
 "Non-active apps" = "Ứng dụng không hoạt động";
 "Non-visible Spaces" = "Không gian không hiển thị";
 "Notes" = "Ghi chú";
 "Notes — List" = "Ghi chú — Danh sách";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Sẽ không có gì được gửi cho đến khi bạn nhấn “Submit” trên GitHub. Hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán nó vào issue nếu bạn thấy thoải mái khi chia sẻ.";
 "OK" = "OK";
 "Only on different screen" = "Chỉ trên màn hình khác";
 "Open Trackpad Settings…" = "Mở Cài đặt Trackpad…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "Mới tập trung gần đây nhất trước";
 "Red badge" = "Biểu tượng màu đỏ";
 "Red badge with number %@" = "Biểu tượng màu đỏ có số %@";
-"Remember my choice" = "Ghi nhớ lựa chọn của tôi";
 "Report a bug" = "Báo cáo lỗi";
 "Report on current version" = "Báo cáo trên phiên bản hiện tại";
 "Reset settings and restart" = "Đặt lại cài đặt và khởi động lại";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "Chọn cửa sổ khi di chuột";
 "Select windows using arrow keys" = "Chọn cửa sổ bằng phím mũi tên";
 "Select windows using vim keys" = "Chọn cửa sổ bằng phím Vim";
-"Send" = "Gửi";
-"Send a crash report?" = "Gửi báo cáo sự cố?";
 "Send feedback" = "Gửi phản hồi";
-"Sending…" = "Đang gửi…";
 "Settings imported" = "Đã nhập cài đặt";
 "Settings…" = "Cài đặt…";
 "Shortcut" = "Phím tắt";
@@ -213,7 +204,6 @@
 "That's it" = "Xong rồi";
 "The application needs to restart to apply the imported settings." = "Ứng dụng cần khởi động lại để áp dụng cài đặt đã nhập.";
 "The application needs to restart to apply the language change." = "Ứng dụng cần khởi động lại để áp dụng thay đổi ngôn ngữ.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Máy chủ không chấp nhận bản gửi. Vui lòng kiểm tra kết nối internet và thử lại — bản nháp của bạn được giữ lại.";
 "Theme" = "Chủ đề";
 "This will keep your Downloads folder uncluttered." = "Điều này sẽ giúp thư mục Tải về của bạn gọn gàng.";
 "Thumbnails" = "Hình thu nhỏ";
@@ -225,6 +215,7 @@
 "Trigger" = "Kích hoạt";
 "Trip checklist" = "Đồ cần mang";
 "Trip list" = "Hành lý";
+"Try again" = "Thử lại";
 "Try it right now" = "Thử ngay bây giờ";
 "Unassign existing shortcut and continue" = "Bỏ gán phím tắt hiện có và tiếp tục";
 "Update now" = "Cập nhật ngay";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "Bạn không thể hoàn tác hành động này.";
 "You may need to disable some conflicting system gestures" = "Bạn có thể cần tắt một số cử chỉ hệ thống xung đột";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Bạn đang dùng v%1$@. v%2$@ đã có sẵn. Lỗi bạn đang gặp có thể đã được sửa — vui lòng cập nhật trước và kiểm tra lại trước khi báo cáo.";
-"Your feedback will be submitted as a public GitHub issue." = "Phản hồi của bạn sẽ được gửi dưới dạng GitHub Issue công khai.";
+"Your browser will open a prefilled GitHub issue." = "Trình duyệt của bạn sẽ mở một issue GitHub đã điền sẵn.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Báo cáo của bạn quá dài so với một liên kết nên sẽ bị cắt bớt trong liên kết. Sẽ không có gì được gửi cho đến khi bạn nhấn “Submit” trên GitHub. Toàn bộ báo cáo và hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán phần bạn cần vào issue nếu bạn thấy thoải mái khi chia sẻ.";
 "Your settings reset every time AltTab restarts." = "Cài đặt của bạn bị đặt lại mỗi khi AltTab khởi động lại.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "Không thể khởi động AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab không thể truy cập bàn phím hoặc chuột. Bạn có thể thử lại hoặc thoát AltTab.";
-
-/* Startup recovery */
-"Try again" = "Thử lại";

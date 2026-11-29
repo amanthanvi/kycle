@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "Deslizar vertical com 3 dedos";
 "4-finger Horizontal Swipe" = "Deslizar horizontal com 4 dedos";
 "4-finger Vertical Swipe" = "Deslizar vertical com 4 dedos";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Um perfil de depuração (versões, ajustes, hardware) é anexado para ajudar a diagnosticar o problema.";
 "A little time." = "Um tempo.";
 "A new version of AltTab is available" = "Uma nova versão do AltTab está disponível";
 "About %@" = "Sobre o %@";
@@ -19,7 +18,8 @@
 "All Spaces" = "Todos os Espaços";
 "Allowed" = "Permitido";
 "Alphabetical Order" = "Ordem alfabética";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "O AltTab travou na última vez em que você o usou. Enviar um relatório de falha ajudará a corrigir o problema";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "O AltTab não conseguiu acessar o teclado ou o mouse. Você pode tentar novamente ou encerrar o AltTab.";
+"AltTab couldn’t start." = "Não foi possível iniciar o AltTab.";
 "AltTab is ready" = "O AltTab está pronto";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "O AltTab está em execução sem permissão de Gravação de Tela. %@ não serão exibidas.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "O arquivo de preferências do AltTab é um link simbólico. O macOS não oferece suporte a links simbólicos para preferências. Use um arquivo válido em vez de um link simbólico aqui:";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "O AltTab precisa desta permissão para mostrar uma imagem de cada janela.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "O AltTab mostrará com um ícone de status se a janela está minimizada ou em tela cheia.";
 "Always" = "Sempre";
-"Always send crash reports" = "Sempre enviar relatórios de falha";
 "and press" = "e pressione";
 "Animations" = "Animações";
 "App Icons" = "Ícones de Apps";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "Aplica-se a outras aparências";
 "Arrow keys" = "Teclas de seta";
 "Arrow keys already assigned to other actions:\n%@" = "Teclas de seta já atribuídas a outras ações:\n%@";
-"Ask whether to send crash reports" = "Perguntar se deve enviar relatórios de falha";
 "Auto" = "Automático";
 "Auto-install updates periodically" = "Instalar atualizações automaticamente de tempos em tempos";
 "Brief description of the bug" = "Breve descrição do bug";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "Continuar sem miniaturas";
 "Controls" = "Controles";
 "Could not move to Applications folder" = "Não foi possível mover para a pasta Aplicativos";
-"Couldn't submit feedback" = "Não foi possível enviar o feedback";
-"Crash reports policy" = "Política de relatórios de falha";
 "Create GitHub issue" = "Criar issue no GitHub";
 "Cursor follows focus" = "Cursor segue o foco";
 "Customize more…" = "Personalizar mais…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "Não mostrar mais dicas de recursos";
 "Done" = "Concluído";
 "Don’t check for updates periodically" = "Não buscar atualizações de tempos em tempos";
-"Don’t send" = "Não enviar";
 "e.g. com.example.app" = "ex.: com.example.app";
 "e.g. Debug" = "ex.: Debug";
 "End" = "Fim";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "Mover para a pasta Aplicativos?";
 "Multiple screens" = "Várias telas";
 "Never" = "Nunca";
-"Never send crash reports" = "Nunca enviar relatórios de falha";
 "Next" = "A seguir";
 "No Window" = "Sem janela";
 "Non-active apps" = "Apps inativos";
 "Non-visible Spaces" = "Espaços não visíveis";
 "Notes" = "Notas";
 "Notes — List" = "Notas — Lista";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nada é enviado até você clicar em “Submit” no GitHub. Um perfil de depuração (versões, ajustes, hardware) será copiado para a área de transferência. Cole-o na issue se você se sentir à vontade para compartilhá-lo.";
 "OK" = "OK";
 "Only on different screen" = "Apenas em outra tela";
 "Open Trackpad Settings…" = "Abrir Ajustes do Trackpad…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "Focadas recentemente primeiro";
 "Red badge" = "Selo vermelho";
 "Red badge with number %@" = "Selo vermelho com o número %@";
-"Remember my choice" = "Lembrar minha escolha";
 "Report a bug" = "Relatar um bug";
 "Report on current version" = "Relatar na versão atual";
 "Reset settings and restart" = "Redefinir ajustes e reiniciar";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "Selecionar janelas ao passar o mouse";
 "Select windows using arrow keys" = "Selecionar janelas com as teclas de seta";
 "Select windows using vim keys" = "Selecionar janelas com as teclas Vim";
-"Send" = "Enviar";
-"Send a crash report?" = "Enviar um relatório de falha?";
 "Send feedback" = "Enviar feedback";
-"Sending…" = "Enviando…";
 "Settings imported" = "Ajustes importados";
 "Settings…" = "Ajustes…";
 "Shortcut" = "Atalho";
@@ -213,7 +204,6 @@
 "That's it" = "Pronto";
 "The application needs to restart to apply the imported settings." = "O aplicativo precisa ser reiniciado para aplicar os ajustes importados.";
 "The application needs to restart to apply the language change." = "O aplicativo precisa ser reiniciado para aplicar a mudança de idioma.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "O servidor não aceitou o envio. Verifique sua conexão com a internet e tente novamente — seu rascunho foi preservado.";
 "Theme" = "Tema";
 "This will keep your Downloads folder uncluttered." = "Isso manterá sua pasta Downloads organizada.";
 "Thumbnails" = "Miniaturas";
@@ -225,6 +215,7 @@
 "Trigger" = "Acionador";
 "Trip checklist" = "Lista de viagem";
 "Trip list" = "Na mala";
+"Try again" = "Tentar novamente";
 "Try it right now" = "Experimente agora";
 "Unassign existing shortcut and continue" = "Remover atalho existente e continuar";
 "Update now" = "Atualizar agora";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "Você não pode desfazer esta ação.";
 "You may need to disable some conflicting system gestures" = "Talvez seja necessário desativar alguns gestos do sistema em conflito";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Você está usando a v%1$@. A v%2$@ está disponível. O bug que você está vendo pode já ter sido corrigido — atualize primeiro e verifique antes de relatar.";
-"Your feedback will be submitted as a public GitHub issue." = "Seu feedback será enviado como uma issue pública no GitHub.";
+"Your browser will open a prefilled GitHub issue." = "Seu navegador vai abrir uma issue do GitHub pré-preenchida.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Seu relatório é longo demais para um link e será cortado nele. Nada é enviado até você clicar em “Submit” no GitHub. Seu relatório completo e um perfil de depuração (versões, ajustes, hardware) serão copiados para a área de transferência. Cole na issue o que for preciso se você se sentir à vontade para compartilhá-lo.";
 "Your settings reset every time AltTab restarts." = "Suas configurações são redefinidas sempre que o AltTab reinicia.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "Não foi possível iniciar o AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "O AltTab não conseguiu acessar o teclado ou o mouse. Você pode tentar novamente ou encerrar o AltTab.";
-
-/* Startup recovery */
-"Try again" = "Tentar novamente";

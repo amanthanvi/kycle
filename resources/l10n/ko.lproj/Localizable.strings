@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "세 손가락 세로 스와이프";
 "4-finger Horizontal Swipe" = "네 손가락 가로 스와이프";
 "4-finger Vertical Swipe" = "네 손가락 세로 스와이프";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "문제 진단을 돕기 위해 디버그 프로파일(버전, 설정, 하드웨어)이 첨부됩니다.";
 "A little time." = "조금의 시간.";
 "A new version of AltTab is available" = "AltTab의 새 버전이 출시되었습니다";
 "About %@" = "%@ 정보";
@@ -19,7 +18,8 @@
 "All Spaces" = "모든 Space";
 "Allowed" = "허용됨";
 "Alphabetical Order" = "알파벳 순서";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab이 마지막 사용 시 충돌했습니다. 충돌 보고서를 보내면 문제 해결에 도움이 됩니다";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab이 키보드 또는 마우스에 접근할 수 없습니다. 다시 시도하거나 AltTab을 종료할 수 있습니다.";
+"AltTab couldn’t start." = "AltTab을 시작할 수 없습니다.";
 "AltTab is ready" = "AltTab 준비 완료";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab이 화면 녹화 권한 없이 실행 중입니다. %@이(가) 표시되지 않습니다.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTab 환경설정 파일이 심볼릭 링크입니다. macOS는 환경설정에 심볼릭 링크를 지원하지 않습니다. 여기에서 심볼릭 링크 대신 올바른 파일을 사용하십시오:";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "각 윈도우의 이미지를 보여 주려면 AltTab에 이 권한이 필요합니다.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab이 윈도우의 최소화 또는 전체 화면 상태를 상태 아이콘으로 표시합니다.";
 "Always" = "항상";
-"Always send crash reports" = "항상 충돌 보고서 보내기";
 "and press" = "그리고 누르기";
 "Animations" = "애니메이션";
 "App Icons" = "앱 아이콘";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "다른 모양에도 적용됨";
 "Arrow keys" = "화살표 키";
 "Arrow keys already assigned to other actions:\n%@" = "화살표 키가 이미 다른 동작에 할당되어 있습니다:\n%@";
-"Ask whether to send crash reports" = "충돌 보고서 전송 여부 물어보기";
 "Auto" = "자동";
 "Auto-install updates periodically" = "주기적으로 업데이트 자동 설치";
 "Brief description of the bug" = "버그에 대한 간단한 설명";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "썸네일 없이 계속";
 "Controls" = "컨트롤";
 "Could not move to Applications folder" = "응용 프로그램 폴더로 이동할 수 없습니다";
-"Couldn't submit feedback" = "피드백을 제출할 수 없습니다";
-"Crash reports policy" = "충돌 보고서 정책";
 "Create GitHub issue" = "GitHub 이슈 생성";
 "Cursor follows focus" = "커서가 포커스를 따라감";
 "Customize more…" = "더 사용자화…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "기능 안내 팁 다시 표시하지 않기";
 "Done" = "완료";
 "Don’t check for updates periodically" = "주기적으로 업데이트 확인 안 함";
-"Don’t send" = "보내지 않음";
 "e.g. com.example.app" = "예: com.example.app";
 "e.g. Debug" = "예: Debug";
 "End" = "끝";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "응용 프로그램 폴더로 이동하시겠습니까?";
 "Multiple screens" = "여러 화면";
 "Never" = "안 함";
-"Never send crash reports" = "충돌 보고서 보내지 않기";
 "Next" = "다음";
 "No Window" = "윈도우 없음";
 "Non-active apps" = "비활성 앱";
 "Non-visible Spaces" = "보이지 않는 Space";
 "Notes" = "메모";
 "Notes — List" = "메모 — 목록";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub에서 “Submit”을 누르기 전에는 아무것도 전송되지 않습니다. 디버그 프로필(버전, 설정, 하드웨어)이 클립보드에 복사됩니다. 공유해도 괜찮다면 이슈에 붙여넣으세요.";
 "OK" = "확인";
 "Only on different screen" = "다른 화면에서만";
 "Open Trackpad Settings…" = "트랙패드 설정 열기…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "최근 사용 순";
 "Red badge" = "빨간색 배지";
 "Red badge with number %@" = "숫자 %@이(가) 표시된 빨간색 배지";
-"Remember my choice" = "내 선택 기억하기";
 "Report a bug" = "버그 신고";
 "Report on current version" = "현재 버전에서 신고";
 "Reset settings and restart" = "설정 초기화 및 재시작";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "마우스 오버 시 윈도우 선택";
 "Select windows using arrow keys" = "화살표 키로 윈도우 선택";
 "Select windows using vim keys" = "Vim 키로 윈도우 선택";
-"Send" = "보내기";
-"Send a crash report?" = "충돌 보고서를 보내시겠습니까?";
 "Send feedback" = "피드백 보내기";
-"Sending…" = "보내는 중…";
 "Settings imported" = "설정을 가져왔습니다";
 "Settings…" = "설정…";
 "Shortcut" = "단축키";
@@ -213,7 +204,6 @@
 "That's it" = "완료되었습니다";
 "The application needs to restart to apply the imported settings." = "가져온 설정을 적용하려면 앱을 재시작해야 합니다.";
 "The application needs to restart to apply the language change." = "언어 변경을 적용하려면 앱을 재시작해야 합니다.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "서버에서 제출을 수락하지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요 — 초안은 보존됩니다.";
 "Theme" = "테마";
 "This will keep your Downloads folder uncluttered." = "다운로드 폴더를 깔끔하게 유지할 수 있습니다.";
 "Thumbnails" = "썸네일";
@@ -225,6 +215,7 @@
 "Trigger" = "트리거";
 "Trip checklist" = "여행 준비 목록";
 "Trip list" = "여행 목록";
+"Try again" = "다시 시도";
 "Try it right now" = "지금 사용해 보기";
 "Unassign existing shortcut and continue" = "기존 단축키 할당 해제 후 계속";
 "Update now" = "지금 업데이트";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "이 작업은 되돌릴 수 없습니다.";
 "You may need to disable some conflicting system gestures" = "충돌하는 일부 시스템 제스처를 비활성화해야 할 수 있습니다";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "현재 v%1$@를 사용 중입니다. v%2$@가 사용 가능합니다. 보고 있는 버그가 이미 수정되었을 수 있습니다 — 신고 전에 먼저 업데이트하고 확인해 주세요.";
-"Your feedback will be submitted as a public GitHub issue." = "피드백은 공개 GitHub 이슈로 제출됩니다.";
+"Your browser will open a prefilled GitHub issue." = "브라우저에서 내용이 미리 채워진 GitHub 이슈가 열립니다.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "보고서가 너무 길어 링크에는 일부만 담깁니다. GitHub에서 “Submit”을 누르기 전에는 아무것도 전송되지 않습니다. 전체 보고서와 디버그 프로필(버전, 설정, 하드웨어)이 클립보드에 복사됩니다. 공유해도 괜찮다면 필요한 내용을 이슈에 붙여넣으세요.";
 "Your settings reset every time AltTab restarts." = "AltTab을 다시 시작할 때마다 설정이 초기화됩니다.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab을 시작할 수 없습니다.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab이 키보드 또는 마우스에 접근할 수 없습니다. 다시 시도하거나 AltTab을 종료할 수 있습니다.";
-
-/* Startup recovery */
-"Try again" = "다시 시도";

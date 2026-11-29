@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "Вертикальный свайп тремя пальцами";
 "4-finger Horizontal Swipe" = "Горизонтальный свайп четырьмя пальцами";
 "4-finger Vertical Swipe" = "Вертикальный свайп четырьмя пальцами";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "К сообщению приложен отладочный профиль (версии, настройки, оборудование) для диагностики проблемы.";
 "A little time." = "Минутка.";
 "A new version of AltTab is available" = "Доступна новая версия AltTab";
 "About %@" = "О программе %@";
@@ -19,7 +18,8 @@
 "All Spaces" = "Все пространства";
 "Allowed" = "Разрешено";
 "Alphabetical Order" = "По алфавиту";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "В прошлый раз AltTab завершился со сбоем. Отправка отчёта о сбое поможет устранить проблему";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab не удалось получить доступ к клавиатуре или мыши. Вы можете повторить попытку или выйти из AltTab.";
+"AltTab couldn’t start." = "Не удалось запустить AltTab.";
 "AltTab is ready" = "AltTab готов";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab работает без разрешения на запись экрана. %@ не будут отображаться.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Файл настроек AltTab является символической ссылкой. macOS не поддерживает символические ссылки для настроек. Используйте здесь обычный файл вместо символической ссылки:";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "Это разрешение нужно AltTab, чтобы показывать изображение каждого окна.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab покажет значком статуса, если окно сейчас свёрнуто или в полноэкранном режиме.";
 "Always" = "Всегда";
-"Always send crash reports" = "Всегда отправлять отчёты о сбоях";
 "and press" = "и нажмите";
 "Animations" = "Анимация";
 "App Icons" = "Значки приложений";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "Применяется в других оформлениях";
 "Arrow keys" = "Клавиши со стрелками";
 "Arrow keys already assigned to other actions:\n%@" = "Клавиши со стрелками уже назначены другим действиям:\n%@";
-"Ask whether to send crash reports" = "Спрашивать перед отправкой отчётов о сбоях";
 "Auto" = "Авто";
 "Auto-install updates periodically" = "Периодически устанавливать обновления автоматически";
 "Brief description of the bug" = "Краткое описание ошибки";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "Продолжить без миниатюр";
 "Controls" = "Управление";
 "Could not move to Applications folder" = "Не удалось переместить в папку «Программы»";
-"Couldn't submit feedback" = "Не удалось отправить отзыв";
-"Crash reports policy" = "Политика отчётов о сбоях";
 "Create GitHub issue" = "Создать issue на GitHub";
 "Cursor follows focus" = "Курсор следует за фокусом";
 "Customize more…" = "Дополнительная настройка…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "Больше не показывать подсказки о функциях";
 "Done" = "Готово";
 "Don’t check for updates periodically" = "Не проверять обновления автоматически";
-"Don’t send" = "Не отправлять";
 "e.g. com.example.app" = "напр. com.example.app";
 "e.g. Debug" = "напр. Debug";
 "End" = "Конец";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "Переместить в папку «Программы»?";
 "Multiple screens" = "Несколько экранов";
 "Never" = "Никогда";
-"Never send crash reports" = "Никогда не отправлять отчёты о сбоях";
 "Next" = "Далее";
 "No Window" = "Без окна";
 "Non-active apps" = "Неактивные приложения";
 "Non-visible Spaces" = "Невидимые пространства";
 "Notes" = "Заметки";
 "Notes — List" = "Заметки — Список";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Ничего не отправляется, пока вы не нажмёте «Submit» на GitHub. Отладочный профиль (версии, настройки, оборудование) будет скопирован в буфер обмена. Вставьте его в issue, если не против поделиться им.";
 "OK" = "OK";
 "Only on different screen" = "Только на другом экране";
 "Open Trackpad Settings…" = "Открыть настройки Трекпада…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "Сначала недавно активные";
 "Red badge" = "Красная наклейка";
 "Red badge with number %@" = "Красная наклейка с числом %@";
-"Remember my choice" = "Запомнить мой выбор";
 "Report a bug" = "Сообщить об ошибке";
 "Report on current version" = "Сообщить о текущей версии";
 "Reset settings and restart" = "Сбросить настройки и перезапустить";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "Выбирать окна при наведении курсора";
 "Select windows using arrow keys" = "Выбирать окна клавишами со стрелками";
 "Select windows using vim keys" = "Выбирать окна клавишами Vim";
-"Send" = "Отправить";
-"Send a crash report?" = "Отправить отчёт о сбое?";
 "Send feedback" = "Отправить отзыв";
-"Sending…" = "Отправка…";
 "Settings imported" = "Настройки импортированы";
 "Settings…" = "Настройки…";
 "Shortcut" = "Сочетание клавиш";
@@ -213,7 +204,6 @@
 "That's it" = "Готово";
 "The application needs to restart to apply the imported settings." = "Чтобы применить импортированные настройки, приложение нужно перезапустить.";
 "The application needs to restart to apply the language change." = "Чтобы применить смену языка, приложение нужно перезапустить.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Сервер не принял отправку. Проверьте подключение к интернету и повторите попытку — черновик сохранён.";
 "Theme" = "Тема";
 "This will keep your Downloads folder uncluttered." = "Это позволит не загромождать папку «Загрузки».";
 "Thumbnails" = "Миниатюры";
@@ -225,6 +215,7 @@
 "Trigger" = "Триггер";
 "Trip checklist" = "Список в дорогу";
 "Trip list" = "В дорогу";
+"Try again" = "Повторить попытку";
 "Try it right now" = "Попробуйте прямо сейчас";
 "Unassign existing shortcut and continue" = "Снять текущее сочетание и продолжить";
 "Update now" = "Обновить сейчас";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "Это действие нельзя отменить.";
 "You may need to disable some conflicting system gestures" = "Возможно, потребуется отключить некоторые конфликтующие системные жесты";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "У вас установлена v%1$@. Доступна v%2$@. Ошибка, с которой вы столкнулись, возможно, уже исправлена — сначала обновитесь и проверьте, прежде чем сообщать о ней.";
-"Your feedback will be submitted as a public GitHub issue." = "Ваш отзыв будет отправлен как публичный issue на GitHub.";
+"Your browser will open a prefilled GitHub issue." = "Браузер откроет заполненный заранее issue на GitHub.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Ваш отчёт слишком длинный для ссылки, поэтому в ссылке он будет обрезан. Ничего не отправляется, пока вы не нажмёте «Submit» на GitHub. Полный отчёт и отладочный профиль (версии, настройки, оборудование) будут скопированы в буфер обмена. Вставьте в issue то, что нужно, если не против поделиться.";
 "Your settings reset every time AltTab restarts." = "Ваши настройки сбрасываются при каждом перезапуске AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "Не удалось запустить AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab не удалось получить доступ к клавиатуре или мыши. Вы можете повторить попытку или выйти из AltTab.";
-
-/* Startup recovery */
-"Try again" = "Повторить попытку";

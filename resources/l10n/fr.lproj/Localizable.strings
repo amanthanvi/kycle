@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "Balayage vertical à 3 doigts";
 "4-finger Horizontal Swipe" = "Balayage horizontal à 4 doigts";
 "4-finger Vertical Swipe" = "Balayage vertical à 4 doigts";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Un profil de débogage (versions, réglages, matériel) est joint pour aider à diagnostiquer le problème.";
 "A little time." = "Un instant.";
 "A new version of AltTab is available" = "Une nouvelle version d'AltTab est disponible";
 "About %@" = "À propos de %@";
@@ -19,7 +18,8 @@
 "All Spaces" = "Tous les Bureaux";
 "Allowed" = "Autorisé";
 "Alphabetical Order" = "Ordre alphabétique";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab a planté lors de votre dernière utilisation. Envoyer un rapport de plantage aidera à résoudre le problème";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab n’a pas pu accéder au clavier ou à la souris. Vous pouvez réessayer ou quitter AltTab.";
+"AltTab couldn’t start." = "AltTab n’a pas pu démarrer.";
 "AltTab is ready" = "AltTab est prêt";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab fonctionne sans l'autorisation d'enregistrement de l'écran. %@ ne s'afficheront pas.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Le fichier de réglages d'AltTab est un lien symbolique. macOS ne prend pas en charge les liens symboliques pour les réglages. Veuillez utiliser un fichier valide au lieu d'un lien symbolique ici :";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "AltTab a besoin de cette autorisation pour vous montrer un aperçu de chaque fenêtre.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab indique avec une icône d'état si la fenêtre est réduite ou en plein écran.";
 "Always" = "Toujours";
-"Always send crash reports" = "Toujours envoyer les rapports de plantage";
 "and press" = "et appuyer sur";
 "Animations" = "Animations";
 "App Icons" = "Icônes d'app";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "S'applique aux autres apparences";
 "Arrow keys" = "Touches fléchées";
 "Arrow keys already assigned to other actions:\n%@" = "Touches fléchées déjà affectées à d'autres actions :\n%@";
-"Ask whether to send crash reports" = "Demander avant d'envoyer un rapport de plantage";
 "Auto" = "Auto";
 "Auto-install updates periodically" = "Installer automatiquement les mises à jour";
 "Brief description of the bug" = "Brève description du bug";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "Continuer sans vignettes";
 "Controls" = "Contrôles";
 "Could not move to Applications folder" = "Impossible de déplacer vers le dossier Applications";
-"Couldn't submit feedback" = "Impossible d'envoyer le commentaire";
-"Crash reports policy" = "Politique des rapports de plantage";
 "Create GitHub issue" = "Créer un ticket GitHub";
 "Cursor follows focus" = "Le curseur suit la sélection";
 "Customize more…" = "Personnaliser davantage…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "Ne plus afficher ces conseils";
 "Done" = "Terminé";
 "Don’t check for updates periodically" = "Ne pas rechercher les mises à jour automatiquement";
-"Don’t send" = "Ne pas envoyer";
 "e.g. com.example.app" = "ex. com.example.app";
 "e.g. Debug" = "ex. Debug";
 "End" = "Fin";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "Déplacer vers le dossier Applications ?";
 "Multiple screens" = "Plusieurs écrans";
 "Never" = "Jamais";
-"Never send crash reports" = "Ne jamais envoyer de rapport de plantage";
 "Next" = "Ensuite";
 "No Window" = "Aucune fenêtre";
 "Non-active apps" = "Apps non actives";
 "Non-visible Spaces" = "Bureaux non visibles";
 "Notes" = "Notes";
 "Notes — List" = "Notes — Liste";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Rien n’est envoyé tant que vous n’appuyez pas sur « Submit » sur GitHub. Un profil de débogage (versions, réglages, matériel) sera copié dans votre presse-papiers. Collez-le dans le ticket si vous acceptez de le partager.";
 "OK" = "OK";
 "Only on different screen" = "Uniquement sur un autre écran";
 "Open Trackpad Settings…" = "Ouvrir les réglages du Trackpad…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "Récemment sélectionnées d'abord";
 "Red badge" = "Pastille rouge";
 "Red badge with number %@" = "Pastille rouge avec le nombre %@";
-"Remember my choice" = "Mémoriser mon choix";
 "Report a bug" = "Signaler un bug";
 "Report on current version" = "Signaler sur la version actuelle";
 "Reset settings and restart" = "Réinitialiser les réglages et redémarrer";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "Sélectionner les fenêtres au survol de la souris";
 "Select windows using arrow keys" = "Sélectionner les fenêtres avec les touches fléchées";
 "Select windows using vim keys" = "Sélectionner les fenêtres avec les touches Vim";
-"Send" = "Envoyer";
-"Send a crash report?" = "Envoyer un rapport de plantage ?";
 "Send feedback" = "Envoyer un commentaire";
-"Sending…" = "Envoi…";
 "Settings imported" = "Réglages importés";
 "Settings…" = "Réglages…";
 "Shortcut" = "Raccourci";
@@ -213,7 +204,6 @@
 "That's it" = "Et voilà";
 "The application needs to restart to apply the imported settings." = "L'application doit redémarrer pour appliquer les réglages importés.";
 "The application needs to restart to apply the language change." = "L'application doit redémarrer pour appliquer le changement de langue.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Le serveur n'a pas accepté l'envoi. Vérifiez votre connexion Internet et réessayez — votre brouillon est conservé.";
 "Theme" = "Thème";
 "This will keep your Downloads folder uncluttered." = "Cela évitera d'encombrer votre dossier Téléchargements.";
 "Thumbnails" = "Vignettes";
@@ -225,6 +215,7 @@
 "Trigger" = "Déclencheur";
 "Trip checklist" = "Liste de voyage";
 "Trip list" = "Valise";
+"Try again" = "Réessayer";
 "Try it right now" = "Essayez dès maintenant";
 "Unassign existing shortcut and continue" = "Désaffecter le raccourci existant et continuer";
 "Update now" = "Mettre à jour maintenant";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "Vous ne pouvez pas annuler cette action.";
 "You may need to disable some conflicting system gestures" = "Vous devrez peut-être désactiver certains gestes système conflictuels";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Vous utilisez la v%1$@. La v%2$@ est disponible. Le bug que vous rencontrez est peut-être déjà corrigé — mettez à jour d'abord et vérifiez avant de signaler.";
-"Your feedback will be submitted as a public GitHub issue." = "Votre commentaire sera envoyé sous forme de ticket GitHub public.";
+"Your browser will open a prefilled GitHub issue." = "Votre navigateur va ouvrir un ticket GitHub prérempli.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Votre rapport est trop long pour un lien : il sera tronqué dans le lien. Rien n’est envoyé tant que vous n’appuyez pas sur « Submit » sur GitHub. Votre rapport complet et un profil de débogage (versions, réglages, matériel) seront copiés dans votre presse-papiers. Collez dans le ticket ce dont vous avez besoin si vous acceptez de le partager.";
 "Your settings reset every time AltTab restarts." = "Vos réglages sont réinitialisés à chaque redémarrage d'AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab n’a pas pu démarrer.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab n’a pas pu accéder au clavier ou à la souris. Vous pouvez réessayer ou quitter AltTab.";
-
-/* Startup recovery */
-"Try again" = "Réessayer";

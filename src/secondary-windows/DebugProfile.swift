@@ -11,12 +11,10 @@ class DebugProfile {
     /// Must be called on the main thread: it reads TIS/AppKit/model state that's main-thread-only. The
     /// riskiest is `Preferences.all`, whose first access lazily inits `defaultValues` → `defaultShortcut(...)`
     /// → ShortcutRecorder → `TISCopyCurrentASCIICapableKeyboardLayoutInputSource`, and TIS trips a libdispatch
-    /// main-queue precondition (SIGTRAP) off-main on macOS 26. The feedback submit path calls us on main; the
-    /// crash-report `attachments` delegate hops to main at its call site.
+    /// main-queue precondition (SIGTRAP) off-main on macOS 26.
     static func make() -> String {
         let tuples: [(String, String)] = [
-            // identity — kept first so the backend can extract these lines if it wants to
-            // surface them outside the collapsible <details> section.
+            // identity — kept first so they are the first lines a reader of the pasted profile sees.
             ("App", "\(App.name) v\(App.version)"),
             ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
             // app

@@ -39,6 +39,8 @@ class PreferencesMigrations {
     static func updateToNewPreferences(_ versionInPlist: String) {
         Logger.debug { "App-version:\(App.version), Plist-version:\(versionInPlist)" }
         for (version, migration) in [
+            // the crash-report policy setting was removed along with crash reporting
+            ("11.10.2", removeCrashPolicy),
             ("10.13.0", migrateGroupingToPerShortcut),
             ("10.12.0", migrateExceptionsTitleArray),
             ("10.12.0", migrateLanguagePreferenceIndex),
@@ -385,6 +387,10 @@ class PreferencesMigrations {
                 Self.defaults.set("3", forKey: "menubarIcon")
             }
         }
+    }
+
+    static func removeCrashPolicy() {
+        Self.defaults.removeObject(forKey: "crashPolicy")
     }
 
     static func migratePreferenceValue(_ preference: String, _ oldAndNew: [String: String]) {

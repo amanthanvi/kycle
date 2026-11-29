@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "Gesek Vertikal 3 Jari";
 "4-finger Horizontal Swipe" = "Gesek Horizontal 4 Jari";
 "4-finger Vertical Swipe" = "Gesek Vertikal 4 Jari";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Profil debug (versi, pengaturan, perangkat keras) dilampirkan untuk membantu mendiagnosis masalah.";
 "A little time." = "Sejenak.";
 "A new version of AltTab is available" = "Versi baru AltTab tersedia";
 "About %@" = "Tentang %@";
@@ -19,7 +18,8 @@
 "All Spaces" = "Semua Ruang";
 "Allowed" = "Diizinkan";
 "Alphabetical Order" = "Urutan Abjad";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab mengalami kerusakan saat terakhir kali Anda menggunakannya. Mengirim laporan kerusakan akan membantu memperbaiki masalah";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab tidak dapat mengakses keyboard atau mouse. Anda dapat mencoba lagi atau keluar dari AltTab.";
+"AltTab couldn’t start." = "AltTab tidak dapat dimulai.";
 "AltTab is ready" = "AltTab sudah siap";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab berjalan tanpa izin Perekaman Layar. %@ tidak akan ditampilkan.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Berkas preferensi AltTab adalah tautan simbolik. macOS tidak mendukung tautan simbolik untuk preferensi. Harap gunakan berkas yang valid alih-alih tautan simbolik di sini:";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "AltTab memerlukan izin ini untuk menampilkan gambar setiap jendela.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab akan menampilkan ikon status jika jendela saat ini diminimalkan atau dalam layar penuh.";
 "Always" = "Selalu";
-"Always send crash reports" = "Selalu kirim laporan kerusakan";
 "and press" = "lalu tekan";
 "Animations" = "Animasi";
 "App Icons" = "Ikon Aplikasi";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "Berlaku pada Tampilan lain";
 "Arrow keys" = "Tombol panah";
 "Arrow keys already assigned to other actions:\n%@" = "Tombol panah sudah ditetapkan untuk tindakan lain:\n%@";
-"Ask whether to send crash reports" = "Tanya apakah akan mengirim laporan kerusakan";
 "Auto" = "Otomatis";
 "Auto-install updates periodically" = "Pasang pembaruan otomatis secara berkala";
 "Brief description of the bug" = "Deskripsi singkat tentang bug";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "Lanjutkan tanpa gambar mini";
 "Controls" = "Kontrol";
 "Could not move to Applications folder" = "Tidak dapat memindahkan ke folder Aplikasi";
-"Couldn't submit feedback" = "Tidak dapat mengirim masukan";
-"Crash reports policy" = "Kebijakan laporan kerusakan";
 "Create GitHub issue" = "Buat isu GitHub";
 "Cursor follows focus" = "Kursor mengikuti fokus";
 "Customize more…" = "Sesuaikan lebih lanjut…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "Jangan tampilkan tips fitur lagi";
 "Done" = "Selesai";
 "Don’t check for updates periodically" = "Jangan periksa pembaruan secara berkala";
-"Don’t send" = "Jangan kirim";
 "e.g. com.example.app" = "mis. com.example.app";
 "e.g. Debug" = "mis. Debug";
 "End" = "Akhir";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "Pindahkan ke folder Aplikasi?";
 "Multiple screens" = "Beberapa layar";
 "Never" = "Tidak Pernah";
-"Never send crash reports" = "Jangan pernah kirim laporan kerusakan";
 "Next" = "Berikutnya";
 "No Window" = "Tanpa Jendela";
 "Non-active apps" = "Aplikasi tidak aktif";
 "Non-visible Spaces" = "Ruang tidak terlihat";
 "Notes" = "Catatan";
 "Notes — List" = "Catatan — Daftar";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Tidak ada yang dikirim sampai Anda menekan “Submit” di GitHub. Profil debug (versi, pengaturan, perangkat keras) akan disalin ke papan klip. Tempelkan ke isu jika Anda nyaman membagikannya.";
 "OK" = "OK";
 "Only on different screen" = "Hanya pada layar berbeda";
 "Open Trackpad Settings…" = "Buka Pengaturan Trackpad…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "Terbaru Difokuskan Dulu";
 "Red badge" = "Lencana merah";
 "Red badge with number %@" = "Lencana merah dengan angka %@";
-"Remember my choice" = "Ingat pilihan saya";
 "Report a bug" = "Laporkan bug";
 "Report on current version" = "Laporkan pada versi saat ini";
 "Reset settings and restart" = "Setel ulang pengaturan dan mulai ulang";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "Pilih jendela saat kursor diarahkan";
 "Select windows using arrow keys" = "Pilih jendela menggunakan tombol panah";
 "Select windows using vim keys" = "Pilih jendela menggunakan tombol Vim";
-"Send" = "Kirim";
-"Send a crash report?" = "Kirim laporan kerusakan?";
 "Send feedback" = "Kirim masukan";
-"Sending…" = "Mengirim…";
 "Settings imported" = "Pengaturan diimpor";
 "Settings…" = "Pengaturan…";
 "Shortcut" = "Pintasan";
@@ -213,7 +204,6 @@
 "That's it" = "Selesai";
 "The application needs to restart to apply the imported settings." = "Aplikasi perlu dimulai ulang untuk menerapkan pengaturan yang diimpor.";
 "The application needs to restart to apply the language change." = "Aplikasi perlu dimulai ulang untuk menerapkan perubahan bahasa.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Server tidak menerima kiriman. Periksa koneksi internet Anda dan coba lagi — draf Anda tetap tersimpan.";
 "Theme" = "Tema";
 "This will keep your Downloads folder uncluttered." = "Ini akan menjaga folder Unduhan Anda tetap rapi.";
 "Thumbnails" = "Gambar mini";
@@ -225,6 +215,7 @@
 "Trigger" = "Pemicu";
 "Trip checklist" = "Daftar perjalanan";
 "Trip list" = "Bawaan";
+"Try again" = "Coba lagi";
 "Try it right now" = "Coba sekarang";
 "Unassign existing shortcut and continue" = "Hapus penetapan pintasan yang ada dan lanjutkan";
 "Update now" = "Perbarui sekarang";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "Anda tidak dapat membatalkan tindakan ini.";
 "You may need to disable some conflicting system gestures" = "Anda mungkin perlu menonaktifkan beberapa gestur sistem yang bertentangan";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Anda menjalankan v%1$@. v%2$@ tersedia. Bug yang Anda lihat mungkin sudah diperbaiki — harap perbarui dulu dan periksa sebelum melaporkan.";
-"Your feedback will be submitted as a public GitHub issue." = "Masukan Anda akan dikirim sebagai isu GitHub publik.";
+"Your browser will open a prefilled GitHub issue." = "Peramban Anda akan membuka isu GitHub yang sudah terisi.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Laporan Anda terlalu panjang untuk tautan, sehingga akan terpotong di sana. Tidak ada yang dikirim sampai Anda menekan “Submit” di GitHub. Laporan lengkap Anda dan profil debug (versi, pengaturan, perangkat keras) akan disalin ke papan klip. Tempelkan bagian yang Anda perlukan ke isu jika Anda nyaman membagikannya.";
 "Your settings reset every time AltTab restarts." = "Pengaturan Anda diatur ulang setiap kali AltTab dimulai ulang.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab tidak dapat dimulai.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab tidak dapat mengakses keyboard atau mouse. Anda dapat mencoba lagi atau keluar dari AltTab.";
-
-/* Startup recovery */
-"Try again" = "Coba lagi";

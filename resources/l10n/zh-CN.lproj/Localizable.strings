@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "三指垂直滑动";
 "4-finger Horizontal Swipe" = "四指水平滑动";
 "4-finger Vertical Swipe" = "四指垂直滑动";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "已附上调试信息（版本、设置、硬件）以协助诊断问题。";
 "A little time." = "花点时间。";
 "A new version of AltTab is available" = "AltTab 有新版本可用";
 "About %@" = "关于 %@";
@@ -19,7 +18,8 @@
 "All Spaces" = "所有桌面";
 "Allowed" = "允许";
 "Alphabetical Order" = "按字母顺序";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab 在您上次使用时崩溃了。发送崩溃报告有助于修复问题";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab 无法访问键盘或鼠标。你可以重试或退出 AltTab。";
+"AltTab couldn’t start." = "AltTab 无法启动。";
 "AltTab is ready" = "AltTab 已准备就绪";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab 正在运行但未获得屏幕录制权限。%@将无法显示。";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTab 的偏好设置文件是一个符号链接。macOS 不支持用符号链接保存偏好设置。请在此处使用正常文件，而不是符号链接：";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "AltTab 需要此权限才能向你显示每个窗口的画面。";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab 将通过状态图标显示窗口当前是否已最小化或全屏。";
 "Always" = "始终";
-"Always send crash reports" = "始终发送崩溃报告";
 "and press" = "然后按";
 "Animations" = "动画";
 "App Icons" = "应用图标";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "适用于其他外观";
 "Arrow keys" = "方向键";
 "Arrow keys already assigned to other actions:\n%@" = "方向键已分配给其他操作：\n%@";
-"Ask whether to send crash reports" = "询问是否发送崩溃报告";
 "Auto" = "自动";
 "Auto-install updates periodically" = "定期自动安装更新";
 "Brief description of the bug" = "简要描述错误";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "不使用缩略图继续";
 "Controls" = "控制";
 "Could not move to Applications folder" = "无法移动到应用程序文件夹";
-"Couldn't submit feedback" = "无法提交反馈";
-"Crash reports policy" = "崩溃报告策略";
 "Create GitHub issue" = "创建 GitHub issue";
 "Cursor follows focus" = "光标跟随焦点";
 "Customize more…" = "更多自定义…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "不再显示功能提示";
 "Done" = "完成";
 "Don’t check for updates periodically" = "不定期检查更新";
-"Don’t send" = "不发送";
 "e.g. com.example.app" = "例如 com.example.app";
 "e.g. Debug" = "例如 Debug";
 "End" = "末尾";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "要移动到应用程序文件夹吗？";
 "Multiple screens" = "多个屏幕";
 "Never" = "从不";
-"Never send crash reports" = "从不发送崩溃报告";
 "Next" = "下一步";
 "No Window" = "无窗口";
 "Non-active apps" = "非活跃应用";
 "Non-visible Spaces" = "不可见的桌面";
 "Notes" = "备忘录";
 "Notes — List" = "备忘录 — 清单";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "在你于 GitHub 上点按“Submit”之前，不会发送任何内容。调试配置文件（版本、设置、硬件）将拷贝到剪贴板。如果你愿意分享，请将其粘贴到 issue 中。";
 "OK" = "好";
 "Only on different screen" = "仅在不同屏幕上";
 "Open Trackpad Settings…" = "打开触控板设置…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "最近聚焦优先";
 "Red badge" = "红色标记";
 "Red badge with number %@" = "带有数字 %@ 的红色标记";
-"Remember my choice" = "记住我的选择";
 "Report a bug" = "报告错误";
 "Report on current version" = "在当前版本上报告";
 "Reset settings and restart" = "重置设置并重启";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "鼠标悬停时选择窗口";
 "Select windows using arrow keys" = "使用方向键选择窗口";
 "Select windows using vim keys" = "使用 Vim 键选择窗口";
-"Send" = "发送";
-"Send a crash report?" = "发送崩溃报告？";
 "Send feedback" = "发送反馈";
-"Sending…" = "发送中…";
 "Settings imported" = "设置已导入";
 "Settings…" = "设置…";
 "Shortcut" = "快捷键";
@@ -213,7 +204,6 @@
 "That's it" = "就是这样";
 "The application needs to restart to apply the imported settings." = "应用需要重启以应用导入的设置。";
 "The application needs to restart to apply the language change." = "应用需要重启以应用语言更改。";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "服务器未接受提交。请检查网络连接并重试 — 草稿已保留。";
 "Theme" = "主题";
 "This will keep your Downloads folder uncluttered." = "这样可以让您的下载文件夹保持整洁。";
 "Thumbnails" = "缩略图";
@@ -225,6 +215,7 @@
 "Trigger" = "触发";
 "Trip checklist" = "旅行清单";
 "Trip list" = "旅行清单";
+"Try again" = "重试";
 "Try it right now" = "立即试试";
 "Unassign existing shortcut and continue" = "取消现有快捷键分配并继续";
 "Update now" = "立即更新";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "此操作无法撤销。";
 "You may need to disable some conflicting system gestures" = "您可能需要禁用一些冲突的系统手势";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "您当前运行的是 v%1$@。v%2$@ 已可用。您遇到的错误可能已被修复 — 请先更新并检查，再提交报告。";
-"Your feedback will be submitted as a public GitHub issue." = "您的反馈将作为公开的 GitHub issue 提交。";
+"Your browser will open a prefilled GitHub issue." = "浏览器将打开一个已预填内容的 GitHub issue。";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "你的报告太长，无法放进链接，因此链接中的内容会被截断。在你于 GitHub 上点按“Submit”之前，不会发送任何内容。完整报告和调试配置文件（版本、设置、硬件）将拷贝到剪贴板。如果你愿意分享，请将需要的内容粘贴到 issue 中。";
 "Your settings reset every time AltTab restarts." = "每次重新启动 AltTab 时，你的设置都会被重置。";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab 无法启动。";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab 无法访问键盘或鼠标。你可以重试或退出 AltTab。";
-
-/* Startup recovery */
-"Try again" = "重试";

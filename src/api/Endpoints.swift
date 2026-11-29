@@ -6,5 +6,6 @@ enum Endpoints {
     static let website = "https://\(domain)"
     static let appcastUrl = "\(website)/appcast.xml"
     static let supportUrl = "\(website)/support"
-    static let feedbackUrl = "https://\(apiDomain)/v1/feedback"
+    static let repository = "https://github.com/amanthanvi/kycle"
+    static let newIssueUrl = "\(repository)/issues/new"
 }

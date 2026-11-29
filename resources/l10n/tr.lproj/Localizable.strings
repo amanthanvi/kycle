@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "3 parmakla dikey kaydırma";
 "4-finger Horizontal Swipe" = "4 parmakla yatay kaydırma";
 "4-finger Vertical Swipe" = "4 parmakla dikey kaydırma";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Sorunun tanılanmasına yardımcı olmak için bir hata ayıklama profili (sürümler, ayarlar, donanım) eklendi.";
 "A little time." = "Bir an.";
 "A new version of AltTab is available" = "AltTab’ın yeni bir sürümü mevcut";
 "About %@" = "%@ hakkında";
@@ -19,7 +18,8 @@
 "All Spaces" = "Tüm Alanlar";
 "Allowed" = "İzin verildi";
 "Alphabetical Order" = "Alfabetik sıra";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab en son kullandığınızda çöktü. Bir çökme raporu göndermek sorunun düzeltilmesine yardımcı olacaktır";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab klavyeye veya fareye erişemedi. Yeniden deneyebilir veya AltTab’dan çıkabilirsiniz.";
+"AltTab couldn’t start." = "AltTab başlatılamadı.";
 "AltTab is ready" = "AltTab hazır";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab, Ekran Kaydı izinleri olmadan çalışıyor. %@ gösterilmeyecek.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTab tercih dosyası bir sembolik bağlantı. macOS, tercihler için sembolik bağlantıları desteklemez. Lütfen burada sembolik bağlantı yerine geçerli bir dosya kullanın:";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "AltTab'in size her pencerenin görüntüsünü göstermesi için bu izin gerekir.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab, pencerenin şu anda küçültülmüş veya tam ekran olduğunu bir durum simgesiyle gösterir.";
 "Always" = "Her zaman";
-"Always send crash reports" = "Çökme raporlarını her zaman gönder";
 "and press" = "ve basın";
 "Animations" = "Animasyonlar";
 "App Icons" = "Uygulama simgeleri";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "Diğer Görünümlerde uygulanır";
 "Arrow keys" = "Ok tuşları";
 "Arrow keys already assigned to other actions:\n%@" = "Ok tuşları zaten başka eylemlere atanmış:\n%@";
-"Ask whether to send crash reports" = "Çökme raporlarının gönderilip gönderilmeyeceğini sor";
 "Auto" = "Otomatik";
 "Auto-install updates periodically" = "Güncellemeleri düzenli olarak otomatik yükle";
 "Brief description of the bug" = "Hatanın kısa açıklaması";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "Küçük resimler olmadan devam et";
 "Controls" = "Denetimler";
 "Could not move to Applications folder" = "Uygulamalar klasörüne taşınamadı";
-"Couldn't submit feedback" = "Geri bildirim gönderilemedi";
-"Crash reports policy" = "Çökme raporları ilkesi";
 "Create GitHub issue" = "GitHub konusu oluştur";
 "Cursor follows focus" = "İmleç odağı izler";
 "Customize more…" = "Daha fazla özelleştir…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "Özellik ipuçlarını bir daha gösterme";
 "Done" = "Tamam";
 "Don’t check for updates periodically" = "Güncellemeleri düzenli olarak denetleme";
-"Don’t send" = "Gönderme";
 "e.g. com.example.app" = "örn. com.example.app";
 "e.g. Debug" = "örn. Debug";
 "End" = "Son";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "Uygulamalar klasörüne taşınsın mı?";
 "Multiple screens" = "Birden çok ekran";
 "Never" = "Asla";
-"Never send crash reports" = "Çökme raporlarını asla gönderme";
 "Next" = "Sıradaki";
 "No Window" = "Pencere Yok";
 "Non-active apps" = "Etkin olmayan uygulamalar";
 "Non-visible Spaces" = "Görünmeyen Alanlar";
 "Notes" = "Notlar";
 "Notes — List" = "Notlar — Liste";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub’da “Submit”e basana kadar hiçbir şey gönderilmez. Bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız konuya yapıştırın.";
 "OK" = "Tamam";
 "Only on different screen" = "Yalnızca farklı ekranda";
 "Open Trackpad Settings…" = "Trackpad ayarlarını aç…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "Önce Son Odaklananlar";
 "Red badge" = "Kırmızı işaret";
 "Red badge with number %@" = "%@ sayılı kırmızı işaret";
-"Remember my choice" = "Seçimimi hatırla";
 "Report a bug" = "Hata bildir";
 "Report on current version" = "Mevcut sürümde bildir";
 "Reset settings and restart" = "Ayarları sıfırla ve yeniden başlat";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "Fare üzerine geldiğinde pencereleri seç";
 "Select windows using arrow keys" = "Pencereleri ok tuşlarıyla seç";
 "Select windows using vim keys" = "Pencereleri Vim tuşlarıyla seç";
-"Send" = "Gönder";
-"Send a crash report?" = "Çökme raporu gönderilsin mi?";
 "Send feedback" = "Geri bildirim gönder";
-"Sending…" = "Gönderiliyor…";
 "Settings imported" = "Ayarlar içe aktarıldı";
 "Settings…" = "Ayarlar…";
 "Shortcut" = "Kısayol";
@@ -213,7 +204,6 @@
 "That's it" = "İşte bu kadar";
 "The application needs to restart to apply the imported settings." = "İçe aktarılan ayarları uygulamak için uygulamanın yeniden başlatılması gerekiyor.";
 "The application needs to restart to apply the language change." = "Dil değişikliğini uygulamak için uygulamanın yeniden başlatılması gerekiyor.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Sunucu gönderimi kabul etmedi. İnternet bağlantınızı denetleyip yeniden deneyin — taslağınız korunuyor.";
 "Theme" = "Tema";
 "This will keep your Downloads folder uncluttered." = "Bu, İndirilenler klasörünüzün düzenli kalmasını sağlar.";
 "Thumbnails" = "Küçük resimler";
@@ -225,6 +215,7 @@
 "Trigger" = "Tetikleyici";
 "Trip checklist" = "Gezi listesi";
 "Trip list" = "Gezi listesi";
+"Try again" = "Yeniden dene";
 "Try it right now" = "Hemen deneyin";
 "Unassign existing shortcut and continue" = "Mevcut kısayolun atamasını kaldır ve devam et";
 "Update now" = "Şimdi güncelle";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "Bu eylemi geri alamazsınız.";
 "You may need to disable some conflicting system gestures" = "Çakışan bazı sistem hareketlerini devre dışı bırakmanız gerekebilir";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "v%1$@ sürümünü çalıştırıyorsunuz. v%2$@ mevcut. Gördüğünüz hata zaten düzeltilmiş olabilir — bildirmeden önce lütfen güncelleyip denetleyin.";
-"Your feedback will be submitted as a public GitHub issue." = "Geri bildiriminiz herkese açık bir GitHub konusu olarak gönderilecek.";
+"Your browser will open a prefilled GitHub issue." = "Tarayıcınız önceden doldurulmuş bir GitHub konusu açacak.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Raporunuz bir bağlantı için çok uzun olduğundan bağlantıda kesilecek. GitHub’da “Submit”e basana kadar hiçbir şey gönderilmez. Raporunuzun tamamı ve bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız ihtiyacınız olanı konuya yapıştırın.";
 "Your settings reset every time AltTab restarts." = "Ayarların her AltTab yeniden başlatıldığında sıfırlanıyor.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab başlatılamadı.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab klavyeye veya fareye erişemedi. Yeniden deneyebilir veya AltTab’dan çıkabilirsiniz.";
-
-/* Startup recovery */
-"Try again" = "Yeniden dene";

@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "3-finger Vertical Swipe";
 "4-finger Horizontal Swipe" = "4-finger Horizontal Swipe";
 "4-finger Vertical Swipe" = "4-finger Vertical Swipe";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "A debug profile (versions, settings, hardware) is attached to help diagnose the issue.";
 "A little time." = "A little time.";
 "A new version of AltTab is available" = "A new version of AltTab is available";
 "About %@" = "About %@";
@@ -19,7 +18,8 @@
 "All Spaces" = "All Spaces";
 "Allowed" = "Allowed";
 "Alphabetical Order" = "Alphabetical Order";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab.";
+"AltTab couldn’t start." = "AltTab couldn’t start.";
 "AltTab is ready" = "AltTab is ready";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab is running without Screen Recording permissions. %@ won’t show.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "AltTab requires this permission to show you pictures of each window.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab will show if the window is currently minimized or fullscreen with a status icon.";
 "Always" = "Always";
-"Always send crash reports" = "Always send crash reports";
 "and press" = "and press";
 "Animations" = "Animations";
 "App Icons" = "App Icons";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "Applies in other Appearances";
 "Arrow keys" = "Arrow keys";
 "Arrow keys already assigned to other actions:\n%@" = "Arrow keys already assigned to other actions:\n%@";
-"Ask whether to send crash reports" = "Ask whether to send crash reports";
 "Auto" = "Auto";
 "Auto-install updates periodically" = "Auto-install updates periodically";
 "Brief description of the bug" = "Brief description of the bug";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "Continue without thumbnails";
 "Controls" = "Controls";
 "Could not move to Applications folder" = "Could not move to Applications folder";
-"Couldn't submit feedback" = "Couldn't submit feedback";
-"Crash reports policy" = "Crash reports policy";
 "Create GitHub issue" = "Create GitHub issue";
 "Cursor follows focus" = "Cursor follows focus";
 "Customize more…" = "Customize more…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "Don't show discovery tips again";
 "Done" = "Done";
 "Don’t check for updates periodically" = "Don’t check for updates periodically";
-"Don’t send" = "Don’t send";
 "e.g. com.example.app" = "e.g. com.example.app";
 "e.g. Debug" = "e.g. Debug";
 "End" = "End";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "Move to Applications folder?";
 "Multiple screens" = "Multiple screens";
 "Never" = "Never";
-"Never send crash reports" = "Never send crash reports";
 "Next" = "Next";
 "No Window" = "No Window";
 "Non-active apps" = "Non-active apps";
 "Non-visible Spaces" = "Non-visible Spaces";
 "Notes" = "Notes";
 "Notes — List" = "Notes — List";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
 "OK" = "OK";
 "Only on different screen" = "Only on different screen";
 "Open Trackpad Settings…" = "Open Trackpad Settings…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "Recently Focused First";
 "Red badge" = "Red badge";
 "Red badge with number %@" = "Red badge with number %@";
-"Remember my choice" = "Remember my choice";
 "Report a bug" = "Report a bug";
 "Report on current version" = "Report on current version";
 "Reset settings and restart" = "Reset settings and restart";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "Select windows on mouse hover";
 "Select windows using arrow keys" = "Select windows using arrow keys";
 "Select windows using vim keys" = "Select windows using vim keys";
-"Send" = "Send";
-"Send a crash report?" = "Send a crash report?";
 "Send feedback" = "Send feedback";
-"Sending…" = "Sending…";
 "Settings imported" = "Settings imported";
 "Settings…" = "Settings…";
 "Shortcut" = "Shortcut";
@@ -213,7 +204,6 @@
 "That's it" = "That's it";
 "The application needs to restart to apply the imported settings." = "The application needs to restart to apply the imported settings.";
 "The application needs to restart to apply the language change." = "The application needs to restart to apply the language change.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "The server didn't accept the submission. Check your internet connection and try again — your draft is preserved.";
 "Theme" = "Theme";
 "This will keep your Downloads folder uncluttered." = "This will keep your Downloads folder uncluttered.";
 "Thumbnails" = "Thumbnails";
@@ -225,6 +215,7 @@
 "Trigger" = "Trigger";
 "Trip checklist" = "Trip checklist";
 "Trip list" = "Trip list";
+"Try again" = "Try again";
 "Try it right now" = "Try it right now";
 "Unassign existing shortcut and continue" = "Unassign existing shortcut and continue";
 "Update now" = "Update now";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "You can’t undo this action.";
 "You may need to disable some conflicting system gestures" = "You may need to disable some conflicting system gestures";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting.";
-"Your feedback will be submitted as a public GitHub issue." = "Your feedback will be submitted as a public GitHub issue.";
+"Your browser will open a prefilled GitHub issue." = "Your browser will open a prefilled GitHub issue.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.";
 "Your settings reset every time AltTab restarts." = "Your settings reset every time AltTab restarts.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab couldn’t start.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab.";
-
-/* Startup recovery */
-"Try again" = "Try again";

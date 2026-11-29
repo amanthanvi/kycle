@@ -2,7 +2,6 @@
 "3-finger Vertical Swipe" = "تمرير عمودي بثلاثة أصابع";
 "4-finger Horizontal Swipe" = "تمرير أفقي بأربعة أصابع";
 "4-finger Vertical Swipe" = "تمرير عمودي بأربعة أصابع";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "تم إرفاق ملف تصحيح (الإصدارات، الإعدادات، العتاد) للمساعدة في تشخيص المشكلة.";
 "A little time." = "لحظة فقط.";
 "A new version of AltTab is available" = "يتوفر إصدار جديد من AltTab";
 "About %@" = "حول %@";
@@ -19,7 +18,8 @@
 "All Spaces" = "كل المساحات";
 "Allowed" = "مسموح";
 "Alphabetical Order" = "ترتيب أبجدي";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "تعطّل AltTab في آخر مرة استخدمته فيها. إرسال تقرير الأعطال سيساعد في إصلاح المشكلة";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "تعذّر على AltTab الوصول إلى لوحة المفاتيح أو الماوس. يمكنك المحاولة مرة أخرى أو إنهاء AltTab.";
+"AltTab couldn’t start." = "تعذّر بدء AltTab.";
 "AltTab is ready" = "AltTab جاهز";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "يعمل AltTab بدون أذونات تسجيل الشاشة. لن تظهر %@.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "ملف إعدادات AltTab هو رابط رمزي. لا يدعم macOS الروابط الرمزية للإعدادات. الرجاء استخدام ملف صالح بدلاً من رابط رمزي هنا:";
@@ -29,7 +29,6 @@
 "AltTab requires this permission to show you pictures of each window." = "يحتاج AltTab إلى هذا الإذن ليعرض لك صورة لكل نافذة.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "سيُظهر AltTab ما إذا كانت النافذة مصغّرة أو بملء الشاشة حاليًا برمز حالة.";
 "Always" = "دائمًا";
-"Always send crash reports" = "إرسال تقارير الأعطال دائمًا";
 "and press" = "ثم اضغط";
 "Animations" = "الرسوم المتحركة";
 "App Icons" = "أيقونات التطبيقات";
@@ -43,7 +42,6 @@
 "Applies in other Appearances" = "يُطبَّق في المظاهر الأخرى";
 "Arrow keys" = "مفاتيح الأسهم";
 "Arrow keys already assigned to other actions:\n%@" = "مفاتيح الأسهم معيّنة بالفعل لإجراءات أخرى:\n%@";
-"Ask whether to send crash reports" = "السؤال عن إرسال تقارير الأعطال";
 "Auto" = "تلقائي";
 "Auto-install updates periodically" = "تثبيت التحديثات تلقائيًا بشكل دوري";
 "Brief description of the bug" = "وصف موجز للخلل";
@@ -62,8 +60,6 @@
 "Continue without thumbnails" = "المتابعة بدون مصغّرات";
 "Controls" = "عناصر التحكم";
 "Could not move to Applications folder" = "تعذّر النقل إلى مجلد التطبيقات";
-"Couldn't submit feedback" = "تعذّر إرسال الملاحظات";
-"Crash reports policy" = "سياسة تقارير الأعطال";
 "Create GitHub issue" = "إنشاء مشكلة على GitHub";
 "Cursor follows focus" = "المؤشر يتبع التركيز";
 "Customize more…" = "تخصيص المزيد…";
@@ -76,7 +72,6 @@
 "Don't show discovery tips again" = "عدم عرض تلميحات الميزات مجددًا";
 "Done" = "تم";
 "Don’t check for updates periodically" = "عدم البحث عن التحديثات بشكل دوري";
-"Don’t send" = "عدم الإرسال";
 "e.g. com.example.app" = "مثال: com.example.app";
 "e.g. Debug" = "مثال: Debug";
 "End" = "النهاية";
@@ -128,13 +123,13 @@
 "Move to Applications folder?" = "النقل إلى مجلد التطبيقات؟";
 "Multiple screens" = "شاشات متعددة";
 "Never" = "أبدًا";
-"Never send crash reports" = "عدم إرسال تقارير الأعطال أبدًا";
 "Next" = "التالي";
 "No Window" = "لا توجد نافذة";
 "Non-active apps" = "التطبيقات غير النشطة";
 "Non-visible Spaces" = "المساحات غير المرئية";
 "Notes" = "الملاحظات";
 "Notes — List" = "الملاحظات — قائمة";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "لن يتم إرسال أي شيء حتى تضغط على «Submit» في GitHub. سيتم نسخ ملف تعريف التصحيح (الإصدارات والإعدادات والأجهزة) إلى الحافظة. الصقه في المشكلة إذا كنت موافقًا على مشاركته.";
 "OK" = "موافق";
 "Only on different screen" = "فقط على شاشة مختلفة";
 "Open Trackpad Settings…" = "فتح إعدادات لوحة التعقب…";
@@ -153,7 +148,6 @@
 "Recently Focused First" = "الأحدث تركيزًا أولاً";
 "Red badge" = "شارة حمراء";
 "Red badge with number %@" = "شارة حمراء تحمل الرقم %@";
-"Remember my choice" = "تذكّر خياري";
 "Report a bug" = "الإبلاغ عن خلل";
 "Report on current version" = "الإبلاغ عن الإصدار الحالي";
 "Reset settings and restart" = "إعادة تعيين الإعدادات وإعادة التشغيل";
@@ -170,10 +164,7 @@
 "Select windows on mouse hover" = "تحديد النوافذ عند تمرير الفأرة";
 "Select windows using arrow keys" = "تحديد النوافذ باستخدام مفاتيح الأسهم";
 "Select windows using vim keys" = "تحديد النوافذ باستخدام مفاتيح Vim";
-"Send" = "إرسال";
-"Send a crash report?" = "إرسال تقرير الأعطال؟";
 "Send feedback" = "إرسال ملاحظات";
-"Sending…" = "جارٍ الإرسال…";
 "Settings imported" = "تم استيراد الإعدادات";
 "Settings…" = "الإعدادات…";
 "Shortcut" = "اختصار";
@@ -213,7 +204,6 @@
 "That's it" = "هذا كل شيء";
 "The application needs to restart to apply the imported settings." = "يحتاج التطبيق إلى إعادة التشغيل لتطبيق الإعدادات المستوردة.";
 "The application needs to restart to apply the language change." = "يحتاج التطبيق إلى إعادة التشغيل لتطبيق تغيير اللغة.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "لم يقبل الخادم الإرسال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى — تم الاحتفاظ بمسودتك.";
 "Theme" = "السمة";
 "This will keep your Downloads folder uncluttered." = "سيُبقي ذلك مجلد التنزيلات مرتبًا.";
 "Thumbnails" = "المصغّرات";
@@ -225,6 +215,7 @@
 "Trigger" = "المُشغّل";
 "Trip checklist" = "قائمة السفر";
 "Trip list" = "قائمة السفر";
+"Try again" = "المحاولة مرة أخرى";
 "Try it right now" = "جرّبه الآن";
 "Unassign existing shortcut and continue" = "إلغاء تعيين الاختصار الحالي والمتابعة";
 "Update now" = "التحديث الآن";
@@ -255,14 +246,6 @@
 "You can’t undo this action." = "لا يمكنك التراجع عن هذا الإجراء.";
 "You may need to disable some conflicting system gestures" = "قد تحتاج إلى تعطيل بعض إيماءات النظام المتعارضة";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "أنت تستخدم الإصدار v%1$@. الإصدار v%2$@ متاح. ربما تم إصلاح الخلل الذي تراه بالفعل — يرجى التحديث أولاً والتحقق قبل الإبلاغ.";
-"Your feedback will be submitted as a public GitHub issue." = "سيتم إرسال ملاحظاتك كمشكلة عامة على GitHub.";
+"Your browser will open a prefilled GitHub issue." = "سيفتح المتصفح مشكلة على GitHub معبّأة مسبقًا.";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "تقريرك أطول من أن يتسع في رابط، لذا سيتم اقتطاعه فيه. لن يتم إرسال أي شيء حتى تضغط على «Submit» في GitHub. سيتم نسخ تقريرك الكامل وملف تعريف التصحيح (الإصدارات والإعدادات والأجهزة) إلى الحافظة. الصق في المشكلة ما تحتاج إليه إذا كنت موافقًا على مشاركته.";
 "Your settings reset every time AltTab restarts." = "تتم إعادة تعيين إعداداتك في كل مرة يُعاد فيها تشغيل AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "تعذّر بدء AltTab.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "تعذّر على AltTab الوصول إلى لوحة المفاتيح أو الماوس. يمكنك المحاولة مرة أخرى أو إنهاء AltTab.";
-
-/* Startup recovery */
-"Try again" = "المحاولة مرة أخرى";

@@ -94,3 +94,6 @@ Before 10.4.0 shortcuts were stored as key-equivalent strings. The reader delete
 
 ### P. Dropdowns: English text → indexes
 - **testDropdownTextValuesBecomeIndexes** — `appsToShow "Active app"` → `"1"`; `screensToShow "Screen showing AltTab"` → `"1"`.
+
+### Q. Crash-report policy removed
+- **testCrashPolicyIsRemoved** — a stored `crashPolicy` is deleted. Nothing reads the key any more (it is not an owned preference, so `Preferences.all` and settings import already ignore it); the migration only stops it lingering in the domain.
