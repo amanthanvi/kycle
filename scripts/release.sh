@@ -12,6 +12,7 @@ set -euo pipefail
 
 REPO_SLUG="amanthanvi/kycle"
 APP_NAME="Kycle"
+BUNDLE_ID="com.amanthanvi.kycle"
 SPARKLE_KEY_ACCOUNT="kycle"
 # Preference migrations compare against upstream AltTab's versions, so ours must stay above them.
 LAST_UPSTREAM_VERSION="11.10.2"
@@ -38,7 +39,9 @@ version_gt() {
 
 [ $# -eq 1 ] || die "usage: scripts/release.sh <version>   (e.g. 12.0.0)"
 VERSION="$1"
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version must look like 12.0.0, got '$VERSION'"
+# No leading zeros: bash arithmetic reads 08 as a malformed octal number.
+NUMBER='(0|[1-9][0-9]*)'
+[[ "$VERSION" =~ ^$NUMBER\.$NUMBER\.$NUMBER$ ]] || die "version must look like 12.0.0 (no leading zeros), got '$VERSION'"
 version_gt "$VERSION" "$LAST_UPSTREAM_VERSION" || die "version must be above upstream's $LAST_UPSTREAM_VERSION (see docs/releasing.md)"
 
 TAG="v$VERSION"
@@ -71,6 +74,17 @@ step "Checking the working tree"
 COMMIT="$(git rev-parse HEAD)"
 echo "Releasing $TAG from commit $COMMIT"
 
+# Installed copies only accept a higher version, so a release at or below an earlier one would never be offered.
+LATEST_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+if [ -n "$LATEST_TAG" ]; then
+    version_gt "$VERSION" "${LATEST_TAG#v}" || die "version must be above the latest release tag $LATEST_TAG"
+fi
+
+# The key every installed copy trusts. A build that embeds another one (a stray override in the
+# gitignored config/local.xcconfig) would verify against itself and still strand those installs.
+COMMITTED_ED_PUBLIC_KEY="$(awk '/^SPARKLE_PUBLIC_ED_KEY *=/ { sub(/^[^=]*= */, ""); print; exit }' config/base.xcconfig)"
+[ -n "$COMMITTED_ED_PUBLIC_KEY" ] || die "could not read SPARKLE_PUBLIC_ED_KEY from config/base.xcconfig"
+
 MIN_SYSTEM_VERSION="$(awk -F ' *= *' '$1 == "MACOSX_DEPLOYMENT_TARGET" { print $2 }' config/base.xcconfig)"
 [[ "$MIN_SYSTEM_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '$MIN_SYSTEM_VERSION')"
 
@@ -89,7 +103,9 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info CFBundleShortVersionString)" = "$VERSION" ] || die "CFBundleShortVersionString is '$(info CFBundleShortVersionString)', expected $VERSION"
 [ "$(info CFBundleVersion)" = "$VERSION" ] || die "CFBundleVersion is '$(info CFBundleVersion)', expected $VERSION"
 [ "$(info LSMinimumSystemVersion)" = "$MIN_SYSTEM_VERSION" ] || die "LSMinimumSystemVersion is '$(info LSMinimumSystemVersion)', expected $MIN_SYSTEM_VERSION"
+[ "$(info CFBundleIdentifier)" = "$BUNDLE_ID" ] || die "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
 ED_PUBLIC_KEY="$(info SUPublicEDKey)" || die "the app's Info.plist has no SUPublicEDKey"
+[ "$ED_PUBLIC_KEY" = "$COMMITTED_ED_PUBLIC_KEY" ] || die "the app embeds SUPublicEDKey '$ED_PUBLIC_KEY', not the committed one in config/base.xcconfig; remove the override from config/local.xcconfig"
 codesign --verify --deep --strict "$APP" || die "codesign --verify --deep --strict rejected $APP"
 signature_field() { codesign -dv "$2" 2>&1 | awk -F= -v k="$1" '$1 == k { print substr($0, length(k) + 2); exit }'; }
 APP_TEAM="$(signature_field TeamIdentifier "$APP")"
@@ -114,6 +130,8 @@ echo "codesign --verify --deep --strict: OK; $checked Mach-O files signed by the
 
 step "Zipping"
 mkdir -p "$OUT"
+# Kept beside the release for symbolicating crash logs; not part of what gets published.
+[ -d "$APP.dSYM" ] && ditto "$APP.dSYM" "$OUT/$APP_NAME.app.dSYM"
 make_zip() { rm -f "$ZIP"; ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"; }
 make_zip
 
@@ -192,7 +210,9 @@ step "Done"
 echo "Output (not published):"
 ls -l "$ZIP" "$APPCAST"
 if [ "$NOTARIZED" = no ]; then
-    warn "This build is NOT notarized. Gatekeeper blocks it on other Macs; don't publish it."
+    warn "This build is NOT notarized. Gatekeeper blocks it on other Macs; don't publish it." \
+         "Run again with KYCLE_NOTARY_PROFILE set to get a publishable build."
+    exit 0
 fi
 cat <<EOF
 

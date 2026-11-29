@@ -12,7 +12,7 @@ Kycle is a free and open source fork of AltTab, licensed under GPL-3.0. Contribu
 
 ## Building the project
 
-The project has minimal dependency on Xcode-only features. Pieces still named after AltTab (the project file, some paths) are being renamed; the commands below are the current ones.
+The project has minimal dependency on Xcode-only features. Some pieces keep their AltTab names on purpose (the project file, the entitlements file, type names, comments), so that upstream bug fixes keep merging cleanly.
 
 * Run `scripts/codesign/setup_local.sh` once to create a self-signed certificate. A stable signature keeps the Accessibility and Screen Recording grants from being asked for again on every build.
 * Build with `xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug -derivedDataPath DerivedData`, or open the project in Xcode. `ai/build.sh` does the same after an asset check.

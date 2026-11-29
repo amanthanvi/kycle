@@ -4,6 +4,8 @@ Releases are built on the maintainer's Mac by `scripts/release.sh`. The script b
 
 ## Prerequisites (one-time)
 
+- **The GitHub repository must be public.** The app's update feed, its "Source code" and feedback links, and the download URL in the appcast are plain `github.com` URLs. On a private repository they need a login, so the updater and those links fail for everyone else. A public repository is also the simplest way to meet the GPL's requirement to offer the source alongside the binary.
+
 - **Xcode** with its command line tools, and the [GitHub CLI](https://cli.github.com) (`gh`) for publishing.
 - **A Developer ID Application certificate** in your login keychain. `config/release.xcconfig` signs with any certificate whose name starts with "Developer ID Application". If you have more than one, put the full name in the gitignored `config/local.xcconfig`:
 
@@ -25,7 +27,7 @@ Releases are built on the maintainer's Mac by `scripts/release.sh`. The script b
 
 ## Versioning
 
-Versions are `MAJOR.MINOR.PATCH`, and each one is used for a single release only. Kycle's preference migrations compare against upstream AltTab's version numbers (for example `11.10.2`), so Kycle continues above upstream instead of restarting: **the first Kycle release is `12.0.0`**, and every later one must be higher than the one before. The script refuses anything at or below `11.10.2`. The version goes into both `CFBundleShortVersionString` and `CFBundleVersion` (through `CURRENT_PROJECT_VERSION`), and Sparkle compares `CFBundleVersion`.
+Versions are `MAJOR.MINOR.PATCH`, and each one is used for a single release only. Kycle's preference migrations compare against upstream AltTab's version numbers (for example `11.10.2`), so Kycle continues above upstream instead of restarting: **the first Kycle release is `12.0.0`**, and every later one must be higher than the one before. The script refuses anything at or below `11.10.2`, or at or below the highest `v*` tag in the repository. The version goes into both `CFBundleShortVersionString` and `CFBundleVersion` (through `CURRENT_PROJECT_VERSION`), and Sparkle compares `CFBundleVersion`.
 
 ## Making a release
 
@@ -42,17 +44,17 @@ The script:
 
 1. checks the version, the tools and that the tree is clean;
 2. does a clean Release build with that version (log in `build/release/xcodebuild.log`);
-3. checks the version keys, `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
+3. checks the version keys, that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
 4. zips the app with `ditto`;
 5. if a notary profile is set: submits the zip to Apple's notary service, waits, staples the ticket to the app, checks it with Gatekeeper and zips it again;
 6. signs the zip with `sign_update --account kycle` and checks the signature against the `SUPublicEDKey` in the built app;
 7. writes `appcast.xml`, listing just this release: version, minimum macOS (`MACOSX_DEPLOYMENT_TARGET` from `config/base.xcconfig`), download URL, size and EdDSA signature.
 
-It leaves `build/release/v<version>/Kycle-<version>.zip` and `build/release/v<version>/appcast.xml` (`build/` is gitignored). Re-running it replaces that release's output.
+It leaves `build/release/v<version>/Kycle-<version>.zip` and `build/release/v<version>/appcast.xml`, plus the app's `.dSYM` for symbolicating crash logs (`build/` is gitignored). Re-running it replaces that release's output. The `gh release create` command is printed only for a notarized build.
 
 ### How Sparkle's helpers are signed
 
-Sparkle's `Autoupdate` and `Updater.app` are vendored ad-hoc signed, exactly as Sparkle ships them. The app's "Copy Sparkle Helpers" build phase (`scripts/copy_sparkle_helpers.sh`) signs each helper, and then `Sparkle.framework`, with the identity the build uses: hardened runtime, a secure timestamp in Release, no `--deep`. This follows Sparkle's [manual re-signing instructions](https://sparkle-project.org/documentation/sandboxing/#code-signing). So a release only contains code signed by you.
+Sparkle's `Autoupdate` and `Updater.app` are vendored ad-hoc signed. `Autoupdate` is exactly as Sparkle ships it; `Updater.app` has its `Info.plist` localization entries edited by `vendor/scripts/update_sparkle.sh` and is then ad-hoc sealed again. The app's "Copy Sparkle Helpers" build phase (`scripts/copy_sparkle_helpers.sh`) signs each helper, and then `Sparkle.framework`, with the identity the build uses: hardened runtime, a secure timestamp in Release, no `--deep`. This follows Sparkle's [manual re-signing instructions](https://sparkle-project.org/documentation/sandboxing/#code-signing). So a release only contains code signed by you.
 
 ## Publishing
 

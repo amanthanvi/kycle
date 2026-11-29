@@ -10,7 +10,7 @@ Kycle is free and open source, under the GNU General Public License v3.0. Every 
 
 Kycle is a fork of [AltTab](https://github.com/lwouis/alt-tab-macos), created by Louis Pontoise and its contributors and released under GPL-3.0. Kycle is based on AltTab 11.10.2. It is not affiliated with or endorsed by the AltTab project.
 
-AltTab's maintainer has started moving features that were free into a paid "Pro" subscription tier. That is their decision to make, and the GPL licence is what lets this fork exist. Kycle takes the last version without that tier as its starting point and commits to staying free.
+AltTab has added a paid "Pro" tier with a trial, and features that used to be free now sit behind it. That is its maintainer's decision to make, and the GPL licence is what lets this fork exist. Kycle starts from AltTab 11.10.2, removes the licence checks, trial and upgrade prompts, and commits to staying free.
 
 ## The commitment
 
@@ -19,7 +19,7 @@ AltTab's maintainer has started moving features that were free into a paid "Pro"
 - No paid tier, no trial, no licence keys, no account.
 - No telemetry and no third-party crash reporting.
 
-The only network activity the app is meant to have is checking for updates, and that is planned to be limited to this repository's GitHub releases (see Status).
+The app contains no networking code of its own. The only network activity is the update check, which the bundled [Sparkle](https://sparkle-project.org) framework makes against this repository's GitHub releases. It sends nothing beyond the request itself. By default it runs weekly, and once when you open the feedback window; you can turn automatic checks off in Settings. "Send feedback" opens a prefilled GitHub issue in your browser and submits nothing by itself.
 
 ## Features
 
@@ -45,23 +45,22 @@ Everything below comes from the app's settings.
 **General**
 - Per-app exceptions: hide an app's windows from the switcher, or ignore Kycle's shortcuts while that app is in use.
 - Menu bar icon (or none), launch at login, and a choice of interface language from many translations.
-- Automatic update checks (see Status for what that currently means).
+- Automatic update checks, which you can turn off.
+- On first launch, Kycle adopts the settings of an existing AltTab installation, including choices AltTab's trial expiry had downgraded. AltTab's own settings are only read.
 
 ## Status
 
-Kycle is pre-release. There are no binary downloads yet; for now you build it from source. The work in progress:
+Kycle is pre-release. No release has been published yet, so there are no binary downloads and the in-app updater has nothing to find; for now you build it from source.
 
-- Removing licence, trial, and paywall code, and the third-party crash-reporting service.
-- Renaming the app to Kycle (name, bundle identifier, icon).
-- Pointing the updater at this repository's GitHub releases. Until that lands, do not rely on in-app updates.
-- Importing existing AltTab settings on first launch (planned).
-- Signed, notarized releases. The release script exists ([docs/releasing.md](docs/releasing.md)); no release has been published yet.
+Done: the licence, trial and paywall code and the third-party crash reporter are removed; the app is renamed, with its own bundle identifier, icons and update-signing key; the updater points at this repository's releases; AltTab settings are imported on first launch; and a local release script exists ([docs/releasing.md](docs/releasing.md)).
 
-Parts of the code, project file, and scripts may still say "AltTab" until that work is done.
+Still to do: publish the first signed, notarized release (12.0.0).
+
+File names, type names and comments in the source still say "AltTab" on purpose, so that upstream bug fixes keep merging cleanly.
 
 ## Building from source
 
-You need a Mac with a recent Xcode that can build the project (the deployment target is macOS 12.0) and `git`.
+You need a Mac with Xcode and `git`. The project is built and tested with Xcode 27.2; the app's deployment target is macOS 12.0.
 
 ```sh
 git clone https://github.com/amanthanvi/kycle.git

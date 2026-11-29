@@ -2,9 +2,8 @@
 
 PRODUCT_NAME = Kycle
 PRODUCT_BUNDLE_IDENTIFIER = com.amanthanvi.kycle
-// 12.0 is the lowest target current Xcode supports. 0.15% of monthly users were below it when it
-// was set (appcast analytics, 2026-08), and the appcast's sparkle:minimumSystemVersion holds those
-// users on the last compatible build rather than breaking them.
+// 12.0 is the lowest target current Xcode supports. The appcast's sparkle:minimumSystemVersion keeps
+// anyone on an older macOS on their last compatible build rather than breaking them.
 // Keep the value bare: scripts/release.sh awk-splits this line to fill that tag.
 MACOSX_DEPLOYMENT_TARGET = 12.0
 // Version of builds that don't pass one: scripts/release.sh overrides it on the xcodebuild command line.
@@ -28,6 +27,7 @@ CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES
 DEAD_CODE_STRIPPING = YES
 OTHER_LDFLAGS = $(inherited) -weak_framework ScreenCaptureKit // SDK 26 header bug: a stray `;` between API_AVAILABLE and `@interface SCScreenshotConfiguration` detaches the annotation, so the class ref links strongly and dyld aborts at launch on any macOS below 26
 // Public half of the EdDSA key that signs update archives (the private half never enters the repo). Sparkle
-// rejects any update not signed by it. Override per build in local.xcconfig. xcconfig reads `//` as the start of
+// rejects any update not signed by it, and scripts/release.sh refuses a build that embeds any other key: a
+// release signed for a different key would strand every existing install. xcconfig reads `//` as the start of
 // a comment, so a key containing `//` must spell it `/$()/`.
 SPARKLE_PUBLIC_ED_KEY = WQW+9s9viSY4K9zeAiMh3Q7eGxZCoBR33piTJfQVM6U=
