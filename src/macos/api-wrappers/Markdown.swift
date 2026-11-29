@@ -25,12 +25,25 @@ class Markdown {
         .font: NSFont.systemFont(ofSize: 13),
         .foregroundColor: NSColor.labelColor,
     ]
+    /// Indexed by quote depth minus one. Quotes hold long legal text (the licences in acknowledgments.md),
+    /// so they are set smaller, and nesting indents instead of drawing quote bars.
+    private static let quoteAttributes: [[NSAttributedString.Key: Any]] = (0..<4).map { level in
+        let style = NSMutableParagraphStyle()
+        style.firstLineHeadIndent = CGFloat(level) * 14
+        style.headIndent = style.firstLineHeadIndent
+        style.paragraphSpacing = 5
+        return [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
+    }
     private static let linkRegex = try! NSRegularExpression(pattern: "\\[(.*?)\\]\\((.*?)\\)")
     private static let boldRegex = try! NSRegularExpression(pattern: "\\*\\*(.*?)\\*\\*")
 
     static func toAttributedString(_ markdown: String) -> NSAttributedString {
         let attributedString = NSMutableAttributedString()
         for line in markdown.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.hasPrefix(">") {
+                appendQuote(line, attributedString)
+                continue
+            }
             let processedLine = NSMutableAttributedString(string: String(line) + "\n", attributes: baseAttributes)
             // links
             let linkMatches = linkRegex.matches(in: processedLine.string, range: NSRange(location: 0, length: processedLine.string.utf16.count))
@@ -68,5 +81,15 @@ class Markdown {
             attributedString.append(processedLine)
         }
         return attributedString
+    }
+
+    /// `> text`, with one `>` per nesting level. Quote lines are rendered verbatim, without inline
+    /// markup. A bare `>` only separates paragraphs (so the file also renders as separate paragraphs
+    /// on GitHub); `paragraphSpacing` already spaces them here.
+    private static func appendQuote(_ line: Substring, _ attributedString: NSMutableAttributedString) {
+        let depth = line.prefix { $0 == ">" }.count
+        let text = line.dropFirst(depth).drop { $0 == " " }
+        guard !text.isEmpty else { return }
+        attributedString.append(NSAttributedString(string: String(text) + "\n", attributes: quoteAttributes[min(depth, quoteAttributes.count) - 1]))
     }
 }
