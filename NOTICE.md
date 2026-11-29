@@ -10,6 +10,9 @@ Kycle is a modified version of [AltTab](https://github.com/lwouis/alt-tab-macos)
   - renaming from AltTab to Kycle, with a new bundle identifier, app icon and menu bar icons;
   - a new update feed and update-signing key, pointing at this repository's releases;
   - an import of existing AltTab settings on first launch;
+  - removal of the bundled Apple SF Pro font (icons are drawn with the system's own symbols at run time) and replacement of the illustration photographs with original artwork;
+  - full licence notices in the app: the GPL text, this notice, and the licences of the bundled third-party libraries;
+  - a macOS crash report on crashes, and a prompt offering to quit AltTab when both apps are running;
   - replacement of upstream's release tooling, and the documentation and build files that go with all of the above.
 
   The git history is the complete record, and each change is dated there.
