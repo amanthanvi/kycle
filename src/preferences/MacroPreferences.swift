@@ -3,8 +3,11 @@ enum MenubarIconPreference: CaseIterable, MacroPreference {
     case outlined
     case filled
     case colored
+    case legacyOutlined
+    case legacyFilled
+    case legacyColored
 
-    var isTemplate: Bool { self != .colored }
+    var isTemplate: Bool { self != .colored && self != .legacyColored }
 
     var localizedString: LocalizedString {
         switch self {
@@ -12,6 +15,9 @@ enum MenubarIconPreference: CaseIterable, MacroPreference {
             case .outlined: return " "
             case .filled: return " "
             case .colored: return " "
+            case .legacyOutlined: return "  "
+            case .legacyFilled: return "  "
+            case .legacyColored: return "  "
         }
     }
 }

@@ -49,8 +49,6 @@ class PreferencesMigrations {
     static func migrateImported(_ altTabVersion: String) {
         guard altTabVersion != "#VERSION#" else { return }
         updateToNewPreferences(altTabVersion)
-        // An AltTab newer than every threshold runs no migration, yet still stores the icons Kycle dropped.
-        migrateLegacyMenubarIcons()
     }
 
     /// Only the first launch knows; later ones must not reclassify the user.
@@ -93,8 +91,6 @@ class PreferencesMigrations {
             ("6.18.1", migrateMaxSizeOnScreenToWidthAndHeight),
             // shortcuts were stored as key equivalents ("⌘", "⇥"); last, because migrations above read them as strings
             ("10.4.0", migrateShortcutsFromKeyEquivalents),
-            // the legacy menubar icons 3, 4, 5 were removed; after the 7.8.0 migration, which reads index 3 as hidden
-            ("11.10.2", migrateLegacyMenubarIcons),
         ] {
             if shouldRun(versionInPlist, version) {
                 migration()
@@ -228,8 +224,8 @@ class PreferencesMigrations {
         }
     }
 
-    /// Before 7.8.0, index 3 hid the icon. From 7.8.0 it was a legacy icon instead, and the
-    /// version gate keeps this migration from interpreting that icon as hidden.
+    /// Before 7.8.0, index 3 hid the icon. The version gate keeps this migration
+    /// from interpreting the current legacy icon at index 3 as hidden.
     static func migrateMenubarIconWithNewShownToggle() {
         if let old = Self.defaults.string(forKey: "menubarIcon") {
             if old == "3" {
@@ -416,10 +412,6 @@ class PreferencesMigrations {
 
     static func removeCrashPolicy() {
         Self.defaults.removeObject(forKey: "crashPolicy")
-    }
-
-    static func migrateLegacyMenubarIcons() {
-        migratePreferenceValue("menubarIcon", ["3": "0", "4": "1", "5": "2"])
     }
 
     static func migratePreferenceValue(_ preference: String, _ oldAndNew: [String: String]) {

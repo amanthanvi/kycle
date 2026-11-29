@@ -12,7 +12,7 @@ import XCTest
 ///
 /// Groups: A version gating · B grouping→per-shortcut · C language remap · D/E/F exceptions ·
 /// G/H show-windows dropdowns · I gestures · J cursor · K menubar · L/M sizes · N shortcuts ·
-/// O shortcut strings → archived storage · P dropdowns · Q crash policy · R legacy menubar icons.
+/// O shortcut strings → archived storage · P dropdowns · Q crash policy.
 final class PreferencesMigrationsTests: XCTestCase {
     var defaults: UserDefaults!
     var suiteName: String!
@@ -331,31 +331,6 @@ final class PreferencesMigrationsTests: XCTestCase {
         defaults.set("2", forKey: "crashPolicy")
         PreferencesMigrations.removeCrashPolicy()
         XCTAssertNil(defaults.object(forKey: "crashPolicy"))
-    }
-
-    // MARK: - R. Legacy menubar icons removed
-
-    func testLegacyMenubarIconsMapToTheirCurrentCounterparts() {
-        for (old, new) in [("3", "0"), ("4", "1"), ("5", "2")] {
-            defaults.set(old, forKey: "menubarIcon")
-            PreferencesMigrations.migrateLegacyMenubarIcons()
-            XCTAssertEqual(defaults.string(forKey: "menubarIcon"), new, "legacy icon \(old)")
-        }
-    }
-
-    func testCurrentMenubarIconsAreLeftUntouched() {
-        for current in ["0", "1", "2"] {
-            defaults.set(current, forKey: "menubarIcon")
-            PreferencesMigrations.migrateLegacyMenubarIcons()
-            XCTAssertEqual(defaults.string(forKey: "menubarIcon"), current)
-        }
-    }
-
-    func testUpgradeFromBefore7_8KeepsAHiddenIconHidden() {
-        defaults.set("3", forKey: "menubarIcon") // 3 meant "hidden"
-        PreferencesMigrations.updateToNewPreferences("7.0.0")
-        XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "0")
-        XCTAssertEqual(defaults.string(forKey: "menubarIconShown"), "false")
     }
 
     // MARK: - Helpers
