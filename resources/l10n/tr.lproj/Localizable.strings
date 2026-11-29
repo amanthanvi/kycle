@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "3 parmakla dikey kaydırma";
 "4-finger Horizontal Swipe" = "4 parmakla yatay kaydırma";
 "4-finger Vertical Swipe" = "4 parmakla dikey kaydırma";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Sorunun tanılanmasına yardımcı olmak için bir hata ayıklama profili (sürümler, ayarlar, donanım) eklendi.";
 "A little time." = "Bir an.";
 "A new version of AltTab is available" = "AltTab’ın yeni bir sürümü mevcut";
 "About %@" = "%@ hakkında";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "Uygulamalar klasörüne taşınamadı";
 "Couldn't deactivate that machine" = "Bu makine devre dışı bırakılamadı";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Lisansınız macOS Anahtar Zinciri’ne kaydedilemedi. Aşağıdaki ayrıntıları geliştiriciyle paylaşın.";
-"Couldn't submit feedback" = "Geri bildirim gönderilemedi";
 "Create GitHub issue" = "GitHub konusu oluştur";
 "Cursor follows focus" = "İmleç odağı izler";
 "Customize more…" = "Daha fazla özelleştir…";
@@ -189,6 +187,7 @@
 "Not now" = "Şimdi değil";
 "Notes" = "Notlar";
 "Notes — List" = "Notlar — Liste";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub’da “Submit”e basana kadar hiçbir şey gönderilmez. Bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız konuya yapıştırın.";
 "OK" = "Tamam";
 "One-time purchase" = "Tek seferlik satın alma";
 "Only 1 shortcut" = "Yalnızca 1 kısayol";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "Pencereleri ok tuşlarıyla seç";
 "Select windows using vim keys" = "Pencereleri Vim tuşlarıyla seç";
 "Send feedback" = "Geri bildirim gönder";
-"Sending…" = "Gönderiliyor…";
 "Settings imported" = "Ayarlar içe aktarıldı";
 "Settings…" = "Ayarlar…";
 "Shopping" = "Alışveriş";
@@ -288,7 +286,6 @@
 "That's it" = "İşte bu kadar";
 "The application needs to restart to apply the imported settings." = "İçe aktarılan ayarları uygulamak için uygulamanın yeniden başlatılması gerekiyor.";
 "The application needs to restart to apply the language change." = "Dil değişikliğini uygulamak için uygulamanın yeniden başlatılması gerekiyor.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Sunucu gönderimi kabul etmedi. İnternet bağlantınızı denetleyip yeniden deneyin — taslağınız korunuyor.";
 "Theme" = "Tema";
 "This license is already activated elsewhere" = "Bu lisans başka bir yerde zaten etkinleştirilmiş";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "Bu lisans azami sayıda makinede zaten etkinleştirilmiş. Devam etmek için birini devre dışı bırakın.";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "v%1$@ sürümünü çalıştırıyorsunuz. v%2$@ mevcut. Gördüğünüz hata zaten düzeltilmiş olabilir — bildirmeden önce lütfen güncelleyip denetleyin.";
 "You've used AltTab %@ times over the last %d months." = "Son %2$d ayda AltTab’ı %1$@ kez kullandınız.";
 "Your AltTab Pro trial has ended" = "AltTab Pro deneme süreniz sona erdi";
-"Your feedback will be submitted as a public GitHub issue." = "Geri bildiriminiz herkese açık bir GitHub konusu olarak gönderilecek.";
+"Your browser will open a prefilled GitHub issue." = "Tarayıcınız önceden doldurulmuş bir GitHub konusu açacak.";
 "Your Pro trial starts when AltTab is ready" = "Pro denemeniz AltTab hazır olduğunda başlar";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Raporunuz bir bağlantı için çok uzun olduğundan bağlantıda kesilecek. GitHub’da “Submit”e basana kadar hiçbir şey gönderilmez. Raporunuzun tamamı ve bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız ihtiyacınız olanı konuya yapıştırın.";
 "Your settings reset every time AltTab restarts." = "Ayarların her AltTab yeniden başlatıldığında sıfırlanıyor.";

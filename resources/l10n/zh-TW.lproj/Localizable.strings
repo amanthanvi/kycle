@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "三指垂直滑動";
 "4-finger Horizontal Swipe" = "四指水平滑動";
 "4-finger Vertical Swipe" = "四指垂直滑動";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "已附上除錯資訊（版本、設定、硬體）以協助診斷問題。";
 "A little time." = "花點時間。";
 "A new version of AltTab is available" = "AltTab 有新版本可供使用";
 "About %@" = "關於 %@";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "無法移到「應用程式」資料夾";
 "Couldn't deactivate that machine" = "無法停用該裝置";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "無法將您的授權儲存到 macOS 鑰匙圈。請將以下詳細資訊提供給開發者。";
-"Couldn't submit feedback" = "無法提交意見回饋";
 "Create GitHub issue" = "建立 GitHub issue";
 "Cursor follows focus" = "游標跟隨焦點";
 "Customize more…" = "更多自訂…";
@@ -189,6 +187,7 @@
 "Not now" = "暫時不用";
 "Notes" = "備忘錄";
 "Notes — List" = "備忘錄 — 清單";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "在你於 GitHub 按下「Submit」之前，不會傳送任何內容。除錯設定檔（版本、設定、硬體）會拷貝到剪貼簿。如果你願意分享，請將其貼到 issue 中。";
 "OK" = "好";
 "One-time purchase" = "一次購買";
 "Only 1 shortcut" = "僅 1 個快速鍵";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "使用方向鍵選擇視窗";
 "Select windows using vim keys" = "使用 Vim 鍵選擇視窗";
 "Send feedback" = "傳送意見回饋";
-"Sending…" = "傳送中…";
 "Settings imported" = "設定已輸入";
 "Settings…" = "設定…";
 "Shopping" = "購物";
@@ -288,7 +286,6 @@
 "That's it" = "就是這樣";
 "The application needs to restart to apply the imported settings." = "App 需要重新啟動才能套用輸入的設定。";
 "The application needs to restart to apply the language change." = "App 需要重新啟動才能套用語言變更。";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "伺服器未接受此提交。請檢查您的網路連線並重試 — 您的草稿已保留。";
 "Theme" = "主題";
 "This license is already activated elsewhere" = "此授權已在其他地方啟用";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "此授權已在達到上限的裝置數量上啟用。請停用一個裝置以繼續。";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "您正在執行 v%1$@。v%2$@ 已推出。您遇到的問題可能已修正 — 請先更新並確認後再回報。";
 "You've used AltTab %@ times over the last %d months." = "過去 %2$d 個月裡，你使用了 AltTab %1$@ 次。";
 "Your AltTab Pro trial has ended" = "您的 AltTab Pro 試用已結束";
-"Your feedback will be submitted as a public GitHub issue." = "您的意見回饋將以公開的 GitHub issue 形式提交。";
+"Your browser will open a prefilled GitHub issue." = "瀏覽器會開啟一個已預先填寫內容的 GitHub issue。";
 "Your Pro trial starts when AltTab is ready" = "AltTab 準備就緒後，Pro 試用期即開始";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "你的報告太長，無法放入連結，因此連結中的內容會被截斷。在你於 GitHub 按下「Submit」之前，不會傳送任何內容。完整報告和除錯設定檔（版本、設定、硬體）會拷貝到剪貼簿。如果你願意分享，請將需要的內容貼到 issue 中。";
 "Your settings reset every time AltTab restarts." = "每次重新啟動 AltTab 時，你的設定都會重設。";

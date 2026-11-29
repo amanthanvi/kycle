@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "ปัด 3 นิ้วในแนวตั้ง";
 "4-finger Horizontal Swipe" = "ปัด 4 นิ้วในแนวนอน";
 "4-finger Vertical Swipe" = "ปัด 4 นิ้วในแนวตั้ง";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "แนบโปรไฟล์การแก้ไขข้อบกพร่อง (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) เพื่อช่วยวินิจฉัยปัญหา";
 "A little time." = "เวลาเล็กน้อย";
 "A new version of AltTab is available" = "มี AltTab เวอร์ชันใหม่ให้ใช้งาน";
 "About %@" = "เกี่ยวกับ %@";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "ไม่สามารถย้ายไปยังโฟลเดอร์ Applications";
 "Couldn't deactivate that machine" = "ไม่สามารถปิดใช้งานเครื่องนั้น";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "ไม่สามารถบันทึกสิทธิ์ใช้งานของคุณไปยังพวงกุญแจของ macOS โปรดแบ่งปันรายละเอียดด้านล่างกับนักพัฒนา";
-"Couldn't submit feedback" = "ไม่สามารถส่งคำติชม";
 "Create GitHub issue" = "สร้างปัญหาบน GitHub";
 "Cursor follows focus" = "เคอร์เซอร์ตามโฟกัส";
 "Customize more…" = "ปรับแต่งเพิ่มเติม…";
@@ -189,6 +187,7 @@
 "Not now" = "ไม่ใช่ตอนนี้";
 "Notes" = "โน้ต";
 "Notes — List" = "โน้ต — รายการ";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "ระบบจะไม่ส่งอะไรจนกว่าคุณจะกด “Submit” บน GitHub โปรไฟล์ดีบัก (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) จะถูกคัดลอกไปยังคลิปบอร์ด วางลงในปัญหาได้หากคุณสะดวกที่จะแชร์";
 "OK" = "ตกลง";
 "One-time purchase" = "ซื้อครั้งเดียว";
 "Only 1 shortcut" = "ทางลัดเพียง 1 ชุด";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "เลือกหน้าต่างโดยใช้ปุ่มลูกศร";
 "Select windows using vim keys" = "เลือกหน้าต่างโดยใช้ปุ่ม Vim";
 "Send feedback" = "ส่งคำติชม";
-"Sending…" = "กำลังส่ง…";
 "Settings imported" = "นำเข้าการตั้งค่าแล้ว";
 "Settings…" = "การตั้งค่า…";
 "Shopping" = "ซื้อของ";
@@ -288,7 +286,6 @@
 "That's it" = "เท่านี้เอง";
 "The application needs to restart to apply the imported settings." = "แอปพลิเคชันต้องรีสตาร์ทเพื่อนำการตั้งค่าที่นำเข้ามาใช้";
 "The application needs to restart to apply the language change." = "แอปพลิเคชันต้องรีสตาร์ทเพื่อนำการเปลี่ยนแปลงภาษามาใช้";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "เซิร์ฟเวอร์ไม่ยอมรับการส่ง โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตและลองอีกครั้ง — ฉบับร่างของคุณยังคงอยู่";
 "Theme" = "ธีม";
 "This license is already activated elsewhere" = "สิทธิ์ใช้งานนี้ถูกเปิดใช้งานในที่อื่นแล้ว";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "สิทธิ์ใช้งานนี้ถูกเปิดใช้งานบนเครื่องในจำนวนสูงสุดแล้ว ปิดใช้งานหนึ่งเครื่องเพื่อดำเนินการต่อ";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "คุณใช้งานเวอร์ชัน %1$@ อยู่ มีเวอร์ชัน %2$@ ให้ใช้งาน ข้อบกพร่องที่คุณเห็นอาจได้รับการแก้ไขแล้ว — โปรดอัปเดตก่อนและตรวจสอบก่อนรายงาน";
 "You've used AltTab %@ times over the last %d months." = "คุณใช้ AltTab %1$@ ครั้งในช่วง %2$d เดือนที่ผ่านมา";
 "Your AltTab Pro trial has ended" = "ช่วงทดลองใช้ AltTab Pro สิ้นสุดแล้ว";
-"Your feedback will be submitted as a public GitHub issue." = "คำติชมของคุณจะถูกส่งเป็นปัญหาสาธารณะบน GitHub";
+"Your browser will open a prefilled GitHub issue." = "เบราว์เซอร์จะเปิดปัญหา GitHub ที่กรอกข้อมูลไว้ล่วงหน้า";
 "Your Pro trial starts when AltTab is ready" = "ช่วงทดลองใช้ Pro จะเริ่มเมื่อ AltTab พร้อมใช้งาน";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "รายงานของคุณยาวเกินกว่าจะใส่ในลิงก์ได้ จึงจะถูกตัดในลิงก์ ระบบจะไม่ส่งอะไรจนกว่าคุณจะกด “Submit” บน GitHub รายงานฉบับเต็มและโปรไฟล์ดีบัก (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) จะถูกคัดลอกไปยังคลิปบอร์ด วางส่วนที่ต้องการลงในปัญหาได้หากคุณสะดวกที่จะแชร์";
 "Your settings reset every time AltTab restarts." = "การตั้งค่าของคุณจะถูกรีเซ็ตทุกครั้งที่ AltTab เริ่มทำงานใหม่";

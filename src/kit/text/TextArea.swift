@@ -4,8 +4,7 @@ class TextArea: NSTextField {
     static let padding = CGFloat(5)
     static let interLineFactor = CGFloat(1.6)
     var callback: (() -> Void)!
-    // Cap measured in UTF-16 code units (matches JS String.length on the
-    // backend so client and server agree on emoji-heavy input).
+    // Cap measured in UTF-16 code units (`String.utf16.count`).
     var maxLength: Int?
 
     convenience init(_ nCharactersWide: CGFloat, _ nLinesHigh: Int, _ placeholder: String, _ callback: (() -> Void)? = nil, _ maxLength: Int? = nil) {

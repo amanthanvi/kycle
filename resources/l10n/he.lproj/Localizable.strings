@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "החלקה אנכית ב-3 אצבעות";
 "4-finger Horizontal Swipe" = "החלקה אופקית ב-4 אצבעות";
 "4-finger Vertical Swipe" = "החלקה אנכית ב-4 אצבעות";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "פרופיל איתור באגים (גרסאות, הגדרות, חומרה) מצורף כדי לסייע באבחון הבעיה.";
 "A little time." = "קצת זמן.";
 "A new version of AltTab is available" = "גרסה חדשה של AltTab זמינה";
 "About %@" = "אודות %@";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "לא ניתן היה להעביר לתיקיית היישומים";
 "Couldn't deactivate that machine" = "לא ניתן היה לבטל את הפעלת המכשיר הזה";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "לא ניתן היה לשמור את הרישיון שלך בצרור המפתחות של macOS. שתף את הפרטים שלהלן עם המפתח.";
-"Couldn't submit feedback" = "לא ניתן היה לשלוח משוב";
 "Create GitHub issue" = "צור issue ב-GitHub";
 "Cursor follows focus" = "הסמן עוקב אחר המיקוד";
 "Customize more…" = "התאמה אישית נוספת…";
@@ -189,6 +187,7 @@
 "Not now" = "לא עכשיו";
 "Notes" = "פתקים";
 "Notes — List" = "פתקים — רשימה";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "שום דבר לא יישלח עד שתלחץ על ”Submit“ ב-GitHub. פרופיל ניפוי באגים (גרסאות, הגדרות, חומרה) יועתק ללוח. הדבק אותו ב-issue אם נוח לך לשתף אותו.";
 "OK" = "אישור";
 "One-time purchase" = "רכישה חד־פעמית";
 "Only 1 shortcut" = "1 קיצור בלבד";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "בחר חלונות באמצעות מקשי חצים";
 "Select windows using vim keys" = "בחר חלונות באמצעות מקשי Vim";
 "Send feedback" = "שלח משוב";
-"Sending…" = "שולח…";
 "Settings imported" = "ההגדרות יובאו";
 "Settings…" = "הגדרות…";
 "Shopping" = "קניות";
@@ -288,7 +286,6 @@
 "That's it" = "זהו";
 "The application needs to restart to apply the imported settings." = "היישום צריך להיפתח מחדש כדי להחיל את ההגדרות שיובאו.";
 "The application needs to restart to apply the language change." = "היישום צריך להיפתח מחדש כדי להחיל את שינוי השפה.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "השרת לא קיבל את ההגשה. בדוק את חיבור האינטרנט ונסה שוב — הטיוטה שלך נשמרת.";
 "Theme" = "ערכת נושא";
 "This license is already activated elsewhere" = "רישיון זה כבר מופעל במקום אחר";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "רישיון זה כבר מופעל במספר המקסימלי של מכשירים. בטל הפעלת אחד כדי להמשיך.";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "אתה מריץ את v%1$@. v%2$@ זמינה. ייתכן שהבאג שאתה רואה כבר תוקן — עדכן תחילה ובדוק לפני הדיווח.";
 "You've used AltTab %@ times over the last %d months." = "השתמשת ב־AltTab %1$@ פעמים במהלך %2$d החודשים האחרונים.";
 "Your AltTab Pro trial has ended" = "תקופת הניסיון של AltTab Pro הסתיימה";
-"Your feedback will be submitted as a public GitHub issue." = "המשוב שלך יוגש כ-issue ציבורי ב-GitHub.";
+"Your browser will open a prefilled GitHub issue." = "הדפדפן שלך ייפתח עם issue מוכן מראש ב-GitHub.";
 "Your Pro trial starts when AltTab is ready" = "תקופת הניסיון של Pro מתחילה כאשר AltTab מוכן";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "הדוח שלך ארוך מדי עבור קישור, ולכן הוא ייחתך בקישור. שום דבר לא יישלח עד שתלחץ על ”Submit“ ב-GitHub. הדוח המלא ופרופיל ניפוי באגים (גרסאות, הגדרות, חומרה) יועתקו ללוח. הדבק ב-issue את מה שאתה צריך אם נוח לך לשתף אותו.";
 "Your settings reset every time AltTab restarts." = "ההגדרות שלך מתאפסות בכל פעם ש‑AltTab מופעל מחדש.";

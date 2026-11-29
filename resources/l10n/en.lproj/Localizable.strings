@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "3-finger Vertical Swipe";
 "4-finger Horizontal Swipe" = "4-finger Horizontal Swipe";
 "4-finger Vertical Swipe" = "4-finger Vertical Swipe";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "A debug profile (versions, settings, hardware) is attached to help diagnose the issue.";
 "A little time." = "A little time.";
 "A new version of AltTab is available" = "A new version of AltTab is available";
 "About %@" = "About %@";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "Could not move to Applications folder";
 "Couldn't deactivate that machine" = "Couldn't deactivate that machine";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Couldn't save your license to the macOS Keychain. Please share the details below with the developer.";
-"Couldn't submit feedback" = "Couldn't submit feedback";
 "Create GitHub issue" = "Create GitHub issue";
 "Cursor follows focus" = "Cursor follows focus";
 "Customize more…" = "Customize more…";
@@ -189,6 +187,7 @@
 "Not now" = "Not now";
 "Notes" = "Notes";
 "Notes — List" = "Notes — List";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
 "OK" = "OK";
 "One-time purchase" = "One-time purchase";
 "Only 1 shortcut" = "Only 1 shortcut";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "Select windows using arrow keys";
 "Select windows using vim keys" = "Select windows using vim keys";
 "Send feedback" = "Send feedback";
-"Sending…" = "Sending…";
 "Settings imported" = "Settings imported";
 "Settings…" = "Settings…";
 "Shopping" = "Shopping";
@@ -288,7 +286,6 @@
 "That's it" = "That's it";
 "The application needs to restart to apply the imported settings." = "The application needs to restart to apply the imported settings.";
 "The application needs to restart to apply the language change." = "The application needs to restart to apply the language change.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "The server didn't accept the submission. Check your internet connection and try again — your draft is preserved.";
 "Theme" = "Theme";
 "This license is already activated elsewhere" = "This license is already activated elsewhere";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "This license is already activated on the maximum number of machines. Deactivate one to continue.";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting.";
 "You've used AltTab %@ times over the last %d months." = "You've used AltTab %@ times over the last %d months.";
 "Your AltTab Pro trial has ended" = "Your AltTab Pro trial has ended";
-"Your feedback will be submitted as a public GitHub issue." = "Your feedback will be submitted as a public GitHub issue.";
+"Your browser will open a prefilled GitHub issue." = "Your browser will open a prefilled GitHub issue.";
 "Your Pro trial starts when AltTab is ready" = "Your Pro trial starts when AltTab is ready";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.";
 "Your settings reset every time AltTab restarts." = "Your settings reset every time AltTab restarts.";

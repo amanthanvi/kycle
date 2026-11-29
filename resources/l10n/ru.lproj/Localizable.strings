@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "Вертикальный свайп тремя пальцами";
 "4-finger Horizontal Swipe" = "Горизонтальный свайп четырьмя пальцами";
 "4-finger Vertical Swipe" = "Вертикальный свайп четырьмя пальцами";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "К сообщению приложен отладочный профиль (версии, настройки, оборудование) для диагностики проблемы.";
 "A little time." = "Минутка.";
 "A new version of AltTab is available" = "Доступна новая версия AltTab";
 "About %@" = "О программе %@";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "Не удалось переместить в папку «Программы»";
 "Couldn't deactivate that machine" = "Не удалось деактивировать этот компьютер";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Не удалось сохранить лицензию в Связке ключей macOS. Передайте указанные ниже сведения разработчику.";
-"Couldn't submit feedback" = "Не удалось отправить отзыв";
 "Create GitHub issue" = "Создать issue на GitHub";
 "Cursor follows focus" = "Курсор следует за фокусом";
 "Customize more…" = "Дополнительная настройка…";
@@ -189,6 +187,7 @@
 "Not now" = "Не сейчас";
 "Notes" = "Заметки";
 "Notes — List" = "Заметки — Список";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Ничего не отправляется, пока вы не нажмёте «Submit» на GitHub. Отладочный профиль (версии, настройки, оборудование) будет скопирован в буфер обмена. Вставьте его в issue, если не против поделиться им.";
 "OK" = "OK";
 "One-time purchase" = "Разовая покупка";
 "Only 1 shortcut" = "Всего 1 сочетание";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "Выбирать окна клавишами со стрелками";
 "Select windows using vim keys" = "Выбирать окна клавишами Vim";
 "Send feedback" = "Отправить отзыв";
-"Sending…" = "Отправка…";
 "Settings imported" = "Настройки импортированы";
 "Settings…" = "Настройки…";
 "Shopping" = "Покупки";
@@ -288,7 +286,6 @@
 "That's it" = "Готово";
 "The application needs to restart to apply the imported settings." = "Чтобы применить импортированные настройки, приложение нужно перезапустить.";
 "The application needs to restart to apply the language change." = "Чтобы применить смену языка, приложение нужно перезапустить.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Сервер не принял отправку. Проверьте подключение к интернету и повторите попытку — черновик сохранён.";
 "Theme" = "Тема";
 "This license is already activated elsewhere" = "Эта лицензия уже активирована в другом месте";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "Эта лицензия уже активирована на максимальном числе компьютеров. Деактивируйте один, чтобы продолжить.";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "У вас установлена v%1$@. Доступна v%2$@. Ошибка, с которой вы столкнулись, возможно, уже исправлена — сначала обновитесь и проверьте, прежде чем сообщать о ней.";
 "You've used AltTab %@ times over the last %d months." = "За последние %2$d мес. вы использовали AltTab %1$@ раз.";
 "Your AltTab Pro trial has ended" = "Пробный период AltTab Pro завершён";
-"Your feedback will be submitted as a public GitHub issue." = "Ваш отзыв будет отправлен как публичный issue на GitHub.";
+"Your browser will open a prefilled GitHub issue." = "Браузер откроет заполненный заранее issue на GitHub.";
 "Your Pro trial starts when AltTab is ready" = "Пробный период Pro начнётся, когда AltTab будет готов к работе";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Ваш отчёт слишком длинный для ссылки, поэтому в ссылке он будет обрезан. Ничего не отправляется, пока вы не нажмёте «Submit» на GitHub. Полный отчёт и отладочный профиль (версии, настройки, оборудование) будут скопированы в буфер обмена. Вставьте в issue то, что нужно, если не против поделиться.";
 "Your settings reset every time AltTab restarts." = "Ваши настройки сбрасываются при каждом перезапуске AltTab.";

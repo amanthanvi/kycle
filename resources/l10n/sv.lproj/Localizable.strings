@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "Vertikalt svep med 3 fingrar";
 "4-finger Horizontal Swipe" = "Horisontellt svep med 4 fingrar";
 "4-finger Vertical Swipe" = "Vertikalt svep med 4 fingrar";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "En felsökningsprofil (versioner, inställningar, hårdvara) bifogas för att hjälpa till att diagnostisera problemet.";
 "A little time." = "Lite tid.";
 "A new version of AltTab is available" = "En ny version av AltTab är tillgänglig";
 "About %@" = "Om %@";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "Kunde inte flytta till mappen Program";
 "Couldn't deactivate that machine" = "Kunde inte inaktivera den datorn";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Kunde inte spara din licens i macOS Nyckelring. Dela uppgifterna nedan med utvecklaren.";
-"Couldn't submit feedback" = "Kunde inte skicka feedback";
 "Create GitHub issue" = "Skapa GitHub-ärende";
 "Cursor follows focus" = "Markören följer fokus";
 "Customize more…" = "Anpassa mer…";
@@ -189,6 +187,7 @@
 "Not now" = "Inte nu";
 "Notes" = "Anteckningar";
 "Notes — List" = "Anteckningar — Lista";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Inget skickas förrän du trycker på ”Submit” på GitHub. En felsökningsprofil (versioner, inställningar, hårdvara) kopieras till urklipp. Klistra in den i ärendet om du är bekväm med att dela den.";
 "OK" = "OK";
 "One-time purchase" = "Engångsköp";
 "Only 1 shortcut" = "Bara 1 kortkommando";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "Välj fönster med piltangenterna";
 "Select windows using vim keys" = "Välj fönster med Vim-tangenter";
 "Send feedback" = "Skicka feedback";
-"Sending…" = "Skickar…";
 "Settings imported" = "Inställningar importerade";
 "Settings…" = "Inställningar…";
 "Shopping" = "Inköp";
@@ -288,7 +286,6 @@
 "That's it" = "Klart";
 "The application needs to restart to apply the imported settings." = "Programmet måste startas om för att tillämpa de importerade inställningarna.";
 "The application needs to restart to apply the language change." = "Programmet måste startas om för att tillämpa språkändringen.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Servern accepterade inte inlämningen. Kontrollera din internetanslutning och försök igen — ditt utkast har sparats.";
 "Theme" = "Tema";
 "This license is already activated elsewhere" = "Den här licensen är redan aktiverad någon annanstans";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "Den här licensen är redan aktiverad på det maximala antalet datorer. Inaktivera en för att fortsätta.";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Du kör v%1$@. v%2$@ är tillgänglig. Felet du ser kan redan vara åtgärdat — uppdatera först och kontrollera innan du rapporterar.";
 "You've used AltTab %@ times over the last %d months." = "Du har använt AltTab %1$@ gånger under de senaste %2$d månaderna.";
 "Your AltTab Pro trial has ended" = "Din provperiod för AltTab Pro har avslutats";
-"Your feedback will be submitted as a public GitHub issue." = "Din feedback skickas in som ett offentligt GitHub-ärende.";
+"Your browser will open a prefilled GitHub issue." = "Webbläsaren öppnar ett förifyllt GitHub-ärende.";
 "Your Pro trial starts when AltTab is ready" = "Din Pro-provperiod börjar när AltTab är redo";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Din rapport är för lång för en länk och kapas därför i länken. Inget skickas förrän du trycker på ”Submit” på GitHub. Hela rapporten och en felsökningsprofil (versioner, inställningar, hårdvara) kopieras till urklipp. Klistra in det du behöver i ärendet om du är bekväm med att dela det.";
 "Your settings reset every time AltTab restarts." = "Dina inställningar återställs varje gång AltTab startas om.";

@@ -22,9 +22,6 @@
 /* No comment provided by engineer. */
 "4-finger Vertical Swipe" = "4-finger Vertical Swipe";
 
-/* No comment provided by engineer. */
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "A debug profile (versions, settings, hardware) is attached to help diagnose the issue.";
-
 /* Illustration: page.recipe1 */
 "A little time." = "A little time.";
 
@@ -252,9 +249,6 @@
 
 /* No comment provided by engineer. */
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Couldn't save your license to the macOS Keychain. Please share the details below with the developer.";
-
-/* No comment provided by engineer. */
-"Couldn't submit feedback" = "Couldn't submit feedback";
 
 /* No comment provided by engineer. */
 "Create GitHub issue" = "Create GitHub issue";
@@ -573,6 +567,9 @@
 "Notes — List" = "Notes — List";
 
 /* No comment provided by engineer. */
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
+
+/* No comment provided by engineer. */
 "OK" = "OK";
 
 /* Purchase terms shown before opening the website */
@@ -738,9 +735,6 @@
 "Send feedback" = "Send feedback";
 
 /* No comment provided by engineer. */
-"Sending…" = "Sending…";
-
-/* No comment provided by engineer. */
 "Settings imported" = "Settings imported";
 
 /* Menubar option */
@@ -868,9 +862,6 @@
 
 /* No comment provided by engineer. */
 "The application needs to restart to apply the language change." = "The application needs to restart to apply the language change.";
-
-/* No comment provided by engineer. */
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "The server didn't accept the submission. Check your internet connection and try again — your draft is preserved.";
 
 /* No comment provided by engineer. */
 "Theme" = "Theme";
@@ -1074,10 +1065,13 @@
 "Your AltTab Pro trial has ended" = "Your AltTab Pro trial has ended";
 
 /* No comment provided by engineer. */
-"Your feedback will be submitted as a public GitHub issue." = "Your feedback will be submitted as a public GitHub issue.";
+"Your browser will open a prefilled GitHub issue." = "Your browser will open a prefilled GitHub issue.";
 
 /* Permissions setup is not finished */
 "Your Pro trial starts when AltTab is ready" = "Your Pro trial starts when AltTab is ready";
+
+/* No comment provided by engineer. */
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.";
 
 /* No comment provided by engineer. */
 "Your settings reset every time AltTab restarts." = "Your settings reset every time AltTab restarts.";

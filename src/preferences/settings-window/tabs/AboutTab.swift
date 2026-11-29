@@ -12,7 +12,7 @@ class AboutTab {
             NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.version),
             NSTextField(labelWithString: App.licence),
             HyperlinkLabel(NSLocalizedString("Website", comment: ""), Endpoints.website),
-            HyperlinkLabel(NSLocalizedString("Source code", comment: ""), App.repository),
+            HyperlinkLabel(NSLocalizedString("Source code", comment: ""), Endpoints.repository),
         ], .vertical)
         appText.spacing = GridView.interPadding / 2
         let rowToSeparate = 3

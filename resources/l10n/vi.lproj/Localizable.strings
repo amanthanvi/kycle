@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "Vuốt dọc 3 ngón tay";
 "4-finger Horizontal Swipe" = "Vuốt ngang 4 ngón tay";
 "4-finger Vertical Swipe" = "Vuốt dọc 4 ngón tay";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) được đính kèm để giúp chẩn đoán sự cố.";
 "A little time." = "Một lát.";
 "A new version of AltTab is available" = "Đã có phiên bản mới của AltTab";
 "About %@" = "Giới thiệu về %@";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "Không thể di chuyển vào thư mục Ứng dụng";
 "Couldn't deactivate that machine" = "Không thể hủy kích hoạt máy đó";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Không thể lưu giấy phép của bạn vào Chuỗi khóa macOS. Vui lòng chia sẻ chi tiết bên dưới với nhà phát triển.";
-"Couldn't submit feedback" = "Không thể gửi phản hồi";
 "Create GitHub issue" = "Tạo issue trên GitHub";
 "Cursor follows focus" = "Con trỏ theo tiêu điểm";
 "Customize more…" = "Tùy chỉnh thêm…";
@@ -189,6 +187,7 @@
 "Not now" = "Để sau";
 "Notes" = "Ghi chú";
 "Notes — List" = "Ghi chú — Danh sách";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Sẽ không có gì được gửi cho đến khi bạn nhấn “Submit” trên GitHub. Hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán nó vào issue nếu bạn thấy thoải mái khi chia sẻ.";
 "OK" = "OK";
 "One-time purchase" = "Mua một lần";
 "Only 1 shortcut" = "Chỉ 1 phím tắt";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "Chọn cửa sổ bằng phím mũi tên";
 "Select windows using vim keys" = "Chọn cửa sổ bằng phím Vim";
 "Send feedback" = "Gửi phản hồi";
-"Sending…" = "Đang gửi…";
 "Settings imported" = "Đã nhập cài đặt";
 "Settings…" = "Cài đặt…";
 "Shopping" = "Mua sắm";
@@ -288,7 +286,6 @@
 "That's it" = "Xong rồi";
 "The application needs to restart to apply the imported settings." = "Ứng dụng cần khởi động lại để áp dụng cài đặt đã nhập.";
 "The application needs to restart to apply the language change." = "Ứng dụng cần khởi động lại để áp dụng thay đổi ngôn ngữ.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Máy chủ không chấp nhận bản gửi. Vui lòng kiểm tra kết nối internet và thử lại — bản nháp của bạn được giữ lại.";
 "Theme" = "Chủ đề";
 "This license is already activated elsewhere" = "Giấy phép này đã được kích hoạt ở nơi khác";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "Giấy phép này đã được kích hoạt trên số máy tối đa. Hãy hủy kích hoạt một máy để tiếp tục.";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Bạn đang dùng v%1$@. v%2$@ đã có sẵn. Lỗi bạn đang gặp có thể đã được sửa — vui lòng cập nhật trước và kiểm tra lại trước khi báo cáo.";
 "You've used AltTab %@ times over the last %d months." = "Bạn đã dùng AltTab %1$@ lần trong %2$d tháng qua.";
 "Your AltTab Pro trial has ended" = "Thời gian dùng thử AltTab Pro đã kết thúc";
-"Your feedback will be submitted as a public GitHub issue." = "Phản hồi của bạn sẽ được gửi dưới dạng GitHub Issue công khai.";
+"Your browser will open a prefilled GitHub issue." = "Trình duyệt của bạn sẽ mở một issue GitHub đã điền sẵn.";
 "Your Pro trial starts when AltTab is ready" = "Bản dùng thử Pro bắt đầu khi AltTab sẵn sàng";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Báo cáo của bạn quá dài so với một liên kết nên sẽ bị cắt bớt trong liên kết. Sẽ không có gì được gửi cho đến khi bạn nhấn “Submit” trên GitHub. Toàn bộ báo cáo và hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán phần bạn cần vào issue nếu bạn thấy thoải mái khi chia sẻ.";
 "Your settings reset every time AltTab restarts." = "Cài đặt của bạn bị đặt lại mỗi khi AltTab khởi động lại.";

@@ -6,7 +6,6 @@
 "3-finger Vertical Swipe" = "Gesek Vertikal 3 Jari";
 "4-finger Horizontal Swipe" = "Gesek Horizontal 4 Jari";
 "4-finger Vertical Swipe" = "Gesek Vertikal 4 Jari";
-"A debug profile (versions, settings, hardware) is attached to help diagnose the issue." = "Profil debug (versi, pengaturan, perangkat keras) dilampirkan untuk membantu mendiagnosis masalah.";
 "A little time." = "Sejenak.";
 "A new version of AltTab is available" = "Versi baru AltTab tersedia";
 "About %@" = "Tentang %@";
@@ -83,7 +82,6 @@
 "Could not move to Applications folder" = "Tidak dapat memindahkan ke folder Aplikasi";
 "Couldn't deactivate that machine" = "Tidak dapat menonaktifkan mesin tersebut";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Tidak dapat menyimpan lisensi Anda ke Rantai Kunci macOS. Bagikan detail di bawah ini kepada pengembang.";
-"Couldn't submit feedback" = "Tidak dapat mengirim masukan";
 "Create GitHub issue" = "Buat isu GitHub";
 "Cursor follows focus" = "Kursor mengikuti fokus";
 "Customize more…" = "Sesuaikan lebih lanjut…";
@@ -189,6 +187,7 @@
 "Not now" = "Tidak sekarang";
 "Notes" = "Catatan";
 "Notes — List" = "Catatan — Daftar";
+"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Tidak ada yang dikirim sampai Anda menekan “Submit” di GitHub. Profil debug (versi, pengaturan, perangkat keras) akan disalin ke papan klip. Tempelkan ke isu jika Anda nyaman membagikannya.";
 "OK" = "OK";
 "One-time purchase" = "Pembelian sekali";
 "Only 1 shortcut" = "Hanya 1 pintasan";
@@ -244,7 +243,6 @@
 "Select windows using arrow keys" = "Pilih jendela menggunakan tombol panah";
 "Select windows using vim keys" = "Pilih jendela menggunakan tombol Vim";
 "Send feedback" = "Kirim masukan";
-"Sending…" = "Mengirim…";
 "Settings imported" = "Pengaturan diimpor";
 "Settings…" = "Pengaturan…";
 "Shopping" = "Belanja";
@@ -288,7 +286,6 @@
 "That's it" = "Selesai";
 "The application needs to restart to apply the imported settings." = "Aplikasi perlu dimulai ulang untuk menerapkan pengaturan yang diimpor.";
 "The application needs to restart to apply the language change." = "Aplikasi perlu dimulai ulang untuk menerapkan perubahan bahasa.";
-"The server didn't accept the submission. Check your internet connection and try again — your draft is preserved." = "Server tidak menerima kiriman. Periksa koneksi internet Anda dan coba lagi — draf Anda tetap tersimpan.";
 "Theme" = "Tema";
 "This license is already activated elsewhere" = "Lisensi ini sudah diaktifkan di tempat lain";
 "This license is already activated on the maximum number of machines. Deactivate one to continue." = "Lisensi ini sudah diaktifkan pada jumlah mesin maksimum. Nonaktifkan salah satu untuk melanjutkan.";
@@ -356,6 +353,7 @@
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Anda menjalankan v%1$@. v%2$@ tersedia. Bug yang Anda lihat mungkin sudah diperbaiki — harap perbarui dulu dan periksa sebelum melaporkan.";
 "You've used AltTab %@ times over the last %d months." = "Anda telah menggunakan AltTab %1$@ kali selama %2$d bulan terakhir.";
 "Your AltTab Pro trial has ended" = "Masa uji coba AltTab Pro Anda berakhir";
-"Your feedback will be submitted as a public GitHub issue." = "Masukan Anda akan dikirim sebagai isu GitHub publik.";
+"Your browser will open a prefilled GitHub issue." = "Peramban Anda akan membuka isu GitHub yang sudah terisi.";
 "Your Pro trial starts when AltTab is ready" = "Uji coba Pro dimulai saat AltTab siap digunakan";
+"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Laporan Anda terlalu panjang untuk tautan, sehingga akan terpotong di sana. Tidak ada yang dikirim sampai Anda menekan “Submit” di GitHub. Laporan lengkap Anda dan profil debug (versi, pengaturan, perangkat keras) akan disalin ke papan klip. Tempelkan bagian yang Anda perlukan ke isu jika Anda nyaman membagikannya.";
 "Your settings reset every time AltTab restarts." = "Pengaturan Anda diatur ulang setiap kali AltTab dimulai ulang.";

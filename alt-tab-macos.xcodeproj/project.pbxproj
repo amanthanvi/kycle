@@ -339,6 +339,9 @@
 		D04BA2A6FF9DDDC5A1A68E36 /* Applications.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04BA282BB16C1554595A968 /* Applications.swift */; };
 		D04BA2D8099594E1593EC8EF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D04BA88EDDDD6CB3FBE71FC5 /* InfoPlist.strings */; };
 		D04BA2E64C59D96F6EB27D9D /* FeedbackWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04BA26C75F76C277653C932 /* FeedbackWindow.swift */; };
+		AECF0000000000000000F003 /* FeedbackIssueUrl.swift in Sources */ = {isa = PBXBuildFile; fileRef = AECF0000000000000000F001 /* FeedbackIssueUrl.swift */; };
+		AECF0000000000000000F004 /* FeedbackIssueUrl.swift in Sources */ = {isa = PBXBuildFile; fileRef = AECF0000000000000000F001 /* FeedbackIssueUrl.swift */; };
+		AECF0000000000000000F005 /* FeedbackIssueUrlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AECF0000000000000000F002 /* FeedbackIssueUrlTests.swift */; };
 		D04BA2F0A1B2C3D4E5F60003 /* DebugLogsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04BA2F0A1B2C3D4E5F60004 /* DebugLogsWindow.swift */; };
 		D04BA34AC850A273AB288B1E /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = D04BA3B51D05213404938366 /* Localizable.strings */; };
 		D04BA3744F48116DF4252B19 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = D04BA02355EB28D639F854DF /* Localizable.strings */; };
@@ -806,6 +809,8 @@
 		D04BA2526DC6726E0F7ACF7C /* LabelAndControl.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LabelAndControl.swift; sourceTree = "<group>"; };
 		D04BA258B56193958D60978A /* TileView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TileView.swift; sourceTree = "<group>"; };
 		D04BA26C75F76C277653C932 /* FeedbackWindow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FeedbackWindow.swift; sourceTree = "<group>"; };
+		AECF0000000000000000F001 /* FeedbackIssueUrl.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FeedbackIssueUrl.swift; sourceTree = "<group>"; };
+		AECF0000000000000000F002 /* FeedbackIssueUrlTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FeedbackIssueUrlTests.swift; sourceTree = "<group>"; };
 		D04BA27695D9A5824720BD7B /* ExceptionsTab.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExceptionsTab.swift; sourceTree = "<group>"; };
 		D04BA282BB16C1554595A968 /* Applications.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Applications.swift; sourceTree = "<group>"; };
 		D04BA2A68FFD585C3A64434A /* zh-CN */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = "zh-CN"; path = InfoPlist.strings; sourceTree = "<group>"; };
@@ -1039,6 +1044,8 @@
 			isa = PBXGroup;
 			children = (
 				D04BA26C75F76C277653C932 /* FeedbackWindow.swift */,
+				AECF0000000000000000F001 /* FeedbackIssueUrl.swift */,
+				AECF0000000000000000F002 /* FeedbackIssueUrlTests.swift */,
 				BF0C80F8FAA00FF3D9682F26 /* DebugMenu.swift */,
 				D04BA2F0A1B2C3D4E5F60004 /* DebugLogsWindow.swift */,
 				D04BACABD048E62EBE4576CC /* DebugProfile.swift */,
@@ -2347,6 +2354,8 @@
 				BF0C8CEBBC2E851D16FF4757 /* CustomRecorderControlTests.swift in Sources */,
 				5FA004000000000000000004 /* ProTransitionManagerTestable.swift in Sources */,
 				5FA004000000000000000005 /* ProTransitionTests.swift in Sources */,
+				AECF0000000000000000F004 /* FeedbackIssueUrl.swift in Sources */,
+				AECF0000000000000000F005 /* FeedbackIssueUrlTests.swift in Sources */,
 				AA0C8B000000000000000005 /* UsageStatsTestable.swift in Sources */,
 				5FA004000000000000000007 /* UsageStatsMessageTests.swift in Sources */,
 				5F1CE0010000000000000002 /* Clock.swift in Sources */,
@@ -2447,6 +2456,7 @@
 				D04BA15A1B0C4871EA7CB899 /* GeneralTab.swift in Sources */,
 				D04BAD451966B43720120D2E /* Menubar.swift in Sources */,
 				D04BA2E64C59D96F6EB27D9D /* FeedbackWindow.swift in Sources */,
+				AECF0000000000000000F003 /* FeedbackIssueUrl.swift in Sources */,
 				D04BA2F0A1B2C3D4E5F60003 /* DebugLogsWindow.swift in Sources */,
 				D04BA76A74267B1346D23687 /* GridView.swift in Sources */,
 				D04BAB4EB890853B5B9B2C61 /* BoldLabel.swift in Sources */,
