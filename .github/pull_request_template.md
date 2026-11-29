@@ -1,4 +1,6 @@
-Thank you for opening a PR! Please make sure that:
+Thank you for contributing to Kycle.
 
-* The title and description of the PR convey what the change is about, by mentioning the ticket it addresses for instance.
-* The commits messages [follow the convention](https://www.conventionalcommits.org/en/v1.0.0-beta.4/#summary), so your PR can be merged.
+* Describe what the change does and why, and link the issue it addresses.
+* Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+* Run `ai/test.sh` and say what else you tested. Changes to switcher behavior should be tried by hand; see the QA list in [docs/contributing.md](docs/contributing.md).
+* By submitting this, you agree your contribution is licensed under GPL-3.0, like the rest of the project.

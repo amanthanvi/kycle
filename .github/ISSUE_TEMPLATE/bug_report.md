@@ -1,29 +1,32 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Something does not work as it should
 title: ''
 labels: bug
 assignees: ''
 
 ---
 
-**Describe the bug**
+**What happened**
 
-A clear and concise description of what the bug is. What happened, and what you think should have happened.
+What you saw, and what you expected instead.
 
-**Screenshots / video**
+**Steps to reproduce**
 
-Add screenshots to help explain your problem. You can also record your screen to show the bug in action. That is *really* helpful!
+1.
+2.
+3.
 
-**Steps to reproduce the bug**
-
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**Screenshots or screen recording** (optional, but very helpful)
 
 **Your environment**
 
-* AltTab version: 
-* macOS version: 
-* Other relevant info: e.g. using external keyboard, multiple monitors, etc
+* Kycle version or commit:
+* How you built it (Xcode version, signing identity used):
+* macOS version:
+* Other relevant details (external keyboard, multiple displays, Spaces, the app whose windows misbehave):
+* Did the same thing happen in AltTab? (If you know)
+
+**Logs** (optional)
+
+Remove anything private before pasting.

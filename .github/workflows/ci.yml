@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          sw_vers
+      # Creates a throwaway keychain holding a self-signed certificate named "Local Self-Signed",
+      # which config/debug.xcconfig signs with. No Apple account or secrets are involved.
+      - name: Set up local code-signing identity
+        run: scripts/codesign/setup_ci_pr.sh
+      - name: Unit tests
+        run: scripts/run_tests.sh
+      - name: Build the app (Debug)
+        run: |
+          set -o pipefail
+          xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug \
+            -derivedDataPath DerivedData | scripts/xcbeautify

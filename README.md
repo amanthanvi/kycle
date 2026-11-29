@@ -1,5 +1,94 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# kycle
+# Kycle
 
-Created in [T3 Code](https://t3.codes).
+Kycle is a window switcher for macOS. It replaces the one-line `cmd+tab` list with a window-level switcher: hold a shortcut, see every open window (with a live thumbnail, an app icon, or just a title), pick one, and release to focus it.
+
+Kycle is free and open source, under the GNU General Public License v3.0. Every feature is available to everyone.
+
+## Why this fork exists
+
+Kycle is a fork of [AltTab](https://github.com/lwouis/alt-tab-macos), created by Louis Pontoise and its contributors and released under GPL-3.0. Kycle is based on AltTab 11.10.2. It is not affiliated with or endorsed by the AltTab project.
+
+AltTab's maintainer has started moving features that were free into a paid "Pro" subscription tier. That is their decision to make, and the GPL licence is what lets this fork exist. Kycle takes the last version without that tier as its starting point and commits to staying free.
+
+## The commitment
+
+- Free and open source under GPL-3.0, forever. See [LICENCE.md](LICENCE.md).
+- Every feature is included. The features AltTab gates behind Pro (search in the switcher, the App Icons and Titles styles, Auto size, additional shortcut sets, and the search-on-release shortcut mode) are simply part of Kycle.
+- No paid tier, no trial, no licence keys, no account.
+- No telemetry and no third-party crash reporting.
+
+The only network activity the app is meant to have is checking for updates, and that is planned to be limited to this repository's GitHub releases (see Status).
+
+## Features
+
+Everything below comes from the app's settings.
+
+**Switching**
+- Up to nine independent shortcut sets, each with its own hold key and "next window" key, plus an optional trackpad swipe gesture.
+- Per-shortcut filters: all apps, the active app, other apps, or windows/apps under the cursor; windows from all, visible, or other Spaces; windows on all screens or specific ones.
+- Per-shortcut choice of whether minimized, hidden, fullscreen, and window-less apps are shown, shown at the end, or hidden.
+- Window order: recently focused, recently created, alphabetical, or by Space.
+- On release of the hold key: focus the selected window, keep the switcher open, or open search.
+- Navigate with arrow keys, vim-style keys, the mouse, or the trackpad (with optional haptic feedback). Optionally preview the selected window, or move the cursor to follow focus.
+
+**Acting on windows from the switcher**
+- Search windows by typing.
+- Close, minimize or restore, toggle fullscreen, hide or show an app, or quit an app, each with a configurable shortcut.
+- Drag a file or URL onto a thumbnail to open it with that window's app.
+
+**Appearance**
+- Thumbnails, App Icons, or Titles styles; Small, Medium, Large, or Auto size.
+- Light, dark, or system theme; configurable title truncation and which titles are shown; show-on-screen choice; optional animations and display delay.
+
+**General**
+- Per-app exceptions: hide an app's windows from the switcher, or ignore Kycle's shortcuts while that app is in use.
+- Menu bar icon (or none), launch at login, and a choice of interface language from many translations.
+- Automatic update checks (see Status for what that currently means).
+
+## Status
+
+Kycle is pre-release. There are no binary downloads yet; for now you build it from source. The work in progress:
+
+- Removing licence, trial, and paywall code, and the third-party crash-reporting service.
+- Renaming the app to Kycle (name, bundle identifier, icon).
+- Pointing the updater at this repository's GitHub releases. Until that lands, do not rely on in-app updates.
+- Importing existing AltTab settings on first launch (planned).
+- A release pipeline with signed builds (planned).
+
+Parts of the code, project file, and scripts may still say "AltTab" until that work is done.
+
+## Building from source
+
+You need a Mac with a recent Xcode that can build the project (the deployment target is macOS 12.0) and `git`.
+
+```sh
+git clone https://github.com/amanthanvi/kycle.git
+cd kycle
+scripts/codesign/setup_local.sh
+xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug -derivedDataPath DerivedData
+```
+
+`ai/build.sh` runs the same build (after an asset check that needs `python3`). The app ends up under `DerivedData/Build/Products/Debug/`. Run the unit tests with `ai/test.sh`. Read [docs/contributing.md](docs/contributing.md) before changing code.
+
+### Why a stable signing identity matters
+
+macOS ties the Accessibility and Screen Recording grants to an app's code signature. If each build is signed differently (or ad hoc), macOS treats every build as a new app and asks for the permissions again, and stale entries pile up in System Settings.
+
+`scripts/codesign/setup_local.sh` creates a self-signed code-signing certificate named "Local Self-Signed" and imports it into your default keychain. `config/debug.xcconfig` already signs Debug builds with that name, so every build you make has the same signature. To use a different identity, put `CODE_SIGN_IDENTITY = <name>` in `config/local.xcconfig`, which is gitignored and included by the Debug and Release configurations. Run `setup_local.sh` once.
+
+The Release configuration (`config/release.xcconfig`) still names upstream's Developer ID. It cannot be used as is; override the identity in `config/local.xcconfig` if you need a Release build.
+
+## Permissions
+
+Kycle asks for two macOS permissions, in System Settings > Privacy & Security:
+
+- **Accessibility** (called "Device Control and Data Access" on macOS 27). Required. It is how the app lists windows, focuses, closes, minimizes, and otherwise controls them, and receives your switcher shortcuts.
+- **Screen Recording**. Needed only to show pictures of windows: the Thumbnails style and the preview of the selected window. You can skip it; the App Icons and Titles styles do not need it.
+
+## Licence and credits
+
+Kycle is licensed under the [GNU General Public License v3.0](LICENCE.md). See [NOTICE.md](NOTICE.md) for the modification notice and attribution.
+
+Kycle is built on the work of Louis Pontoise and the other [AltTab contributors and translators](docs/contributors.md), and on third-party libraries listed in [docs/acknowledgments.md](docs/acknowledgments.md). "AltTab" is the name of the upstream project and is used here only to describe where Kycle comes from.
