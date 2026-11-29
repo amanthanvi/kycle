@@ -13,7 +13,7 @@ Two ways to call it. Either two files:
 or two git revisions, in which case it finds the PDFs that changed between them:
 
     python3 scripts/assets/pdf_visual_diff.py                   # HEAD~1 -> working tree
-    python3 scripts/assets/pdf_visual_diff.py 06170202 HEAD
+    python3 scripts/assets/pdf_visual_diff.py HEAD~3 HEAD
     python3 scripts/assets/pdf_visual_diff.py HEAD WORKTREE resources/icons/menubar/menubar-0.pdf
 
 WORKTREE means the file on disk. Writes a PNG (also printing a size table) and,
