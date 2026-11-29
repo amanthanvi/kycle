@@ -18,6 +18,8 @@
 "All Spaces" = "所有 Spaces";
 "Allowed" = "允許";
 "Alphabetical Order" = "字母順序";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab 和 Kycle 會回應相同的快速鍵，按下時兩者都可能開啟。Kycle 可以為你結束 AltTab。";
+"AltTab is also running" = "AltTab 也在執行";
 "Always" = "永遠";
 "and press" = "並按下";
 "Animations" = "動畫";
@@ -97,6 +99,7 @@
 "Japan" = "日本";
 "Japan itinerary" = "日本行程";
 "Japan trip" = "日本之旅";
+"Keep Both" = "兩者都保留";
 "Keep holding %@ then press %@" = "按住 %@，然後按 %@";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle 無法存取鍵盤或滑鼠。你可以重試或結束 Kycle。";
 "Kycle couldn’t start." = "Kycle 無法啟動。";
@@ -144,6 +147,7 @@
 "Press %@ any time" = "隨時按下 %@";
 "Preview selected window" = "預覽所選視窗";
 "Quit %@" = "結束 %@";
+"Quit AltTab" = "結束 AltTab";
 "Quit app" = "結束 App";
 "Recently Created First" = "最近建立優先";
 "Recently Focused First" = "最近聚焦優先";
@@ -210,6 +214,7 @@
 "Thumbnails and window previews" = "縮圖和視窗預覽";
 "Title truncation" = "標題截斷";
 "Titles" = "標題";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "若要避免 AltTab 在登入時開啟，請在其設定中關閉「%@」，或移除 AltTab。";
 "Tokyo · Hakone · Kyoto" = "東京 · 箱根 · 京都";
 "Trackpad haptic feedback" = "觸控板觸覺回饋";
 "Trigger" = "觸發方式";

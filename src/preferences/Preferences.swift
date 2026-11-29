@@ -164,8 +164,9 @@ class Preferences {
     }
 
     static func resetAll() {
+        let kept = PreferencesMigrations.afterReplacingTheDomain
         UserDefaults.standard.removePersistentDomain(forName: App.bundleIdentifier)
-        PreferencesMigrations.afterReplacingTheDomain.forEach { UserDefaults.standard.set($0.value, forKey: $0.key) }
+        kept.forEach { UserDefaults.standard.set($0.value, forKey: $0.key) }
         invalidateAllCache()
     }
 

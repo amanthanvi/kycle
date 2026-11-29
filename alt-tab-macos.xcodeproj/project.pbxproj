@@ -424,6 +424,10 @@
 		AA0200000000000000000007 /* StartupRecoveryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200000000000000000001 /* StartupRecoveryPolicy.swift */; };
 		AA0200000000000000000005 /* StartupRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200000000000000000002 /* StartupRecovery.swift */; };
 		AA0200000000000000000009 /* StartupRecoveryPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200000000000000000003 /* StartupRecoveryPolicyTests.swift */; };
+		AA0300000000000000000004 /* AltTabRunningNoticePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0300000000000000000001 /* AltTabRunningNoticePolicy.swift */; };
+		AA0300000000000000000007 /* AltTabRunningNoticePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0300000000000000000001 /* AltTabRunningNoticePolicy.swift */; };
+		AA0300000000000000000005 /* AltTabRunningNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0300000000000000000002 /* AltTabRunningNotice.swift */; };
+		AA0300000000000000000009 /* AltTabRunningNoticePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0300000000000000000003 /* AltTabRunningNoticePolicyTests.swift */; };
 		CDEFF4734BFF97A6FFE04CC9 /* SegmentSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22F7345C1FBFD4726A9BE15C /* SegmentSymbol.swift */; };
 		450FF585E8E4CBE9A7D19C48 /* SegmentSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22F7345C1FBFD4726A9BE15C /* SegmentSymbol.swift */; };
 		102427568A9D474BE2DFBF28 /* SegmentSymbolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 307DABF0BA151EE145427BA6 /* SegmentSymbolTests.swift */; };
@@ -836,6 +840,10 @@
 		AA0200000000000000000002 /* StartupRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupRecovery.swift; sourceTree = "<group>"; };
 		AA0200000000000000000003 /* StartupRecoveryPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupRecoveryPolicyTests.swift; sourceTree = "<group>"; };
 		AA020000000000000000000C /* StartupRecoverySpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = StartupRecoverySpecs.md; sourceTree = "<group>"; };
+		AA0300000000000000000001 /* AltTabRunningNoticePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AltTabRunningNoticePolicy.swift; sourceTree = "<group>"; };
+		AA0300000000000000000002 /* AltTabRunningNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AltTabRunningNotice.swift; sourceTree = "<group>"; };
+		AA0300000000000000000003 /* AltTabRunningNoticePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AltTabRunningNoticePolicyTests.swift; sourceTree = "<group>"; };
+		AA030000000000000000000C /* AltTabRunningNoticeSpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AltTabRunningNoticeSpecs.md; sourceTree = "<group>"; };
 		22F7345C1FBFD4726A9BE15C /* SegmentSymbol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SegmentSymbol.swift; sourceTree = "<group>"; };
 		307DABF0BA151EE145427BA6 /* SegmentSymbolTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SegmentSymbolTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -1770,6 +1778,10 @@
 				AA0200000000000000000002 /* StartupRecovery.swift */,
 				AA0200000000000000000003 /* StartupRecoveryPolicyTests.swift */,
 				AA020000000000000000000C /* StartupRecoverySpecs.md */,
+				AA0300000000000000000001 /* AltTabRunningNoticePolicy.swift */,
+				AA0300000000000000000002 /* AltTabRunningNotice.swift */,
+				AA0300000000000000000003 /* AltTabRunningNoticePolicyTests.swift */,
+				AA030000000000000000000C /* AltTabRunningNoticeSpecs.md */,
 			);
 			path = startup;
 			sourceTree = "<group>";
@@ -2059,6 +2071,8 @@
 				5F5790DE7EC7000000000A03 /* PreferencesPersistenceProbe.swift in Sources */,
 				AA0200000000000000000009 /* StartupRecoveryPolicyTests.swift in Sources */,
 				AA0200000000000000000007 /* StartupRecoveryPolicy.swift in Sources */,
+				AA0300000000000000000009 /* AltTabRunningNoticePolicyTests.swift in Sources */,
+				AA0300000000000000000007 /* AltTabRunningNoticePolicy.swift in Sources */,
 				5F5790DE7EC7000000000C02 /* PreferencesPersistenceProbeTests.swift in Sources */,
 				5F117E40000000000000F203 /* PermissionCalloutResolver.swift in Sources */,
 				5F117E40000000000000F212 /* PermissionCalloutResolverTests.swift in Sources */,
@@ -2170,6 +2184,8 @@
 				5F5790DE7EC7000000000A02 /* PreferencesPersistenceProbe.swift in Sources */,
 				AA0200000000000000000005 /* StartupRecovery.swift in Sources */,
 				AA0200000000000000000004 /* StartupRecoveryPolicy.swift in Sources */,
+				AA0300000000000000000005 /* AltTabRunningNotice.swift in Sources */,
+				AA0300000000000000000004 /* AltTabRunningNoticePolicy.swift in Sources */,
 				5F5790DE7EC7000000000B02 /* PreferencesPersistenceCheck.swift in Sources */,
 				5E7C0F70000000000000E002 /* ExceptionMatcher.swift in Sources */,
 				5E0DE2A0000000000000D002 /* WindowOrderResolver.swift in Sources */,

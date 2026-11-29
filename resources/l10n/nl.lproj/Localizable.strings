@@ -18,6 +18,8 @@
 "All Spaces" = "Alle Spaces";
 "Allowed" = "Toegestaan";
 "Alphabetical Order" = "Alfabetische volgorde";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab en Kycle reageren op dezelfde toetscombinaties, dus beide kunnen openen als je ze indrukt. Kycle kan AltTab voor je stoppen.";
+"AltTab is also running" = "AltTab is ook actief";
 "Always" = "Altijd";
 "and press" = "en druk op";
 "Animations" = "Animaties";
@@ -97,6 +99,7 @@
 "Japan" = "Japan";
 "Japan itinerary" = "Reisplan Japan";
 "Japan trip" = "Japan-reis";
+"Keep Both" = "Houd beide";
 "Keep holding %@ then press %@" = "Houd %@ ingedrukt en druk op %@";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle kon geen toegang krijgen tot het toetsenbord of de muis. Je kunt het opnieuw proberen of Kycle afsluiten.";
 "Kycle couldn’t start." = "Kycle kon niet starten.";
@@ -144,6 +147,7 @@
 "Press %@ any time" = "Druk op elk moment op %@";
 "Preview selected window" = "Voorvertoning van geselecteerd venster";
 "Quit %@" = "%@ stoppen";
+"Quit AltTab" = "Stop AltTab";
 "Quit app" = "App stoppen";
 "Recently Created First" = "Recent aangemaakt eerst";
 "Recently Focused First" = "Recent gefocust eerst";
@@ -210,6 +214,7 @@
 "Thumbnails and window previews" = "Miniaturen en venstervoorvertoningen";
 "Title truncation" = "Titel afkappen";
 "Titles" = "Titels";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "Om te voorkomen dat AltTab opent bij inloggen, schakel je ‘%@’ uit in de instellingen van AltTab, of verwijder je AltTab.";
 "Tokyo · Hakone · Kyoto" = "Tokio · Hakone · Kyoto";
 "Trackpad haptic feedback" = "Tactiele feedback van Trackpad";
 "Trigger" = "Activering";

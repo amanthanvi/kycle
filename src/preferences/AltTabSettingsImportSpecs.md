@@ -18,7 +18,7 @@ Most people installing Kycle are switching from AltTab and have tuned its shortc
 - **Update policy.** At launch `UserDefaultsEvents` derives `updatePolicy` from Sparkle's `SUEnableAutomaticChecks` and `SUAutomaticallyUpdate`, which would replace the imported policy with Sparkle's defaults. The import therefore writes those two keys from the imported `updatePolicy` (`0` manual, `1` check, `2` check and install).
 - **Launch at login** carries over through the imported `startAtLogin`: `LoginItem.applyCurrentPreference()` writes Kycle's own launch agent at startup. AltTab's launch agent is AltTab's and is left alone.
 - **Observability.** One log line lists the AltTab version, the imported key names, the restored keys and the skipped key names. Values are never logged; exceptions hold app identifiers and window titles.
-- **Silent.** The user is not told beyond the Settings window opening on the imported values.
+- **Silent.** The import is not announced beyond the Settings window opening on the imported values. An AltTab still running, which would answer the same shortcuts, gets its own notice (`src/startup/AltTabRunningNoticeSpecs.md`).
 - **Safety.** The production reader reads nothing when the running app still carries AltTab's bundle identifier (it would be reading itself), and the import refuses a destination named like AltTab's domain. DEBUG QA runs (`--qa-pristine-prefs`, QA lifecycle) disable the reader so a developer's AltTab settings never leak into fixtures.
 - **Testability.** `AltTabSettingsImport.readDomain` is injectable, and `PreferencesMigrations.defaults` / `domainName` point the whole first-launch path at an isolated suite.
 

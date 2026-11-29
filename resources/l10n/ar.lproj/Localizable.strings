@@ -18,6 +18,8 @@
 "All Spaces" = "كل المساحات";
 "Allowed" = "مسموح";
 "Alphabetical Order" = "ترتيب أبجدي";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "يستجيب AltTab وKycle لنفس الاختصارات، لذا قد يفتح كلاهما عند الضغط عليها. يمكن لـ Kycle إنهاء AltTab نيابةً عنك.";
+"AltTab is also running" = "AltTab قيد التشغيل أيضًا";
 "Always" = "دائمًا";
 "and press" = "ثم اضغط";
 "Animations" = "الرسوم المتحركة";
@@ -97,6 +99,7 @@
 "Japan" = "اليابان";
 "Japan itinerary" = "برنامج رحلة اليابان";
 "Japan trip" = "رحلة اليابان";
+"Keep Both" = "الإبقاء على كليهما";
 "Keep holding %@ then press %@" = "استمر بالضغط على %@ ثم اضغط على %@";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "تعذّر على Kycle الوصول إلى لوحة المفاتيح أو الماوس. يمكنك المحاولة مرة أخرى أو إنهاء Kycle.";
 "Kycle couldn’t start." = "تعذّر بدء Kycle.";
@@ -144,6 +147,7 @@
 "Press %@ any time" = "اضغط على %@ في أي وقت";
 "Preview selected window" = "معاينة النافذة المحددة";
 "Quit %@" = "إنهاء %@";
+"Quit AltTab" = "إنهاء AltTab";
 "Quit app" = "إنهاء التطبيق";
 "Recently Created First" = "الأحدث إنشاءً أولاً";
 "Recently Focused First" = "الأحدث تركيزًا أولاً";
@@ -210,6 +214,7 @@
 "Thumbnails and window previews" = "المصغّرات ومعاينات النوافذ";
 "Title truncation" = "اقتطاع العنوان";
 "Titles" = "العناوين";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "لمنع AltTab من الفتح عند تسجيل الدخول، أوقف ”%@“ في إعداداته، أو قم بإزالته.";
 "Tokyo · Hakone · Kyoto" = "طوكيو · هاكونه · كيوتو";
 "Trackpad haptic feedback" = "ردود الفعل اللمسية للوحة التعقب";
 "Trigger" = "المُشغّل";

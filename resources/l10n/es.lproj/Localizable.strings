@@ -18,6 +18,8 @@
 "All Spaces" = "Todos los Espacios";
 "Allowed" = "Permitido";
 "Alphabetical Order" = "Orden alfabético";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab y Kycle responden a las mismas funciones rápidas, así que ambos pueden abrirse al pulsarlas. Kycle puede cerrar AltTab por ti.";
+"AltTab is also running" = "AltTab también está abierto";
 "Always" = "Siempre";
 "and press" = "y pulsa";
 "Animations" = "Animaciones";
@@ -97,6 +99,7 @@
 "Japan" = "Japón";
 "Japan itinerary" = "Ruta por Japón";
 "Japan trip" = "Viaje a Japón";
+"Keep Both" = "Mantener ambos";
 "Keep holding %@ then press %@" = "Mantén pulsado %@ y pulsa %@";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle no pudo acceder al teclado o al ratón. Puedes volver a intentarlo o salir de Kycle.";
 "Kycle couldn’t start." = "Kycle no pudo iniciarse.";
@@ -144,6 +147,7 @@
 "Press %@ any time" = "Pulsa %@ cuando quieras";
 "Preview selected window" = "Previsualizar la ventana seleccionada";
 "Quit %@" = "Salir de %@";
+"Quit AltTab" = "Salir de AltTab";
 "Quit app" = "Salir de la app";
 "Recently Created First" = "Creadas recientemente primero";
 "Recently Focused First" = "Enfocadas recientemente primero";
@@ -210,6 +214,7 @@
 "Thumbnails and window previews" = "Miniaturas y vistas previas de ventana";
 "Title truncation" = "Truncado de títulos";
 "Titles" = "Títulos";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "Para que AltTab no se abra al iniciar sesión, desactiva “%@” en sus ajustes o elimínalo.";
 "Tokyo · Hakone · Kyoto" = "Tokio · Hakone · Kioto";
 "Trackpad haptic feedback" = "Respuesta háptica del Trackpad";
 "Trigger" = "Activador";

@@ -18,6 +18,8 @@
 "All Spaces" = "Tất cả Không gian";
 "Allowed" = "Cho phép";
 "Alphabetical Order" = "Thứ tự bảng chữ cái";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab và Kycle phản hồi cùng các phím tắt, nên cả hai có thể mở khi bạn nhấn. Kycle có thể thoát AltTab giúp bạn.";
+"AltTab is also running" = "AltTab cũng đang chạy";
 "Always" = "Luôn luôn";
 "and press" = "và nhấn";
 "Animations" = "Hoạt ảnh";
@@ -97,6 +99,7 @@
 "Japan" = "Nhật Bản";
 "Japan itinerary" = "Lịch đi Nhật Bản";
 "Japan trip" = "Du lịch Nhật Bản";
+"Keep Both" = "Giữ cả hai";
 "Keep holding %@ then press %@" = "Tiếp tục giữ %@ rồi nhấn %@";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle không thể truy cập bàn phím hoặc chuột. Bạn có thể thử lại hoặc thoát Kycle.";
 "Kycle couldn’t start." = "Không thể khởi động Kycle.";
@@ -144,6 +147,7 @@
 "Press %@ any time" = "Nhấn %@ bất cứ lúc nào";
 "Preview selected window" = "Xem trước cửa sổ đã chọn";
 "Quit %@" = "Thoát %@";
+"Quit AltTab" = "Thoát AltTab";
 "Quit app" = "Thoát ứng dụng";
 "Recently Created First" = "Mới tạo gần đây nhất trước";
 "Recently Focused First" = "Mới tập trung gần đây nhất trước";
@@ -210,6 +214,7 @@
 "Thumbnails and window previews" = "Hình thu nhỏ và bản xem trước cửa sổ";
 "Title truncation" = "Cắt ngắn tiêu đề";
 "Titles" = "Tiêu đề";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "Để AltTab không mở khi đăng nhập, hãy tắt “%@” trong cài đặt của AltTab, hoặc gỡ bỏ AltTab.";
 "Tokyo · Hakone · Kyoto" = "Tokyo · Hakone · Kyoto";
 "Trackpad haptic feedback" = "Phản hồi xúc giác Trackpad";
 "Trigger" = "Kích hoạt";
