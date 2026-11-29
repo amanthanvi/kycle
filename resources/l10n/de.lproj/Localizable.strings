@@ -18,6 +18,8 @@
 "All Spaces" = "Alle Spaces";
 "Allowed" = "Erlaubt";
 "Alphabetical Order" = "Alphabetische Reihenfolge";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab und Kycle reagieren auf dieselben Tastenkombinationen, daher können sich beim Drücken beide öffnen. Kycle kann AltTab für Sie beenden.";
+"AltTab is also running" = "AltTab läuft ebenfalls";
 "Always" = "Immer";
 "and press" = "und drücken";
 "Animations" = "Animationen";
@@ -97,6 +99,7 @@
 "Japan" = "Japan";
 "Japan itinerary" = "Japan-Reiseplan";
 "Japan trip" = "Japan-Reise";
+"Keep Both" = "Beide behalten";
 "Keep holding %@ then press %@" = "Halten Sie %@ gedrückt und drücken Sie %@";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle wird ohne jede Gewährleistung bereitgestellt. Es ist freie Software: Du kannst es unter den Bedingungen der GNU General Public License, Version 3, weiterverbreiten und verändern.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle konnte nicht auf die Tastatur oder Maus zugreifen. Du kannst es erneut versuchen oder Kycle beenden.";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "Drücken Sie jederzeit %@";
 "Preview selected window" = "Ausgewähltes Fenster in der Vorschau anzeigen";
 "Quit %@" = "%@ beenden";
+"Quit AltTab" = "AltTab beenden";
 "Quit app" = "App beenden";
 "Recently Created First" = "Zuletzt erstellte zuerst";
 "Recently Focused First" = "Zuletzt fokussierte zuerst";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "Miniaturen und Fenstervorschauen";
 "Title truncation" = "Titelkürzung";
 "Titles" = "Titel";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "Damit AltTab nicht mehr beim Anmelden startet, deaktivieren Sie „%@“ in den Einstellungen von AltTab oder entfernen Sie AltTab.";
 "Tokyo · Hakone · Kyoto" = "Tokio · Hakone · Kyōto";
 "Trackpad haptic feedback" = "Haptisches Trackpad-Feedback";
 "Trigger" = "Auslöser";

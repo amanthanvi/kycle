@@ -18,6 +18,8 @@
 "All Spaces" = "כל המרחבים";
 "Allowed" = "מותר";
 "Alphabetical Order" = "סדר אלפביתי";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab ו‑Kycle מגיבים לאותם קיצורים, לכן שניהם עשויים להיפתח כשתלחצו עליהם. Kycle יכול לצאת מ‑AltTab בשבילכם.";
+"AltTab is also running" = "גם AltTab פועל";
 "Always" = "תמיד";
 "and press" = "ולחץ על";
 "Animations" = "אנימציות";
@@ -97,6 +99,7 @@
 "Japan" = "יפן";
 "Japan itinerary" = "מסלול ביפן";
 "Japan trip" = "טיול ביפן";
+"Keep Both" = "השאר את שניהם";
 "Keep holding %@ then press %@" = "המשיכו להחזיק את %@ ואז לחצו על %@";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle מסופקת ללא כל אחריות. זוהי תוכנה חופשית: מותר להפיץ ולשנות אותה בהתאם לתנאי GNU General Public License, גרסה 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "ל-Kycle לא הייתה גישה למקלדת או לעכבר. אפשר לנסות שוב או לצאת מ-Kycle.";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "יש ללחוץ על %@ בכל עת";
 "Preview selected window" = "תצוגה מקדימה של החלון הנבחר";
 "Quit %@" = "צא מ-%@";
+"Quit AltTab" = "צא מ‑AltTab";
 "Quit app" = "צא מהיישום";
 "Recently Created First" = "האחרונים שנוצרו תחילה";
 "Recently Focused First" = "האחרונים שמוקדו תחילה";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "תמונות ממוזערות ותצוגות מקדימות של חלונות";
 "Title truncation" = "קיצור כותרת";
 "Titles" = "כותרות";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "כדי ש‑AltTab לא ייפתח בעת ההתחברות, כבו את ”%@“ בהגדרות שלו, או הסירו אותו.";
 "Tokyo · Hakone · Kyoto" = "טוקיו · האקונה · קיוטו";
 "Trackpad haptic feedback" = "משוב הפטי של משטח מגע";
 "Trigger" = "טריגר";

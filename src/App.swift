@@ -103,6 +103,7 @@ class App: NSApplication {
         ContextMenuEvents.toggle(false)
         TrackpadEvents.reset()
         OnboardingPopover.switcherWasDismissed()
+        AltTabRunningNotice.obstacleCleared()
         TilesPanel.shared.whenOrderedOut(finishHideUi)
     }
 
@@ -546,6 +547,7 @@ class App: NSApplication {
             pendingShowSettingsWindow = false
             showSettingsWindow()
         }
+        AltTabRunningNotice.launchDidFinish()
         #if DEBUG
         if !QAMenu.suppressed {
             QAMenu.shared = QAMenu()

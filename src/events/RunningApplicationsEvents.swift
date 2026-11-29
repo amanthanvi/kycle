@@ -42,6 +42,7 @@ class RunningApplicationsEvents {
             let stillAlive = launched.filter { $0.processIdentifier.isAlive() }
             guard !stillAlive.isEmpty else { return }
             Applications.addRunningApplications(stillAlive)
+            AltTabRunningNotice.appsLaunched(stillAlive)
         }
     }
 }

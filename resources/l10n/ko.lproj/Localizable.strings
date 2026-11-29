@@ -18,6 +18,8 @@
 "All Spaces" = "모든 Space";
 "Allowed" = "허용됨";
 "Alphabetical Order" = "알파벳 순서";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab과 Kycle은 같은 단축키에 반응하므로 누르면 둘 다 열릴 수 있습니다. Kycle이 AltTab을 종료해 드릴 수 있습니다.";
+"AltTab is also running" = "AltTab도 실행 중입니다";
 "Always" = "항상";
 "and press" = "그리고 누르기";
 "Animations" = "애니메이션";
@@ -97,6 +99,7 @@
 "Japan" = "일본";
 "Japan itinerary" = "일본 여행 일정";
 "Japan trip" = "일본 여행";
+"Keep Both" = "둘 다 유지";
 "Keep holding %@ then press %@" = "%@을(를) 누른 상태에서 %@을(를) 누르세요";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle은 어떠한 보증도 제공하지 않습니다. Kycle은 자유 소프트웨어이므로 GNU General Public License 버전 3의 조건에 따라 재배포하거나 수정할 수 있습니다.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle이 키보드 또는 마우스에 접근할 수 없습니다. 다시 시도하거나 Kycle을 종료할 수 있습니다.";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "언제든지 %@ 키를 누르십시오";
 "Preview selected window" = "선택한 윈도우 미리보기";
 "Quit %@" = "%@ 종료";
+"Quit AltTab" = "AltTab 종료";
 "Quit app" = "앱 종료";
 "Recently Created First" = "최근 생성된 순";
 "Recently Focused First" = "최근 사용 순";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "썸네일 및 윈도우 미리보기";
 "Title truncation" = "제목 자르기";
 "Titles" = "제목";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "로그인 시 AltTab이 열리지 않게 하려면 AltTab 설정에서 ‘%@’을(를) 끄거나 AltTab을 제거하십시오.";
 "Tokyo · Hakone · Kyoto" = "도쿄 · 하코네 · 교토";
 "Trackpad haptic feedback" = "트랙패드 햅틱 피드백";
 "Trigger" = "트리거";

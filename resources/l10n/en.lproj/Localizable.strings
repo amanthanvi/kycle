@@ -18,6 +18,8 @@
 "All Spaces" = "All Spaces";
 "Allowed" = "Allowed";
 "Alphabetical Order" = "Alphabetical Order";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you.";
+"AltTab is also running" = "AltTab is also running";
 "Always" = "Always";
 "and press" = "and press";
 "Animations" = "Animations";
@@ -97,6 +99,7 @@
 "Japan" = "Japan";
 "Japan itinerary" = "Japan itinerary";
 "Japan trip" = "Japan trip";
+"Keep Both" = "Keep Both";
 "Keep holding %@ then press %@" = "Keep holding %@ then press %@";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle.";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "Press %@ any time";
 "Preview selected window" = "Preview selected window";
 "Quit %@" = "Quit %@";
+"Quit AltTab" = "Quit AltTab";
 "Quit app" = "Quit app";
 "Recently Created First" = "Recently Created First";
 "Recently Focused First" = "Recently Focused First";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "Thumbnails and window previews";
 "Title truncation" = "Title truncation";
 "Titles" = "Titles";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "To stop AltTab from opening at login, turn off “%@” in its settings, or remove it.";
 "Tokyo · Hakone · Kyoto" = "Tokyo · Hakone · Kyoto";
 "Trackpad haptic feedback" = "Trackpad haptic feedback";
 "Trigger" = "Trigger";

@@ -18,6 +18,8 @@
 "All Spaces" = "Alla skrivbord";
 "Allowed" = "Tillåten";
 "Alphabetical Order" = "Alfabetisk ordning";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab och Kycle reagerar på samma kortkommandon, så båda kan öppnas när du trycker på dem. Kycle kan avsluta AltTab åt dig.";
+"AltTab is also running" = "AltTab körs också";
 "Always" = "Alltid";
 "and press" = "och tryck";
 "Animations" = "Animationer";
@@ -97,6 +99,7 @@
 "Japan" = "Japan";
 "Japan itinerary" = "Resplan för Japan";
 "Japan trip" = "Japan-resa";
+"Keep Both" = "Behåll båda";
 "Keep holding %@ then press %@" = "Fortsätt hålla ned %@ och tryck på %@";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle levereras helt utan garanti. Det är fri programvara: du får vidaredistribuera och ändra det enligt villkoren i GNU General Public License, version 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle kunde inte komma åt tangentbordet eller musen. Du kan försöka igen eller avsluta Kycle.";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "Tryck på %@ när som helst";
 "Preview selected window" = "Förhandsvisa valt fönster";
 "Quit %@" = "Avsluta %@";
+"Quit AltTab" = "Avsluta AltTab";
 "Quit app" = "Avsluta app";
 "Recently Created First" = "Senast skapade först";
 "Recently Focused First" = "Senast fokuserade först";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "Miniatyrer och fönsterförhandsvisningar";
 "Title truncation" = "Trunkering av titel";
 "Titles" = "Titlar";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "Om du inte vill att AltTab ska öppnas vid inloggning stänger du av ”%@” i dess inställningar eller tar bort AltTab.";
 "Tokyo · Hakone · Kyoto" = "Tokyo · Hakone · Kyoto";
 "Trackpad haptic feedback" = "Haptisk återkoppling på styrplatta";
 "Trigger" = "Utlösare";

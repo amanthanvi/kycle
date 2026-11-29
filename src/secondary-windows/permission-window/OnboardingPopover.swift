@@ -130,6 +130,7 @@ enum OnboardingPopover {
         isInProgress = false
         App.showAndCenterSettingsWindow()
         SettingsWindow.shared?.navigateToSection("appearance")
+        AltTabRunningNotice.obstacleCleared()
     }
 
     private static func close() {

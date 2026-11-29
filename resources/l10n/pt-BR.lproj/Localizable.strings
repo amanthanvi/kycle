@@ -18,6 +18,8 @@
 "All Spaces" = "Todos os Espaços";
 "Allowed" = "Permitido";
 "Alphabetical Order" = "Ordem alfabética";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "O AltTab e o Kycle respondem aos mesmos atalhos, então ambos podem abrir quando você os usa. O Kycle pode encerrar o AltTab para você.";
+"AltTab is also running" = "O AltTab também está aberto";
 "Always" = "Sempre";
 "and press" = "e pressione";
 "Animations" = "Animações";
@@ -97,6 +99,7 @@
 "Japan" = "Japão";
 "Japan itinerary" = "Roteiro no Japão";
 "Japan trip" = "Tour no Japão";
+"Keep Both" = "Manter os dois";
 "Keep holding %@ then press %@" = "Continue segurando %@ e pressione %@";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "O Kycle é fornecido sem nenhuma garantia. É software livre: você pode redistribuí-lo e modificá-lo nos termos da GNU General Public License, versão 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "O Kycle não conseguiu acessar o teclado ou o mouse. Você pode tentar novamente ou encerrar o Kycle.";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "Pressione %@ a qualquer momento";
 "Preview selected window" = "Pré-visualizar janela selecionada";
 "Quit %@" = "Encerrar %@";
+"Quit AltTab" = "Encerrar AltTab";
 "Quit app" = "Encerrar app";
 "Recently Created First" = "Criadas recentemente primeiro";
 "Recently Focused First" = "Focadas recentemente primeiro";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "Miniaturas e pré-visualizações de janela";
 "Title truncation" = "Truncamento do título";
 "Titles" = "Títulos";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "Para que o AltTab não abra ao iniciar sessão, desative “%@” nos ajustes dele ou remova-o.";
 "Tokyo · Hakone · Kyoto" = "Tóquio · Hakone · Quioto";
 "Trackpad haptic feedback" = "Feedback tátil do Trackpad";
 "Trigger" = "Acionador";

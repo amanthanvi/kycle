@@ -18,6 +18,8 @@
 "All Spaces" = "Все пространства";
 "Allowed" = "Разрешено";
 "Alphabetical Order" = "По алфавиту";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab и Kycle реагируют на одни и те же сочетания клавиш, поэтому при нажатии могут открыться оба. Kycle может завершить AltTab за вас.";
+"AltTab is also running" = "AltTab тоже запущен";
 "Always" = "Всегда";
 "and press" = "и нажмите";
 "Animations" = "Анимация";
@@ -97,6 +99,7 @@
 "Japan" = "Япония";
 "Japan itinerary" = "Маршрут: Япония";
 "Japan trip" = "Тур: Япония";
+"Keep Both" = "Оставить оба";
 "Keep holding %@ then press %@" = "Удерживайте %@ и нажмите %@";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle поставляется без каких-либо гарантий. Это свободная программа: вы можете распространять и изменять её на условиях GNU General Public License версии 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle не удалось получить доступ к клавиатуре или мыши. Вы можете повторить попытку или выйти из Kycle.";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "Нажимайте %@ в любой момент";
 "Preview selected window" = "Предпросмотр выбранного окна";
 "Quit %@" = "Завершить %@";
+"Quit AltTab" = "Завершить AltTab";
 "Quit app" = "Завершить приложение";
 "Recently Created First" = "Сначала недавно созданные";
 "Recently Focused First" = "Сначала недавно активные";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "Миниатюры и превью окон";
 "Title truncation" = "Обрезка заголовков";
 "Titles" = "Заголовки";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "Чтобы AltTab не открывался при входе в систему, выключите «%@» в его настройках или удалите его.";
 "Tokyo · Hakone · Kyoto" = "Токио · Хаконе · Киото";
 "Trackpad haptic feedback" = "Тактильный отклик трекпада";
 "Trigger" = "Триггер";

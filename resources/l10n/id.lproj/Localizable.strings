@@ -18,6 +18,8 @@
 "All Spaces" = "Semua Ruang";
 "Allowed" = "Diizinkan";
 "Alphabetical Order" = "Urutan Abjad";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab dan Kycle merespons pintasan yang sama, sehingga keduanya bisa terbuka saat Anda menekannya. Kycle dapat menutup AltTab untuk Anda.";
+"AltTab is also running" = "AltTab juga sedang berjalan";
 "Always" = "Selalu";
 "and press" = "lalu tekan";
 "Animations" = "Animasi";
@@ -97,6 +99,7 @@
 "Japan" = "Jepang";
 "Japan itinerary" = "Rute Jepang";
 "Japan trip" = "Wisata Jepang";
+"Keep Both" = "Pertahankan Keduanya";
 "Keep holding %@ then press %@" = "Tetap tahan %@ lalu tekan %@";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle disediakan tanpa jaminan apa pun. Kycle adalah perangkat lunak bebas: Anda boleh mendistribusikan ulang dan memodifikasinya menurut ketentuan GNU General Public License versi 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle tidak dapat mengakses keyboard atau mouse. Anda dapat mencoba lagi atau keluar dari Kycle.";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "Tekan %@ kapan saja";
 "Preview selected window" = "Pratinjau jendela terpilih";
 "Quit %@" = "Keluar dari %@";
+"Quit AltTab" = "Keluar dari AltTab";
 "Quit app" = "Keluar dari aplikasi";
 "Recently Created First" = "Terbaru Dibuat Dulu";
 "Recently Focused First" = "Terbaru Difokuskan Dulu";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "Gambar mini dan pratinjau jendela";
 "Title truncation" = "Pemotongan judul";
 "Titles" = "Judul";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "Agar AltTab tidak terbuka saat masuk, matikan “%@” di pengaturannya, atau hapus AltTab.";
 "Tokyo · Hakone · Kyoto" = "Tokyo · Hakone · Kyoto";
 "Trackpad haptic feedback" = "Umpan balik haptik Trackpad";
 "Trigger" = "Pemicu";

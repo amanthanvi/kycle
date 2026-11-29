@@ -18,6 +18,8 @@
 "All Spaces" = "所有桌面";
 "Allowed" = "允许";
 "Alphabetical Order" = "按字母顺序";
+"AltTab and Kycle respond to the same shortcuts, so both can open when you press them. Kycle can quit AltTab for you." = "AltTab 和 Kycle 响应相同的快捷键，按下时两者都可能打开。Kycle 可以为你退出 AltTab。";
+"AltTab is also running" = "AltTab 也在运行";
 "Always" = "始终";
 "and press" = "然后按";
 "Animations" = "动画";
@@ -97,6 +99,7 @@
 "Japan" = "日本";
 "Japan itinerary" = "日本行程";
 "Japan trip" = "日本之旅";
+"Keep Both" = "两者都保留";
 "Keep holding %@ then press %@" = "按住 %@，然后按 %@";
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle 不提供任何担保。它是自由软件：你可以依据 GNU General Public License 第 3 版的条款再发布和修改它。";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle 无法访问键盘或鼠标。你可以重试或退出 Kycle。";
@@ -145,6 +148,7 @@
 "Press %@ any time" = "随时按 %@";
 "Preview selected window" = "预览所选窗口";
 "Quit %@" = "退出 %@";
+"Quit AltTab" = "退出 AltTab";
 "Quit app" = "退出应用";
 "Recently Created First" = "最近创建优先";
 "Recently Focused First" = "最近聚焦优先";
@@ -211,6 +215,7 @@
 "Thumbnails and window previews" = "缩略图和窗口预览";
 "Title truncation" = "标题截断";
 "Titles" = "标题";
+"To stop AltTab from opening at login, turn off “%@” in its settings, or remove it." = "若要阻止 AltTab 在登录时打开，请在其设置中关闭“%@”，或移除 AltTab。";
 "Tokyo · Hakone · Kyoto" = "东京 · 箱根 · 京都";
 "Trackpad haptic feedback" = "触控板触感反馈";
 "Trigger" = "触发";

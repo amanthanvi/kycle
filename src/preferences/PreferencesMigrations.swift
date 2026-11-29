@@ -13,8 +13,13 @@ class PreferencesMigrations {
 
     /// Bookkeeping to restore after wiping or replacing the whole domain (reset, settings file import). Without
     /// it the next launch looks like a first one: it would import AltTab's settings again, and replay onboarding
-    /// for someone who has been using the app.
-    static let afterReplacingTheDomain: [String: Bool] = [AltTabSettingsImport.doneKey: true, "isFreshInstall": false]
+    /// for someone who has been using the app. A declined AltTab notice is carried over too, so read this before
+    /// the domain is replaced.
+    static var afterReplacingTheDomain: [String: Bool] {
+        let kept = [AltTabSettingsImport.doneKey: true, "isFreshInstall": false]
+        guard defaults.bool(forKey: AltTabRunningNoticePolicy.declinedKey) else { return kept }
+        return kept.merging([AltTabRunningNoticePolicy.declinedKey: true]) { $1 }
+    }
 
     static func removeCorruptedPreferences() {
         // from v5.1.0+, there are crash reports of users somehow having their hold shortcuts set to ""
