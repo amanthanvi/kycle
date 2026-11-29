@@ -10,13 +10,13 @@
 
 ## Behavior & edge cases
 
-- **Fresh install** is recorded the first time `migratePreferences()` runs, the only moment that can still see a nil `preferencesVersion`, under its own `isFreshInstall` key. It is written once and never reclassified, so a new user whose first launch is interrupted resumes onboarding on the next launch, while an upgrading user goes straight to Settings. An existing defaults domain without the key (an upgrade) records `false`.
+- **Fresh install** is recorded the first time `migratePreferences()` runs, the only moment that can still see a nil `preferencesVersion`, under its own `isFreshInstall` key. It is written once and never reclassified, so a new user whose first launch is interrupted resumes onboarding on the next launch, while an upgrading user goes straight to Settings. An existing defaults domain without the key (an upgrade) records `false`, and so does a first launch that imported AltTab's settings (`AltTabSettingsImportSpecs.md`); those imported values run the chain from AltTab's version stamp through `migrateImported`.
 
 - **Version gating (`shouldRun`)** uses `String.compare(_, options: .numeric)`. A migration with threshold `T` runs iff the stored version is **≤ T** (i.e. compare is *not* `.orderedDescending`). The `.numeric` option is load-bearing: lexically `"9" > "10"`, but numerically `9 < 10`, so a user on `9.x` still gets a `10.x` migration.
 - **Order matters**: `updateToNewPreferences` runs migrations newest-threshold-first; some depend on keys earlier ones leave behind. The per-migration tests isolate each, but the registration list in `updateToNewPreferences` is the integration contract.
 - **Idempotency**: `migrateExceptionsTitleArray` must be safe to re-run — already-migrated (array-form) data fails to decode into the legacy (`String?`) shape, triggering an early return that leaves data untouched.
 - **A quirk worth knowing** (pinned by a test): the global→per-shortcut grouping migration copies the global value into the indexed keys, but because index 0's key *is* the old global key, that key is removed at the end — so slot 0 ends up unset while slots 2…10 hold the value.
-- **Testability**: production reads/writes `UserDefaults.standard`; the tests inject an isolated suite via `PreferencesMigrations.defaults` (reset in `tearDown`) so they never touch the dev machine's real prefs.
+- **Testability**: production reads/writes `UserDefaults.standard`; the tests inject an isolated suite via `PreferencesMigrations.defaults`, and its name via `domainName` where a test runs `migratePreferences()` (reset in `tearDown`), so they never touch the dev machine's real prefs.
 - **Not covered** (documented gap): `migrateLoginItem` (mutates real Login Items via deprecated LaunchServices APIs).
 
 ---

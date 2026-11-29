@@ -4,6 +4,8 @@ class PreferencesMigrations {
     /// Injectable so tests can run migrations against an isolated `UserDefaults` suite.
     /// Production keeps `.standard`; behavior is unchanged.
     static var defaults = UserDefaults.standard
+    /// The name of `defaults`' persistent domain; a test injecting a suite injects its name with it.
+    static var domainName = App.bundleIdentifier
     /// Whether this install started without saved preferences; it decides between onboarding and Settings
     /// on a first launch. Kept apart from `preferencesVersion`, which every launch overwrites, so a first
     /// launch left unfinished still resumes onboarding on the next one.
@@ -21,13 +23,22 @@ class PreferencesMigrations {
     static func migratePreferences() {
         let preferencesKey = "preferencesVersion"
         let existingVersion = Self.defaults.string(forKey: preferencesKey)
-        markFreshInstallIfUnknown(existingVersion == nil)
+        let imported = existingVersion == nil && AltTabSettingsImport.importIfFirstLaunch(Self.defaults, Self.domainName, Preferences.ownedKeys, migrateImported)
+        // Someone bringing their AltTab settings is not a new user: like an upgrade, they skip onboarding.
+        markFreshInstallIfUnknown(existingVersion == nil && !imported)
         if let versionInPlist = existingVersion {
             if versionInPlist != "#VERSION#" && versionInPlist.compare(App.version, options: .numeric) != .orderedDescending {
                 updateToNewPreferences(versionInPlist)
             }
         }
         Self.defaults.set(App.version, forKey: preferencesKey)
+    }
+
+    /// Imported values take the migrations an in-place AltTab upgrade from their version would have run. The
+    /// thresholds are AltTab versions, which Kycle's own version stamp is not compared against here.
+    static func migrateImported(_ altTabVersion: String) {
+        guard altTabVersion != "#VERSION#" else { return }
+        updateToNewPreferences(altTabVersion)
     }
 
     /// Only the first launch knows; later ones must not reclassify the user.
