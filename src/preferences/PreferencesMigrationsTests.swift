@@ -320,6 +320,14 @@ final class PreferencesMigrationsTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "screensToShow"), "1")
     }
 
+    // MARK: - Q. Crash-report policy removed
+
+    func testCrashPolicyIsRemoved() {
+        defaults.set("2", forKey: "crashPolicy")
+        PreferencesMigrations.removeCrashPolicy()
+        XCTAssertNil(defaults.object(forKey: "crashPolicy"))
+    }
+
     // MARK: - Helpers
 
     private func storage(_ key: String) -> NSDictionary? {

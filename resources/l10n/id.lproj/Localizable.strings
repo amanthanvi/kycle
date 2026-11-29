@@ -30,18 +30,19 @@
 "All Windows" = "Semua Jendela";
 "Allowed" = "Diizinkan";
 "Alphabetical Order" = "Urutan Abjad";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab mengalami kerusakan saat terakhir kali Anda menggunakannya. Mengirim laporan kerusakan akan membantu memperbaiki masalah";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab tidak dapat mengakses keyboard atau mouse. Anda dapat mencoba lagi atau keluar dari AltTab.";
+"AltTab couldn’t start." = "AltTab tidak dapat dimulai.";
 "AltTab is ready" = "AltTab sudah siap";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab berjalan tanpa izin Perekaman Layar. %@ tidak akan ditampilkan.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Berkas preferensi AltTab adalah tautan simbolik. macOS tidak mendukung tautan simbolik untuk preferensi. Harap gunakan berkas yang valid alih-alih tautan simbolik di sini:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "Berkas preferensi AltTab tidak dapat ditulis oleh akun Anda. Harap perbaiki kepemilikan dan izin berkas di sini:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro masih tersedia";
 "AltTab requires some permissions" = "AltTab memerlukan beberapa izin";
 "AltTab requires this permission to focus windows for you." = "AltTab memerlukan izin ini untuk membawa jendela ke depan untuk Anda.";
 "AltTab requires this permission to show you pictures of each window." = "AltTab memerlukan izin ini untuk menampilkan gambar setiap jendela.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab akan menampilkan ikon status jika jendela saat ini diminimalkan atau dalam layar penuh.";
 "Always" = "Selalu";
-"Always send crash reports" = "Selalu kirim laporan kerusakan";
 "and press" = "lalu tekan";
 "Animations" = "Animasi";
 "App Icons" = "Ikon Aplikasi";
@@ -56,7 +57,6 @@
 "Applies in other Appearances" = "Berlaku pada Tampilan lain";
 "Arrow keys" = "Tombol panah";
 "Arrow keys already assigned to other actions:\n%@" = "Tombol panah sudah ditetapkan untuk tindakan lain:\n%@";
-"Ask whether to send crash reports" = "Tanya apakah akan mengirim laporan kerusakan";
 "Auto" = "Otomatis";
 "Auto Size" = "Ukuran Otomatis";
 "Auto Size — larger previews with few windows, more at once with many" = "Ukuran Otomatis — pratinjau lebih besar saat jendela sedikit, lebih banyak sekaligus saat jendela banyak";
@@ -84,7 +84,6 @@
 "Couldn't deactivate that machine" = "Tidak dapat menonaktifkan mesin tersebut";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Tidak dapat menyimpan lisensi Anda ke Rantai Kunci macOS. Bagikan detail di bawah ini kepada pengembang.";
 "Couldn't submit feedback" = "Tidak dapat mengirim masukan";
-"Crash reports policy" = "Kebijakan laporan kerusakan";
 "Create GitHub issue" = "Buat isu GitHub";
 "Cursor follows focus" = "Kursor mengikuti fokus";
 "Customize more…" = "Sesuaikan lebih lanjut…";
@@ -105,7 +104,6 @@
 "Don't show discovery tips again" = "Jangan tampilkan tips fitur lagi";
 "Done" = "Selesai";
 "Don’t check for updates periodically" = "Jangan periksa pembaruan secara berkala";
-"Don’t send" = "Jangan kirim";
 "During your trial" = "Selama masa uji coba";
 "e.g. com.example.app" = "mis. com.example.app";
 "e.g. Debug" = "mis. Debug";
@@ -183,12 +181,12 @@
 "Multiple screens" = "Beberapa layar";
 "My Account" = "Akun Saya";
 "Never" = "Tidak Pernah";
-"Never send crash reports" = "Jangan pernah kirim laporan kerusakan";
 "Next" = "Berikutnya";
 "No response from server." = "Tidak ada respons dari server.";
 "No Window" = "Tanpa Jendela";
 "Non-active apps" = "Aplikasi tidak aktif";
 "Non-visible Spaces" = "Ruang tidak terlihat";
+"Not now" = "Tidak sekarang";
 "Notes" = "Catatan";
 "Notes — List" = "Catatan — Daftar";
 "OK" = "OK";
@@ -225,7 +223,6 @@
 "Red badge" = "Lencana merah";
 "Red badge with number %@" = "Lencana merah dengan angka %@";
 "Reliable, fast window switching with high-quality thumbnails" = "Pengalihan jendela yang andal dan cepat dengan gambar mini berkualitas tinggi";
-"Remember my choice" = "Ingat pilihan saya";
 "Report a bug" = "Laporkan bug";
 "Report on current version" = "Laporkan pada versi saat ini";
 "Reset settings and restart" = "Setel ulang pengaturan dan mulai ulang";
@@ -238,6 +235,7 @@
 "Screen showing AltTab" = "Layar yang menampilkan AltTab";
 "Search" = "Cari";
 "Search — find a window by typing" = "Pencarian — temukan jendela dengan mengetik";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "Pencarian, pintasan tambahan, dan Ikon App tersedia dengan sekali pembelian.";
 "Searches started during your trial: %@" = "Pencarian yang dimulai selama uji coba: %@";
 "See your windows in a compact list" = "Lihat jendela dalam daftar ringkas";
 "Select next window" = "Pilih jendela berikutnya";
@@ -245,8 +243,6 @@
 "Select windows on mouse hover" = "Pilih jendela saat kursor diarahkan";
 "Select windows using arrow keys" = "Pilih jendela menggunakan tombol panah";
 "Select windows using vim keys" = "Pilih jendela menggunakan tombol Vim";
-"Send" = "Kirim";
-"Send a crash report?" = "Kirim laporan kerusakan?";
 "Send feedback" = "Kirim masukan";
 "Sending…" = "Mengirim…";
 "Settings imported" = "Pengaturan diimpor";
@@ -310,6 +306,7 @@
 "Trip checklist" = "Daftar perjalanan";
 "Trip list" = "Bawaan";
 "Try a different window style" = "Coba gaya jendela lain";
+"Try again" = "Coba lagi";
 "Try all four Pro features." = "Coba keempat fitur Pro.";
 "Try it right now" = "Coba sekarang";
 "Unassign existing shortcut and continue" = "Hapus penetapan pintasan yang ada dan lanjutkan";
@@ -357,20 +354,8 @@
 "You may need to disable some conflicting system gestures" = "Anda mungkin perlu menonaktifkan beberapa gestur sistem yang bertentangan";
 "You reached for AltTab Pro this week" = "Anda mencoba AltTab Pro minggu ini";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Anda menjalankan v%1$@. v%2$@ tersedia. Bug yang Anda lihat mungkin sudah diperbaiki — harap perbarui dulu dan periksa sebelum melaporkan.";
+"You've used AltTab %@ times over the last %d months." = "Anda telah menggunakan AltTab %1$@ kali selama %2$d bulan terakhir.";
 "Your AltTab Pro trial has ended" = "Masa uji coba AltTab Pro Anda berakhir";
 "Your feedback will be submitted as a public GitHub issue." = "Masukan Anda akan dikirim sebagai isu GitHub publik.";
 "Your Pro trial starts when AltTab is ready" = "Uji coba Pro dimulai saat AltTab siap digunakan";
 "Your settings reset every time AltTab restarts." = "Pengaturan Anda diatur ulang setiap kali AltTab dimulai ulang.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab tidak dapat dimulai.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab tidak dapat mengakses keyboard atau mouse. Anda dapat mencoba lagi atau keluar dari AltTab.";
-
-/* Startup recovery */
-"Try again" = "Coba lagi";
-"AltTab Pro is still here" = "AltTab Pro masih tersedia";
-"Not now" = "Tidak sekarang";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "Pencarian, pintasan tambahan, dan Ikon App tersedia dengan sekali pembelian.";
-"You've used AltTab %@ times over the last %d months." = "Anda telah menggunakan AltTab %1$@ kali selama %2$d bulan terakhir.";

@@ -30,18 +30,19 @@
 "All Windows" = "Todas las ventanas";
 "Allowed" = "Permitido";
 "Alphabetical Order" = "Orden alfabético";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab se cerró inesperadamente la última vez que lo usaste. Enviar un informe de problema ayudará a solucionarlo";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab no pudo acceder al teclado o al ratón. Puedes volver a intentarlo o salir de AltTab.";
+"AltTab couldn’t start." = "AltTab no pudo iniciarse.";
 "AltTab is ready" = "AltTab está listo";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab se está ejecutando sin permisos de grabación de pantalla. %@ no se mostrarán.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "El archivo de ajustes de AltTab es un enlace simbólico. macOS no admite enlaces simbólicos para los ajustes. Usa un archivo válido en lugar de un enlace simbólico aquí:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "El archivo de ajustes de AltTab no tiene permisos de escritura para tu cuenta. Corrige el propietario y los permisos del archivo aquí:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro sigue aquí";
 "AltTab requires some permissions" = "AltTab necesita algunos permisos";
 "AltTab requires this permission to focus windows for you." = "AltTab necesita este permiso para traer las ventanas al frente.";
 "AltTab requires this permission to show you pictures of each window." = "AltTab necesita este permiso para mostrarte una imagen de cada ventana.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab indica con un icono de estado si la ventana está minimizada o en pantalla completa.";
 "Always" = "Siempre";
-"Always send crash reports" = "Enviar siempre los informes de problema";
 "and press" = "y pulsa";
 "Animations" = "Animaciones";
 "App Icons" = "Iconos de app";
@@ -56,7 +57,6 @@
 "Applies in other Appearances" = "Se aplica en otras Apariencias";
 "Arrow keys" = "Teclas de flecha";
 "Arrow keys already assigned to other actions:\n%@" = "Teclas de flecha ya asignadas a otras acciones:\n%@";
-"Ask whether to send crash reports" = "Preguntar si enviar los informes de problema";
 "Auto" = "Automático";
 "Auto Size" = "Tamaño automático";
 "Auto Size — larger previews with few windows, more at once with many" = "Tamaño automático — previsualizaciones más grandes con pocas ventanas, más a la vez con muchas";
@@ -84,7 +84,6 @@
 "Couldn't deactivate that machine" = "No se ha podido desactivar ese equipo";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "No se ha podido guardar tu licencia en los Llaveros de macOS. Comparte los detalles a continuación con el desarrollador.";
 "Couldn't submit feedback" = "No se han podido enviar los comentarios";
-"Crash reports policy" = "Política de informes de problema";
 "Create GitHub issue" = "Crear incidencia en GitHub";
 "Cursor follows focus" = "El cursor sigue al foco";
 "Customize more…" = "Personalizar más…";
@@ -105,7 +104,6 @@
 "Don't show discovery tips again" = "No volver a mostrar consejos sobre funciones";
 "Done" = "Listo";
 "Don’t check for updates periodically" = "No buscar actualizaciones periódicamente";
-"Don’t send" = "No enviar";
 "During your trial" = "Durante tu prueba";
 "e.g. com.example.app" = "p. ej. com.example.app";
 "e.g. Debug" = "p. ej. Debug";
@@ -183,12 +181,12 @@
 "Multiple screens" = "Varias pantallas";
 "My Account" = "Mi cuenta";
 "Never" = "Nunca";
-"Never send crash reports" = "No enviar nunca los informes de problema";
 "Next" = "Siguiente";
 "No response from server." = "No hay respuesta del servidor.";
 "No Window" = "Sin ventana";
 "Non-active apps" = "Apps no activas";
 "Non-visible Spaces" = "Espacios no visibles";
+"Not now" = "Ahora no";
 "Notes" = "Notas";
 "Notes — List" = "Notas — Lista";
 "OK" = "OK";
@@ -225,7 +223,6 @@
 "Red badge" = "Indicador rojo";
 "Red badge with number %@" = "Indicador rojo con el número %@";
 "Reliable, fast window switching with high-quality thumbnails" = "Cambio de ventanas fiable y rápido con miniaturas de alta calidad";
-"Remember my choice" = "Recordar mi elección";
 "Report a bug" = "Informar de un error";
 "Report on current version" = "Informe sobre la versión actual";
 "Reset settings and restart" = "Restablecer ajustes y reiniciar";
@@ -238,6 +235,7 @@
 "Screen showing AltTab" = "Pantalla que muestra AltTab";
 "Search" = "Buscar";
 "Search — find a window by typing" = "Buscar — encuentra una ventana escribiendo";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "La búsqueda, los atajos adicionales y los iconos de apps están disponibles con un único pago.";
 "Searches started during your trial: %@" = "Búsquedas iniciadas durante tu prueba: %@";
 "See your windows in a compact list" = "Ve tus ventanas en una lista compacta";
 "Select next window" = "Seleccionar la ventana siguiente";
@@ -245,8 +243,6 @@
 "Select windows on mouse hover" = "Seleccionar ventanas al pasar el ratón";
 "Select windows using arrow keys" = "Seleccionar ventanas con las teclas de flecha";
 "Select windows using vim keys" = "Seleccionar ventanas con las teclas Vim";
-"Send" = "Enviar";
-"Send a crash report?" = "¿Enviar un informe de problema?";
 "Send feedback" = "Enviar comentarios";
 "Sending…" = "Enviando…";
 "Settings imported" = "Ajustes importados";
@@ -310,6 +306,7 @@
 "Trip checklist" = "Lista de viaje";
 "Trip list" = "Mi lista";
 "Try a different window style" = "Prueba otro estilo de ventanas";
+"Try again" = "Volver a intentar";
 "Try all four Pro features." = "Prueba las cuatro funciones Pro.";
 "Try it right now" = "Pruébalo ahora";
 "Unassign existing shortcut and continue" = "Desasignar el atajo existente y continuar";
@@ -357,20 +354,8 @@
 "You may need to disable some conflicting system gestures" = "Puede que tengas que desactivar algunos gestos del sistema en conflicto";
 "You reached for AltTab Pro this week" = "Esta semana recurriste a AltTab Pro";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Estás usando la v%1$@. Está disponible la v%2$@. El error que estás viendo puede que ya esté corregido — actualiza primero y compruébalo antes de informar.";
+"You've used AltTab %@ times over the last %d months." = "Has usado AltTab %1$@ veces en los últimos %2$d meses.";
 "Your AltTab Pro trial has ended" = "Tu prueba de AltTab Pro ha terminado";
 "Your feedback will be submitted as a public GitHub issue." = "Tus comentarios se enviarán como una incidencia pública en GitHub.";
 "Your Pro trial starts when AltTab is ready" = "Tu prueba de Pro empieza cuando AltTab está listo";
 "Your settings reset every time AltTab restarts." = "Tus ajustes se restablecen cada vez que AltTab se reinicia.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab no pudo iniciarse.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab no pudo acceder al teclado o al ratón. Puedes volver a intentarlo o salir de AltTab.";
-
-/* Startup recovery */
-"Try again" = "Volver a intentar";
-"AltTab Pro is still here" = "AltTab Pro sigue aquí";
-"Not now" = "Ahora no";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "La búsqueda, los atajos adicionales y los iconos de apps están disponibles con un único pago.";
-"You've used AltTab %@ times over the last %d months." = "Has usado AltTab %1$@ veces en los últimos %2$d meses.";

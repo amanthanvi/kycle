@@ -100,9 +100,6 @@
 /* No comment provided by engineer. */
 "AltTab couldn’t start." = "AltTab couldn’t start.";
 
-/* No comment provided by engineer. */
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab crashed last time you used it. Sending a crash report will help get the issue fixed";
-
 /* Onboarding popover */
 "AltTab is ready" = "AltTab is ready";
 
@@ -135,9 +132,6 @@
 
 /* No comment provided by engineer. */
 "Always" = "Always";
-
-/* No comment provided by engineer. */
-"Always send crash reports" = "Always send crash reports";
 
 /* No comment provided by engineer. */
 "and press" = "and press";
@@ -180,9 +174,6 @@
 
 /* No comment provided by engineer. */
 "Arrow keys already assigned to other actions:\n%@" = "Arrow keys already assigned to other actions:\n%@";
-
-/* No comment provided by engineer. */
-"Ask whether to send crash reports" = "Ask whether to send crash reports";
 
 /* No comment provided by engineer. */
 "Auto" = "Auto";
@@ -266,9 +257,6 @@
 "Couldn't submit feedback" = "Couldn't submit feedback";
 
 /* No comment provided by engineer. */
-"Crash reports policy" = "Crash reports policy";
-
-/* No comment provided by engineer. */
 "Create GitHub issue" = "Create GitHub issue";
 
 /* No comment provided by engineer. */
@@ -327,9 +315,6 @@
 
 /* No comment provided by engineer. */
 "Don’t check for updates periodically" = "Don’t check for updates periodically";
-
-/* No comment provided by engineer. */
-"Don’t send" = "Don’t send";
 
 /* Illustration: comparison.during */
 "During your trial" = "During your trial";
@@ -563,9 +548,6 @@
 /* No comment provided by engineer. */
 "Never" = "Never";
 
-/* No comment provided by engineer. */
-"Never send crash reports" = "Never send crash reports";
-
 /* Permissions window: a step the user hasn't reached yet */
 "Next" = "Next";
 
@@ -693,9 +675,6 @@
 "Reliable, fast window switching with high-quality thumbnails" = "Reliable, fast window switching with high-quality thumbnails";
 
 /* No comment provided by engineer. */
-"Remember my choice" = "Remember my choice";
-
-/* No comment provided by engineer. */
 "Report a bug" = "Report a bug";
 
 /* No comment provided by engineer. */
@@ -754,12 +733,6 @@
 
 /* No comment provided by engineer. */
 "Select windows using vim keys" = "Select windows using vim keys";
-
-/* No comment provided by engineer. */
-"Send" = "Send";
-
-/* No comment provided by engineer. */
-"Send a crash report?" = "Send a crash report?";
 
 /* Menubar option */
 "Send feedback" = "Send feedback";

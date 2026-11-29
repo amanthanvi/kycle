@@ -6,7 +6,6 @@ class GeneralTab {
     static var menubarIconDropdown: NSPopUpButton?
     static var menuIconShownToggle: Switch?
     static var updatesPolicyDropdown: NSPopUpButton?
-    static var crashPolicyDropdown: NSPopUpButton?
     static var policyLock = false
 
     static func initTab() -> NSView {
@@ -24,9 +23,6 @@ class GeneralTab {
         updatesPolicyDropdown = LabelAndControl.makeDropdown("updatePolicy", UpdatePolicyPreference.allCases)
         let checkForUpdates = NSButton(title: NSLocalizedString("Check for updates now…", comment: ""), target: nil, action: nil)
         checkForUpdates.onAction = { control in checkForUpdatesNow(control) }
-        crashPolicyDropdown = LabelAndControl.makeDropdown("crashPolicy", CrashPolicyPreference.allCases)
-        let crashPolicy = TableGroupView.Row(leftTitle: NSLocalizedString("Crash reports policy", comment: ""),
-            rightViews: [crashPolicyDropdown!])
         for i in 0..<MenubarIconPreference.allCases.count {
             let image = NSImage.initCopy("menubar-\(i)")
             image.isTemplate = MenubarIconPreference.allCases[i].isTemplate
@@ -52,7 +48,6 @@ class GeneralTab {
             secondaryViews: [checkForUpdates],
             secondaryViewsAlignment: .right,
             secondaryViewsTopGap: 8)
-        table.addRow(crashPolicy)
         let exportButton = NSButton(title: NSLocalizedString("Export settings…", comment: ""), target: nil, action: nil)
         exportButton.onAction = { _ in exportSettings() }
         let importButton = NSButton(title: NSLocalizedString("Import settings…", comment: ""), target: nil, action: nil)
@@ -70,14 +65,12 @@ class GeneralTab {
         menubarIconDropdown = nil
         menuIconShownToggle = nil
         updatesPolicyDropdown = nil
-        crashPolicyDropdown = nil
     }
 
     static func refreshControlsFromPreferences() {
         menubarIconDropdown?.selectItem(at: CachedUserDefaults.intFromMacroPref("menubarIcon", MenubarIconPreference.allCases))
         menubarIconDropdown?.isEnabled = Preferences.menubarIconShown
         updatesPolicyDropdown?.selectItem(at: CachedUserDefaults.intFromMacroPref("updatePolicy", UpdatePolicyPreference.allCases))
-        crashPolicyDropdown?.selectItem(at: CachedUserDefaults.intFromMacroPref("crashPolicy", CrashPolicyPreference.allCases))
     }
 
     @objc static func resetPreferences() {

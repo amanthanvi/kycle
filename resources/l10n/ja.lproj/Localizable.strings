@@ -30,18 +30,19 @@
 "All Windows" = "すべてのウインドウ";
 "Allowed" = "許可";
 "Alphabetical Order" = "アルファベット順";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "前回の使用時に AltTab がクラッシュしました。クラッシュレポートを送信すると問題の修正に役立ちます";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTabがキーボードまたはマウスにアクセスできませんでした。再試行するか、AltTabを終了してください。";
+"AltTab couldn’t start." = "AltTabを起動できませんでした。";
 "AltTab is ready" = "AltTab の準備ができました";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab は画面収録の権限なしで動作しています。%@は表示されません。";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTab の設定ファイルがシンボリックリンクです。macOS は設定にシンボリックリンクをサポートしていません。ここではシンボリックリンクではなく通常のファイルを使用してください:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "AltTab の設定ファイルにあなたのアカウントで書き込みできません。ここでファイルの所有者と権限を修正してください:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro はいつでも利用できます";
 "AltTab requires some permissions" = "AltTab にはいくつかのアクセス権が必要です";
 "AltTab requires this permission to focus windows for you." = "ウインドウを前面に表示するために、AltTab にはこのアクセス権が必要です。";
 "AltTab requires this permission to show you pictures of each window." = "各ウインドウの画像を表示するために、AltTab にはこのアクセス権が必要です。";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "ウインドウが現在最小化またはフルスクリーンの場合、AltTab はステータスアイコンで表示します。";
 "Always" = "常に";
-"Always send crash reports" = "常にクラッシュレポートを送信";
 "and press" = "を押す";
 "Animations" = "アニメーション";
 "App Icons" = "App アイコン";
@@ -56,7 +57,6 @@
 "Applies in other Appearances" = "他の外観にも適用されます";
 "Arrow keys" = "矢印キー";
 "Arrow keys already assigned to other actions:\n%@" = "矢印キーはすでに他のアクションに割り当てられています:\n%@";
-"Ask whether to send crash reports" = "クラッシュレポートの送信を毎回確認";
 "Auto" = "自動";
 "Auto Size" = "自動サイズ";
 "Auto Size — larger previews with few windows, more at once with many" = "自動サイズ — ウインドウが少ないと大きく、多いとまとめて表示";
@@ -84,7 +84,6 @@
 "Couldn't deactivate that machine" = "そのマシンを非アクティブ化できませんでした";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "ライセンスを macOS キーチェーンに保存できませんでした。以下の詳細を開発者に共有してください。";
 "Couldn't submit feedback" = "フィードバックを送信できませんでした";
-"Crash reports policy" = "クラッシュレポートのポリシー";
 "Create GitHub issue" = "GitHub Issue を作成";
 "Cursor follows focus" = "カーソルがフォーカスに従う";
 "Customize more…" = "さらにカスタマイズ…";
@@ -105,7 +104,6 @@
 "Don't show discovery tips again" = "機能のヒントを今後表示しない";
 "Done" = "完了";
 "Don’t check for updates periodically" = "アップデートを定期的に確認しない";
-"Don’t send" = "送信しない";
 "During your trial" = "トライアル期間中";
 "e.g. com.example.app" = "例: com.example.app";
 "e.g. Debug" = "例: Debug";
@@ -183,12 +181,12 @@
 "Multiple screens" = "複数の画面";
 "My Account" = "アカウント";
 "Never" = "しない";
-"Never send crash reports" = "クラッシュレポートを送信しない";
 "Next" = "次";
 "No response from server." = "サーバーから応答がありません。";
 "No Window" = "ウインドウなし";
 "Non-active apps" = "非アクティブな App";
 "Non-visible Spaces" = "表示されていない Space";
+"Not now" = "今はしない";
 "Notes" = "メモ";
 "Notes — List" = "メモ — リスト";
 "OK" = "OK";
@@ -225,7 +223,6 @@
 "Red badge" = "赤いバッジ";
 "Red badge with number %@" = "数字%@の赤いバッジ";
 "Reliable, fast window switching with high-quality thumbnails" = "高品質なサムネイルによる、安定した高速なウインドウ切り替え";
-"Remember my choice" = "選択を記憶する";
 "Report a bug" = "バグを報告";
 "Report on current version" = "現在のバージョンについて報告";
 "Reset settings and restart" = "設定をリセットして再起動";
@@ -238,6 +235,7 @@
 "Screen showing AltTab" = "AltTab を表示する画面";
 "Search" = "検索";
 "Search — find a window by typing" = "検索 — 入力してウインドウを探す";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "検索、追加のショートカット、アプリアイコンは、買い切りで利用できます。";
 "Searches started during your trial: %@" = "トライアル中に開始した検索回数：%@";
 "See your windows in a compact list" = "ウインドウをコンパクトなリストで表示";
 "Select next window" = "次のウインドウを選択";
@@ -245,8 +243,6 @@
 "Select windows on mouse hover" = "マウスホバーでウインドウを選択";
 "Select windows using arrow keys" = "矢印キーでウインドウを選択";
 "Select windows using vim keys" = "Vim キーでウインドウを選択";
-"Send" = "送信";
-"Send a crash report?" = "クラッシュレポートを送信しますか?";
 "Send feedback" = "フィードバックを送信";
 "Sending…" = "送信中…";
 "Settings imported" = "設定を読み込みました";
@@ -310,6 +306,7 @@
 "Trip checklist" = "旅行の持ち物";
 "Trip list" = "旅行リスト";
 "Try a different window style" = "別のウインドウスタイルを試す";
+"Try again" = "再試行";
 "Try all four Pro features." = "Proの4つの機能をすべてお試しください。";
 "Try it right now" = "今すぐ試してみましょう";
 "Unassign existing shortcut and continue" = "既存のショートカットを解除して続行";
@@ -357,20 +354,8 @@
 "You may need to disable some conflicting system gestures" = "競合するシステムのジェスチャを一部無効にする必要があるかもしれません";
 "You reached for AltTab Pro this week" = "今週、AltTab Pro の機能を使おうとしました";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "現在のバージョンは v%1$@ です。v%2$@ が利用可能です。発生している不具合はすでに修正されている可能性があります — 報告前にまずアップデートしてご確認ください。";
+"You've used AltTab %@ times over the last %d months." = "過去%2$dか月間に AltTab を%1$@回使用しました。";
 "Your AltTab Pro trial has ended" = "AltTab Pro のトライアルが終了しました";
 "Your feedback will be submitted as a public GitHub issue." = "フィードバックは公開の GitHub Issue として送信されます。";
 "Your Pro trial starts when AltTab is ready" = "AltTabが使えるようになるとProの試用期間が始まります";
 "Your settings reset every time AltTab restarts." = "AltTab を再起動するたびに設定がリセットされます。";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTabを起動できませんでした。";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTabがキーボードまたはマウスにアクセスできませんでした。再試行するか、AltTabを終了してください。";
-
-/* Startup recovery */
-"Try again" = "再試行";
-"AltTab Pro is still here" = "AltTab Pro はいつでも利用できます";
-"Not now" = "今はしない";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "検索、追加のショートカット、アプリアイコンは、買い切りで利用できます。";
-"You've used AltTab %@ times over the last %d months." = "過去%2$dか月間に AltTab を%1$@回使用しました。";

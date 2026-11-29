@@ -30,18 +30,19 @@
 "All Windows" = "Alle vensters";
 "Allowed" = "Toegestaan";
 "Alphabetical Order" = "Alfabetische volgorde";
-"AltTab crashed last time you used it. Sending a crash report will help get the issue fixed" = "AltTab is de vorige keer gecrasht. Door een crashrapport te versturen help je het probleem op te lossen";
+"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab kon geen toegang krijgen tot het toetsenbord of de muis. Je kunt het opnieuw proberen of AltTab afsluiten.";
+"AltTab couldn’t start." = "AltTab kon niet starten.";
 "AltTab is ready" = "AltTab is klaar";
 "AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab werkt zonder toegang voor Schermopname. %@ worden niet weergegeven.";
 "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Het voorkeurenbestand van AltTab is een symbolische koppeling. macOS ondersteunt geen symbolische koppelingen voor voorkeuren. Gebruik hier een geldig bestand in plaats van een symbolische koppeling:";
 "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "Het voorkeurenbestand van AltTab is niet beschrijfbaar voor je account. Herstel hier de eigenaar en de rechten van het bestand:";
 "AltTab Pro" = "AltTab Pro";
+"AltTab Pro is still here" = "AltTab Pro is er nog steeds";
 "AltTab requires some permissions" = "AltTab heeft enkele toestemmingen nodig";
 "AltTab requires this permission to focus windows for you." = "AltTab heeft deze toestemming nodig om vensters voor je naar voren te halen.";
 "AltTab requires this permission to show you pictures of each window." = "AltTab heeft deze toestemming nodig om je een afbeelding van elk venster te tonen.";
 "AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab toont met een statussymbool of het venster momenteel geminimaliseerd of in volledig scherm is.";
 "Always" = "Altijd";
-"Always send crash reports" = "Altijd crashrapporten versturen";
 "and press" = "en druk op";
 "Animations" = "Animaties";
 "App Icons" = "App-symbolen";
@@ -56,7 +57,6 @@
 "Applies in other Appearances" = "Geldt in andere weergaven";
 "Arrow keys" = "Pijltjestoetsen";
 "Arrow keys already assigned to other actions:\n%@" = "Pijltjestoetsen zijn al toegewezen aan andere acties:\n%@";
-"Ask whether to send crash reports" = "Vragen of crashrapporten verstuurd moeten worden";
 "Auto" = "Automatisch";
 "Auto Size" = "Automatische grootte";
 "Auto Size — larger previews with few windows, more at once with many" = "Automatische grootte — grotere voorvertoningen bij weinig vensters, meer tegelijk bij veel";
@@ -84,7 +84,6 @@
 "Couldn't deactivate that machine" = "Kon dat apparaat niet deactiveren";
 "Couldn't save your license to the macOS Keychain. Please share the details below with the developer." = "Kon je licentie niet opslaan in de macOS Sleutelhanger. Deel de gegevens hieronder met de ontwikkelaar.";
 "Couldn't submit feedback" = "Kon feedback niet versturen";
-"Crash reports policy" = "Beleid voor crashrapporten";
 "Create GitHub issue" = "GitHub-issue aanmaken";
 "Cursor follows focus" = "Cursor volgt focus";
 "Customize more…" = "Meer aanpassen…";
@@ -105,7 +104,6 @@
 "Don't show discovery tips again" = "Geen functietips meer tonen";
 "Done" = "Klaar";
 "Don’t check for updates periodically" = "Niet regelmatig op updates controleren";
-"Don’t send" = "Niet versturen";
 "During your trial" = "Tijdens je proefperiode";
 "e.g. com.example.app" = "bijv. com.example.app";
 "e.g. Debug" = "bijv. Debug";
@@ -183,12 +181,12 @@
 "Multiple screens" = "Meerdere schermen";
 "My Account" = "Mijn account";
 "Never" = "Nooit";
-"Never send crash reports" = "Nooit crashrapporten versturen";
 "Next" = "Hierna";
 "No response from server." = "Geen reactie van de server.";
 "No Window" = "Geen venster";
 "Non-active apps" = "Niet-actieve apps";
 "Non-visible Spaces" = "Niet-zichtbare Spaces";
+"Not now" = "Niet nu";
 "Notes" = "Notities";
 "Notes — List" = "Notities — Lijst";
 "OK" = "OK";
@@ -225,7 +223,6 @@
 "Red badge" = "Rode badge";
 "Red badge with number %@" = "Rode badge met het getal %@";
 "Reliable, fast window switching with high-quality thumbnails" = "Betrouwbaar, snel schakelen tussen vensters met miniaturen van hoge kwaliteit";
-"Remember my choice" = "Onthoud mijn keuze";
 "Report a bug" = "Een bug melden";
 "Report on current version" = "Rapporteren over huidige versie";
 "Reset settings and restart" = "Instellingen herstellen en herstarten";
@@ -238,6 +235,7 @@
 "Screen showing AltTab" = "Scherm dat AltTab toont";
 "Search" = "Zoeken";
 "Search — find a window by typing" = "Zoeken — vind een venster door te typen";
+"Search, extra shortcuts and App Icons are a one-time purchase away." = "Zoeken, extra sneltoetsen en appiconen zijn beschikbaar met een eenmalige aankoop.";
 "Searches started during your trial: %@" = "Gestarte zoekopdrachten tijdens je proefperiode: %@";
 "See your windows in a compact list" = "Bekijk je vensters in een compacte lijst";
 "Select next window" = "Selecteer volgend venster";
@@ -245,8 +243,6 @@
 "Select windows on mouse hover" = "Vensters selecteren bij aanwijzen met muis";
 "Select windows using arrow keys" = "Vensters selecteren met pijltjestoetsen";
 "Select windows using vim keys" = "Vensters selecteren met Vim-toetsen";
-"Send" = "Verstuur";
-"Send a crash report?" = "Crashrapport versturen?";
 "Send feedback" = "Feedback versturen";
 "Sending…" = "Versturen…";
 "Settings imported" = "Instellingen geïmporteerd";
@@ -310,6 +306,7 @@
 "Trip checklist" = "Reislijst";
 "Trip list" = "Reislijst";
 "Try a different window style" = "Probeer een andere vensterstijl";
+"Try again" = "Opnieuw proberen";
 "Try all four Pro features." = "Probeer alle vier de Pro-functies.";
 "Try it right now" = "Probeer het nu";
 "Unassign existing shortcut and continue" = "Bestaande sneltoets vrijmaken en doorgaan";
@@ -357,20 +354,8 @@
 "You may need to disable some conflicting system gestures" = "Mogelijk moet je enkele conflicterende systeemgebaren uitschakelen";
 "You reached for AltTab Pro this week" = "Je greep deze week naar AltTab Pro";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Je gebruikt v%1$@. v%2$@ is beschikbaar. De bug die je ziet is mogelijk al verholpen — werk eerst bij en controleer voordat je rapporteert.";
+"You've used AltTab %@ times over the last %d months." = "Je hebt AltTab de afgelopen %2$d maanden %1$@ keer gebruikt.";
 "Your AltTab Pro trial has ended" = "Je proefperiode van AltTab Pro is afgelopen";
 "Your feedback will be submitted as a public GitHub issue." = "Je feedback wordt ingediend als openbare GitHub-issue.";
 "Your Pro trial starts when AltTab is ready" = "Je Pro-proefperiode begint zodra AltTab klaar is";
 "Your settings reset every time AltTab restarts." = "Je instellingen worden bij elke herstart van AltTab teruggezet.";
-
-/* Startup recovery */
-"AltTab couldn’t start." = "AltTab kon niet starten.";
-
-/* Startup recovery */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab kon geen toegang krijgen tot het toetsenbord of de muis. Je kunt het opnieuw proberen of AltTab afsluiten.";
-
-/* Startup recovery */
-"Try again" = "Opnieuw proberen";
-"AltTab Pro is still here" = "AltTab Pro is er nog steeds";
-"Not now" = "Niet nu";
-"Search, extra shortcuts and App Icons are a one-time purchase away." = "Zoeken, extra sneltoetsen en appiconen zijn beschikbaar met een eenmalige aankoop.";
-"You've used AltTab %@ times over the last %d months." = "Je hebt AltTab de afgelopen %2$d maanden %1$@ keer gebruikt.";
