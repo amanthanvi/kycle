@@ -1,14 +1,14 @@
 ## Acknowledgments
 
-Kycle includes the third-party software below. Each component remains under its own licence, reproduced in full at the end of this section.
+Kycle includes the third-party software below. Each component remains under its own license, reproduced in full at the end of this section.
 
 **Sparkle 2.9.1**
-Software update framework, by Andy Matuschak, Mayur Pawashe and the Sparkle contributors. Licensed under the MIT licence below, which also carries the notices for the third-party code Sparkle includes. [Website](https://sparkle-project.org) - [Source](https://github.com/sparkle-project/Sparkle/tree/2.9.1)
+Software update framework, by Andy Matuschak, Mayur Pawashe and the Sparkle contributors. Licensed under the MIT license below, which also carries the notices for the third-party code Sparkle includes. [Website](https://sparkle-project.org) - [Source](https://github.com/sparkle-project/Sparkle/tree/2.9.1)
 
 **ShortcutRecorder**
-Keyboard shortcut recorder control, copyright 2006-2019 ShortcutRecorder Contributors: originally created by David Dauer and Jesper, and maintained by Ilya Kulakov. Licensed under the Creative Commons Attribution 4.0 International Public License (CC BY 4.0) below; the warranty disclaimer is in its section 5. Kycle uses a modified copy: Louis Pontoise's fork for AltTab (alt-tab-current branch, commit 52c6273d), which modifies the original, further adapted by Kycle to load its resources when linked into the app. [Original](https://github.com/Kentzo/ShortcutRecorder) - [Fork used](https://github.com/lwouis/ShortcutRecorder/tree/52c6273d233f7794e4fd5d22f50d2de0e4e41b19) - [Licence](https://creativecommons.org/licenses/by/4.0/)
+Keyboard shortcut recorder control, copyright 2006-2019 ShortcutRecorder Contributors: originally created by David Dauer and Jesper, and maintained by Ilya Kulakov. Licensed under the Creative Commons Attribution 4.0 International Public License (CC BY 4.0) below; the warranty disclaimer is in its section 5. Kycle uses a modified copy: Louis Pontoise's fork for AltTab (alt-tab-current branch, commit 52c6273d), which modifies the original, further adapted by Kycle to load its resources when linked into the app. [Original](https://github.com/Kentzo/ShortcutRecorder) - [Fork used](https://github.com/lwouis/ShortcutRecorder/tree/52c6273d233f7794e4fd5d22f50d2de0e4e41b19) - [License](https://creativecommons.org/licenses/by/4.0/)
 
-## Sparkle licence
+## Sparkle license
 
 > Copyright (c) 2006-2013 Andy Matuschak.
 >
@@ -98,7 +98,7 @@ Keyboard shortcut recorder control, copyright 2006-2019 ShortcutRecorder Contrib
 >
 > THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## ShortcutRecorder licence
+## ShortcutRecorder license
 
 The authors, as the project credits them: Ilya Kulakov, current maintainer, and the [contributors](https://github.com/Kentzo/ShortcutRecorder/graphs/contributors). Initial developers: Jesper, waffle software (idea and concept); David Dauer (initial implementation); Jamie Kirkpatrick, Kirk Consulting Ltd (modularisation, refactoring and bug fixes); Andy Kim; Silvio Rizzi.
 
