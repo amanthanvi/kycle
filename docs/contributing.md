@@ -17,6 +17,7 @@ The project has minimal dependency on Xcode-only features. Pieces still named af
 * Run `scripts/codesign/setup_local.sh` once to create a self-signed certificate. A stable signature keeps the Accessibility and Screen Recording grants from being asked for again on every build.
 * Build with `xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug -derivedDataPath DerivedData`, or open the project in Xcode. `ai/build.sh` does the same after an asset check.
 * Run the unit tests with `ai/test.sh`. `scripts/run_tests.sh` is the CI entrypoint.
+* Releases are built locally with `scripts/release.sh`; see [releasing.md](releasing.md).
 * In a git worktree, copy `config/local.xcconfig` from your main checkout, since it is gitignored.
 
 Dependencies are vendored under `vendor/` and consumed as local Swift Package Manager packages. Each has an update script under `vendor/scripts/`. There is no remote dependency resolution at build time.

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Vendor Sparkle as: source library (we compile, DCE-friendly) + prebuilt helpers (Developer ID-signed).
+# Vendor Sparkle as: source library (we compile, DCE-friendly) + prebuilt helpers (ad-hoc signed, as
+# upstream ships them; scripts/copy_sparkle_helpers.sh re-signs them with the build's identity).
 # Usage: ./vendor/scripts/update_sparkle.sh --update
 #
 # The Sparkle library target in upstream's xcodeproj compiles 67 .m files across 6 directories
@@ -120,9 +121,8 @@ SPARKLE_PUBLIC_HEADERS=(
     SUInstallerLauncher+Private.h
 )
 
-# Build a lookup of public-header basenames.
-declare -A IS_PUBLIC=()
-for h in "${SPARKLE_PUBLIC_HEADERS[@]}"; do IS_PUBLIC[$h]=1; done
+# Newline-separated public-header basenames (no associative arrays: macOS ships bash 3.2).
+PUBLIC_HEADER_LIST="$(printf '%s\n' "${SPARKLE_PUBLIC_HEADERS[@]}")"
 
 # Walk every .h in the 6 library directories. Route public headers to include/Sparkle/,
 # everything else to internal/.
@@ -130,7 +130,7 @@ for dir in Sparkle Autoupdate Downloader InstallerConnection InstallerLauncher I
     for src in "$TMP/src/$dir"/*.h; do
         [ -e "$src" ] || continue
         base="$(basename "$src")"
-        if [ -n "${IS_PUBLIC[$base]:-}" ]; then
+        if grep -Fxq -- "$base" <<< "$PUBLIC_HEADER_LIST"; then
             cp "$src" "$DEST/Sources/Sparkle/include/Sparkle/"
         else
             cp "$src" "$DEST/Sources/Sparkle/internal/"
@@ -170,16 +170,13 @@ module Sparkle {
 }
 EOF
 
-# 9. Prebuilt helpers from the release tarball. Upstream ships them adhoc-signed
-# (Signature=adhoc, TeamIdentifier=not set) — notarytool rejects nested adhoc-signed Mach-O.
-# Re-sign here with the maintainer's Developer ID so the helpers can be committed pre-signed
-# and the per-build "Copy Sparkle Helpers" phase doesn't need a codesign step. The host app's
-# final --deep pass only recurses into Contents/Frameworks/ (one level), it never descends
-# into a framework's Resources/, so we must do this signing somewhere — once at vendor time
-# beats once per clean build.
+# 9. Prebuilt helpers from the release tarball, which ships them ad-hoc signed with the hardened
+# runtime. They stay ad-hoc here, never signed with a Developer ID: whoever builds Kycle.app signs
+# them with their own identity at build time (scripts/copy_sparkle_helpers.sh), so the committed
+# copies carry nobody's identity.
 cp -R "$PREBUILT_FW/Versions/B/Updater.app" "$DEST/Helpers/"
 cp    "$PREBUILT_FW/Versions/B/Autoupdate"  "$DEST/Helpers/"
-# The helper loads translations from our framework, so advertise the same languages before signing it.
+# The helper loads translations from our framework, so advertise the same languages.
 python3 - "$DEST/Helpers/Updater.app/Contents/Info.plist" <<'PY'
 import plistlib
 import sys
@@ -190,14 +187,8 @@ info = plistlib.loads(path.read_bytes())
 info['CFBundleLocalizations'] = sorted(p.stem for p in Path('resources/l10n').glob('*.lproj'))
 path.write_bytes(plistlib.dumps(info, sort_keys=False))
 PY
-SPARKLE_HELPER_IDENT="${SPARKLE_HELPER_IDENT:-$(security find-identity -v -p codesigning | awk -F\" '/Developer ID Application/ {print $2; exit}')}"
-if [ -z "$SPARKLE_HELPER_IDENT" ]; then
-    echo "error: no 'Developer ID Application' identity in keychain — set SPARKLE_HELPER_IDENT or import the cert before running this script" >&2
-    echo "  (the maintainer must run update_sparkle.sh with the release-signing cert; the committed signed helpers are what the CI release uses)" >&2
-    exit 1
-fi
-codesign --force --sign "$SPARKLE_HELPER_IDENT" --options runtime --timestamp "$DEST/Helpers/Updater.app"
-codesign --force --sign "$SPARKLE_HELPER_IDENT" --options runtime --timestamp "$DEST/Helpers/Autoupdate"
+# Editing Info.plist broke Updater.app's seal; restore an ad-hoc one so the vendored copy verifies.
+codesign --force --sign - --options runtime "$DEST/Helpers/Updater.app"
 
 # 10. Only the sign_update CLI tool (drop generate_appcast, generate_keys, BinaryDelta).
 cp "$TMP/bin/sign_update" "$DEST/bin/"

@@ -1,3 +1,7 @@
+# Changelog
+
+Kycle's own changes start after 11.10.2. Everything below is the history of [AltTab](https://github.com/lwouis/alt-tab-macos), the project Kycle is forked from, up to and including that release. It is kept as the historical record and is no longer generated.
+
 ## [11.10.2](https://github.com/lwouis/alt-tab-macos/compare/v11.10.1...v11.10.2) (2026-11-16)
 
 

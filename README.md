@@ -55,7 +55,7 @@ Kycle is pre-release. There are no binary downloads yet; for now you build it fr
 - Renaming the app to Kycle (name, bundle identifier, icon).
 - Pointing the updater at this repository's GitHub releases. Until that lands, do not rely on in-app updates.
 - Importing existing AltTab settings on first launch (planned).
-- A release pipeline with signed builds (planned).
+- Signed, notarized releases. The release script exists ([docs/releasing.md](docs/releasing.md)); no release has been published yet.
 
 Parts of the code, project file, and scripts may still say "AltTab" until that work is done.
 
@@ -78,7 +78,7 @@ macOS ties the Accessibility and Screen Recording grants to an app's code signat
 
 `scripts/codesign/setup_local.sh` creates a self-signed code-signing certificate named "Local Self-Signed" and imports it into your default keychain. `config/debug.xcconfig` already signs Debug builds with that name, so every build you make has the same signature. To use a different identity, put `CODE_SIGN_IDENTITY = <name>` in `config/local.xcconfig`, which is gitignored and included by the Debug and Release configurations. Run `setup_local.sh` once.
 
-The Release configuration (`config/release.xcconfig`) still names upstream's Developer ID. It cannot be used as is; override the identity in `config/local.xcconfig` if you need a Release build.
+The Release configuration (`config/release.xcconfig`) signs with any "Developer ID Application" certificate in your keychain; name a specific one in `config/local.xcconfig`. Release builds and publishing are described in [docs/releasing.md](docs/releasing.md).
 
 ## Permissions
 

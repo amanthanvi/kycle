@@ -2,9 +2,9 @@
 # Build phase script for the alt-tab-macos target. Wired from the "Copy Sparkle Helpers"
 # build phase via $(SRCROOT)/scripts/copy_sparkle_helpers.sh.
 #
-# Runs after Xcode's Embed Frameworks phase, before Xcode's final code-signing of AltTab.app:
-#   1. Copy Sparkle's prebuilt Updater.app + Autoupdate (already Developer ID-signed at
-#      vendor time by vendor/scripts/update_sparkle.sh) into Sparkle.framework/Versions/A/,
+# Runs after Xcode's Embed Frameworks phase, before Xcode's final code-signing of Kycle.app:
+#   1. Copy Sparkle's prebuilt Updater.app + Autoupdate (vendored ad-hoc signed by
+#      vendor/scripts/update_sparkle.sh) into Sparkle.framework/Versions/A/,
 #      AND add the top-level Sparkle.framework/Autoupdate and /Updater.app symlinks. Sparkle's
 #      installer locates these via `-[NSBundle URLForAuxiliaryExecutable:]` which only walks the
 #      framework root — so the symlinks (or the files themselves at framework root, like
@@ -18,7 +18,8 @@
 #      to the upstream-canonical 'org.sparkle-project.Sparkle' so Sparkle's localization +
 #      helper lookups (which hardcode that identifier) work.
 #
-# Re-seals Sparkle.framework at the end — see comment near codesign call.
+#   4. Sign both helpers, then Sparkle.framework, with the identity this build signs Kycle.app
+#      with — see the comment near the codesign calls.
 set -euo pipefail
 
 SPARKLE_FW="$BUILT_PRODUCTS_DIR/$FRAMEWORKS_FOLDER_PATH/Sparkle.framework"
@@ -110,14 +111,24 @@ for plist in "$SPARKLE_VERSIONED/Resources/Info.plist" "$SPARKLE_PKG/Resources/I
     [ -f "$plist" ] && plutil -replace CFBundleIdentifier -string "org.sparkle-project.Sparkle" "$plist"
 done
 
-# Re-seal Sparkle.framework so its _CodeSignature/CodeResources reflects our CFBundleIdentifier
-# rewrite + the helper/resource copies above. We don't have to sign Updater.app / Autoupdate —
-# those are pre-signed with the maintainer's Developer ID at vendor time (see
-# vendor/scripts/update_sparkle.sh) and their seals deeper than --deep walks, so Xcode's final
-# pass on AltTab.app never touches them.
-# Why this can't be Xcode's --deep alone: Release adds --deep via release.xcconfig and Xcode does
-# re-seal Sparkle.framework, but Debug uses --timestamp=none without --deep, leaving the SPM
-# linker-signed adhoc seal in place — which then fails `codesign --verify --deep --strict`
-# because that seal references resources the framework no longer matches.
+# Sign the helpers, then the framework, with the identity Xcode signs Kycle.app with, following
+# Sparkle's manual re-signing recipe (https://sparkle-project.org/documentation/sandboxing/#code-signing):
+# each piece separately, innermost first, `-o runtime`, never `--deep` (and so no `--deep` in
+# OTHER_CODE_SIGN_FLAGS either). Xcode won't do it for us: Code Sign On Copy re-signs the framework
+# but not the helpers inside it, and Kycle.app's own signature only seals nested code as found.
+# No entitlements are passed, so each helper is signed with none. That matches the recipe for
+# Autoupdate and Updater.app, and drops the `com.apple.application-identifier` that Sparkle's ad-hoc
+# Autoupdate carries: under a Developer ID that entitlement is restricted (it needs a provisioning
+# profile). Downloader.xpc is the only piece the recipe keeps entitlements for, and we embed no XPC
+# services (INSTALLER_*/DOWNLOADER_XPC_SERVICE_EMBEDDED=0 in vendor/Sparkle/Package.swift).
+# The framework must be signed last: its seal covers the helpers, the resources mirrored above and
+# the CFBundleIdentifier rewrite, so the SPM linker's ad-hoc seal would otherwise fail
+# `codesign --verify --deep --strict`.
+# Notarization needs a secure timestamp on every binary. Debug opts out with --timestamp=none in
+# OTHER_CODE_SIGN_FLAGS (to build offline), and this follows the same setting.
 IDENT="${EXPANDED_CODE_SIGN_IDENTITY:-${CODE_SIGN_IDENTITY:--}}"
-codesign --force --sign "$IDENT" "$SPARKLE_FW"
+TIMESTAMP=--timestamp
+[[ " ${OTHER_CODE_SIGN_FLAGS:-} " == *" --timestamp=none "* ]] && TIMESTAMP=--timestamp=none
+for code in "$SPARKLE_VERSIONED/Autoupdate" "$SPARKLE_VERSIONED/Updater.app" "$SPARKLE_FW"; do
+    codesign --force --sign "$IDENT" --options runtime "$TIMESTAMP" "$code"
+done
