@@ -56,7 +56,7 @@ Done: the licence, trial and paywall code and the third-party crash reporter are
 
 Checked by running it: the switcher in all three styles, Auto size, search, search-on-release, extra shortcuts, the settings import and the command-line interface.
 
-Still to do: publish the first signed, notarized release (12.0.0). The repository is private until then, so the in-app update check and the links to this repository only work for people with access.
+Still to do: publish the first signed, notarized release (12.0.0). The repository is private until then, so the in-app update check cannot work, and the links to this repository open only for people with access.
 
 File names, type names and comments in the source still say "AltTab" on purpose, so that upstream bug fixes keep merging cleanly.
 

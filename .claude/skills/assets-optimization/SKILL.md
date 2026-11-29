@@ -34,6 +34,7 @@ Group what you see by directory. The buckets are:
 - `resources/svg-illustrations/` — the editable SVG sources of the Settings and permission illustrations. They do not ship.
 - `resources/native-illustrations/` — `scenes.plist` plus the shared JPEGs, generated from the SVGs by `scripts/assets/compile_illustrations.py`. This is what ships. Never edit by hand.
 - `resources/l10n/` — strings, not images; out of scope here.
+- `assets/` (repo root, not under `resources/`, so the command above doesn't list it) — the editable SVG sources of the app icon (`icon.svg`) and of `menubar-0` to `menubar-2`. They do not ship, and no script converts them: when one changes, re-export its PNG or PDF by hand and commit both.
 
 For each asset, decide what category it falls into:
 
@@ -48,7 +49,7 @@ If an asset is in the wrong format, flag it. If it's in the right format but uno
 
 ## Step 2: Vector PDFs — Figma exports
 
-Figma's "Export → PDF" output is bloated. For each menubar or icon vector PDF that came from Figma, you can strip ~50–75% of the bytes without losing a single rendered pixel. The script then rounds path coordinates to 3 decimals and shrinks sampled gradients to 13x13, which halves the menubar icons again for at most 4/255 of difference at @1x-@3x (see the constants atop the script).
+Figma's "Export → PDF" output is bloated. For each menubar or icon vector PDF that came from Figma, you can strip ~50–75% of the bytes without losing a single rendered pixel. The script then rounds path coordinates to 3 decimals and shrinks sampled gradients to 13x13, which halves the menubar icons again for at most 3/255 of difference at @2x/@3x (see the constants atop the script).
 
 What Figma adds that AppKit doesn't need:
 
@@ -79,7 +80,7 @@ for f in resources/icons/menubar/*.pdf; do
 done
 ```
 
-Open the PNGs in Preview to confirm nothing visual changed. To compare before and after at device resolution, `python3 scripts/assets/pdf_visual_diff.py` renders the changed PDFs side by side (needs `mutool`); `git diff` shows PDFs as decompressed text once `git config diff.pdf.textconv scripts/assets/pdf_textconv.sh` is set in your clone.
+Open the PNGs in Preview to confirm nothing visual changed. To compare before and after at device resolution, `python3 scripts/assets/pdf_visual_diff.py` renders the changed PDFs side by side (needs `mutool`); `git diff` shows PDFs as decompressed text once `git config diff.pdf.textconv scripts/assets/pdf_textconv.sh` is set in your clone (needs `qpdf`).
 
 ## Step 3: SF Symbols
 

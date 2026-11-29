@@ -1204,13 +1204,6 @@
 			path = he.lproj;
 			sourceTree = "<group>";
 		};
-		BF0C8FBA2DFA42DB832AA027 /* assets */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = assets;
-			sourceTree = "<group>";
-		};
 		BF0C8FCE296B077BE38472F9 /* zh-HK.lproj */ = {
 			isa = PBXGroup;
 			children = (
@@ -1594,7 +1587,6 @@
 				1C961AD30050B3BAC2A8EDD4 /* swiftformat.js */,
 				BF0C8A261AAA42191426A587 /* run_tests.sh */,
 				BF0C84D1311C50D757DC5C2C /* l10n */,
-				BF0C8FBA2DFA42DB832AA027 /* assets */,
 			);
 			path = scripts;
 			sourceTree = "<group>";

@@ -24,9 +24,10 @@ Dependencies are vendored under `vendor/` and consumed as local Swift Package Ma
 
 ## Merging fixes from upstream AltTab
 
-Kycle keeps AltTab's full git history, so upstream bug fixes can be merged rather than re-implemented. `upstream` is a remote pointing at `https://github.com/lwouis/alt-tab-macos`.
+Kycle keeps AltTab's full git history, so upstream bug fixes can be merged rather than re-implemented. Add upstream as a remote once per clone, then merge its `master`:
 
 ```sh
+git remote add upstream https://github.com/lwouis/alt-tab-macos
 git fetch upstream master
 git checkout -b merge-upstream
 git merge upstream/master
@@ -37,12 +38,12 @@ Expect conflicts, and resolve them by these rules:
 * Anything under `src/pro/`, `UpgradeTab.swift`, AppCenter, the licence, trial or upgrade prompts: keep Kycle's deletion. If upstream changed a deleted file, the conflict is "modified by them, deleted by us"; delete it again.
 * A new gate (a call that checks a licence, trial or "Pro" state before allowing a feature): remove the gate and keep the feature.
 * New user-facing strings that say "AltTab": rename to "Kycle" in the source and in every catalog under `resources/l10n/`, then run `scripts/l10n/extract_l10n_strings.sh` and `python3 scripts/l10n/validate_localizations.py`.
-* New preference migrations: keep them, and keep their version thresholds as upstream's numbers. Kycle's own version must stay above the highest threshold (see [releasing.md](releasing.md)).
+* New preference migrations: keep them, and keep their version thresholds as upstream's numbers, which is what settings imported from AltTab are compared against. That alone is not enough: a migration runs only when the stored version is at or below its threshold, and an existing Kycle install stores Kycle's own, higher version, so it would skip the new migration. Say so in the pull request, and make the migration also run once for existing Kycle installs; it must be safe to run on settings AltTab already migrated.
 * New network endpoints, analytics, or links to upstream's website: remove them. `src/api/Endpoints.swift` should only hold this repository's URLs and the attribution link.
 * New bundled assets: check that the project may redistribute them. Apple's fonts must not be bundled.
 * `project.pbxproj`: both targets keep hand-maintained file lists, so re-check that files Kycle deleted stay out and new upstream files are in the right target.
 
-When running `gh` in this checkout, note that it prefers a remote named `upstream` as the default repository. This checkout pins the default with `gh repo set-default amanthanvi/kycle`; do the same in a fresh clone before opening a pull request, or it will target AltTab's repository.
+`gh` prefers a remote named `upstream` as the default repository. Once the remote exists, run `gh repo set-default amanthanvi/kycle` in the clone before opening a pull request, or it will target AltTab's repository.
 
 Afterwards run `bash ai/build.sh` and `bash ai/test.sh`, and search the result for `Pro`, `trial`, `license` and `alt-tab.app` before opening the pull request.
 
