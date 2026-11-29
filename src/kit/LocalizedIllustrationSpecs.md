@@ -43,7 +43,7 @@ cached by bundle, resource, locale, appearance, direction and text overrides, bo
 does not repeat string substitution or fitting. Illustrations stay outside switcher input.
 
 All Settings appearance cards, Customize previews and permission scenes use these resources.
-The rabbit and app/menu icons remain branding; interactive keycaps, success ticks, speech
+The app and menu icons remain branding; interactive keycaps, success ticks, speech
 bubbles and ordinary controls remain native. An optional ID-to-string override replaces an
 illustration's text by identifier; overrides participate in the image cache key.
 

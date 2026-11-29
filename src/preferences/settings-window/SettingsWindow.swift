@@ -430,7 +430,7 @@ class SettingsWindow: NSWindow {
     }
 
     private static func makeQuitButton() -> NSButton {
-        let button = NSButton(title: String(format: NSLocalizedString("Quit %@", comment: "%@ is AltTab"), App.name), target: nil, action: #selector(NSApplication.terminate(_:)))
+        let button = NSButton(title: String(format: NSLocalizedString("Quit %@", comment: "%@ is Kycle"), App.name), target: nil, action: #selector(NSApplication.terminate(_:)))
         button.bezelStyle = .rounded
         return button
     }

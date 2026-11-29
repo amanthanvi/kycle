@@ -102,14 +102,14 @@ final class StartupRecoveryWindow: NSWindow {
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 480, height: 220), styleMask: [.titled], backing: .buffered, defer: false)
         isReleasedWhenClosed = false
-        title = "AltTab"
-        let title = NSTextField(wrappingLabelWithString: NSLocalizedString("AltTab couldn’t start.", comment: ""))
+        title = "Kycle"
+        let title = NSTextField(wrappingLabelWithString: NSLocalizedString("Kycle couldn’t start.", comment: ""))
         title.font = .boldSystemFont(ofSize: 15)
-        let message = NSTextField(wrappingLabelWithString: NSLocalizedString("AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab.", comment: ""))
+        let message = NSTextField(wrappingLabelWithString: NSLocalizedString("Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle.", comment: ""))
         let retry = NSButton(title: NSLocalizedString("Try again", comment: ""), target: self, action: #selector(retryClicked))
         retry.bezelStyle = .rounded
         retry.keyEquivalent = "\r"
-        let quit = NSButton(title: String(format: NSLocalizedString("Quit %@", comment: ""), "AltTab"), target: NSApp, action: #selector(NSApplication.terminate(_:)))
+        let quit = NSButton(title: String(format: NSLocalizedString("Quit %@", comment: ""), "Kycle"), target: NSApp, action: #selector(NSApplication.terminate(_:)))
         quit.bezelStyle = .rounded
         quit.keyEquivalent = "\u{1b}"
         let buttons = NSStackView(views: [quit, retry])

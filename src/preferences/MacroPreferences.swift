@@ -3,11 +3,8 @@ enum MenubarIconPreference: CaseIterable, MacroPreference {
     case outlined
     case filled
     case colored
-    case legacyOutlined
-    case legacyFilled
-    case legacyColored
 
-    var isTemplate: Bool { self != .colored && self != .legacyColored }
+    var isTemplate: Bool { self != .colored }
 
     var localizedString: LocalizedString {
         switch self {
@@ -15,9 +12,6 @@ enum MenubarIconPreference: CaseIterable, MacroPreference {
             case .outlined: return " "
             case .filled: return " "
             case .colored: return " "
-            case .legacyOutlined: return "  "
-            case .legacyFilled: return "  "
-            case .legacyColored: return "  "
         }
     }
 }
@@ -207,7 +201,7 @@ enum ScreensToShowPreference: CaseIterable, MacroPreference {
     var localizedString: LocalizedString {
         switch self {
             case .all: return NSLocalizedString("All screens", comment: "")
-            case .showingAltTab: return NSLocalizedString("Screen showing AltTab", comment: "")
+            case .showingAltTab: return NSLocalizedString("Screen showing Kycle", comment: "")
         }
     }
 }

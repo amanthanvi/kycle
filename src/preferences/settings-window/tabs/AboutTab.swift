@@ -13,6 +13,7 @@ class AboutTab {
             NSTextField(labelWithString: App.licence),
             HyperlinkLabel(NSLocalizedString("Website", comment: ""), Endpoints.website),
             HyperlinkLabel(NSLocalizedString("Source code", comment: ""), Endpoints.repository),
+            makeForkAttribution(),
         ], .vertical)
         appText.spacing = GridView.interPadding / 2
         let rowToSeparate = 3
@@ -33,6 +34,14 @@ class AboutTab {
             grid.fit()
         }
         return grid
+    }
+
+    private static func makeForkAttribution() -> HyperlinkLabel {
+        let label = HyperlinkLabel(NSLocalizedString("Kycle is a fork of AltTab by Louis Pontoise and contributors", comment: "About window; links to the upstream project"), Endpoints.upstreamRepository)
+        label.maximumNumberOfLines = 0
+        label.cell?.wraps = true
+        label.preferredMaxLayoutWidth = 190
+        return label
     }
 
     static func makeSupportProjectButton() -> NSButton {
@@ -129,7 +138,7 @@ class AboutWindow: NSPanel {
         let weekCount = UsageStats.count("triggers", since: now.addingTimeInterval(-7 * 24 * 3600))
         let monthCount = UsageStats.count("triggers", since: now.addingTimeInterval(-30 * 24 * 3600))
         let yearCount = UsageStats.count("triggers", since: now.addingTimeInterval(-365 * 24 * 3600))
-        let markdown = "## \(NSLocalizedString("Usage", comment: ""))\n\nYou have used AltTab:\n\u{2022} **\(weekCount)** times in the past week\n\u{2022} **\(monthCount)** times in the past month\n\u{2022} **\(yearCount)** times in the past year"
+        let markdown = "## \(NSLocalizedString("Usage", comment: ""))\n\nYou have used Kycle:\n\u{2022} **\(weekCount)** times in the past week\n\u{2022} **\(monthCount)** times in the past month\n\u{2022} **\(yearCount)** times in the past year"
         usageTextView.textStorage!.setAttributedString(Markdown.toAttributedString(markdown))
         usageTextView.layoutManager!.ensureLayout(for: usageTextView.textContainer!)
         let usedRect = usageTextView.layoutManager!.usedRect(for: usageTextView.textContainer!)

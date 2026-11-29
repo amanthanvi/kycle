@@ -166,7 +166,7 @@ enum OnboardingPopover {
 
     /// First beat: the shortcut as two keycaps, and nothing to click.
     private static func makeTryItView() -> NSView {
-        let title = OnboardingLayout.title(NSLocalizedString("AltTab is ready", comment: "Onboarding popover"))
+        let title = OnboardingLayout.title(NSLocalizedString("Kycle is ready", comment: "Onboarding popover"))
         let hold = KeycapWithCaption(NSLocalizedString("hold", comment: "Onboarding popover, above the key to keep down"), OnboardingLayout.holdGlyphs)
         let plus = OnboardingLayout.plusSign()
         let press = KeycapWithCaption(NSLocalizedString("press", comment: "Onboarding popover, above the key to press"), OnboardingLayout.nextGlyphs)

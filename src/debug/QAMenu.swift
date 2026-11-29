@@ -105,7 +105,7 @@ final class QAMenu: NSPanel {
     private static func mockFreshInstall() {
         let alert = NSAlert()
         alert.alertStyle = .critical
-        alert.messageText = "Wipe AltTab's settings and usage history?"
+        alert.messageText = "Wipe Kycle's settings and usage history?"
         alert.informativeText = "Removes everything stored for \(App.bundleIdentifier) on this Mac. Relaunch afterwards to start as a new install."
         alert.addButton(withTitle: "Wipe")
         alert.addButton(withTitle: "Cancel")

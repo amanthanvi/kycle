@@ -8,10 +8,10 @@ final class SearchDiscoveryTests: XCTestCase {
         .init(windowCount: 8, hasShortcut: true)
     }
 
-    func testMascotFillsItsSlotWithoutClippingTheArtwork() throws {
+    func testAppIconFitsTheMascotSlotWithoutClipping() throws {
         _ = NSApplication.shared
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("resources/pro-rabbit.png")
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("resources/icons/app/app.png")
         let source = try XCTUnwrap(NSImage(contentsOf: file))
         func visibleBounds(_ image: NSImage) throws -> CGRect {
             let view = NSImageView(frame: NSRect(x: 0, y: 0, width: 76, height: 76))
@@ -30,8 +30,8 @@ final class SearchDiscoveryTests: XCTestCase {
                           width: bounds.width / scale, height: bounds.height / scale)
         }
         let bounds = try visibleBounds(source)
-        XCTAssertGreaterThan(bounds.width, 70)
-        XCTAssertGreaterThan(bounds.height, 64)
+        XCTAssertGreaterThan(bounds.width, 60)
+        XCTAssertGreaterThan(bounds.height, 60)
         XCTAssertTrue(CGRect(x: 0, y: 0, width: 76, height: 76).contains(bounds))
     }
 

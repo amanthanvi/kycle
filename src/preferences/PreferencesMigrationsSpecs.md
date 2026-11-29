@@ -97,3 +97,9 @@ Before 10.4.0 shortcuts were stored as key-equivalent strings. The reader delete
 
 ### Q. Crash-report policy removed
 - **testCrashPolicyIsRemoved** — a stored `crashPolicy` is deleted. Nothing reads the key any more (it is not an owned preference, so `Preferences.all` and settings import already ignore it); the migration only stops it lingering in the domain.
+
+### R. Legacy menubar icons removed
+Indices 3, 4 and 5 were outlined, filled and coloured variants of a former logo. They were removed, so each stored index maps to the current icon of the same style. Registered after the 7.8.0 migration, which reads a pre-7.8.0 `"3"` as hidden; run first, this one would turn it into a visible icon.
+- **testLegacyMenubarIconsMapToTheirCurrentCounterparts** — `menubarIcon` `"3"` → `"0"`, `"4"` → `"1"`, `"5"` → `"2"`.
+- **testCurrentMenubarIconsAreLeftUntouched** — `"0"`, `"1"` and `"2"` are unchanged.
+- **testUpgradeFromBefore7_8KeepsAHiddenIconHidden** — full `updateToNewPreferences("7.0.0")` with `menubarIcon "3"`: the icon ends `"0"` and `menubarIconShown "false"`.

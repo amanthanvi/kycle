@@ -75,7 +75,7 @@ class FeedbackWindow: NSWindow {
     private func showKindPicker() {
         formIsVisible = false
         let header = MascotMessageView(title: NSLocalizedString("Send feedback", comment: ""),
-            message: NSLocalizedString("Help improve AltTab", comment: ""))
+            message: NSLocalizedString("Help improve Kycle", comment: ""))
 
         let bug = FeedbackKindCard(
             symbol: .ladybug,
@@ -203,7 +203,7 @@ class FeedbackWindow: NSWindow {
     private func showUpdateAvailableAlert(item: SUAppcastItem) {
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = NSLocalizedString("A new version of AltTab is available", comment: "")
+        alert.messageText = NSLocalizedString("A new version of Kycle is available", comment: "")
         let format = NSLocalizedString(
             "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting.",
             comment: "")
@@ -228,7 +228,7 @@ class FeedbackWindow: NSWindow {
         formIsVisible = true
         let headerLeft = MascotMessageView(title: formTitle(), message: kind == .bug
             ? NSLocalizedString("What happened, and what did you expect?", comment: "")
-            : NSLocalizedString("What would make AltTab more useful for you?", comment: ""))
+            : NSLocalizedString("What would make Kycle more useful for you?", comment: ""))
 
         let goBack = NSButton(title: "← " + NSLocalizedString("Go back", comment: ""), target: self, action: #selector(goBackToPicker))
         goBack.bezelStyle = .recessed

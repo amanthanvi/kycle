@@ -560,7 +560,7 @@ class App: NSApplication {
         if QaLifecycle.enabled { QaLifecycle.finishedLaunching = true; QaLifecycle.launchCount += 1 }
         #endif
         StartupRecovery.becameReady()
-        Logger.info { "Finished launching AltTab" }
+        Logger.info { "Finished launching Kycle" }
     }
 }
 
@@ -572,7 +572,7 @@ extension App: NSApplicationDelegate {
         #if DEBUG
         MainThreadWatchdog.start()
         #endif
-        Logger.info { "Launching AltTab \(App.version)" }
+        Logger.info { "Launching Kycle \(App.version)" }
         // Create the background queues first, before anything that can pump the main run loop re-entrantly
         // (the "move to /Applications" modal below, the WindowServer tap's discovery). Window.init reads
         // BackgroundWork.screenshotsQueue (an implicitly-unwrapped optional) via Application.fetchAppIcon, so

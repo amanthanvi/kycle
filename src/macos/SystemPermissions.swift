@@ -93,7 +93,7 @@ class SystemPermissions {
 
     private static func checkPermissionsPostStartup() {
         if AccessibilityPermission.status == .notGranted {
-            Logger.error { "Accessibility permission revoked while AltTab was running" }
+            Logger.error { "Accessibility permission revoked while Kycle was running" }
             DispatchQueue.main.async { StartupRecovery.failed("accessibility revoked") }
         }
     }

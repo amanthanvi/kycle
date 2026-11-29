@@ -14,9 +14,9 @@
 "A little time." = "A little time.";
 
 /* No comment provided by engineer. */
-"A new version of AltTab is available" = "A new version of AltTab is available";
+"A new version of Kycle is available" = "A new version of Kycle is available";
 
-/* Menubar option. %@ is AltTab */
+/* Menubar option. %@ is Kycle */
 "About %@" = "About %@";
 
 /* No comment provided by engineer. */
@@ -57,36 +57,6 @@
 
 /* No comment provided by engineer. */
 "Alphabetical Order" = "Alphabetical Order";
-
-/* No comment provided by engineer. */
-"AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab." = "AltTab couldn’t access the keyboard or mouse. You can try again or quit AltTab.";
-
-/* No comment provided by engineer. */
-"AltTab couldn’t start." = "AltTab couldn’t start.";
-
-/* Onboarding popover */
-"AltTab is ready" = "AltTab is ready";
-
-/* Menubar callout. %@ is one or more feature names, e.g. Thumbnails */
-"AltTab is running without Screen Recording permissions. %@ won’t show." = "AltTab is running without Screen Recording permissions. %@ won’t show.";
-
-/* No comment provided by engineer. */
-"AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "AltTab preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:";
-
-/* No comment provided by engineer. */
-"AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "AltTab preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:";
-
-/* Permissions window title */
-"AltTab requires some permissions" = "AltTab requires some permissions";
-
-/* Permissions window */
-"AltTab requires this permission to focus windows for you." = "AltTab requires this permission to focus windows for you.";
-
-/* Permissions window */
-"AltTab requires this permission to show you pictures of each window." = "AltTab requires this permission to show you pictures of each window.";
-
-/* No comment provided by engineer. */
-"AltTab will show if the window is currently minimized or fullscreen with a status icon." = "AltTab will show if the window is currently minimized or fullscreen with a status icon.";
 
 /* No comment provided by engineer. */
 "Always" = "Always";
@@ -279,7 +249,7 @@
 "Group tabs" = "Group tabs";
 
 /* No comment provided by engineer. */
-"Help improve AltTab" = "Help improve AltTab";
+"Help improve Kycle" = "Help improve Kycle";
 
 /* No comment provided by engineer. */
 "Hide" = "Hide";
@@ -330,6 +300,39 @@
 "Keep holding %@ then press %@" = "Keep holding %1$@ then press %2$@";
 
 /* No comment provided by engineer. */
+"Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle.";
+
+/* No comment provided by engineer. */
+"Kycle couldn’t start." = "Kycle couldn’t start.";
+
+/* About window; links to the upstream project */
+"Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle is a fork of AltTab by Louis Pontoise and contributors";
+
+/* Onboarding popover */
+"Kycle is ready" = "Kycle is ready";
+
+/* Menubar callout. %@ is one or more feature names, e.g. Thumbnails */
+"Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle is running without Screen Recording permissions. %@ won’t show.";
+
+/* No comment provided by engineer. */
+"Kycle preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:" = "Kycle preferences file is a symlink. macOS doesn’t support symlink for preferences. Please use a valid file instead of a symlink here:";
+
+/* No comment provided by engineer. */
+"Kycle preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:" = "Kycle preferences file isn’t writable by your account. Please fix ownership and permissions of the file here:";
+
+/* Permissions window title */
+"Kycle requires some permissions" = "Kycle requires some permissions";
+
+/* Permissions window */
+"Kycle requires this permission to focus windows for you." = "Kycle requires this permission to focus windows for you.";
+
+/* Permissions window */
+"Kycle requires this permission to show you pictures of each window." = "Kycle requires this permission to show you pictures of each window.";
+
+/* No comment provided by engineer. */
+"Kycle will show if the window is currently minimized or fullscreen with a status icon." = "Kycle will show if the window is currently minimized or fullscreen with a status icon.";
+
+/* No comment provided by engineer. */
 "Language" = "Language";
 
 /* No comment provided by engineer. */
@@ -345,7 +348,7 @@
 "Light" = "Light";
 
 /* No comment provided by engineer. */
-"macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. AltTab cannot use them.\n\nYour change would assign one of these to: %@." = "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. AltTab cannot use them.\n\nYour change would assign one of these to: %@.";
+"macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@.";
 
 /* No comment provided by engineer. */
 "Medium" = "Medium";
@@ -414,7 +417,7 @@
 "Overridden in Shortcut:" = "Overridden in Shortcut:";
 
 /* LetsMove replacement alert */
-"Please drag AltTab into the Applications folder manually." = "Please drag AltTab into the Applications folder manually.";
+"Please drag Kycle into the Applications folder manually." = "Please drag Kycle into the Applications folder manually.";
 
 /* No comment provided by engineer. */
 "Please fill in the form" = "Please fill in the form";
@@ -431,7 +434,7 @@
 /* No comment provided by engineer. */
 "Preview selected window" = "Preview selected window";
 
-/* %@ is AltTab */
+/* %@ is Kycle */
 "Quit %@" = "Quit %@";
 
 /* No comment provided by engineer. */
@@ -477,7 +480,7 @@
 "Screen Recording" = "Screen Recording";
 
 /* No comment provided by engineer. */
-"Screen showing AltTab" = "Screen showing AltTab";
+"Screen showing Kycle" = "Screen showing Kycle";
 
 /* No comment provided by engineer. */
 "Search" = "Search";
@@ -696,7 +699,7 @@
 "What happened, and what did you expect?" = "What happened, and what did you expect?";
 
 /* No comment provided by engineer. */
-"What would make AltTab more useful for you?" = "What would make AltTab more useful for you?";
+"What would make Kycle more useful for you?" = "What would make Kycle more useful for you?";
 
 /* No comment provided by engineer. */
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date.";
@@ -750,4 +753,4 @@
 "Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.";
 
 /* No comment provided by engineer. */
-"Your settings reset every time AltTab restarts." = "Your settings reset every time AltTab restarts.";
+"Your settings reset every time Kycle restarts." = "Your settings reset every time Kycle restarts.";

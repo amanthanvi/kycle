@@ -1,10 +1,9 @@
 # Search and extra-shortcut discovery
 
-One local, nonactivating child panel belongs to one switcher session. The isolated rabbit introduces a benefit headline and a separate keyboard instruction. It is placed above the switcher on its actual screen, within the visible frame. When the switcher leaves no room above it, the bubble overlaps the switcher's bottom edge instead; nothing appears only when the bubble is larger than the screen. The window preview is ordered below the switcher and never affects placement. The pointer over the bubble does not hover, select or middle-click-close the tile beneath it. It never resizes the switcher or takes keyboard focus.
+One local, nonactivating child panel belongs to one switcher session. The app icon introduces a benefit headline and a separate keyboard instruction. It is placed above the switcher on its actual screen, within the visible frame. When the switcher leaves no room above it, the bubble overlaps the switcher's bottom edge instead; nothing appears only when the bubble is larger than the screen. The window preview is ordered below the switcher and never affects placement. The pointer over the bubble does not hover, select or middle-click-close the tile beneath it. It never resizes the switcher or takes keyboard focus.
 
-The shared mascot is bundled without outer transparent margins at 152 × 140 pixels,
-covering its 76-point slot at Retina resolution in discovery and feedback messages.
-It loads directly without runtime cropping and preserves the complete artwork.
+The speaker in discovery and feedback messages is the app icon, drawn whole in a 76-point slot.
+It keeps the icon's own margin and baked shadow, so the view adds no shadow of its own.
 
 The existing Search history is the shared budget: at most three exposures, 72 hours apart. No independent budget is added for shortcuts. Unknown adoption history is ineligible. The existing showSearchHint preference suppresses both tips. Each feature stops after actual use. Dismissal disables discovery. Preview mode writes nothing.
 
@@ -16,4 +15,4 @@ Presentation waits one second and a 500ms navigation quiet period. Onboarding, m
 
 SearchDiscoveryTests cover history migration, shared cooldown/cap, per-feature adoption, keyboard labels, preview isolation, click/drag routing, geometry and light/dark/high-contrast native rendering. The period counter elsewhere describes a started search; it does not claim a successful result.
 
-The bubble reuses the switcher's effect kind and appearance, including system transparency accessibility behavior. A single closed silhouette joins the tail and rounded body; there is no border across the tail's base. A 12-point gap separates the 76-point rabbit from the bubble. Width hugs measured text up to 560 points and the screen limit; AppKit measures wrapped label height including the keycap attachment. RTL mirrors the silhouette and spacing. The material is reused until its kind changes, and presentation remains deferred outside the switcher's critical path.
+The bubble reuses the switcher's effect kind and appearance, including system transparency accessibility behavior. A single closed silhouette joins the tail and rounded body; there is no border across the tail's base. A 12-point gap separates the 76-point icon from the bubble. Width hugs measured text up to 560 points and the screen limit; AppKit measures wrapped label height including the keycap attachment. RTL mirrors the silhouette and spacing. The material is reused until its kind changes, and presentation remains deferred outside the switcher's critical path.
