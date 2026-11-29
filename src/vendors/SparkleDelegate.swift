@@ -23,18 +23,13 @@ class SparkleDelegate: NSObject, SPUUpdaterDelegate {
     /// subscribed, the result still lands in `cachedResult`.
     var onNextCheckCompletion: ((UpdateCheckResult) -> Void)?
 
+    /// The feed is a release asset of the latest GitHub release. Until a release exists the request fails:
+    /// a scheduled check stays silent (Sparkle only reports errors to the user once it has shown an update),
+    /// a manual check shows Sparkle's "update error" alert, and the feedback preflight resolves as `.upToDate`
+    /// through `didAbortWithError`. No feed parameters and no system profile are sent (`SUEnableSystemProfiling`
+    /// is off in Info.plist), so the request carries nothing beyond Sparkle's User-Agent.
     func feedURLString(for updater: SPUUpdater) -> String? {
         return Endpoints.appcastUrl
-    }
-
-    func feedParameters(for updater: SPUUpdater, sendingSystemProfile sendingProfile: Bool) -> [[String: String]] {
-        let v = ProcessInfo.processInfo.operatingSystemVersion
-        return [
-            ["key": "version", "value": App.version],
-            ["key": "macos", "value": "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"],
-            ["key": "arch", "value": Sysctl.run("hw.machine")],
-            ["key": "lang", "value": Locale.preferredLanguages.first ?? "unknown"],
-        ]
     }
 
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
@@ -42,6 +37,12 @@ class SparkleDelegate: NSObject, SPUUpdaterDelegate {
     }
 
     func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
+        store(.upToDate)
+    }
+
+    /// Also fires after a valid update was found (e.g. the user cancels its installation); that result stands.
+    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+        if case .updateAvailable = cachedResult { return }
         store(.upToDate)
     }
 

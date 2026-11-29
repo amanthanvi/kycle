@@ -25,3 +25,7 @@ DEAD_CODE_STRIPPING = YES
 OTHER_LDFLAGS = $(inherited) -weak_framework ScreenCaptureKit // SDK 26 header bug: a stray `;` between API_AVAILABLE and `@interface SCScreenshotConfiguration` detaches the annotation, so the class ref links strongly and dyld aborts at launch on any macOS below 26
 DOMAIN = alt-tab.app
 API_DOMAIN = alt-tab.app/api
+// Public half of the EdDSA key that signs update archives (the private half never enters the repo). Sparkle
+// rejects any update not signed by it. Override per build in local.xcconfig. xcconfig reads `//` as the start of
+// a comment, so a key containing `//` must spell it `/$()/`.
+SPARKLE_PUBLIC_ED_KEY = WQW+9s9viSY4K9zeAiMh3Q7eGxZCoBR33piTJfQVM6U=
