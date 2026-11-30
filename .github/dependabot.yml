@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Development tooling only (commit hooks, formatter and translation scripts); nothing here ships in the app.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev-tooling:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /scripts/assets
+    schedule:
+      interval: monthly
+    groups:
+      asset-scripts:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

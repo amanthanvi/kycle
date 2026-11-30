@@ -22,7 +22,7 @@ What you saw, and what you expected instead.
 **Your environment**
 
 * Kycle version or commit:
-* How you built it (Xcode version, signing identity used):
+* Downloaded release, or built from source (if so, the Xcode version):
 * macOS version:
 * Other relevant details (external keyboard, multiple displays, Spaces, the app whose windows misbehave):
 * Did the same thing happen in AltTab? (If you know)

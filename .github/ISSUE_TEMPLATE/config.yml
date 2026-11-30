@@ -1,3 +1,7 @@
 # Blank issues stay enabled: the app's "Send feedback" window opens a prefilled /issues/new URL,
 # which GitHub only honours when blank issues are allowed.
 blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/amanthanvi/kycle/security/advisories/new
+    about: Please report vulnerabilities privately, not as a public issue.
