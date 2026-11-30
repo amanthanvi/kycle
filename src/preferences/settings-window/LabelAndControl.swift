@@ -369,7 +369,7 @@ class LabelAndControl: NSObject {
 
     private static func makeSuffix(_ controlName: String, _ text: String) -> NSTextField {
         let suffix = NSTextField(labelWithString: text)
-        suffix.textColor = .gray
+        suffix.textColor = .secondaryLabelColor
         suffix.identifier = NSUserInterfaceItemIdentifier(controlName + ControlIdentifierDiscriminator.SUFFIX.rawValue)
         SettingsSearchIndex.registerString(text)
         SettingsSearchIndex.registerTarget(SettingsSearchHighlight.highlightTarget(suffix))

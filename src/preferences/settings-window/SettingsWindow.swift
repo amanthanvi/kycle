@@ -104,9 +104,9 @@ private final class SettingsSidebarCellView: NSTableCellView {
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: SettingsWindow.sidebarItemContentInset),
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            iconView.widthAnchor.constraint(equalToConstant: 22),
-            iconView.heightAnchor.constraint(equalToConstant: 22),
-            titleLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 6),
+            iconView.widthAnchor.constraint(equalToConstant: SettingsWindow.sidebarTileSize),
+            iconView.heightAnchor.constraint(equalToConstant: SettingsWindow.sidebarTileSize),
+            titleLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -SettingsWindow.sidebarItemContentInset),
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
@@ -116,15 +116,13 @@ private final class SettingsSidebarCellView: NSTableCellView {
     func configure(_ section: SettingsSection) {
         titleLabel.stringValue = section.title
         iconView.image = section.icon
-        iconView.image?.isTemplate = true
         refreshStyle()
     }
 
+    /// The body size macOS uses for sidebar rows; the tile keeps its colours when the row is selected.
     private func refreshStyle() {
-        let selected = backgroundStyle == .emphasized
-        titleLabel.font = NSFont.systemFont(ofSize: 13.5, weight: .medium)
-        titleLabel.textColor = selected ? .white : .labelColor
-        iconView.contentTintColor = selected ? .white : .secondaryLabelColor
+        titleLabel.font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        titleLabel.textColor = backgroundStyle == .emphasized ? .alternateSelectedControlTextColor : .labelColor
     }
 }
 
@@ -174,9 +172,9 @@ class SettingsWindow: NSWindow {
     private static let contentTopPadding = CGFloat(0)
     private static let topSectionTitlePadding = CGFloat(20)
     private static let contentBottomPadding = CGFloat(20)
-    static let sectionTitleSpacing = CGFloat(10)
-    private static let sectionInterSectionSpacing = CGFloat(15)
-    private static let sectionBottomSpacing = CGFloat(30) - sectionInterSectionSpacing
+    static let sectionTitleSpacing = CGFloat(12)
+    private static let sectionInterSectionSpacing = CGFloat(14)
+    private static let sectionBottomSpacing = CGFloat(28) - sectionInterSectionSpacing
     private static let sectionScrollTopPadding = CGFloat(20)
     private static let sectionSelectionTriggerRatioWhenScrollingDown = CGFloat(0.4)
     private static let sectionSelectionTriggerRatioWhenScrollingUp = CGFloat(0.6)
@@ -184,12 +182,17 @@ class SettingsWindow: NSWindow {
     private static let minWindowHeight = CGFloat(400)
     private static let defaultWindowHeight = CGFloat(600)
     private static let sidebarTopInset = CGFloat(40)
-    private static let logoIconSize = NSSize(width: 48, height: 48)
+    private static let logoIconSize = NSSize(width: 36, height: 36)
+    static let sidebarTileSize = CGFloat(20)
+    private static let sectionTileSize = CGFloat(26)
+    private static let sectionTileTitleGap = CGFloat(10)
     static let sidebarHorizontalPadding = CGFloat(10)
     /// Padding inside the row's cell view between the cell's leading edge and the icon.
     /// `NSTableView.style = .sourceList` already inserts the cell content into its rounded
     /// highlight pill, so we only add a small visual breathing-room here.
     static let sidebarItemContentInset = CGFloat(4)
+    private static let sectionTitleFont = NSFont.systemFont(ofSize: 17, weight: .semibold)
+    private static let sectionTitleFirstLineHeight = ceil(sectionTitleFont.ascender - sectionTitleFont.descender + sectionTitleFont.leading)
     private static let controlHighlightLayerName = "settingsSearchControlHighlight"
     private static let segmentedControlHighlightLayerName = "settingsSearchSegmentHighlight"
     private static let controlHighlightInset = CGFloat(1)
@@ -354,21 +357,30 @@ class SettingsWindow: NSWindow {
         NotificationCenter.default.addObserver(self, selector: #selector(contentViewBoundsDidChange), name: NSView.boundsDidChangeNotification, object: rightScrollView.contentView)
     }
 
-    /// The app icon and name atop the sidebar, so the window reads as AltTab's at a glance.
+    /// The app icon, name and version atop the sidebar, so the window reads as Kycle's at a glance and
+    /// says which release it is without a trip to About.
     private func setupLogo(_ parent: NSView) -> NSView {
         let icon = NSImageView(image: NSImage(cgImage: App.appIcon, size: Self.logoIconSize))
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.fit(Self.logoIconSize.width, Self.logoIconSize.height)
+        icon.setAccessibilityElement(false)
         let name = NSTextField(labelWithString: App.name)
-        name.font = .systemFont(ofSize: 15, weight: .semibold)
-        let logo = NSStackView(views: [icon, name])
+        name.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        let version = NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.version)
+        version.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        version.textColor = .secondaryLabelColor
+        let text = NSStackView(views: [name, version])
+        text.orientation = .vertical
+        text.alignment = .leading
+        text.spacing = 1
+        let logo = NSStackView(views: [icon, text])
         logo.translatesAutoresizingMaskIntoConstraints = false
         logo.spacing = 8
         logo.alignment = .centerY
         parent.addSubview(logo)
         NSLayoutConstraint.activate([
             logo.topAnchor.constraint(equalTo: parent.topAnchor, constant: Self.sidebarTopInset),
-            logo.leadingAnchor.constraint(equalTo: parent.leadingAnchor, constant: Self.sidebarHorizontalPadding + 2),
+            logo.leadingAnchor.constraint(equalTo: parent.leadingAnchor, constant: Self.sidebarHorizontalPadding + Self.sidebarItemContentInset),
         ])
         return logo
     }
@@ -445,7 +457,7 @@ class SettingsWindow: NSWindow {
     }
 
     private func sidebarImage(_ definition: SettingsSectionDefinition) -> NSImage {
-        return NSImage.fromSymbol(definition.symbol, pointSize: 18)
+        return SectionTile.image(definition.symbol, size: Self.sidebarTileSize)
     }
 
     private func addSection(_ definition: SettingsSectionDefinition) {
@@ -457,7 +469,7 @@ class SettingsWindow: NSWindow {
         let sectionTitleBox: (title: LightLabel, view: NSView)
         let (built, builder) = SettingsSearchIndex.indexed { () -> (title: LightLabel, view: NSView) in
             let sectionTitle = TableGroupView.makeText(definition.title, bold: true)
-            sectionTitle.font = NSFont.systemFont(ofSize: 15, weight: .medium)
+            sectionTitle.font = Self.sectionTitleFont
             sectionTitle.lineBreakMode = .byWordWrapping
             sectionTitle.maximumNumberOfLines = 0
             // `makeText` hardcodes `.left`, which parks this full-width title under the LTR traffic
@@ -471,6 +483,10 @@ class SettingsWindow: NSWindow {
         let sectionView = sectionTitleBox.view
         let container = NSView()
         let spacer = NSView()
+        let tile = NSImageView(image: SectionTile.image(definition.symbol, size: Self.sectionTileSize))
+        tile.translatesAutoresizingMaskIntoConstraints = false
+        tile.setAccessibilityElement(false)
+        container.addSubview(tile)
         container.addSubview(sectionTitle)
         container.addSubview(sectionView)
         container.addSubview(spacer)
@@ -483,11 +499,13 @@ class SettingsWindow: NSWindow {
         let spacerHeightConstraint = spacer.heightAnchor.constraint(equalToConstant: Self.sectionBottomSpacing)
         NSLayoutConstraint.activate([
             titleTopConstraint,
-            // Section title sits at the section content's left margin + the TableGroupView's
-            // internal padding — i.e., the same x as the row content text inside the TGV below
-            // it. The TGV itself is inset by `sectionContentHorizontalMargin`; the title needs
-            // to also account for the TGV's internal `TableGroupView.padding` so they line up.
-            sectionTitle.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Self.sectionContentHorizontalMargin + TableGroupView.padding),
+            // The tile starts where row text starts inside the group below it: the section's margin
+            // plus `TableGroupView.padding`. The title follows the tile.
+            tile.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Self.sectionContentHorizontalMargin + TableGroupView.padding),
+            tile.widthAnchor.constraint(equalToConstant: Self.sectionTileSize),
+            tile.heightAnchor.constraint(equalToConstant: Self.sectionTileSize),
+            tile.centerYAnchor.constraint(equalTo: sectionTitle.topAnchor, constant: Self.sectionTitleFirstLineHeight / 2),
+            sectionTitle.leadingAnchor.constraint(equalTo: tile.trailingAnchor, constant: Self.sectionTileTitleGap),
             sectionTitle.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             sectionView.topAnchor.constraint(equalTo: sectionTitle.bottomAnchor, constant: Self.sectionTitleSpacing),
             // 15pt horizontal margin between the section's left/right and the TGV's rounded
