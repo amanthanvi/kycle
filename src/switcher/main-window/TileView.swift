@@ -233,7 +233,10 @@ class TileView: FlippedView {
         statusIcons.isHidden = style == .appIcons
         // Not assigned when unchanged: NSTextField marks itself for display on every alignment set, equal or not
         // (measured on macOS 27), and this runs for every tile on every fill, so each refresh re-drew every title.
-        assignIfDifferent(&label.alignment, style == .appIcons ? .center : .natural)
+        // A plain comparison: `assignIfDifferent(&label.alignment, …)` would still call the setter, because Swift
+        // writes a computed property back after passing it by pointer.
+        let alignment: NSTextAlignment = style == .appIcons ? .center : .natural
+        if label.alignment != alignment { label.alignment = alignment }
         label.isHidden = style == .appIcons
         rebuildDockLabelIconIfIconSizeChanged()
     }
