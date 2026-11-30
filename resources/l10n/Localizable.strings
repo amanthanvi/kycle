@@ -86,9 +86,6 @@
 "App under the cursor" = "App under the cursor";
 
 /* No comment provided by engineer. */
-"Apparition delay of Switcher" = "Apparition delay of Switcher";
-
-/* No comment provided by engineer. */
 "Appearance" = "Appearance";
 
 /* No comment provided by engineer. */
@@ -175,6 +172,9 @@
 /* Menubar option */
 "Debug Logs" = "Debug Logs";
 
+/* Settings > Appearance > Animations: a slider in milliseconds */
+"Delay before the switcher appears" = "Delay before the switcher appears";
+
 /* Name of the Accessibility permission since macOS 27: the first half of \"Device Control and Data Access\", as System Settings shows it */
 "Device Control" = "Device Control";
 
@@ -206,16 +206,19 @@
 "End" = "End";
 
 /* No comment provided by engineer. */
+"Enter or exit full screen" = "Enter or exit full screen";
+
+/* No comment provided by engineer. */
 "Exceptions" = "Exceptions";
 
 /* No comment provided by engineer. */
 "Export settings…" = "Export settings…";
 
-/* No comment provided by engineer. */
-"Fade in animation of Preview" = "Fade in animation of Preview";
+/* Settings > Appearance > Animations: a switch. The preview is the full-size image of the selected window */
+"Fade in the window preview" = "Fade in the window preview";
 
-/* No comment provided by engineer. */
-"Fade out animation of Switcher" = "Fade out animation of Switcher";
+/* Settings > Appearance > Animations: a switch */
+"Fade out the switcher when it closes" = "Fade out the switcher when it closes";
 
 /* No comment provided by engineer. */
 "Failed to import settings" = "Failed to import settings";
@@ -231,9 +234,6 @@
 
 /* No comment provided by engineer. */
 "Focus selected window" = "Focus selected window";
-
-/* No comment provided by engineer. */
-"Fullscreen/Defullscreen window" = "Fullscreen/Defullscreen window";
 
 /* No comment provided by engineer. */
 "General" = "General";
@@ -264,6 +264,9 @@
 "Hide colored circles on mouse hover" = "Hide colored circles on mouse hover";
 
 /* No comment provided by engineer. */
+"Hide or show app" = "Hide or show app";
+
+/* No comment provided by engineer. */
 "Hide Space number labels" = "Hide Space number labels";
 
 /* No comment provided by engineer. */
@@ -271,9 +274,6 @@
 
 /* No comment provided by engineer. */
 "Hide windows" = "Hide windows";
-
-/* No comment provided by engineer. */
-"Hide/Show app" = "Hide/Show app";
 
 /* No comment provided by engineer. */
 "Hold" = "Hold";
@@ -372,7 +372,7 @@
 "Middle" = "Middle";
 
 /* No comment provided by engineer. */
-"Minimize/Deminimize window" = "Minimize/Deminimize window";
+"Minimize or restore window" = "Minimize or restore window";
 
 /* No comment provided by engineer. */
 "Miscellaneous" = "Miscellaneous";

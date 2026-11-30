@@ -27,7 +27,6 @@
 "App is hidden" = "App oculto";
 "App is running but has no open window" = "App em execução, mas sem janelas abertas";
 "App under the cursor" = "App sob o cursor";
-"Apparition delay of Switcher" = "Atraso de aparição do seletor";
 "Appearance" = "Aparência";
 "Application Name" = "Nome do Aplicativo";
 "Application Name - Window Title" = "Nome do Aplicativo - Título da Janela";
@@ -57,6 +56,7 @@
 "Customize more…" = "Personalizar mais…";
 "Dark" = "Escura";
 "Debug Logs" = "Logs de depuração";
+"Delay before the switcher appears" = "Atraso antes de o seletor aparecer";
 "Device Control" = "Controle do Dispositivo";
 "Disabled" = "Desativado";
 "Do Not Move" = "Não Mover";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "ex.: com.example.app";
 "e.g. Debug" = "ex.: Debug";
 "End" = "Fim";
+"Enter or exit full screen" = "Entrar ou sair da tela cheia";
 "Exceptions" = "Exceções";
 "Export settings…" = "Exportar ajustes…";
-"Fade in animation of Preview" = "Animação de fade-in da pré-visualização";
-"Fade out animation of Switcher" = "Animação de fade-out do seletor";
+"Fade in the window preview" = "Mostrar a pré-visualização gradualmente";
+"Fade out the switcher when it closes" = "Esmaecer o seletor ao fechar";
 "Failed to import settings" = "Falha ao importar ajustes";
 "Filtering" = "Filtragem";
 "Find a window by typing" = "Encontre uma janela digitando";
 "Focus" = "Foco";
 "Focus selected window" = "Focar janela selecionada";
-"Fullscreen/Defullscreen window" = "Entrar/sair de tela cheia";
 "General" = "Geral";
 "Gesture" = "Gesto";
 "Go back" = "Voltar";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "Ajude a melhorar o Kycle";
 "Hide" = "Ocultar";
 "Hide colored circles on mouse hover" = "Ocultar círculos coloridos ao passar o mouse";
+"Hide or show app" = "Ocultar ou mostrar app";
 "Hide Space number labels" = "Ocultar rótulos de número dos Espaços";
 "Hide status icons" = "Ocultar ícones de status";
 "Hide windows" = "Ocultar janelas";
-"Hide/Show app" = "Ocultar/Mostrar app";
 "Hold" = "Manter pressionado";
 "hold" = "segure";
 "I can move myself to the Applications folder if you'd like." = "Posso me mover para a pasta Aplicativos, se quiser.";
@@ -122,7 +122,7 @@
 "Medium" = "Médio";
 "Menubar icon" = "Ícone na barra de menus";
 "Middle" = "Meio";
-"Minimize/Deminimize window" = "Minimizar/desminimizar janela";
+"Minimize or restore window" = "Minimizar ou restaurar janela";
 "Miscellaneous" = "Diversos";
 "Move to Applications Folder" = "Mover para a pasta Aplicativos";
 "Move to Applications folder?" = "Mover para a pasta Aplicativos?";

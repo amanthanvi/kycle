@@ -27,7 +27,6 @@
 "App is hidden" = "יישום מוסתר";
 "App is running but has no open window" = "יישום פועל אך אין לו חלון פתוח";
 "App under the cursor" = "היישום מתחת לסמן";
-"Apparition delay of Switcher" = "השהיית הופעת המחליף";
 "Appearance" = "מראה";
 "Application Name" = "שם היישום";
 "Application Name - Window Title" = "שם היישום - כותרת החלון";
@@ -57,6 +56,7 @@
 "Customize more…" = "התאמה אישית נוספת…";
 "Dark" = "כהה";
 "Debug Logs" = "יומני איתור באגים";
+"Delay before the switcher appears" = "השהיה לפני הופעת המחליף";
 "Device Control" = "שליטה במכשיר";
 "Disabled" = "מושבת";
 "Do Not Move" = "אל תעביר";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "לדוגמה: com.example.app";
 "e.g. Debug" = "לדוגמה: Debug";
 "End" = "סוף";
+"Enter or exit full screen" = "כניסה למסך מלא או יציאה ממנו";
 "Exceptions" = "חריגים";
 "Export settings…" = "ייצא הגדרות…";
-"Fade in animation of Preview" = "אנימציית הופעה הדרגתית של התצוגה המקדימה";
-"Fade out animation of Switcher" = "אנימציית היעלמות הדרגתית של המחליף";
+"Fade in the window preview" = "הופעה הדרגתית של התצוגה המקדימה";
+"Fade out the switcher when it closes" = "היעלמות הדרגתית של המחליף בסגירה";
 "Failed to import settings" = "ייבוא ההגדרות נכשל";
 "Filtering" = "סינון";
 "Find a window by typing" = "מציאת חלון באמצעות הקלדה";
 "Focus" = "מיקוד";
 "Focus selected window" = "מקד את החלון הנבחר";
-"Fullscreen/Defullscreen window" = "מסך מלא/יציאה ממסך מלא של חלון";
 "General" = "כללי";
 "Gesture" = "מחווה";
 "Go back" = "חזור";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "סייע בשיפור Kycle";
 "Hide" = "הסתר";
 "Hide colored circles on mouse hover" = "הסתר עיגולים צבעוניים בעת ריחוף עכבר";
+"Hide or show app" = "הסתר או הצג יישום";
 "Hide Space number labels" = "הסתר תוויות מספרי מרחבים";
 "Hide status icons" = "הסתר סמלי מצב";
 "Hide windows" = "הסתר חלונות";
-"Hide/Show app" = "הסתר/הצג יישום";
 "Hold" = "החזק";
 "hold" = "החזק";
 "I can move myself to the Applications folder if you'd like." = "אני יכול להעביר את עצמי לתיקיית היישומים אם תרצה.";
@@ -122,7 +122,7 @@
 "Medium" = "בינוני";
 "Menubar icon" = "סמל שורת התפריטים";
 "Middle" = "אמצע";
-"Minimize/Deminimize window" = "מזער/בטל מזעור של חלון";
+"Minimize or restore window" = "מזער או שחזר חלון";
 "Miscellaneous" = "שונות";
 "Move to Applications Folder" = "העבר לתיקיית היישומים";
 "Move to Applications folder?" = "להעביר לתיקיית היישומים?";

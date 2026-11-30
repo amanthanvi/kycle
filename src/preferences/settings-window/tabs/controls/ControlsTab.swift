@@ -61,10 +61,10 @@ class ControlsTab {
         "cancelShortcut": NSLocalizedString("Cancel", comment: ""),
         "searchShortcut": NSLocalizedString("Search", comment: ""),
         "closeWindowShortcut": NSLocalizedString("Close window", comment: ""),
-        "minDeminWindowShortcut": NSLocalizedString("Minimize/Deminimize window", comment: ""),
-        "toggleFullscreenWindowShortcut": NSLocalizedString("Fullscreen/Defullscreen window", comment: ""),
+        "minDeminWindowShortcut": NSLocalizedString("Minimize or restore window", comment: ""),
+        "toggleFullscreenWindowShortcut": NSLocalizedString("Enter or exit full screen", comment: ""),
         "quitAppShortcut": NSLocalizedString("Quit app", comment: ""),
-        "hideShowAppShortcut": NSLocalizedString("Hide/Show app", comment: ""),
+        "hideShowAppShortcut": NSLocalizedString("Hide or show app", comment: ""),
     ]
     private static let removableShortcutPreferences = [
         "holdShortcut", "nextWindowShortcut",

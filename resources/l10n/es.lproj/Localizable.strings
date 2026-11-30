@@ -27,7 +27,6 @@
 "App is hidden" = "App oculta";
 "App is running but has no open window" = "La app se está ejecutando pero no tiene ventanas abiertas";
 "App under the cursor" = "App bajo el cursor";
-"Apparition delay of Switcher" = "Retraso de aparición del selector";
 "Appearance" = "Apariencia";
 "Application Name" = "Nombre de la aplicación";
 "Application Name - Window Title" = "Nombre de la aplicación - Título de la ventana";
@@ -57,6 +56,7 @@
 "Customize more…" = "Personalizar más…";
 "Dark" = "Oscuro";
 "Debug Logs" = "Registros de depuración";
+"Delay before the switcher appears" = "Retraso antes de que aparezca el selector";
 "Device Control" = "Control de dispositivos";
 "Disabled" = "Desactivado";
 "Do Not Move" = "No mover";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "p. ej. com.example.app";
 "e.g. Debug" = "p. ej. Debug";
 "End" = "Fin";
+"Enter or exit full screen" = "Activar o desactivar pantalla completa";
 "Exceptions" = "Excepciones";
 "Export settings…" = "Exportar ajustes…";
-"Fade in animation of Preview" = "Animación de aparición gradual de la previsualización";
-"Fade out animation of Switcher" = "Animación de desaparición gradual del selector";
+"Fade in the window preview" = "Mostrar gradualmente la previsualización";
+"Fade out the switcher when it closes" = "Desvanecer el selector al cerrarse";
 "Failed to import settings" = "Error al importar los ajustes";
 "Filtering" = "Filtrado";
 "Find a window by typing" = "Encuentra una ventana escribiendo";
 "Focus" = "Foco";
 "Focus selected window" = "Enfocar la ventana seleccionada";
-"Fullscreen/Defullscreen window" = "Activar/desactivar pantalla completa de la ventana";
 "General" = "General";
 "Gesture" = "Gesto";
 "Go back" = "Volver";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "Ayuda a mejorar Kycle";
 "Hide" = "Ocultar";
 "Hide colored circles on mouse hover" = "Ocultar los círculos de colores al pasar el ratón";
+"Hide or show app" = "Ocultar o mostrar app";
 "Hide Space number labels" = "Ocultar las etiquetas de número de Espacio";
 "Hide status icons" = "Ocultar los iconos de estado";
 "Hide windows" = "Ocultar ventanas";
-"Hide/Show app" = "Ocultar/Mostrar app";
 "Hold" = "Mantener pulsado";
 "hold" = "mantén";
 "I can move myself to the Applications folder if you'd like." = "Puedo moverme a la carpeta Aplicaciones si lo prefieres.";
@@ -122,7 +122,7 @@
 "Medium" = "Medio";
 "Menubar icon" = "Icono de la barra de menús";
 "Middle" = "Centro";
-"Minimize/Deminimize window" = "Minimizar/restaurar ventana";
+"Minimize or restore window" = "Minimizar o restaurar ventana";
 "Miscellaneous" = "Varios";
 "Move to Applications Folder" = "Mover a la carpeta Aplicaciones";
 "Move to Applications folder?" = "¿Mover a la carpeta Aplicaciones?";

@@ -27,7 +27,6 @@
 "App is hidden" = "App 已隱藏";
 "App is running but has no open window" = "App 正在執行，但沒有開啟的視窗";
 "App under the cursor" = "游標下方的 App";
-"Apparition delay of Switcher" = "切換器的顯示延遲";
 "Appearance" = "外觀";
 "Application Name" = "應用程式名稱";
 "Application Name - Window Title" = "應用程式名稱 - 視窗標題";
@@ -57,6 +56,7 @@
 "Customize more…" = "更多自訂…";
 "Dark" = "深色";
 "Debug Logs" = "除錯記錄";
+"Delay before the switcher appears" = "切換器出現前的延遲";
 "Device Control" = "裝置控制";
 "Disabled" = "已停用";
 "Do Not Move" = "不要移動";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "例如 com.example.app";
 "e.g. Debug" = "例如 Debug";
 "End" = "結尾";
+"Enter or exit full screen" = "進入或結束全螢幕";
 "Exceptions" = "例外";
 "Export settings…" = "輸出設定…";
-"Fade in animation of Preview" = "預覽的淡入動畫";
-"Fade out animation of Switcher" = "切換器的淡出動畫";
+"Fade in the window preview" = "淡入視窗預覽";
+"Fade out the switcher when it closes" = "關閉時淡出切換器";
 "Failed to import settings" = "輸入設定失敗";
 "Filtering" = "篩選";
 "Find a window by typing" = "輸入文字尋找視窗";
 "Focus" = "聚焦";
 "Focus selected window" = "聚焦所選視窗";
-"Fullscreen/Defullscreen window" = "進入／退出全螢幕視窗";
 "General" = "一般";
 "Gesture" = "手勢";
 "Go back" = "返回";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "協助改善 Kycle";
 "Hide" = "隱藏";
 "Hide colored circles on mouse hover" = "隱藏滑鼠停留時的彩色圓點";
+"Hide or show app" = "隱藏或顯示 App";
 "Hide Space number labels" = "隱藏 Space 編號標籤";
 "Hide status icons" = "隱藏狀態圖示";
 "Hide windows" = "隱藏視窗";
-"Hide/Show app" = "隱藏／顯示 App";
 "Hold" = "按住";
 "hold" = "按住";
 "I can move myself to the Applications folder if you'd like." = "如果您願意，我可以自動移動到「應用程式」資料夾。";
@@ -122,7 +122,7 @@
 "Medium" = "中";
 "Menubar icon" = "選單列圖像";
 "Middle" = "中間";
-"Minimize/Deminimize window" = "最小化／還原視窗";
+"Minimize or restore window" = "最小化或還原視窗";
 "Miscellaneous" = "其他";
 "Move to Applications Folder" = "移到「應用程式」資料夾";
 "Move to Applications folder?" = "移到「應用程式」資料夾？";

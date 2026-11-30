@@ -27,7 +27,6 @@
 "App is hidden" = "应用已隐藏";
 "App is running but has no open window" = "应用正在运行但没有打开的窗口";
 "App under the cursor" = "光标下方的应用";
-"Apparition delay of Switcher" = "切换器出现延迟";
 "Appearance" = "外观";
 "Application Name" = "应用名称";
 "Application Name - Window Title" = "应用名称 - 窗口标题";
@@ -57,6 +56,7 @@
 "Customize more…" = "更多自定义…";
 "Dark" = "深色";
 "Debug Logs" = "调试日志";
+"Delay before the switcher appears" = "切换器出现前的延迟";
 "Device Control" = "设备控制";
 "Disabled" = "已停用";
 "Do Not Move" = "不移动";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "例如 com.example.app";
 "e.g. Debug" = "例如 Debug";
 "End" = "末尾";
+"Enter or exit full screen" = "进入或退出全屏";
 "Exceptions" = "例外";
 "Export settings…" = "导出设置…";
-"Fade in animation of Preview" = "预览淡入动画";
-"Fade out animation of Switcher" = "切换器淡出动画";
+"Fade in the window preview" = "淡入窗口预览";
+"Fade out the switcher when it closes" = "关闭时淡出切换器";
 "Failed to import settings" = "导入设置失败";
 "Filtering" = "筛选";
 "Find a window by typing" = "输入文字查找窗口";
 "Focus" = "聚焦";
 "Focus selected window" = "聚焦所选窗口";
-"Fullscreen/Defullscreen window" = "全屏/退出全屏窗口";
 "General" = "通用";
 "Gesture" = "手势";
 "Go back" = "返回";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "帮助改进 Kycle";
 "Hide" = "隐藏";
 "Hide colored circles on mouse hover" = "鼠标悬停时隐藏彩色圆圈";
+"Hide or show app" = "隐藏或显示应用";
 "Hide Space number labels" = "隐藏桌面编号标签";
 "Hide status icons" = "隐藏状态图标";
 "Hide windows" = "隐藏窗口";
-"Hide/Show app" = "隐藏/显示应用";
 "Hold" = "按住";
 "hold" = "按住";
 "I can move myself to the Applications folder if you'd like." = "如果您愿意,我可以将自己移动到应用程序文件夹。";
@@ -122,7 +122,7 @@
 "Medium" = "中";
 "Menubar icon" = "菜单栏图标";
 "Middle" = "中间";
-"Minimize/Deminimize window" = "最小化/还原窗口";
+"Minimize or restore window" = "最小化或还原窗口";
 "Miscellaneous" = "其他";
 "Move to Applications Folder" = "移动到应用程序文件夹";
 "Move to Applications folder?" = "要移动到应用程序文件夹吗？";

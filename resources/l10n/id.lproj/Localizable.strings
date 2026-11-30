@@ -27,7 +27,6 @@
 "App is hidden" = "Aplikasi disembunyikan";
 "App is running but has no open window" = "Aplikasi berjalan tetapi tidak memiliki jendela terbuka";
 "App under the cursor" = "Aplikasi di bawah kursor";
-"Apparition delay of Switcher" = "Penundaan kemunculan Pengalih";
 "Appearance" = "Tampilan";
 "Application Name" = "Nama Aplikasi";
 "Application Name - Window Title" = "Nama Aplikasi - Judul Jendela";
@@ -57,6 +56,7 @@
 "Customize more…" = "Sesuaikan lebih lanjut…";
 "Dark" = "Gelap";
 "Debug Logs" = "Log debug";
+"Delay before the switcher appears" = "Jeda sebelum pengalih muncul";
 "Device Control" = "Kontrol Perangkat";
 "Disabled" = "Dinonaktifkan";
 "Do Not Move" = "Jangan Pindahkan";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "mis. com.example.app";
 "e.g. Debug" = "mis. Debug";
 "End" = "Akhir";
+"Enter or exit full screen" = "Masuk atau keluar dari layar penuh";
 "Exceptions" = "Pengecualian";
 "Export settings…" = "Ekspor pengaturan…";
-"Fade in animation of Preview" = "Animasi muncul Pratinjau";
-"Fade out animation of Switcher" = "Animasi memudar Pengalih";
+"Fade in the window preview" = "Munculkan pratinjau jendela perlahan";
+"Fade out the switcher when it closes" = "Pudarkan pengalih saat ditutup";
 "Failed to import settings" = "Gagal mengimpor pengaturan";
 "Filtering" = "Penyaringan";
 "Find a window by typing" = "Temukan jendela dengan mengetik";
 "Focus" = "Fokus";
 "Focus selected window" = "Fokuskan jendela terpilih";
-"Fullscreen/Defullscreen window" = "Jendela layar penuh/Keluar dari layar penuh";
 "General" = "Umum";
 "Gesture" = "Gestur";
 "Go back" = "Kembali";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "Bantu tingkatkan Kycle";
 "Hide" = "Sembunyikan";
 "Hide colored circles on mouse hover" = "Sembunyikan lingkaran berwarna saat kursor diarahkan";
+"Hide or show app" = "Sembunyikan atau tampilkan aplikasi";
 "Hide Space number labels" = "Sembunyikan label nomor Ruang";
 "Hide status icons" = "Sembunyikan ikon status";
 "Hide windows" = "Sembunyikan jendela";
-"Hide/Show app" = "Sembunyikan/Tampilkan aplikasi";
 "Hold" = "Tahan";
 "hold" = "tahan";
 "I can move myself to the Applications folder if you'd like." = "Saya dapat memindahkan diri ke folder Aplikasi jika Anda mau.";
@@ -122,7 +122,7 @@
 "Medium" = "Sedang";
 "Menubar icon" = "Ikon bilah menu";
 "Middle" = "Tengah";
-"Minimize/Deminimize window" = "Minimalkan/Pulihkan jendela";
+"Minimize or restore window" = "Minimalkan atau pulihkan jendela";
 "Miscellaneous" = "Lain-lain";
 "Move to Applications Folder" = "Pindahkan ke Folder Aplikasi";
 "Move to Applications folder?" = "Pindahkan ke folder Aplikasi?";

@@ -27,7 +27,6 @@
 "App is hidden" = "แอปถูกซ่อน";
 "App is running but has no open window" = "แอปกำลังทำงานแต่ไม่มีหน้าต่างที่เปิดอยู่";
 "App under the cursor" = "แอปใต้เคอร์เซอร์";
-"Apparition delay of Switcher" = "ความล่าช้าในการปรากฏของตัวสลับ";
 "Appearance" = "ลักษณะ";
 "Application Name" = "ชื่อแอปพลิเคชัน";
 "Application Name - Window Title" = "ชื่อแอปพลิเคชัน - ชื่อหน้าต่าง";
@@ -57,6 +56,7 @@
 "Customize more…" = "ปรับแต่งเพิ่มเติม…";
 "Dark" = "มืด";
 "Debug Logs" = "บันทึกการแก้ไขข้อบกพร่อง";
+"Delay before the switcher appears" = "ระยะหน่วงก่อนตัวสลับปรากฏ";
 "Device Control" = "การควบคุมอุปกรณ์";
 "Disabled" = "ปิดใช้งาน";
 "Do Not Move" = "ไม่ย้าย";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "เช่น com.example.app";
 "e.g. Debug" = "เช่น Debug";
 "End" = "สิ้นสุด";
+"Enter or exit full screen" = "เข้าหรือออกจากโหมดเต็มหน้าจอ";
 "Exceptions" = "ข้อยกเว้น";
 "Export settings…" = "ส่งออกการตั้งค่า…";
-"Fade in animation of Preview" = "แอนิเมชันค่อยๆ ปรากฏของการแสดงตัวอย่าง";
-"Fade out animation of Switcher" = "แอนิเมชันค่อยๆ จางหายของตัวสลับ";
+"Fade in the window preview" = "ค่อยๆ แสดงตัวอย่างหน้าต่าง";
+"Fade out the switcher when it closes" = "ค่อยๆ จางตัวสลับเมื่อปิด";
 "Failed to import settings" = "นำเข้าการตั้งค่าไม่สำเร็จ";
 "Filtering" = "การกรอง";
 "Find a window by typing" = "ค้นหาหน้าต่างด้วยการพิมพ์";
 "Focus" = "โฟกัส";
 "Focus selected window" = "โฟกัสหน้าต่างที่เลือก";
-"Fullscreen/Defullscreen window" = "เต็มหน้าจอ/ออกจากเต็มหน้าจอ";
 "General" = "ทั่วไป";
 "Gesture" = "ท่าทาง";
 "Go back" = "ย้อนกลับ";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "ช่วยปรับปรุง Kycle";
 "Hide" = "ซ่อน";
 "Hide colored circles on mouse hover" = "ซ่อนวงกลมสีเมื่อชี้เมาส์";
+"Hide or show app" = "ซ่อนหรือแสดงแอป";
 "Hide Space number labels" = "ซ่อนป้ายหมายเลขพื้นที่ทำงาน";
 "Hide status icons" = "ซ่อนไอคอนสถานะ";
 "Hide windows" = "ซ่อนหน้าต่าง";
-"Hide/Show app" = "ซ่อน/แสดงแอป";
 "Hold" = "กดค้าง";
 "hold" = "กดค้าง";
 "I can move myself to the Applications folder if you'd like." = "ฉันสามารถย้ายตัวเองไปยังโฟลเดอร์ Applications ได้หากคุณต้องการ";
@@ -122,7 +122,7 @@
 "Medium" = "ปานกลาง";
 "Menubar icon" = "ไอคอนแถบเมนู";
 "Middle" = "ตรงกลาง";
-"Minimize/Deminimize window" = "ย่อ/เลิกย่อหน้าต่าง";
+"Minimize or restore window" = "ย่อหรือคืนค่าหน้าต่าง";
 "Miscellaneous" = "เบ็ดเตล็ด";
 "Move to Applications Folder" = "ย้ายไปยังโฟลเดอร์ Applications";
 "Move to Applications folder?" = "ย้ายไปยังโฟลเดอร์ Applications หรือไม่?";

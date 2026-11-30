@@ -27,7 +27,6 @@
 "App is hidden" = "App är dold";
 "App is running but has no open window" = "App körs men har inget öppet fönster";
 "App under the cursor" = "App under markören";
-"Apparition delay of Switcher" = "Fördröjning innan växlaren visas";
 "Appearance" = "Utseende";
 "Application Name" = "Programnamn";
 "Application Name - Window Title" = "Programnamn - Fönstertitel";
@@ -57,6 +56,7 @@
 "Customize more…" = "Anpassa mer…";
 "Dark" = "Mörk";
 "Debug Logs" = "Felsökningsloggar";
+"Delay before the switcher appears" = "Fördröjning innan växlaren visas";
 "Device Control" = "Enhetskontroll";
 "Disabled" = "Inaktiverad";
 "Do Not Move" = "Flytta inte";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "t.ex. com.example.app";
 "e.g. Debug" = "t.ex. Debug";
 "End" = "Slut";
+"Enter or exit full screen" = "Gå in i eller avsluta helskärm";
 "Exceptions" = "Undantag";
 "Export settings…" = "Exportera inställningar…";
-"Fade in animation of Preview" = "Intoningsanimering för förhandsvisning";
-"Fade out animation of Switcher" = "Uttoningsanimering för växlaren";
+"Fade in the window preview" = "Tona in förhandsvisningen av fönstret";
+"Fade out the switcher when it closes" = "Tona ut växlaren när den stängs";
 "Failed to import settings" = "Kunde inte importera inställningar";
 "Filtering" = "Filtrering";
 "Find a window by typing" = "Hitta ett fönster genom att skriva";
 "Focus" = "Fokus";
 "Focus selected window" = "Fokusera valt fönster";
-"Fullscreen/Defullscreen window" = "Helskärm/Avsluta helskärm för fönster";
 "General" = "Allmänt";
 "Gesture" = "Gest";
 "Go back" = "Tillbaka";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "Hjälp till att förbättra Kycle";
 "Hide" = "Dölj";
 "Hide colored circles on mouse hover" = "Dölj färgade cirklar när muspekaren är över";
+"Hide or show app" = "Dölj eller visa app";
 "Hide Space number labels" = "Dölj nummeretiketter för skrivbord";
 "Hide status icons" = "Dölj statusikoner";
 "Hide windows" = "Dölj fönster";
-"Hide/Show app" = "Dölj/Visa app";
 "Hold" = "Håll ned";
 "hold" = "håll ned";
 "I can move myself to the Applications folder if you'd like." = "Jag kan flytta mig själv till mappen Program om du vill.";
@@ -122,7 +122,7 @@
 "Medium" = "Mellan";
 "Menubar icon" = "Menyradsikon";
 "Middle" = "Mitten";
-"Minimize/Deminimize window" = "Minimera/Avminimera fönster";
+"Minimize or restore window" = "Minimera eller återställ fönster";
 "Miscellaneous" = "Övrigt";
 "Move to Applications Folder" = "Flytta till mappen Program";
 "Move to Applications folder?" = "Flytta till mappen Program?";

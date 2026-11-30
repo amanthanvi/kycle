@@ -27,7 +27,6 @@
 "App is hidden" = "App は非表示";
 "App is running but has no open window" = "App は実行中ですが開いているウインドウはありません";
 "App under the cursor" = "カーソルの下の App";
-"Apparition delay of Switcher" = "スイッチャーの表示遅延";
 "Appearance" = "外観";
 "Application Name" = "アプリケーション名";
 "Application Name - Window Title" = "アプリケーション名 - ウインドウタイトル";
@@ -57,6 +56,7 @@
 "Customize more…" = "さらにカスタマイズ…";
 "Dark" = "ダーク";
 "Debug Logs" = "デバッグログ";
+"Delay before the switcher appears" = "スイッチャーが表示されるまでの遅延";
 "Device Control" = "デバイスの制御";
 "Disabled" = "無効";
 "Do Not Move" = "移動しない";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "例: com.example.app";
 "e.g. Debug" = "例: Debug";
 "End" = "末尾";
+"Enter or exit full screen" = "フルスクリーンを開始または終了";
 "Exceptions" = "例外";
 "Export settings…" = "設定を書き出す…";
-"Fade in animation of Preview" = "プレビューのフェードインアニメーション";
-"Fade out animation of Switcher" = "スイッチャーのフェードアウトアニメーション";
+"Fade in the window preview" = "ウインドウのプレビューをフェードイン";
+"Fade out the switcher when it closes" = "閉じるときにスイッチャーをフェードアウト";
 "Failed to import settings" = "設定の読み込みに失敗しました";
 "Filtering" = "フィルタリング";
 "Find a window by typing" = "文字を入力してウインドウを探す";
 "Focus" = "フォーカス";
 "Focus selected window" = "選択したウインドウにフォーカス";
-"Fullscreen/Defullscreen window" = "ウインドウのフルスクリーン切り替え";
 "General" = "一般";
 "Gesture" = "ジェスチャ";
 "Go back" = "戻る";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "Kycle の改善に協力";
 "Hide" = "非表示";
 "Hide colored circles on mouse hover" = "マウスホバー時のカラーサークルを非表示";
+"Hide or show app" = "App を非表示または表示";
 "Hide Space number labels" = "Space 番号ラベルを非表示";
 "Hide status icons" = "ステータスアイコンを非表示";
 "Hide windows" = "ウインドウを非表示";
-"Hide/Show app" = "App の表示/非表示";
 "Hold" = "押し続ける";
 "hold" = "押し続ける";
 "I can move myself to the Applications folder if you'd like." = "ご希望であれば、アプリケーションフォルダに自動で移動できます。";
@@ -122,7 +122,7 @@
 "Medium" = "中";
 "Menubar icon" = "メニューバーアイコン";
 "Middle" = "中央";
-"Minimize/Deminimize window" = "ウインドウの最小化切り替え";
+"Minimize or restore window" = "ウインドウを最小化または復元";
 "Miscellaneous" = "その他";
 "Move to Applications Folder" = "アプリケーションフォルダに移動";
 "Move to Applications folder?" = "アプリケーションフォルダに移動しますか?";

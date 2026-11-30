@@ -27,7 +27,6 @@
 "App is hidden" = "App ausgeblendet";
 "App is running but has no open window" = "App läuft, hat aber kein geöffnetes Fenster";
 "App under the cursor" = "App unter dem Zeiger";
-"Apparition delay of Switcher" = "Anzeigeverzögerung des Umschalters";
 "Appearance" = "Darstellung";
 "Application Name" = "Anwendungsname";
 "Application Name - Window Title" = "Anwendungsname - Fenstertitel";
@@ -57,6 +56,7 @@
 "Customize more…" = "Mehr anpassen…";
 "Dark" = "Dunkel";
 "Debug Logs" = "Debug-Protokolle";
+"Delay before the switcher appears" = "Verzögerung, bis der Umschalter erscheint";
 "Device Control" = "Gerätesteuerung";
 "Disabled" = "Deaktiviert";
 "Do Not Move" = "Nicht verschieben";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "z. B. com.example.app";
 "e.g. Debug" = "z. B. Debug";
 "End" = "Ende";
+"Enter or exit full screen" = "Vollbild aktivieren oder beenden";
 "Exceptions" = "Ausnahmen";
 "Export settings…" = "Einstellungen exportieren…";
-"Fade in animation of Preview" = "Einblendanimation der Vorschau";
-"Fade out animation of Switcher" = "Ausblendanimation des Umschalters";
+"Fade in the window preview" = "Fenstervorschau einblenden";
+"Fade out the switcher when it closes" = "Umschalter beim Schließen ausblenden";
 "Failed to import settings" = "Import der Einstellungen fehlgeschlagen";
 "Filtering" = "Filtern";
 "Find a window by typing" = "Fenster durch Tippen finden";
 "Focus" = "Fokus";
 "Focus selected window" = "Ausgewähltes Fenster fokussieren";
-"Fullscreen/Defullscreen window" = "Fenster in Vollbild/aus Vollbild";
 "General" = "Allgemein";
 "Gesture" = "Geste";
 "Go back" = "Zurück";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "Helfen Sie, Kycle zu verbessern";
 "Hide" = "Ausblenden";
 "Hide colored circles on mouse hover" = "Farbige Kreise beim Überfahren mit der Maus ausblenden";
+"Hide or show app" = "App ausblenden oder einblenden";
 "Hide Space number labels" = "Space-Nummern ausblenden";
 "Hide status icons" = "Statussymbole ausblenden";
 "Hide windows" = "Fenster ausblenden";
-"Hide/Show app" = "App ausblenden/einblenden";
 "Hold" = "Halten";
 "hold" = "halten";
 "I can move myself to the Applications folder if you'd like." = "Ich kann mich auf Wunsch selbst in den Programme-Ordner verschieben.";
@@ -122,7 +122,7 @@
 "Medium" = "Mittel";
 "Menubar icon" = "Menüleistensymbol";
 "Middle" = "Mitte";
-"Minimize/Deminimize window" = "Fenster minimieren/wiederherstellen";
+"Minimize or restore window" = "Fenster minimieren oder wiederherstellen";
 "Miscellaneous" = "Sonstiges";
 "Move to Applications Folder" = "In Programme-Ordner verschieben";
 "Move to Applications folder?" = "In Programme-Ordner verschieben?";

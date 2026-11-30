@@ -27,7 +27,6 @@
 "App is hidden" = "Uygulama gizli";
 "App is running but has no open window" = "Uygulama çalışıyor ancak açık penceresi yok";
 "App under the cursor" = "İmlecin altındaki uygulama";
-"Apparition delay of Switcher" = "Değiştiricinin görünme gecikmesi";
 "Appearance" = "Görünüm";
 "Application Name" = "Uygulama Adı";
 "Application Name - Window Title" = "Uygulama Adı - Pencere Başlığı";
@@ -57,6 +56,7 @@
 "Customize more…" = "Daha fazla özelleştir…";
 "Dark" = "Karanlık";
 "Debug Logs" = "Hata ayıklama günlükleri";
+"Delay before the switcher appears" = "Değiştirici görünmeden önceki gecikme";
 "Device Control" = "Aygıt Denetimi";
 "Disabled" = "Devre dışı";
 "Do Not Move" = "Taşıma";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "örn. com.example.app";
 "e.g. Debug" = "örn. Debug";
 "End" = "Son";
+"Enter or exit full screen" = "Tam ekrana gir veya çık";
 "Exceptions" = "İstisnalar";
 "Export settings…" = "Ayarları dışa aktar…";
-"Fade in animation of Preview" = "Önizlemenin yumuşak geçişle açılma animasyonu";
-"Fade out animation of Switcher" = "Değiştiricinin yumuşak geçişle kapanma animasyonu";
+"Fade in the window preview" = "Pencere önizlemesini yumuşakça göster";
+"Fade out the switcher when it closes" = "Değiştiriciyi kapanırken yumuşakça gizle";
 "Failed to import settings" = "Ayarlar içe aktarılamadı";
 "Filtering" = "Filtreleme";
 "Find a window by typing" = "Yazarak pencere bulun";
 "Focus" = "Odak";
 "Focus selected window" = "Seçili pencereye odaklan";
-"Fullscreen/Defullscreen window" = "Pencereyi tam ekran yap/tam ekrandan çıkar";
 "General" = "Genel";
 "Gesture" = "Hareket";
 "Go back" = "Geri dön";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "Kycle’ın geliştirilmesine yardımcı olun";
 "Hide" = "Gizle";
 "Hide colored circles on mouse hover" = "Fare üzerine geldiğinde renkli daireleri gizle";
+"Hide or show app" = "Uygulamayı gizle veya göster";
 "Hide Space number labels" = "Alan numarası etiketlerini gizle";
 "Hide status icons" = "Durum simgelerini gizle";
 "Hide windows" = "Pencereleri gizle";
-"Hide/Show app" = "Uygulamayı gizle/göster";
 "Hold" = "Basılı tut";
 "hold" = "basılı tut";
 "I can move myself to the Applications folder if you'd like." = "İsterseniz kendimi Uygulamalar klasörüne taşıyabilirim.";
@@ -122,7 +122,7 @@
 "Medium" = "Orta";
 "Menubar icon" = "Menü çubuğu simgesi";
 "Middle" = "Orta";
-"Minimize/Deminimize window" = "Pencereyi küçült/küçültmeyi geri al";
+"Minimize or restore window" = "Pencereyi küçült veya geri yükle";
 "Miscellaneous" = "Çeşitli";
 "Move to Applications Folder" = "Uygulamalar Klasörüne Taşı";
 "Move to Applications folder?" = "Uygulamalar klasörüne taşınsın mı?";

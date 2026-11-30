@@ -27,7 +27,6 @@
 "App is hidden" = "Ứng dụng đang ẩn";
 "App is running but has no open window" = "Ứng dụng đang chạy nhưng không có cửa sổ mở";
 "App under the cursor" = "Ứng dụng dưới con trỏ";
-"Apparition delay of Switcher" = "Độ trễ xuất hiện của Trình chuyển đổi";
 "Appearance" = "Giao diện";
 "Application Name" = "Tên ứng dụng";
 "Application Name - Window Title" = "Tên ứng dụng - Tiêu đề cửa sổ";
@@ -57,6 +56,7 @@
 "Customize more…" = "Tùy chỉnh thêm…";
 "Dark" = "Tối";
 "Debug Logs" = "Nhật ký gỡ lỗi";
+"Delay before the switcher appears" = "Độ trễ trước khi Trình chuyển đổi xuất hiện";
 "Device Control" = "Điều khiển thiết bị";
 "Disabled" = "Đã tắt";
 "Do Not Move" = "Không di chuyển";
@@ -67,16 +67,16 @@
 "e.g. com.example.app" = "ví dụ: com.example.app";
 "e.g. Debug" = "ví dụ: Debug";
 "End" = "Cuối";
+"Enter or exit full screen" = "Vào hoặc thoát toàn màn hình";
 "Exceptions" = "Ngoại lệ";
 "Export settings…" = "Xuất cài đặt…";
-"Fade in animation of Preview" = "Hoạt ảnh hiện dần của Bản xem trước";
-"Fade out animation of Switcher" = "Hoạt ảnh mờ dần của Trình chuyển đổi";
+"Fade in the window preview" = "Hiện dần bản xem trước cửa sổ";
+"Fade out the switcher when it closes" = "Làm mờ dần Trình chuyển đổi khi đóng";
 "Failed to import settings" = "Không thể nhập cài đặt";
 "Filtering" = "Bộ lọc";
 "Find a window by typing" = "Tìm cửa sổ bằng cách nhập";
 "Focus" = "Tiêu điểm";
 "Focus selected window" = "Đặt tiêu điểm cửa sổ đã chọn";
-"Fullscreen/Defullscreen window" = "Bật/Tắt toàn màn hình cửa sổ";
 "General" = "Tổng quát";
 "Gesture" = "Cử chỉ";
 "Go back" = "Quay lại";
@@ -86,10 +86,10 @@
 "Help improve Kycle" = "Giúp cải thiện Kycle";
 "Hide" = "Ẩn";
 "Hide colored circles on mouse hover" = "Ẩn các vòng tròn màu khi di chuột";
+"Hide or show app" = "Ẩn hoặc hiển thị ứng dụng";
 "Hide Space number labels" = "Ẩn nhãn số Không gian";
 "Hide status icons" = "Ẩn biểu tượng trạng thái";
 "Hide windows" = "Ẩn cửa sổ";
-"Hide/Show app" = "Ẩn/Hiển thị ứng dụng";
 "Hold" = "Giữ";
 "hold" = "giữ";
 "I can move myself to the Applications folder if you'd like." = "Nếu bạn muốn, tôi có thể tự di chuyển vào thư mục Ứng dụng.";
@@ -122,7 +122,7 @@
 "Medium" = "Trung bình";
 "Menubar icon" = "Biểu tượng thanh menu";
 "Middle" = "Giữa";
-"Minimize/Deminimize window" = "Thu nhỏ/Khôi phục cửa sổ";
+"Minimize or restore window" = "Thu nhỏ hoặc khôi phục cửa sổ";
 "Miscellaneous" = "Khác";
 "Move to Applications Folder" = "Di chuyển vào thư mục Ứng dụng";
 "Move to Applications folder?" = "Di chuyển vào thư mục Ứng dụng?";
