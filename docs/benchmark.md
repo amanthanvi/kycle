@@ -59,6 +59,12 @@ Warm samples are pooled across rounds; one-per-run values (`cold.*`, launch, idl
 sample per run. Sanity counters sit next to them: `visibleTiles`, `windowsInModel`, `searchResults`,
 `staleTiles`, and `timeouts` (a step that did not finish within 5s, or a navigation that did not move).
 
+Each run also fingerprints what the switcher draws on its first warm summon (`digestSummon`, then
+`digestNavigation` after the selection moves and `digestSearch` after the query): every displayed tile's window,
+frame, title text and the frames of its parts. `comparison.<scenario>.<build>.sameLayout` says whether two builds
+drew the same thing. On synthetic scenarios it is deterministic; on real windows it moves with whatever changed
+on screen between runs.
+
 ## Scenarios: what is real and what is synthetic
 
 `<style>-<size>`, with style `thumbnails`, `appIcons` or `titles` and size `small` (10 windows), `medium` (50)

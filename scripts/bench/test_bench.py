@@ -30,7 +30,7 @@ class BenchTests(unittest.TestCase):
             bench.scenario_args("grid-10")
 
     def test_aggregate_pools_warm_samples_and_per_run_values(self):
-        runs = [{"samples": {"firstFrame": [1, 2]}, "cold": {"firstFrame": 9}, "values": {"launchToReadyMs": 5},
+        runs = [{"samples": {"firstFrame": [1, 2]}, "cold": {"firstFrame": 9}, "values": {"launchToReadyMs": 5, "digestSearch": "ab"},
                  "timeouts": {"complete": 1}, "load": [3, 4]},
                 {"samples": {"firstFrame": [3]}, "cold": {"firstFrame": 7}, "values": {"launchToReadyMs": 6},
                  "timeouts": {}, "load": [5, 6]},
@@ -41,10 +41,12 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(a["metrics"]["launchToReadyMs"]["n"], 2)
         self.assertEqual(a["timeouts"], {"complete": 1})
         self.assertEqual(a["errors"], ["timeout"])
+        self.assertEqual(a["digests"], {"digestSearch": ["ab"]})
 
     def test_compare_ratio(self):
-        m = lambda med, p95: {"metrics": {"firstFrame": {"median": med, "p95": p95}}}
-        c = bench.compare({"s": {"a": m(10, 20), "b": m(2, 4)}}, ["a", "b"])
+        m = lambda med, p95, d: {"metrics": {"firstFrame": {"median": med, "p95": p95}}, "digests": {"digestSearch": [d]}}
+        c = bench.compare({"s": {"a": m(10, 20, "x"), "b": m(2, 4, "x")}}, ["a", "b"])
+        self.assertEqual(c["s"]["b"]["sameLayout"], {"digestSearch": True})
         self.assertEqual(c["s"]["b"]["firstFrame"]["ratioMedian"], 5)
         self.assertEqual(c["s"]["b"]["firstFrame"]["ratioP95"], 5)
 

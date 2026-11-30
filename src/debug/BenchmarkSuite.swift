@@ -104,8 +104,11 @@ final class BenchmarkSuite {
         waitFor("firstFrame", since: t0, until: { SwitcherSession.current?.panelShownAt != nil }) {
             self.waitForComplete(t0) {
                 self.measureOpenIdle {
+                    self.recordDigest("digestSummon")
                     self.navigate(self.options.navigationSteps) {
+                        self.recordDigest("digestNavigation")
                         self.search(Array(self.options.query)) {
+                            self.recordDigest("digestSearch")
                             self.dismiss(cpu)
                         }
                     }
@@ -227,6 +230,30 @@ final class BenchmarkSuite {
             if let wid = window.cgWindowId, let image = Self.image(window.thumbnail) { map[wid] = ObjectIdentifier(image) }
         }
         return map
+    }
+
+    // MARK: layout digest
+
+    /// A fingerprint of what the switcher draws, so two builds can be shown to draw the same thing: per tile in
+    /// list order, its window, frame, title text and the frames of its parts, plus the panel and the selection.
+    /// Taken on the first warm summon, once its idle period is over, when every capture has landed.
+    private func recordDigest(_ key: String) {
+        guard iteration == 1 else { return }
+        var text = "panel:\(TilesPanel.shared.frame.size) doc:\(TilesView.scrollView.documentView?.frame.size ?? .zero) "
+            + "sel:\(SwitcherSession.current?.selectedIndex ?? -1) scroll:\(TilesView.currentScrollOrigin())\n"
+        for (i, tile) in TilesView.recycledViews.prefix(Windows.list.count).enumerated() where tile.frame != .zero {
+            text += "\(i) \(tile.window_?.cgWindowId ?? 0) \(tile.frame) t:\(tile.thumbnail.isHidden ? "-" : "\(tile.thumbnail.frame)") "
+                + "i:\(tile.appIcon.frame) l:\(tile.label.isHidden ? "-" : "\(tile.label.frame)")\(tile.label.attributedStringValue.string) "
+                + "s:\(tile.statusIcons.frame) d:\(tile.dockLabelIcon.isHidden ? "-" : "\(tile.dockLabelIcon.frame)") "
+                + "h:\(tile.appIconHighlight.isHidden ? "-" : "\(tile.appIconHighlight.frame)")\n"
+        }
+        values[key] = Self.fnv1a(text)
+    }
+
+    private static func fnv1a(_ text: String) -> String {
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in text.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100000001b3 }
+        return String(hash, radix: 16)
     }
 
     // MARK: plumbing

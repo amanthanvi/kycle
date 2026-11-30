@@ -138,7 +138,7 @@ def run_once(app, scenario, iterations):
 
 def aggregate(runs):
     """runs: list of reports for one (app, scenario). Pools warm samples; one-per-run values become samples."""
-    pooled, per_run = {}, {}
+    pooled, per_run, digests = {}, {}, {}
     timeouts, errors = {}, []
     for r in runs:
         if "error" in r:
@@ -149,13 +149,16 @@ def aggregate(runs):
         for metric, value in r.get("cold", {}).items():
             per_run.setdefault("cold." + metric, []).append(value)
         for metric, value in r.get("values", {}).items():
-            if isinstance(value, (int, float)):
+            if isinstance(value, str):
+                digests.setdefault(metric, set()).add(value)
+            elif isinstance(value, (int, float)):
                 per_run.setdefault(metric, []).append(value)
         for metric, count in r.get("timeouts", {}).items():
             timeouts[metric] = timeouts.get(metric, 0) + count
         per_run.setdefault("loadAverage", []).extend(r.get("load", []))
     metrics = {m: summarize(v) for m, v in sorted({**pooled, **per_run}.items())}
-    return {"runs": len(runs), "errors": errors, "timeouts": timeouts, "metrics": metrics}
+    return {"runs": len(runs), "errors": errors, "timeouts": timeouts, "metrics": metrics,
+            "digests": {k: sorted(v) for k, v in sorted(digests.items())}}
 
 
 def compare(results, apps):
@@ -174,6 +177,9 @@ def compare(results, apps):
                 rows[metric] = {"base": b["median"], "candidate": c["median"],
                                 "ratioMedian": b["median"] / c["median"] if c["median"] else None,
                                 "ratioP95": b["p95"] / c["p95"] if c["p95"] else None}
+            digests = by_app[base].get("digests", {})
+            other_digests = by_app[other].get("digests", {})
+            rows["sameLayout"] = {k: digests[k] == other_digests.get(k) for k in digests}
             out.setdefault(scenario, {})[other] = rows
     return out
 
