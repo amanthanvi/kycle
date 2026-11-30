@@ -231,7 +231,9 @@ class TileView: FlippedView {
         let style = Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex)
         thumbnail.isHidden = Appearance.hideThumbnails
         statusIcons.isHidden = style == .appIcons
-        label.alignment = style == .appIcons ? .center : .natural
+        // Not assigned when unchanged: NSTextField marks itself for display on every alignment set, equal or not
+        // (measured on macOS 27), and this runs for every tile on every fill, so each refresh re-drew every title.
+        assignIfDifferent(&label.alignment, style == .appIcons ? .center : .natural)
         label.isHidden = style == .appIcons
         rebuildDockLabelIconIfIconSizeChanged()
     }
