@@ -158,9 +158,11 @@ step "Keeping the debug symbols"
 mkdir -p "$OUT"
 # Kept beside the release for symbolicating crash logs; not part of what gets published. Sparkle's is
 # needed too: the embedded Sparkle binary has no symbol names (scripts/copy_sparkle_helpers.sh).
-[ -d "$APP.dSYM" ] && ditto "$APP.dSYM" "$OUT/$APP_NAME.app.dSYM"
 SPARKLE_DSYM="$(dirname "$APP")/Sparkle.framework.dSYM"
-[ -d "$SPARKLE_DSYM" ] && ditto "$SPARKLE_DSYM" "$OUT/Sparkle.framework.dSYM"
+for dsym in "$APP.dSYM" "$SPARKLE_DSYM"; do
+    [ -d "$dsym" ] || die "the build left no $(basename "$dsym"); without it, crash logs from this release cannot be symbolicated"
+    ditto "$dsym" "$OUT/$(basename "$dsym")"
+done
 
 if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
     # Apple's notary service takes a zip, not a tar. This one is only the submission; it lives in $SCRATCH and
