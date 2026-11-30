@@ -74,18 +74,16 @@ class FeedbackWindow: NSWindow {
 
     private func showKindPicker() {
         formIsVisible = false
-        let header = MascotMessageView(title: NSLocalizedString("Send feedback", comment: ""),
+        let header = WindowHeader(title: NSLocalizedString("Send feedback", comment: ""),
             message: NSLocalizedString("Help improve Kycle", comment: ""))
 
         let bug = FeedbackKindCard(
             symbol: .ladybug,
-            iconTint: .systemRed,
             title: NSLocalizedString("Report a bug", comment: ""),
             target: self,
             action: #selector(selectBug))
         let enhancement = FeedbackKindCard(
             symbol: .lightbulb,
-            iconTint: .systemOrange,
             title: NSLocalizedString("Suggest a change", comment: ""),
             target: self,
             action: #selector(selectEnhancement))
@@ -226,7 +224,7 @@ class FeedbackWindow: NSWindow {
 
     private func showForm() {
         formIsVisible = true
-        let headerLeft = MascotMessageView(title: formTitle(), message: kind == .bug
+        let headerLeft = WindowHeader(title: formTitle(), message: kind == .bug
             ? NSLocalizedString("What happened, and what did you expect?", comment: "")
             : NSLocalizedString("What would make Kycle more useful for you?", comment: ""))
 
@@ -381,8 +379,8 @@ class FeedbackKindCard: NSButton {
     private let titleLabel: NSTextField
     private let normalTitle: String
 
-    init(symbol: Symbols, iconTint: NSColor, title: String, target: AnyObject?, action: Selector) {
-        iconView = Self.makeIcon(symbol: symbol, tint: iconTint)
+    init(symbol: Symbols, title: String, target: AnyObject?, action: Selector) {
+        iconView = Self.makeIcon(symbol: symbol)
         let sp = NSProgressIndicator()
         sp.style = .spinning
         sp.controlSize = .regular
@@ -461,12 +459,12 @@ class FeedbackKindCard: NSButton {
         return nil
     }
 
-    // A template image, tinted via contentTintColor
-    private static func makeIcon(symbol: Symbols, tint: NSColor) -> NSView {
-        let image = NSImage.fromSymbol(symbol, pointSize: 28)
-        let iv = NSImageView(image: image)
+    /// The kind's symbol on Kycle's violet tile, like the Settings sections. Red is kept for what
+    /// destroys data, so a bug report doesn't get it.
+    private static func makeIcon(symbol: Symbols) -> NSView {
+        let iv = NSImageView(image: SectionTile.image(symbol, size: 36))
         iv.imageScaling = .scaleProportionallyUpOrDown
-        iv.contentTintColor = tint
+        iv.setAccessibilityElement(false)
         iv.translatesAutoresizingMaskIntoConstraints = false
         iv.fit(36, 36)
         return iv

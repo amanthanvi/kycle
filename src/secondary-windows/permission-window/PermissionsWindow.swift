@@ -99,20 +99,8 @@ class PermissionsWindow: NSWindow {
     }
 
     private func makeHeader() -> NSView {
-        let iconSize = NSSize(width: 50, height: 50)
-        let icon = LightImageView()
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.updateContents(.cgImage(App.appIcon), iconSize)
-        icon.fit(iconSize.width, iconSize.height)
-        let text = NSTextField(wrappingLabelWithString: title)
-        headerLabel = text
-        text.translatesAutoresizingMaskIntoConstraints = false
-        text.font = .systemFont(ofSize: 19.5, weight: .semibold)
-        text.isSelectable = false
-        let header = NSStackView(views: [icon, text])
-        header.translatesAutoresizingMaskIntoConstraints = false
-        header.spacing = 14
-        header.alignment = .centerY
+        let header = WindowHeader(title: title)
+        headerLabel = header.titleLabel
         return header
     }
 
