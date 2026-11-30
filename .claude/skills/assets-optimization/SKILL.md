@@ -29,7 +29,7 @@ find resources -type f \( -iname '*.pdf' -o -iname '*.png' -o -iname '*.jpg' -o 
 
 Group what you see by directory. The buckets are:
 
-- `resources/icons/menubar/` — `menubar-0.pdf` to `menubar-5.pdf`, the template and color icons shown in the macOS menubar. Their numbering is persisted in preferences; don't renumber.
+- `resources/icons/menubar/` — `menubar-0.pdf` to `menubar-2.pdf`, the template and color icons shown in the macOS menubar. Their numbering is persisted in preferences; don't renumber.
 - `resources/icons/app/app.png` — the app icon (`CFBundleIconFile` in `Info.plist` is `app.png`, and `App.appIcon` loads it). **Don't touch** unless the icon itself is being redesigned.
 - `resources/svg-illustrations/` — the editable SVG sources of the Settings and permission illustrations. They do not ship.
 - `resources/native-illustrations/` — `scenes.plist` plus the shared JPEGs, generated from the SVGs by `scripts/assets/compile_illustrations.py`. This is what ships. Never edit by hand.

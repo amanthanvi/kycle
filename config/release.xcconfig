@@ -20,5 +20,5 @@ COPY_PHASE_STRIP = YES
 STRIP_INSTALLED_PRODUCT = YES
 STRIP_STYLE = all
 
-// Per-developer overrides (CODE_SIGN_IDENTITY, SPARKLE_PUBLIC_ED_KEY, …).
+// Per-developer override of CODE_SIGN_IDENTITY; scripts/release.sh refuses any other setting in it.
 #include? "local.xcconfig"

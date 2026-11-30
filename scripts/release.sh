@@ -61,6 +61,7 @@ OUT="$RELEASE_DIR/$TAG"
 APP="$DERIVED_DATA/Build/Products/Release/$APP_NAME.app"
 ZIP="$OUT/$ZIP_NAME"
 APPCAST="$OUT/appcast.xml"
+NOTES="$OUT/release-notes.md"
 BUILD_LOG="$RELEASE_DIR/xcodebuild.log"
 SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
 SCRATCH="$(mktemp -d)"
@@ -85,6 +86,16 @@ step "Checking the working tree"
 COMMIT="$(git rev-parse HEAD)"
 echo "Releasing $TAG from commit $COMMIT"
 
+# The release must be buildable from its tagged source alone, so the gitignored local file may only
+# choose who signs it.
+[ -z "${XCODE_XCCONFIG_FILE:-}" ] || die "XCODE_XCCONFIG_FILE is set; a release must not depend on uncommitted build settings"
+if [ -f config/local.xcconfig ]; then
+    extra_settings="$(sed -E 's://.*$::' config/local.xcconfig | tr -d '\r' \
+        | awk -F= '{ n = $1; gsub(/[[:space:]]/, "", n); sub(/\[.*/, "", n) } n != "" && n != "CODE_SIGN_IDENTITY" && n != "DEVELOPMENT_TEAM" { print n }' \
+        | sort -u | tr '\n' ' ')"
+    [ -z "$extra_settings" ] || die "config/local.xcconfig sets more than the signing identity (${extra_settings% }); a release must not depend on uncommitted build settings"
+fi
+
 # Installed copies only accept a higher version, so a release at or below an earlier one would never be offered.
 LATEST_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
 if [ -n "$LATEST_TAG" ]; then
@@ -103,7 +114,7 @@ step "Building $APP_NAME $VERSION (Release); log: ${BUILD_LOG#"$ROOT"/}"
 mkdir -p "$RELEASE_DIR"
 rm -rf "$DERIVED_DATA" "$OUT"
 if ! xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
-        -derivedDataPath "$DERIVED_DATA" CURRENT_PROJECT_VERSION="$VERSION" build >"$BUILD_LOG" 2>&1; then
+        -derivedDataPath "$DERIVED_DATA" CURRENT_PROJECT_VERSION="$VERSION" KYCLE_SOURCE_COMMIT="$COMMIT" build >"$BUILD_LOG" 2>&1; then
     tail -n 40 "$BUILD_LOG" >&2
     die "the Release build failed; full log in $BUILD_LOG"
 fi
@@ -115,6 +126,10 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info CFBundleVersion)" = "$VERSION" ] || die "CFBundleVersion is '$(info CFBundleVersion)', expected $VERSION"
 [ "$(info LSMinimumSystemVersion)" = "$MIN_SYSTEM_VERSION" ] || die "LSMinimumSystemVersion is '$(info LSMinimumSystemVersion)', expected $MIN_SYSTEM_VERSION"
 [ "$(info CFBundleIdentifier)" = "$BUNDLE_ID" ] || die "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
+[ "$(info KycleSourceCommit)" = "$COMMIT" ] || die "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
+# Paths baked into the binary would publish the builder's user name and folder layout.
+! grep -rqF -- "$ROOT" "$APP" || die "the built app contains this checkout's path ($ROOT); look for #file or #filePath in the sources"
+! grep -rqF -- "$HOME/" "$APP" || die "the built app contains a path under your home folder"
 ED_PUBLIC_KEY="$(info SUPublicEDKey)" || die "the app's Info.plist has no SUPublicEDKey"
 [ "$ED_PUBLIC_KEY" = "$COMMITTED_ED_PUBLIC_KEY" ] || die "the app embeds SUPublicEDKey '$ED_PUBLIC_KEY', not the committed one in config/base.xcconfig; remove the override from config/local.xcconfig"
 codesign --verify --deep --strict "$APP" || die "codesign --verify --deep --strict rejected $APP"
@@ -223,9 +238,20 @@ cat > "$APPCAST" <<XML
 XML
 xmllint --noout "$APPCAST" || die "the generated appcast.xml is not well-formed XML"
 
+# GPL-3.0 section 6: whoever gets the binary must be able to find the exact source it was built from.
+cat > "$NOTES" <<EOF
+## What's new
+
+- (describe the changes)
+
+## Source
+
+This release was built from commit [${COMMIT:0:12}](https://github.com/$REPO_SLUG/tree/$COMMIT), tagged $TAG. The "Source code" archives below are that commit. Kycle is free software under [GPL-3.0](https://github.com/$REPO_SLUG/blob/$COMMIT/LICENCE.md), with no warranty.
+EOF
+
 step "Done"
 echo "Output (not published):"
-ls -l "$ZIP" "$APPCAST"
+ls -l "$ZIP" "$APPCAST" "$NOTES"
 if [ "$NOTARIZED" = no ]; then
     warn "This build is NOT notarized. Gatekeeper blocks it on other Macs; don't publish it." \
          "Run again with KYCLE_NOTARY_PROFILE set to get a publishable build."
@@ -235,8 +261,11 @@ cat <<EOF
 
 To publish, push commit ${COMMIT:0:12} to GitHub, then run:
 
-  gh release create $TAG --repo $REPO_SLUG --target $COMMIT --title "$APP_NAME $VERSION" --generate-notes \\
+  gh release create $TAG --repo $REPO_SLUG --target $COMMIT --title "$APP_NAME $VERSION" --notes-file "${NOTES#"$ROOT"/}" \\
     "${ZIP#"$ROOT"/}" "${APPCAST#"$ROOT"/}"
+
+Edit ${NOTES#"$ROOT"/} first to say what changed; keep its line naming the source commit.
+Running this script again replaces that file.
 
 Installed copies poll https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml,
 so this release must be published as the latest one (not a draft or pre-release).

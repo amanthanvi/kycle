@@ -76,7 +76,7 @@ class AXCallScheduler {
     /// Run an outgoing AX call, retrying with backoff if the app is unresponsive. `scan: true` routes the
     /// first attempt to the isolated scan pool so a bulk re-scan can't starve event-driven reads. No
     /// throttling — coalesce at the call site if the input self-floods.
-    func schedule(key: String, file: String = #file, function: String = #function, line: Int = #line, context: String = "", pid: pid_t? = nil, scan: Bool = false, block: @escaping () throws -> Void) {
+    func schedule(key: String, file: String = #fileID, function: String = #function, line: Int = #line, context: String = "", pid: pid_t? = nil, scan: Bool = false, block: @escaping () throws -> Void) {
         lock.lock()
         guard var state = keyStates[key] else {
             nextGeneration += 1

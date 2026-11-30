@@ -7,6 +7,7 @@ PRODUCT_BUNDLE_IDENTIFIER = com.amanthanvi.kycle
 // Keep the value bare: scripts/release.sh awk-splits this line to fill that tag.
 MACOSX_DEPLOYMENT_TARGET = 12.0
 // Version of builds that don't pass one: scripts/release.sh overrides it on the xcodebuild command line.
+KYCLE_SOURCE_COMMIT = unknown // scripts/release.sh passes the commit it builds
 // Info.plist needs a value (App.version force-unwraps CFBundleVersion), and it must stay above upstream's
 // last version, 11.10.2, because preference migrations compare against upstream's version numbers.
 CURRENT_PROJECT_VERSION = 12.0.0
