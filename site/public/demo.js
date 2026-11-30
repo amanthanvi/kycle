@@ -19,10 +19,9 @@
     const visible = () => tiles.filter((t) => t.offsetParent !== null);
     let selected = tiles.find((t) => t.classList.contains("is-selected")) || tiles[0];
 
-    panel.tabIndex = 0;
-    panel.setAttribute("role", "listbox");
-    panel.setAttribute("aria-label", "Demo switcher, open windows");
-    list.setAttribute("role", "presentation");
+    list.tabIndex = 0;
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", "Demo switcher, open windows");
     tiles.forEach((t) => {
       t.setAttribute("role", "option");
       t.setAttribute("aria-label", `${t.querySelector(".tile-title").textContent}, ${t.dataset.app}`);
@@ -35,7 +34,7 @@
       selected = tile;
       tile.classList.add("is-selected");
       tile.setAttribute("aria-selected", "true");
-      panel.setAttribute("aria-activedescendant", tile.id);
+      list.setAttribute("aria-activedescendant", tile.id);
     };
     tiles.forEach((t) => t.setAttribute("aria-selected", String(t === selected)));
     select(selected);
@@ -64,7 +63,7 @@
       select(row[0]);
     };
 
-    panel.addEventListener("keydown", (e) => {
+    list.addEventListener("keydown", (e) => {
       if (e.metaKey || e.ctrlKey) return;
       const style = panel.dataset.style;
       const horizontal = style !== "titles";
@@ -75,7 +74,7 @@
         case "ArrowDown": e.preventDefault(); horizontal ? vertical(1) : step(1); break;
         case "ArrowUp": e.preventDefault(); horizontal ? vertical(-1) : step(-1); break;
         case "Enter": e.preventDefault(); status.textContent = `${selected.querySelector(".tile-title").textContent} would come to the front.`; break;
-        case "Escape": e.preventDefault(); panel.blur(); status.textContent = "Left the demo switcher."; break;
+        case "Escape": e.preventDefault(); list.blur(); status.textContent = "Left the demo switcher."; break;
       }
     });
     list.addEventListener("pointerdown", (e) => {
@@ -135,7 +134,7 @@
       const io = new IntersectionObserver((entries) => {
         if (!entries[0].isIntersecting) return;
         io.disconnect();
-        setTimeout(() => { if (document.activeElement !== panel) play(); }, 700);
+        setTimeout(() => { if (document.activeElement !== list) play(); }, 700);
       }, { threshold: 0.6 });
       io.observe(panel);
     }

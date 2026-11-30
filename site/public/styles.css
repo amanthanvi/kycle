@@ -207,9 +207,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .switcher[data-accent="orange"] { --accent: #f7821b; }
 /* Graphite has no hue; the app draws the ring in the label colour at 60% instead. */
 .switcher[data-accent="graphite"] { --accent: color-mix(in srgb, var(--label) 60%, transparent); }
-.switcher:focus-visible { box-shadow: 0 1.5em 4em rgb(10 4 30 / 0.45), 0 0 0 3px #fff, 0 0 0 5px #7339e0; }
+.switcher:has(.tiles:focus-visible) { box-shadow: 0 1.5em 4em rgb(10 4 30 / 0.45), 0 0 0 3px #fff, 0 0 0 5px #7339e0; }
 
-.tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0; max-width: 56em; }
+.tiles { list-style: none; margin: 0; padding: 0; outline: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0; max-width: 56em; }
 .tile { position: relative; border-radius: 0.75em; cursor: default; user-select: none; -webkit-user-select: none; }
 .tile-head { display: flex; align-items: center; gap: 0.4em; min-width: 0; }
 .app-icon { width: 1.4em; height: 1.4em; flex: none; }
@@ -227,6 +227,12 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 
 [data-style="thumbnails"] .tile { --w: calc(7.25em * var(--ar, 1.4)); }
 .thumb { height: 7.25em; width: 100%; }
+.tile[data-ar=".95"] { --ar: 0.95; }
+.tile[data-ar="1.25"] { --ar: 1.25; }
+.tile[data-ar="1.3"] { --ar: 1.3; }
+.tile[data-ar="1.5"] { --ar: 1.5; }
+.tile[data-ar="1.55"] { --ar: 1.55; }
+.tile[data-ar="1.6"] { --ar: 1.6; }
 .plate [data-style="thumbnails"] .tiles { max-width: 45.5em; }
 
 /* App Icons */
@@ -263,22 +269,22 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .win-bar i:nth-child(2) { background: #febc2e; }
 .win-bar i:nth-child(3) { background: #28c840; }
 .win-bar b { flex: 1; height: 0.42em; margin: 0 18% 0 12%; border-radius: 1em; background: rgb(0 0 0 / 0.07); }
-.win-body { flex: 1; min-height: 0; padding: 0.55em 0.65em; display: flex; flex-direction: column; gap: 0.3em; overflow: hidden; }
+.win-body { flex: 1; min-height: 0; padding: 0.5em 0.65em; display: flex; flex-direction: column; gap: 0.26em; overflow: hidden; }
 .bar { display: block; height: 0.28em; border-radius: 1em; background: rgb(0 0 0 / 0.14); flex: none; }
 .w100 { width: 100%; } .w95 { width: 95%; } .w90 { width: 90%; } .w85 { width: 85%; } .w80 { width: 80%; } .w75 { width: 75%; } .w70 { width: 70%; } .w60 { width: 60%; }
 .gap { height: 0.25em; flex: none; }
 .page-h { font-weight: 700; font-size: 0.78em; letter-spacing: -0.01em; }
 .page-s { font-size: 0.5em; color: #66666d; }
-.page img { width: 100%; height: 3.1em; object-fit: cover; border-radius: 0.1em; }
+.page img { width: 100%; height: 2.85em; object-fit: cover; border-radius: 0.1em; }
 .page-split { flex-direction: row; gap: 0.5em; background: #faf6ee; align-items: center; }
 .page-split > div { display: flex; flex-direction: column; gap: 0.32em; flex: 1; }
 .page-split img { width: 3.9em; height: 3.9em; object-fit: cover; border-radius: 0.15em; }
 .page-s2 { font-weight: 600; font-size: 0.5em; margin-bottom: 0.25em; }
 .pill { display: block; width: 3em; height: 0.6em; border-radius: 1em; background: #2f4a3c; margin-top: 0.15em; }
 .list-h, .doc-h { font-weight: 700; font-size: 0.72em; margin-bottom: 0.1em; }
-.list .row { display: flex; align-items: center; gap: 0.35em; font-size: 0.52em; line-height: 1.2; color: #2a2a30; }
+.list .row { display: flex; align-items: center; gap: 0.35em; font-size: 0.48em; line-height: 1.15; color: #2a2a30; }
 .list .row::before { content: ""; width: 0.95em; height: 0.95em; border-radius: 50%; border: 0.12em solid #ff7759; flex: none; }
-.list .row.done { color: #8a8a92; text-decoration: line-through; text-decoration-color: rgb(0 0 0 / 0.3); }
+.list .row.done { color: #6b6b73; text-decoration: line-through; text-decoration-color: rgb(0 0 0 / 0.3); }
 .list .row.done::before { background: #ff7759 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 5.2 4.2 7 7.6 3.2' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
 .term { font-family: ui-monospace, "SF Mono", Menlo, monospace; gap: 0.18em; }
 .t-line { font-size: 0.48em; line-height: 1.3; white-space: nowrap; }
