@@ -86,6 +86,21 @@ class TileView: FlippedView {
         updateSizes(newHeight)
         updatePositions()
         applySearchHighlight()
+        measureFullTitleWidth()
+    }
+
+    /// The width of the whole title, measured once this pass has set the label: on the title as displayed, or,
+    /// when the display is cut short (a search clips and truncates it), on the plain full title in the label's
+    /// own font. Read before the pass sets the label, it measured whatever the previous fill had left there.
+    private func measureFullTitleWidth() {
+        guard label.stringValue != fullTitle else {
+            fullTitleWidth = label.cell!.cellSize.width
+            return
+        }
+        let shown = label.attributedStringValue
+        label.stringValue = fullTitle
+        fullTitleWidth = label.cell!.cellSize.width
+        label.attributedStringValue = shown
     }
 
     func drawHighlight() {
@@ -323,16 +338,11 @@ class TileView: FlippedView {
         if !thumbnail.isHidden {
             if let screenshot = element.thumbnail {
                 thumbnail.contentsGravity = .resize
-                let thumbnailSize = TileView.thumbnailSize(element.thumbnailArea?.size, false)
-                thumbnail.updateContents(screenshot, thumbnailSize)
+                thumbnail.updateContents(screenshot, TileView.thumbnailSize(for: element))
             } else {
-                let reservesWindowGeometry = ThumbnailPlaceholderLayout.reservesWindowGeometry(
-                    element.size, screenRecordingGranted: ScreenRecordingPermission.status == .granted)
-                thumbnail.contentsGravity = reservesWindowGeometry ? .resizeAspect : .resize
-                let sourceSize = reservesWindowGeometry ? element.size : element.icon?.size()
-                let thumbnailSize = TileView.thumbnailSize(sourceSize, !reservesWindowGeometry)
+                thumbnail.contentsGravity = TileView.placeholderReservesWindowGeometry(element) ? .resizeAspect : .resize
                 if element.icon == nil { thumbnail.releaseImage() }
-                thumbnail.updateContents(.cgImage(element.icon), thumbnailSize)
+                thumbnail.updateContents(.cgImage(element.icon), TileView.thumbnailSize(for: element))
             }
         }
         let title = getAppOrAndWindowTitle()
@@ -342,7 +352,6 @@ class TileView: FlippedView {
             setAccessibilityLabel(title)
         }
         fullTitle = title
-        fullTitleWidth = label.cell!.cellSize.width
         label.updateTruncationModeIfNeeded()
         if statusIcons.spaceVisible {
             let spaceIndex = element.spaceIndexes.first
@@ -639,20 +648,42 @@ class TileView: FlippedView {
     }
 
     private func setFrameWidthHeight(_ newHeight: CGFloat) {
-        var contentWidth = CGFloat(0)
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .thumbnails {
+        assignIfDifferent(&frame.size.width, TileView.width(thumbnailWidth: { thumbnail.frame.size.width }))
+        assignIfDifferent(&frame.size.height, newHeight)
+    }
+
+    /// The width `updateRecycledCellWithNewContent` gives this tile for `element` at the current size, worked
+    /// out without touching the tile. The auto-size dry runs (`TilesView.resolveAutoSize`) measure every
+    /// displayed window once per candidate size; filling the whole tile for that (title, attributed text,
+    /// icon, and a rebuilt badge view each time the candidate size changed the icon size) made them most of
+    /// the cost of every show and every search keystroke.
+    func measuredWidth(_ element: Window) -> CGFloat {
+        // a hidden thumbnail is not updated, so the fill keeps whatever width it last had
+        TileView.width(thumbnailWidth: { Appearance.hideThumbnails ? thumbnail.frame.size.width : TileView.thumbnailSize(for: element).width })
+    }
+
+    private static func width(thumbnailWidth: () -> CGFloat) -> CGFloat {
+        let contentWidth: CGFloat
+        switch Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) {
             // Preferred to the width of the image, and the minimum width may be set to be large.
-            contentWidth = thumbnail.frame.size.width
-        } else if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .titles {
-            contentWidth = TileView.maxThumbnailWidth() - Appearance.edgeInsetsSize * 2
-        } else {
-            contentWidth = Appearance.iconSize
+            case .thumbnails: contentWidth = thumbnailWidth()
+            case .titles: contentWidth = TileView.maxThumbnailWidth() - Appearance.edgeInsetsSize * 2
+            case .appIcons: contentWidth = Appearance.iconSize
         }
         let frameWidth = (contentWidth + Appearance.edgeInsetsSize * 2).rounded()
-        let widthMin = TileView.minThumbnailWidth()
-        let width = max(frameWidth, widthMin).rounded()
-        assignIfDifferent(&frame.size.width, width)
-        assignIfDifferent(&frame.size.height, newHeight)
+        return max(frameWidth, TileView.minThumbnailWidth()).rounded()
+    }
+
+    /// The thumbnail's size for `element`: its screenshot's, or else the placeholder's.
+    private static func thumbnailSize(for element: Window) -> NSSize {
+        if element.thumbnail != nil { return thumbnailSize(element.thumbnailArea?.size, false) }
+        let reservesWindowGeometry = placeholderReservesWindowGeometry(element)
+        return thumbnailSize(reservesWindowGeometry ? element.size : element.icon?.size(), !reservesWindowGeometry)
+    }
+
+    private static func placeholderReservesWindowGeometry(_ element: Window) -> Bool {
+        ThumbnailPlaceholderLayout.reservesWindowGeometry(element.size,
+            screenRecordingGranted: ScreenRecordingPermission.status == .granted)
     }
 
     private func getAccessibilityHelp(_ appName: String?, _ dockLabel: String?) -> String {

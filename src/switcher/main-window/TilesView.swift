@@ -511,8 +511,19 @@ class TilesView {
 
     private static func dryRunLayoutTileViews(_ widthMax: CGFloat) -> CGFloat {
         let height = TileView.height(Self.layoutCache.labelHeight)
-        let tiles = fillTiles(height).tiles
-        return TileGridLayout.compute(gridInput(tiles, height, widthMax)).maxY
+        return TileGridLayout.compute(gridInput(measuredTileWidths(), height, widthMax)).maxY
+    }
+
+    /// The widths `fillTiles` would give the displayed tiles at the current size, in the same order, without
+    /// filling them.
+    private static func measuredTileWidths() -> [CGFloat] {
+        var widths = [CGFloat]()
+        for index in 0..<min(recycledViews.count, Windows.list.count) {
+            let window = Windows.list[index]
+            guard Windows.shouldDisplay(window) else { continue }
+            widths.append(recycledViews[index].measuredWidth(window))
+        }
+        return widths
     }
 
     /// Puts this render's window on every recycled tile that has one, and releases the images the rest are
@@ -541,8 +552,8 @@ class TilesView {
         return (tiles, false)
     }
 
-    private static func gridInput(_ tiles: [(index: Int, view: TileView)], _ height: CGFloat, _ widthMax: CGFloat) -> TileGridLayout.Input {
-        TileGridLayout.Input(widths: tiles.map { $0.view.frame.size.width }, tileHeight: height, widthMax: widthMax,
+    private static func gridInput(_ widths: [CGFloat], _ height: CGFloat, _ widthMax: CGFloat) -> TileGridLayout.Input {
+        TileGridLayout.Input(widths: widths, tileHeight: height, widthMax: widthMax,
             padding: Appearance.interCellPadding,
             isLeftToRight: App.shared.userInterfaceLayoutDirection == .leftToRight)
     }
@@ -553,7 +564,7 @@ class TilesView {
         let filled = fillTiles(height)
         guard !filled.aborted else { return nil }
         let tiles = filled.tiles
-        let layout = TileGridLayout.compute(gridInput(tiles, height, widthMax))
+        let layout = TileGridLayout.compute(gridInput(tiles.map { $0.view.frame.size.width }, height, widthMax))
         for (position, tile) in tiles.enumerated() {
             tile.view.frame.origin = layout.origins[position]
         }
