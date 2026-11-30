@@ -27,7 +27,6 @@
 "App is hidden" = "Ứng dụng đang ẩn";
 "App is running but has no open window" = "Ứng dụng đang chạy nhưng không có cửa sổ mở";
 "App under the cursor" = "Ứng dụng dưới con trỏ";
-"Apparition delay of Switcher" = "Độ trễ xuất hiện của Trình chuyển đổi";
 "Appearance" = "Giao diện";
 "Application Name" = "Tên ứng dụng";
 "Application Name - Window Title" = "Tên ứng dụng - Tiêu đề cửa sổ";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "Kiểm tra cập nhật ngay…";
 "Check for updates periodically" = "Kiểm tra cập nhật định kỳ";
 "Check for updates…" = "Kiểm tra cập nhật…";
-"Check permissions…" = "Kiểm tra quyền…";
+"Check for Updates…" = "Kiểm tra cập nhật…";
+"Check Permissions…" = "Kiểm tra quyền…";
 "Choose a style" = "Chọn kiểu";
 "Close" = "Đóng";
 "Close window" = "Đóng cửa sổ";
@@ -57,6 +57,7 @@
 "Customize more…" = "Tùy chỉnh thêm…";
 "Dark" = "Tối";
 "Debug Logs" = "Nhật ký gỡ lỗi";
+"Delay before the switcher appears" = "Độ trễ trước khi Trình chuyển đổi xuất hiện";
 "Device Control" = "Điều khiển thiết bị";
 "Disabled" = "Đã tắt";
 "Do Not Move" = "Không di chuyển";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "ví dụ: com.example.app";
 "e.g. Debug" = "ví dụ: Debug";
 "End" = "Cuối";
+"Enter or exit full screen" = "Vào hoặc thoát toàn màn hình";
 "Exceptions" = "Ngoại lệ";
 "Export settings…" = "Xuất cài đặt…";
-"Fade in animation of Preview" = "Hoạt ảnh hiện dần của Bản xem trước";
-"Fade out animation of Switcher" = "Hoạt ảnh mờ dần của Trình chuyển đổi";
+"Fade in the window preview" = "Hiện dần bản xem trước cửa sổ";
+"Fade out the switcher when it closes" = "Làm mờ dần Trình chuyển đổi khi đóng";
 "Failed to import settings" = "Không thể nhập cài đặt";
 "Filtering" = "Bộ lọc";
 "Find a window by typing" = "Tìm cửa sổ bằng cách nhập";
 "Focus" = "Tiêu điểm";
 "Focus selected window" = "Đặt tiêu điểm cửa sổ đã chọn";
-"Fullscreen/Defullscreen window" = "Bật/Tắt toàn màn hình cửa sổ";
 "General" = "Tổng quát";
 "Gesture" = "Cử chỉ";
 "Go back" = "Quay lại";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "Giúp cải thiện Kycle";
 "Hide" = "Ẩn";
 "Hide colored circles on mouse hover" = "Ẩn các vòng tròn màu khi di chuột";
+"Hide or show app" = "Ẩn hoặc hiển thị ứng dụng";
 "Hide Space number labels" = "Ẩn nhãn số Không gian";
 "Hide status icons" = "Ẩn biểu tượng trạng thái";
 "Hide windows" = "Ẩn cửa sổ";
-"Hide/Show app" = "Ẩn/Hiển thị ứng dụng";
 "Hold" = "Giữ";
 "hold" = "giữ";
 "I can move myself to the Applications folder if you'd like." = "Nếu bạn muốn, tôi có thể tự di chuyển vào thư mục Ứng dụng.";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle được cung cấp mà hoàn toàn không có bảo hành. Đây là phần mềm tự do: bạn có thể phân phối lại và sửa đổi nó theo các điều khoản của GNU General Public License, phiên bản 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle không thể truy cập bàn phím hoặc chuột. Bạn có thể thử lại hoặc thoát Kycle.";
 "Kycle couldn’t start." = "Không thể khởi động Kycle.";
+"Kycle has the permissions it needs" = "Kycle đã có các quyền cần thiết";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle là một bản fork của AltTab do Louis Pontoise và các cộng tác viên phát triển";
 "Kycle is ready" = "Kycle đã sẵn sàng";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle đang chạy mà không có quyền Ghi màn hình. %@ sẽ không hiển thị.";
@@ -122,7 +124,7 @@
 "Medium" = "Trung bình";
 "Menubar icon" = "Biểu tượng thanh menu";
 "Middle" = "Giữa";
-"Minimize/Deminimize window" = "Thu nhỏ/Khôi phục cửa sổ";
+"Minimize or restore window" = "Thu nhỏ hoặc khôi phục cửa sổ";
 "Miscellaneous" = "Khác";
 "Move to Applications Folder" = "Di chuyển vào thư mục Ứng dụng";
 "Move to Applications folder?" = "Di chuyển vào thư mục Ứng dụng?";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "Biểu tượng màu đỏ có số %@";
 "Report a bug" = "Báo cáo lỗi";
 "Report on current version" = "Báo cáo trên phiên bản hiện tại";
+"Reset all settings?" = "Đặt lại tất cả cài đặt?";
 "Reset settings and restart" = "Đặt lại cài đặt và khởi động lại";
 "Restart Now" = "Khởi động lại ngay";
 "Safari — Food" = "Safari — Món ăn";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "Chọn cửa sổ bằng phím mũi tên";
 "Select windows using vim keys" = "Chọn cửa sổ bằng phím Vim";
 "Send feedback" = "Gửi phản hồi";
+"Send Feedback…" = "Gửi phản hồi…";
 "Settings imported" = "Đã nhập cài đặt";
 "Settings…" = "Cài đặt…";
 "Shortcut" = "Phím tắt";

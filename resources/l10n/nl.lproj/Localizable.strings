@@ -27,7 +27,6 @@
 "App is hidden" = "App is verborgen";
 "App is running but has no open window" = "App is actief maar heeft geen open venster";
 "App under the cursor" = "App onder de cursor";
-"Apparition delay of Switcher" = "Verschijningsvertraging van wisselaar";
 "Appearance" = "Weergave";
 "Application Name" = "Naam van app";
 "Application Name - Window Title" = "Naam van app - Venstertitel";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "Nu op updates controleren…";
 "Check for updates periodically" = "Regelmatig op updates controleren";
 "Check for updates…" = "Op updates controleren…";
-"Check permissions…" = "Rechten controleren…";
+"Check for Updates…" = "Op updates controleren…";
+"Check Permissions…" = "Rechten controleren…";
 "Choose a style" = "Kies een stijl";
 "Close" = "Sluit";
 "Close window" = "Venster sluiten";
@@ -57,6 +57,7 @@
 "Customize more…" = "Meer aanpassen…";
 "Dark" = "Donker";
 "Debug Logs" = "Foutopsporingslogboeken";
+"Delay before the switcher appears" = "Vertraging voordat de wisselaar verschijnt";
 "Device Control" = "Apparaatbeheer";
 "Disabled" = "Uitgeschakeld";
 "Do Not Move" = "Niet verplaatsen";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "bijv. com.example.app";
 "e.g. Debug" = "bijv. Debug";
 "End" = "Einde";
+"Enter or exit full screen" = "Volledig scherm openen of sluiten";
 "Exceptions" = "Uitzonderingen";
 "Export settings…" = "Instellingen exporteren…";
-"Fade in animation of Preview" = "Fade-in-animatie van voorvertoning";
-"Fade out animation of Switcher" = "Fade-out-animatie van wisselaar";
+"Fade in the window preview" = "Venstervoorvertoning infaden";
+"Fade out the switcher when it closes" = "Wisselaar uitfaden bij sluiten";
 "Failed to import settings" = "Importeren van instellingen mislukt";
 "Filtering" = "Filteren";
 "Find a window by typing" = "Vind een venster door te typen";
 "Focus" = "Focus";
 "Focus selected window" = "Geselecteerd venster focussen";
-"Fullscreen/Defullscreen window" = "Venster in/uit volledig scherm";
 "General" = "Algemeen";
 "Gesture" = "Gebaar";
 "Go back" = "Terug";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "Help Kycle verbeteren";
 "Hide" = "Verberg";
 "Hide colored circles on mouse hover" = "Gekleurde cirkels verbergen bij aanwijzen met muis";
+"Hide or show app" = "App verbergen of tonen";
 "Hide Space number labels" = "Nummerlabels van Spaces verbergen";
 "Hide status icons" = "Statussymbolen verbergen";
 "Hide windows" = "Vensters verbergen";
-"Hide/Show app" = "Verberg/Toon app";
 "Hold" = "Vasthouden";
 "hold" = "vasthouden";
 "I can move myself to the Applications folder if you'd like." = "Ik kan mezelf naar de map Programma's verplaatsen als je dat wilt.";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle wordt geleverd zonder enige garantie. Het is vrije software: je mag het verder verspreiden en wijzigen onder de voorwaarden van de GNU General Public License, versie 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle kon geen toegang krijgen tot het toetsenbord of de muis. Je kunt het opnieuw proberen of Kycle afsluiten.";
 "Kycle couldn’t start." = "Kycle kon niet starten.";
+"Kycle has the permissions it needs" = "Kycle heeft de benodigde toestemmingen";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle is een fork van AltTab, gemaakt door Louis Pontoise en bijdragers";
 "Kycle is ready" = "Kycle is klaar";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle werkt zonder toegang voor Schermopname. %@ worden niet weergegeven.";
@@ -122,7 +124,7 @@
 "Medium" = "Middelgroot";
 "Menubar icon" = "Menubalksymbool";
 "Middle" = "Midden";
-"Minimize/Deminimize window" = "Minimaliseer/Demaximaliseer venster";
+"Minimize or restore window" = "Venster minimaliseren of herstellen";
 "Miscellaneous" = "Diversen";
 "Move to Applications Folder" = "Verplaats naar map Programma's";
 "Move to Applications folder?" = "Naar map Programma's verplaatsen?";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "Rode badge met het getal %@";
 "Report a bug" = "Een bug melden";
 "Report on current version" = "Rapporteren over huidige versie";
+"Reset all settings?" = "Alle instellingen herstellen?";
 "Reset settings and restart" = "Instellingen herstellen en herstarten";
 "Restart Now" = "Herstart nu";
 "Safari — Food" = "Safari — Eten";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "Vensters selecteren met pijltjestoetsen";
 "Select windows using vim keys" = "Vensters selecteren met Vim-toetsen";
 "Send feedback" = "Feedback versturen";
+"Send Feedback…" = "Feedback versturen…";
 "Settings imported" = "Instellingen geïmporteerd";
 "Settings…" = "Instellingen…";
 "Shortcut" = "Sneltoets";

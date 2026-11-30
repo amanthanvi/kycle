@@ -153,6 +153,7 @@ class LabelAndControl: NSObject {
         view.onClick = onClick
         view.onMouseEntered = onMouseEntered
         view.onMouseExited = onMouseExited
+        exposeToAccessibility(view, imageView, searchableTooltipTexts)
         NSLayoutConstraint.activate([
             imageView.topAnchor.constraint(equalTo: view.topAnchor),
             imageView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -160,6 +161,22 @@ class LabelAndControl: NSObject {
             imageView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         return view
+    }
+
+    /// The explanation only shows in a popover on pointer hover, which VoiceOver never triggers. The view
+    /// reads as the explanation itself instead, and the glyph inside it (a symbol-font character) stays silent.
+    private static func exposeToAccessibility(_ view: ClickHoverImageView, _ glyph: NSView, _ texts: [String]) {
+        glyph.setAccessibilityElement(false)
+        guard !texts.isEmpty else { return }
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.staticText)
+        view.setAccessibilityLabel(texts.joined(separator: "\n"))
+    }
+
+    /// Image-only buttons have no title for VoiceOver to read; their tooltip says what they do.
+    static func setOverrideSymbolButtonTooltip(_ button: NSButton, _ tooltip: String?) {
+        button.toolTip = tooltip
+        button.setAccessibilityLabel(tooltip)
     }
 
     static func dropdown_(_ rawName: String, _ macroPreferences: [MacroPreference]) -> NSPopUpButton {

@@ -716,7 +716,7 @@ extension ShortcutEditor {
     /// binding's `bind()` based on `Preferences.hasOverride`.
     static func makeUnlinkButton() -> NSButton {
         let button = LabelAndControl.makeOverrideSymbolButton(NSImage.fromSymbol(.link, pointSize: 14))
-        button.toolTip = NSLocalizedString("Sync with global value", comment: "")
+        LabelAndControl.setOverrideSymbolButtonTooltip(button, NSLocalizedString("Sync with global value", comment: ""))
         return button
     }
 }

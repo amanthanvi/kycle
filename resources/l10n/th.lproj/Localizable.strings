@@ -27,7 +27,6 @@
 "App is hidden" = "แอปถูกซ่อน";
 "App is running but has no open window" = "แอปกำลังทำงานแต่ไม่มีหน้าต่างที่เปิดอยู่";
 "App under the cursor" = "แอปใต้เคอร์เซอร์";
-"Apparition delay of Switcher" = "ความล่าช้าในการปรากฏของตัวสลับ";
 "Appearance" = "ลักษณะ";
 "Application Name" = "ชื่อแอปพลิเคชัน";
 "Application Name - Window Title" = "ชื่อแอปพลิเคชัน - ชื่อหน้าต่าง";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "ตรวจหาอัปเดตทันที…";
 "Check for updates periodically" = "ตรวจหาอัปเดตเป็นระยะ";
 "Check for updates…" = "ตรวจหาอัปเดต…";
-"Check permissions…" = "ตรวจสอบสิทธิ์…";
+"Check for Updates…" = "ตรวจหาอัปเดต…";
+"Check Permissions…" = "ตรวจสอบสิทธิ์…";
 "Choose a style" = "เลือกสไตล์";
 "Close" = "ปิด";
 "Close window" = "ปิดหน้าต่าง";
@@ -57,6 +57,7 @@
 "Customize more…" = "ปรับแต่งเพิ่มเติม…";
 "Dark" = "มืด";
 "Debug Logs" = "บันทึกการแก้ไขข้อบกพร่อง";
+"Delay before the switcher appears" = "ระยะหน่วงก่อนตัวสลับปรากฏ";
 "Device Control" = "การควบคุมอุปกรณ์";
 "Disabled" = "ปิดใช้งาน";
 "Do Not Move" = "ไม่ย้าย";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "เช่น com.example.app";
 "e.g. Debug" = "เช่น Debug";
 "End" = "สิ้นสุด";
+"Enter or exit full screen" = "เข้าหรือออกจากโหมดเต็มหน้าจอ";
 "Exceptions" = "ข้อยกเว้น";
 "Export settings…" = "ส่งออกการตั้งค่า…";
-"Fade in animation of Preview" = "แอนิเมชันค่อยๆ ปรากฏของการแสดงตัวอย่าง";
-"Fade out animation of Switcher" = "แอนิเมชันค่อยๆ จางหายของตัวสลับ";
+"Fade in the window preview" = "ค่อยๆ แสดงตัวอย่างหน้าต่าง";
+"Fade out the switcher when it closes" = "ค่อยๆ จางตัวสลับเมื่อปิด";
 "Failed to import settings" = "นำเข้าการตั้งค่าไม่สำเร็จ";
 "Filtering" = "การกรอง";
 "Find a window by typing" = "ค้นหาหน้าต่างด้วยการพิมพ์";
 "Focus" = "โฟกัส";
 "Focus selected window" = "โฟกัสหน้าต่างที่เลือก";
-"Fullscreen/Defullscreen window" = "เต็มหน้าจอ/ออกจากเต็มหน้าจอ";
 "General" = "ทั่วไป";
 "Gesture" = "ท่าทาง";
 "Go back" = "ย้อนกลับ";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "ช่วยปรับปรุง Kycle";
 "Hide" = "ซ่อน";
 "Hide colored circles on mouse hover" = "ซ่อนวงกลมสีเมื่อชี้เมาส์";
+"Hide or show app" = "ซ่อนหรือแสดงแอป";
 "Hide Space number labels" = "ซ่อนป้ายหมายเลขพื้นที่ทำงาน";
 "Hide status icons" = "ซ่อนไอคอนสถานะ";
 "Hide windows" = "ซ่อนหน้าต่าง";
-"Hide/Show app" = "ซ่อน/แสดงแอป";
 "Hold" = "กดค้าง";
 "hold" = "กดค้าง";
 "I can move myself to the Applications folder if you'd like." = "ฉันสามารถย้ายตัวเองไปยังโฟลเดอร์ Applications ได้หากคุณต้องการ";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle ไม่มีการรับประกันใดๆ ทั้งสิ้น Kycle เป็นซอฟต์แวร์เสรี คุณสามารถแจกจ่ายต่อและแก้ไขได้ภายใต้เงื่อนไขของ GNU General Public License เวอร์ชัน 3";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle ไม่สามารถเข้าถึงแป้นพิมพ์หรือเมาส์ได้ คุณสามารถลองอีกครั้งหรือออกจาก Kycle";
 "Kycle couldn’t start." = "ไม่สามารถเริ่ม Kycle ได้";
+"Kycle has the permissions it needs" = "Kycle มีสิทธิ์ที่จำเป็นครบแล้ว";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle เป็นโปรเจกต์ที่แยกมาจาก AltTab ของ Louis Pontoise และผู้ร่วมพัฒนา";
 "Kycle is ready" = "Kycle พร้อมแล้ว";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle กำลังทำงานโดยไม่มีสิทธิ์การบันทึกหน้าจอ %@จะไม่แสดง";
@@ -122,7 +124,7 @@
 "Medium" = "ปานกลาง";
 "Menubar icon" = "ไอคอนแถบเมนู";
 "Middle" = "ตรงกลาง";
-"Minimize/Deminimize window" = "ย่อ/เลิกย่อหน้าต่าง";
+"Minimize or restore window" = "ย่อหรือคืนค่าหน้าต่าง";
 "Miscellaneous" = "เบ็ดเตล็ด";
 "Move to Applications Folder" = "ย้ายไปยังโฟลเดอร์ Applications";
 "Move to Applications folder?" = "ย้ายไปยังโฟลเดอร์ Applications หรือไม่?";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "ป้ายกำกับสีแดงที่มีหมายเลข %@";
 "Report a bug" = "รายงานข้อบกพร่อง";
 "Report on current version" = "รายงานเกี่ยวกับเวอร์ชันปัจจุบัน";
+"Reset all settings?" = "รีเซ็ตการตั้งค่าทั้งหมดใช่ไหม";
 "Reset settings and restart" = "รีเซ็ตการตั้งค่าและรีสตาร์ท";
 "Restart Now" = "รีสตาร์ททันที";
 "Safari — Food" = "Safari — อาหาร";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "เลือกหน้าต่างโดยใช้ปุ่มลูกศร";
 "Select windows using vim keys" = "เลือกหน้าต่างโดยใช้ปุ่ม Vim";
 "Send feedback" = "ส่งคำติชม";
+"Send Feedback…" = "ส่งคำติชม…";
 "Settings imported" = "นำเข้าการตั้งค่าแล้ว";
 "Settings…" = "การตั้งค่า…";
 "Shortcut" = "ทางลัด";
