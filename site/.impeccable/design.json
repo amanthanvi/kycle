@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T15:09:02.969044+00:00",
+  "title": "Design System: Kycle site",
+  "extensions": {
+    "colorMeta": {
+      "spot": {
+        "role": "primary",
+        "displayName": "Icon Violet",
+        "canonical": "#7339e0"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Card Stock",
+        "canonical": "#fcfbfe"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#16121d"
+      }
+    },
+    "shadows": {
+      "keycap": "0 1px 2px rgb(40 20 80 / 0.10)",
+      "switcher-panel": "0 1.5em 4em rgb(10 4 30 / 0.45), 0 0.2em 0.6em rgb(10 4 30 / 0.3)"
+    },
+    "motion": {
+      "ease-out": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "press": "transform 140ms ease-out, scale 0.97",
+      "key-press": "90ms ease-out",
+      "hero-sequence": "Option down, Tab twice (ring moves instantly each time), Option up, once, 1.5s total, skipped with reduced motion"
+    },
+    "breakpoints": {
+      "nav-hidden": "760px",
+      "card-one-column": "820px",
+      "two-to-one": "900px",
+      "hero-side-by-side": "1040px",
+      "demo-phone": "container 560px"
+    },
+    "focus": "2px solid spot, 3px offset; the demo panel gets a white then violet double ring",
+    "northStar": "The quick-reference card",
+    "rules": [
+      "One spot ink",
+      "Keys are typography",
+      "The demo keeps the app's colours",
+      "No eyebrows, no all-caps labels"
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+# kycle.app
+
+The marketing site for Kycle: one static page, with no build step and no server code.
+
+- `public/` is everything that gets deployed: `index.html`, `styles.css`, `demo.js` (optional
+  enhancement; the page reads and downloads without it), the self-hosted Archivo font with its SIL Open
+  Font License, images, `404.html`, and `_headers` (Cloudflare Pages headers: a strict
+  Content-Security-Policy that allows only same-origin files, and cache rules).
+- `og/og.html` is the source of the social card, `public/img/og.jpg` (1200 × 630).
+- `PRODUCT.md`, `DESIGN.md` and `.impeccable/` record the product facts and design decisions the page
+  is held to. They are not deployed.
+
+The page makes no requests to other servers: no analytics, no web fonts from a CDN, no embeds. Keep it
+that way; the CSP in `_headers` blocks anything else.
+
+## Preview
+
+Any static file server pointed at `public/` works, for example from the repository root:
+
+```sh
+python3 -m http.server 8000 --directory site/public
+```
+
+Then open http://localhost:8000. Paths are root-relative (`/styles.css`), so open it through a server
+rather than as a file.
+
+## Deploy
+
+The site is a Cloudflare Pages project named `kycle`, served at https://kycle.app (and `www.kycle.app`).
+It is deployed by uploading `public/` from a checkout; pushing to the repository does not deploy it.
+
+```sh
+CLOUDFLARE_API_TOKEN=<token> npx wrangler@4.169.1 pages deploy site/public --project-name kycle --branch main
+```
+
+The token needs Account → Cloudflare Pages → Edit. `--branch main` makes it the production deployment; any
+other branch name gives a preview address under `kycle.pages.dev`.
+
+How it was set up, in case it has to be done again:
+
+- `wrangler pages project create kycle --production-branch main --force`. Without `--force`, current wrangler
+  versions try to create a Workers project instead.
+- The custom domains were attached through the Pages API, and each has a proxied CNAME to `kycle.pages.dev`
+  in the kycle.app zone. Adding them needs a token with Zone → DNS → Edit as well.
+
+Cloudflare Pages reads `public/_headers` and serves `public/404.html` for unknown paths on its own; both
+were checked on the live site.
