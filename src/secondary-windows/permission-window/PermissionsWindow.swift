@@ -165,16 +165,28 @@ class PermissionsWindow: NSWindow {
             .font: NSFont.systemFont(ofSize: 11.5),
             .underlineStyle: NSUnderlineStyle.single.rawValue,
         ])
-        let warning = NSTextField(labelWithString: "⚠︎ " + NSLocalizedString("Windows will show as app icons", comment: "Permissions window"))
-        warning.translatesAutoresizingMaskIntoConstraints = false
-        warning.font = .systemFont(ofSize: 10.5)
-        warning.textColor = .systemOrange
-        let stack = NSStackView(views: [link, warning])
+        let stack = NSStackView(views: [link, makeWaiveWarning()])
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.orientation = .vertical
         stack.alignment = .trailing
         stack.spacing = 2
         return stack
+    }
+
+    /// The cost of skipping: the text at the secondary label's contrast, the orange only in the symbol,
+    /// where it marks a warning without carrying the words (orange text on the window was 2.2:1).
+    private func makeWaiveWarning() -> NSView {
+        let text = NSTextField(labelWithString: NSLocalizedString("Windows will show as app icons", comment: "Permissions window"))
+        text.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        text.textColor = .secondaryLabelColor
+        let symbol = NSImageView(image: Symbols.warningTriangle.image(pointSize: NSFont.smallSystemFontSize))
+        symbol.contentTintColor = .systemOrange
+        symbol.setAccessibilityElement(false)
+        let warning = NSStackView(views: [symbol, text])
+        warning.spacing = 4
+        warning.alignment = .centerY
+        warning.translatesAutoresizingMaskIntoConstraints = false
+        return warning
     }
 
     private func performPrimaryAction() {

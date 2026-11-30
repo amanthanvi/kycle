@@ -20,6 +20,8 @@ enum Symbols: String, CaseIterable {
     // Inline button icons
     case link = "link"
     case arrowTriangleBranch = "arrow.triangle.branch"
+    // Permissions window
+    case warningTriangle = "exclamationmark.triangle.fill"
     // Feedback window icons
     case ladybug = "ladybug"
     case lightbulb = "lightbulb"
