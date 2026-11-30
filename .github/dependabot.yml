@@ -8,6 +8,11 @@ updates:
     groups:
       dev-tooling:
         patterns: ["*"]
+    ignore:
+      # A new major version of this tooling needs a migration, not a bump: husky 9 no longer reads the
+      # hooks in package.json, and ts-node cannot load TypeScript 7.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: pip
     directory: /scripts/assets
     schedule:
