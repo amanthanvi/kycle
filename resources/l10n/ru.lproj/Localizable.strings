@@ -27,7 +27,6 @@
 "App is hidden" = "Приложение скрыто";
 "App is running but has no open window" = "Приложение запущено, но не имеет открытых окон";
 "App under the cursor" = "Приложение под курсором";
-"Apparition delay of Switcher" = "Задержка появления переключателя";
 "Appearance" = "Оформление";
 "Application Name" = "Название приложения";
 "Application Name - Window Title" = "Название приложения — Заголовок окна";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "Проверить обновления сейчас…";
 "Check for updates periodically" = "Периодически проверять обновления";
 "Check for updates…" = "Проверить обновления…";
-"Check permissions…" = "Проверить разрешения…";
+"Check for Updates…" = "Проверить обновления…";
+"Check Permissions…" = "Проверить разрешения…";
 "Choose a style" = "Выбрать стиль";
 "Close" = "Закрыть";
 "Close window" = "Закрыть окно";
@@ -57,6 +57,7 @@
 "Customize more…" = "Дополнительная настройка…";
 "Dark" = "Тёмная";
 "Debug Logs" = "Журналы отладки";
+"Delay before the switcher appears" = "Задержка перед появлением переключателя";
 "Device Control" = "Управление устройством";
 "Disabled" = "Отключено";
 "Do Not Move" = "Не перемещать";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "напр. com.example.app";
 "e.g. Debug" = "напр. Debug";
 "End" = "Конец";
+"Enter or exit full screen" = "Войти в полноэкранный режим или выйти из него";
 "Exceptions" = "Исключения";
 "Export settings…" = "Экспорт настроек…";
-"Fade in animation of Preview" = "Анимация появления предпросмотра";
-"Fade out animation of Switcher" = "Анимация исчезновения переключателя";
+"Fade in the window preview" = "Плавно показывать предпросмотр окна";
+"Fade out the switcher when it closes" = "Плавно скрывать переключатель при закрытии";
 "Failed to import settings" = "Не удалось импортировать настройки";
 "Filtering" = "Фильтрация";
 "Find a window by typing" = "Найдите окно, набрав текст";
 "Focus" = "Фокус";
 "Focus selected window" = "Сфокусировать выбранное окно";
-"Fullscreen/Defullscreen window" = "Развернуть/свернуть окно на весь экран";
 "General" = "Основные";
 "Gesture" = "Жест";
 "Go back" = "Назад";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "Помочь улучшить Kycle";
 "Hide" = "Скрыть";
 "Hide colored circles on mouse hover" = "Скрывать цветные кружки при наведении курсора";
+"Hide or show app" = "Скрыть или показать приложение";
 "Hide Space number labels" = "Скрывать номера пространств";
 "Hide status icons" = "Скрывать значки статуса";
 "Hide windows" = "Скрывать окна";
-"Hide/Show app" = "Скрыть/показать приложение";
 "Hold" = "Удерживать";
 "hold" = "удерживать";
 "I can move myself to the Applications folder if you'd like." = "Я могу самостоятельно переместиться в папку «Программы», если хотите.";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle поставляется без каких-либо гарантий. Это свободная программа: вы можете распространять и изменять её на условиях GNU General Public License версии 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle не удалось получить доступ к клавиатуре или мыши. Вы можете повторить попытку или выйти из Kycle.";
 "Kycle couldn’t start." = "Не удалось запустить Kycle.";
+"Kycle has the permissions it needs" = "У Kycle есть все нужные разрешения";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle — форк AltTab от Louis Pontoise и участников проекта";
 "Kycle is ready" = "Kycle готов";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle работает без разрешения на запись экрана. %@ не будут отображаться.";
@@ -122,7 +124,7 @@
 "Medium" = "Средний";
 "Menubar icon" = "Значок в строке меню";
 "Middle" = "Середина";
-"Minimize/Deminimize window" = "Свернуть/развернуть окно";
+"Minimize or restore window" = "Свернуть или восстановить окно";
 "Miscellaneous" = "Прочее";
 "Move to Applications Folder" = "Переместить в папку «Программы»";
 "Move to Applications folder?" = "Переместить в папку «Программы»?";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "Красная наклейка с числом %@";
 "Report a bug" = "Сообщить об ошибке";
 "Report on current version" = "Сообщить о текущей версии";
+"Reset all settings?" = "Сбросить все настройки?";
 "Reset settings and restart" = "Сбросить настройки и перезапустить";
 "Restart Now" = "Перезапустить сейчас";
 "Safari — Food" = "Safari — Еда";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "Выбирать окна клавишами со стрелками";
 "Select windows using vim keys" = "Выбирать окна клавишами Vim";
 "Send feedback" = "Отправить отзыв";
+"Send Feedback…" = "Отправить отзыв…";
 "Settings imported" = "Настройки импортированы";
 "Settings…" = "Настройки…";
 "Shortcut" = "Сочетание клавиш";

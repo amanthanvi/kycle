@@ -27,7 +27,6 @@
 "App is hidden" = "Uygulama gizli";
 "App is running but has no open window" = "Uygulama çalışıyor ancak açık penceresi yok";
 "App under the cursor" = "İmlecin altındaki uygulama";
-"Apparition delay of Switcher" = "Değiştiricinin görünme gecikmesi";
 "Appearance" = "Görünüm";
 "Application Name" = "Uygulama Adı";
 "Application Name - Window Title" = "Uygulama Adı - Pencere Başlığı";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "Şimdi güncellemeleri denetle…";
 "Check for updates periodically" = "Güncellemeleri düzenli olarak denetle";
 "Check for updates…" = "Güncellemeleri denetle…";
-"Check permissions…" = "İzinleri denetle…";
+"Check for Updates…" = "Güncellemeleri denetle…";
+"Check Permissions…" = "İzinleri denetle…";
 "Choose a style" = "Bir stil seçin";
 "Close" = "Kapat";
 "Close window" = "Pencereyi kapat";
@@ -57,6 +57,7 @@
 "Customize more…" = "Daha fazla özelleştir…";
 "Dark" = "Karanlık";
 "Debug Logs" = "Hata ayıklama günlükleri";
+"Delay before the switcher appears" = "Değiştirici görünmeden önceki gecikme";
 "Device Control" = "Aygıt Denetimi";
 "Disabled" = "Devre dışı";
 "Do Not Move" = "Taşıma";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "örn. com.example.app";
 "e.g. Debug" = "örn. Debug";
 "End" = "Son";
+"Enter or exit full screen" = "Tam ekrana gir veya çık";
 "Exceptions" = "İstisnalar";
 "Export settings…" = "Ayarları dışa aktar…";
-"Fade in animation of Preview" = "Önizlemenin yumuşak geçişle açılma animasyonu";
-"Fade out animation of Switcher" = "Değiştiricinin yumuşak geçişle kapanma animasyonu";
+"Fade in the window preview" = "Pencere önizlemesini yumuşakça göster";
+"Fade out the switcher when it closes" = "Değiştiriciyi kapanırken yumuşakça gizle";
 "Failed to import settings" = "Ayarlar içe aktarılamadı";
 "Filtering" = "Filtreleme";
 "Find a window by typing" = "Yazarak pencere bulun";
 "Focus" = "Odak";
 "Focus selected window" = "Seçili pencereye odaklan";
-"Fullscreen/Defullscreen window" = "Pencereyi tam ekran yap/tam ekrandan çıkar";
 "General" = "Genel";
 "Gesture" = "Hareket";
 "Go back" = "Geri dön";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "Kycle’ın geliştirilmesine yardımcı olun";
 "Hide" = "Gizle";
 "Hide colored circles on mouse hover" = "Fare üzerine geldiğinde renkli daireleri gizle";
+"Hide or show app" = "Uygulamayı gizle veya göster";
 "Hide Space number labels" = "Alan numarası etiketlerini gizle";
 "Hide status icons" = "Durum simgelerini gizle";
 "Hide windows" = "Pencereleri gizle";
-"Hide/Show app" = "Uygulamayı gizle/göster";
 "Hold" = "Basılı tut";
 "hold" = "basılı tut";
 "I can move myself to the Applications folder if you'd like." = "İsterseniz kendimi Uygulamalar klasörüne taşıyabilirim.";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle hiçbir garanti olmaksızın sunulur. Özgür bir yazılımdır: GNU General Public License sürüm 3’ün koşulları altında yeniden dağıtabilir ve değiştirebilirsiniz.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle klavyeye veya fareye erişemedi. Yeniden deneyebilir veya Kycle’dan çıkabilirsiniz.";
 "Kycle couldn’t start." = "Kycle başlatılamadı.";
+"Kycle has the permissions it needs" = "Kycle gerekli izinlere sahip";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle, Louis Pontoise ve katkıda bulunanların geliştirdiği AltTab’ın bir çatalıdır";
 "Kycle is ready" = "Kycle hazır";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle, Ekran Kaydı izinleri olmadan çalışıyor. %@ gösterilmeyecek.";
@@ -122,7 +124,7 @@
 "Medium" = "Orta";
 "Menubar icon" = "Menü çubuğu simgesi";
 "Middle" = "Orta";
-"Minimize/Deminimize window" = "Pencereyi küçült/küçültmeyi geri al";
+"Minimize or restore window" = "Pencereyi küçült veya geri yükle";
 "Miscellaneous" = "Çeşitli";
 "Move to Applications Folder" = "Uygulamalar Klasörüne Taşı";
 "Move to Applications folder?" = "Uygulamalar klasörüne taşınsın mı?";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "%@ sayılı kırmızı işaret";
 "Report a bug" = "Hata bildir";
 "Report on current version" = "Mevcut sürümde bildir";
+"Reset all settings?" = "Tüm ayarlar sıfırlansın mı?";
 "Reset settings and restart" = "Ayarları sıfırla ve yeniden başlat";
 "Restart Now" = "Şimdi Yeniden Başlat";
 "Safari — Food" = "Safari — Yemek";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "Pencereleri ok tuşlarıyla seç";
 "Select windows using vim keys" = "Pencereleri Vim tuşlarıyla seç";
 "Send feedback" = "Geri bildirim gönder";
+"Send Feedback…" = "Geri bildirim gönder…";
 "Settings imported" = "Ayarlar içe aktarıldı";
 "Settings…" = "Ayarlar…";
 "Shortcut" = "Kısayol";

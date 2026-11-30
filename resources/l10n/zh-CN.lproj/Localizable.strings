@@ -27,7 +27,6 @@
 "App is hidden" = "应用已隐藏";
 "App is running but has no open window" = "应用正在运行但没有打开的窗口";
 "App under the cursor" = "光标下方的应用";
-"Apparition delay of Switcher" = "切换器出现延迟";
 "Appearance" = "外观";
 "Application Name" = "应用名称";
 "Application Name - Window Title" = "应用名称 - 窗口标题";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "立即检查更新…";
 "Check for updates periodically" = "定期检查更新";
 "Check for updates…" = "检查更新…";
-"Check permissions…" = "检查权限…";
+"Check for Updates…" = "检查更新…";
+"Check Permissions…" = "检查权限…";
 "Choose a style" = "选择样式";
 "Close" = "关闭";
 "Close window" = "关闭窗口";
@@ -57,6 +57,7 @@
 "Customize more…" = "更多自定义…";
 "Dark" = "深色";
 "Debug Logs" = "调试日志";
+"Delay before the switcher appears" = "切换器出现前的延迟";
 "Device Control" = "设备控制";
 "Disabled" = "已停用";
 "Do Not Move" = "不移动";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "例如 com.example.app";
 "e.g. Debug" = "例如 Debug";
 "End" = "末尾";
+"Enter or exit full screen" = "进入或退出全屏";
 "Exceptions" = "例外";
 "Export settings…" = "导出设置…";
-"Fade in animation of Preview" = "预览淡入动画";
-"Fade out animation of Switcher" = "切换器淡出动画";
+"Fade in the window preview" = "淡入窗口预览";
+"Fade out the switcher when it closes" = "关闭时淡出切换器";
 "Failed to import settings" = "导入设置失败";
 "Filtering" = "筛选";
 "Find a window by typing" = "输入文字查找窗口";
 "Focus" = "聚焦";
 "Focus selected window" = "聚焦所选窗口";
-"Fullscreen/Defullscreen window" = "全屏/退出全屏窗口";
 "General" = "通用";
 "Gesture" = "手势";
 "Go back" = "返回";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "帮助改进 Kycle";
 "Hide" = "隐藏";
 "Hide colored circles on mouse hover" = "鼠标悬停时隐藏彩色圆圈";
+"Hide or show app" = "隐藏或显示应用";
 "Hide Space number labels" = "隐藏桌面编号标签";
 "Hide status icons" = "隐藏状态图标";
 "Hide windows" = "隐藏窗口";
-"Hide/Show app" = "隐藏/显示应用";
 "Hold" = "按住";
 "hold" = "按住";
 "I can move myself to the Applications folder if you'd like." = "如果您愿意,我可以将自己移动到应用程序文件夹。";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle 不提供任何担保。它是自由软件：你可以依据 GNU General Public License 第 3 版的条款再发布和修改它。";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle 无法访问键盘或鼠标。你可以重试或退出 Kycle。";
 "Kycle couldn’t start." = "Kycle 无法启动。";
+"Kycle has the permissions it needs" = "Kycle 已获得所需的权限";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle 是 Louis Pontoise 及贡献者开发的 AltTab 的分支";
 "Kycle is ready" = "Kycle 已准备就绪";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle 正在运行但未获得屏幕录制权限。%@将无法显示。";
@@ -122,7 +124,7 @@
 "Medium" = "中";
 "Menubar icon" = "菜单栏图标";
 "Middle" = "中间";
-"Minimize/Deminimize window" = "最小化/还原窗口";
+"Minimize or restore window" = "最小化或还原窗口";
 "Miscellaneous" = "其他";
 "Move to Applications Folder" = "移动到应用程序文件夹";
 "Move to Applications folder?" = "要移动到应用程序文件夹吗？";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "带有数字 %@ 的红色标记";
 "Report a bug" = "报告错误";
 "Report on current version" = "在当前版本上报告";
+"Reset all settings?" = "要重置所有设置吗？";
 "Reset settings and restart" = "重置设置并重启";
 "Restart Now" = "立即重启";
 "Safari — Food" = "Safari — 美食";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "使用方向键选择窗口";
 "Select windows using vim keys" = "使用 Vim 键选择窗口";
 "Send feedback" = "发送反馈";
+"Send Feedback…" = "发送反馈…";
 "Settings imported" = "设置已导入";
 "Settings…" = "设置…";
 "Shortcut" = "快捷键";

@@ -27,7 +27,6 @@
 "App is hidden" = "التطبيق مخفي";
 "App is running but has no open window" = "التطبيق قيد التشغيل ولكن ليس لديه نافذة مفتوحة";
 "App under the cursor" = "التطبيق أسفل المؤشر";
-"Apparition delay of Switcher" = "تأخير ظهور المُحوّل";
 "Appearance" = "المظهر";
 "Application Name" = "اسم التطبيق";
 "Application Name - Window Title" = "اسم التطبيق - عنوان النافذة";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "البحث عن التحديثات الآن…";
 "Check for updates periodically" = "البحث عن التحديثات بشكل دوري";
 "Check for updates…" = "البحث عن التحديثات…";
-"Check permissions…" = "التحقق من الأذونات…";
+"Check for Updates…" = "البحث عن التحديثات…";
+"Check Permissions…" = "التحقق من الأذونات…";
 "Choose a style" = "اختر نمطًا";
 "Close" = "إغلاق";
 "Close window" = "إغلاق النافذة";
@@ -57,6 +57,7 @@
 "Customize more…" = "تخصيص المزيد…";
 "Dark" = "مظلم";
 "Debug Logs" = "سجلات التصحيح";
+"Delay before the switcher appears" = "التأخير قبل ظهور المُحوّل";
 "Device Control" = "التحكم في الأجهزة";
 "Disabled" = "مُعطّل";
 "Do Not Move" = "عدم النقل";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "مثال: com.example.app";
 "e.g. Debug" = "مثال: Debug";
 "End" = "النهاية";
+"Enter or exit full screen" = "الدخول إلى ملء الشاشة أو الخروج منه";
 "Exceptions" = "استثناءات";
 "Export settings…" = "تصدير الإعدادات…";
-"Fade in animation of Preview" = "حركة الظهور التدريجي للمعاينة";
-"Fade out animation of Switcher" = "حركة الاختفاء التدريجي للمُحوّل";
+"Fade in the window preview" = "إظهار معاينة النافذة تدريجيًا";
+"Fade out the switcher when it closes" = "إخفاء المُحوّل تدريجيًا عند إغلاقه";
 "Failed to import settings" = "فشل استيراد الإعدادات";
 "Filtering" = "التصفية";
 "Find a window by typing" = "اعثر على نافذة بالكتابة";
 "Focus" = "التركيز";
 "Focus selected window" = "التركيز على النافذة المحددة";
-"Fullscreen/Defullscreen window" = "ملء الشاشة/إلغاء ملء الشاشة للنافذة";
 "General" = "عام";
 "Gesture" = "الإيماءة";
 "Go back" = "العودة";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "ساعد في تحسين Kycle";
 "Hide" = "إخفاء";
 "Hide colored circles on mouse hover" = "إخفاء الدوائر الملوّنة عند تمرير الفأرة";
+"Hide or show app" = "إخفاء التطبيق أو إظهاره";
 "Hide Space number labels" = "إخفاء تسميات أرقام المساحات";
 "Hide status icons" = "إخفاء رموز الحالة";
 "Hide windows" = "إخفاء النوافذ";
-"Hide/Show app" = "إخفاء/إظهار التطبيق";
 "Hold" = "الاستمرار بالضغط";
 "hold" = "اضغط مطولًا";
 "I can move myself to the Applications folder if you'd like." = "يمكنني نقل نفسي إلى مجلد التطبيقات إذا أردت ذلك.";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "يأتي Kycle دون أي ضمان على الإطلاق. إنه برنامج حر: يمكنك إعادة توزيعه وتعديله وفق شروط GNU General Public License، الإصدار 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "تعذّر على Kycle الوصول إلى لوحة المفاتيح أو الماوس. يمكنك المحاولة مرة أخرى أو إنهاء Kycle.";
 "Kycle couldn’t start." = "تعذّر بدء Kycle.";
+"Kycle has the permissions it needs" = "لدى Kycle الأذونات التي يحتاجها";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle هو نسخة متفرعة من AltTab من تطوير Louis Pontoise والمساهمين";
 "Kycle is ready" = "Kycle جاهز";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "يعمل Kycle بدون أذونات تسجيل الشاشة. لن تظهر %@.";
@@ -122,7 +124,7 @@
 "Medium" = "متوسط";
 "Menubar icon" = "أيقونة شريط القائمة";
 "Middle" = "الوسط";
-"Minimize/Deminimize window" = "تصغير/إلغاء تصغير النافذة";
+"Minimize or restore window" = "تصغير النافذة أو استعادتها";
 "Miscellaneous" = "متفرقات";
 "Move to Applications Folder" = "النقل إلى مجلد التطبيقات";
 "Move to Applications folder?" = "النقل إلى مجلد التطبيقات؟";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "شارة حمراء تحمل الرقم %@";
 "Report a bug" = "الإبلاغ عن خلل";
 "Report on current version" = "الإبلاغ عن الإصدار الحالي";
+"Reset all settings?" = "إعادة تعيين كل الإعدادات؟";
 "Reset settings and restart" = "إعادة تعيين الإعدادات وإعادة التشغيل";
 "Restart Now" = "إعادة التشغيل الآن";
 "Safari — Food" = "Safari — طعام";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "تحديد النوافذ باستخدام مفاتيح الأسهم";
 "Select windows using vim keys" = "تحديد النوافذ باستخدام مفاتيح Vim";
 "Send feedback" = "إرسال ملاحظات";
+"Send Feedback…" = "إرسال ملاحظات…";
 "Settings imported" = "تم استيراد الإعدادات";
 "Settings…" = "الإعدادات…";
 "Shortcut" = "اختصار";

@@ -20,6 +20,8 @@ cue, and the window's only exit was the red close button — which quit the app 
 - `offersGrantAfterSkip(_:accessibility:screenRecording:)` — whether a card offers "Grant permission"
   next to its "Skipped" label.
 - `primaryAction(accessibility:screenRecording:)` — whether the bar's main button grants or closes.
+- `hasEveryPermission(accessibility:screenRecording:)` — whether the header can confirm that nothing is
+  missing, instead of saying that Kycle requires permissions.
 
 ## Behavior & edge cases
 
@@ -39,7 +41,8 @@ cue, and the window's only exit was the red close button — which quit the app 
   (there is nothing to waive yet), and once the flow completes there is nothing left to waive.
 - **The window outlives launch.** At launch it closes by itself once complete. The user can reopen it
   from "Check permissions…", where everything is already resolved, so the main button reads "Close"
-  whenever nothing is live, and "Grant permission" otherwise.
+  whenever nothing is live, and "Grant permission" otherwise. With both granted, the header stops
+  saying that Kycle requires permissions and confirms it has them.
 - **A skip can be undone.** A skipped Screen Recording card offers "Grant permission" next to its
   "Skipped" label. Using it clears the skip, so the step turns live again and the bar offers to grant
   or to skip once more. Not offered while Accessibility is missing, since that step comes first.
@@ -66,6 +69,7 @@ cue, and the window's only exit was the red close button — which quit the app 
 - `testSkippedScreenRecordingOffersGrant` — Accessibility granted, Screen Recording skipped → its card offers to grant.
 - `testOnlySkippedScreenRecordingOffersGrant` — a granted or pending Screen Recording, or the Accessibility card, never offers it.
 - `testSkippedScreenRecordingWaitsForAccessibility` — Accessibility missing → the skipped card offers nothing.
+- `testHeaderConfirmsOnlyWhenBothGranted` — the header confirms with both granted; a skipped Screen Recording keeps the request.
 - `testPrimaryActionGrantsUntilCompleteThenCloses` — the main button grants while a step is live and closes once complete.
 
 The completed Screen Recording badge uses the same orange as “Skipped” when waived;

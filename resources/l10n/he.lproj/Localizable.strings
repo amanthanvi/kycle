@@ -27,7 +27,6 @@
 "App is hidden" = "יישום מוסתר";
 "App is running but has no open window" = "יישום פועל אך אין לו חלון פתוח";
 "App under the cursor" = "היישום מתחת לסמן";
-"Apparition delay of Switcher" = "השהיית הופעת המחליף";
 "Appearance" = "מראה";
 "Application Name" = "שם היישום";
 "Application Name - Window Title" = "שם היישום - כותרת החלון";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "חפש עדכונים כעת…";
 "Check for updates periodically" = "חפש עדכונים מעת לעת";
 "Check for updates…" = "חפש עדכונים…";
-"Check permissions…" = "בדוק הרשאות…";
+"Check for Updates…" = "חפש עדכונים…";
+"Check Permissions…" = "בדוק הרשאות…";
 "Choose a style" = "בחר סגנון";
 "Close" = "סגור";
 "Close window" = "סגור חלון";
@@ -57,6 +57,7 @@
 "Customize more…" = "התאמה אישית נוספת…";
 "Dark" = "כהה";
 "Debug Logs" = "יומני איתור באגים";
+"Delay before the switcher appears" = "השהיה לפני הופעת המחליף";
 "Device Control" = "שליטה במכשיר";
 "Disabled" = "מושבת";
 "Do Not Move" = "אל תעביר";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "לדוגמה: com.example.app";
 "e.g. Debug" = "לדוגמה: Debug";
 "End" = "סוף";
+"Enter or exit full screen" = "כניסה למסך מלא או יציאה ממנו";
 "Exceptions" = "חריגים";
 "Export settings…" = "ייצא הגדרות…";
-"Fade in animation of Preview" = "אנימציית הופעה הדרגתית של התצוגה המקדימה";
-"Fade out animation of Switcher" = "אנימציית היעלמות הדרגתית של המחליף";
+"Fade in the window preview" = "הופעה הדרגתית של התצוגה המקדימה";
+"Fade out the switcher when it closes" = "היעלמות הדרגתית של המחליף בסגירה";
 "Failed to import settings" = "ייבוא ההגדרות נכשל";
 "Filtering" = "סינון";
 "Find a window by typing" = "מציאת חלון באמצעות הקלדה";
 "Focus" = "מיקוד";
 "Focus selected window" = "מקד את החלון הנבחר";
-"Fullscreen/Defullscreen window" = "מסך מלא/יציאה ממסך מלא של חלון";
 "General" = "כללי";
 "Gesture" = "מחווה";
 "Go back" = "חזור";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "סייע בשיפור Kycle";
 "Hide" = "הסתר";
 "Hide colored circles on mouse hover" = "הסתר עיגולים צבעוניים בעת ריחוף עכבר";
+"Hide or show app" = "הסתר או הצג יישום";
 "Hide Space number labels" = "הסתר תוויות מספרי מרחבים";
 "Hide status icons" = "הסתר סמלי מצב";
 "Hide windows" = "הסתר חלונות";
-"Hide/Show app" = "הסתר/הצג יישום";
 "Hold" = "החזק";
 "hold" = "החזק";
 "I can move myself to the Applications folder if you'd like." = "אני יכול להעביר את עצמי לתיקיית היישומים אם תרצה.";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle מסופקת ללא כל אחריות. זוהי תוכנה חופשית: מותר להפיץ ולשנות אותה בהתאם לתנאי GNU General Public License, גרסה 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "ל-Kycle לא הייתה גישה למקלדת או לעכבר. אפשר לנסות שוב או לצאת מ-Kycle.";
 "Kycle couldn’t start." = "לא ניתן היה להפעיל את Kycle.";
+"Kycle has the permissions it needs" = "ל-Kycle יש את ההרשאות הדרושות";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle הוא פורק של AltTab מאת Louis Pontoise והתורמים";
 "Kycle is ready" = "Kycle מוכן";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle פועל ללא הרשאות הקלטת מסך. %@ לא יוצגו.";
@@ -122,7 +124,7 @@
 "Medium" = "בינוני";
 "Menubar icon" = "סמל שורת התפריטים";
 "Middle" = "אמצע";
-"Minimize/Deminimize window" = "מזער/בטל מזעור של חלון";
+"Minimize or restore window" = "מזער או שחזר חלון";
 "Miscellaneous" = "שונות";
 "Move to Applications Folder" = "העבר לתיקיית היישומים";
 "Move to Applications folder?" = "להעביר לתיקיית היישומים?";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "תג אדום עם המספר %@";
 "Report a bug" = "דווח על באג";
 "Report on current version" = "דווח על הגרסה הנוכחית";
+"Reset all settings?" = "לאפס את כל ההגדרות?";
 "Reset settings and restart" = "אפס הגדרות והפעל מחדש";
 "Restart Now" = "הפעל מחדש כעת";
 "Safari — Food" = "Safari — אוכל";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "בחר חלונות באמצעות מקשי חצים";
 "Select windows using vim keys" = "בחר חלונות באמצעות מקשי Vim";
 "Send feedback" = "שלח משוב";
+"Send Feedback…" = "שלח משוב…";
 "Settings imported" = "ההגדרות יובאו";
 "Settings…" = "הגדרות…";
 "Shortcut" = "קיצור דרך";
