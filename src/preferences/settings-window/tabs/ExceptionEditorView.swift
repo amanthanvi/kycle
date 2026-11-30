@@ -243,6 +243,7 @@ class ExceptionEditorView: NSView {
         spacer.translatesAutoresizingMaskIntoConstraints = false
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         spacer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        control.setAccessibilityTitleUIElement(label)
         let row = NSStackView(views: [label, spacer, control])
         row.orientation = .horizontal
         row.alignment = .centerY

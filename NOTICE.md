@@ -3,11 +3,11 @@
 Kycle is a modified version of [AltTab](https://github.com/lwouis/alt-tab-macos), a macOS window switcher.
 
 - **Original work:** AltTab, copyright Louis Pontoise (GitHub: lwouis) and the AltTab contributors, released under the GNU General Public License v3.0. The upstream source files carry no per-file copyright headers; the contributors are listed in [docs/contributors.md](docs/contributors.md).
-- **Fork point:** upstream commit `950c1a4e` (AltTab 11.10.2, dated 2026-11-17). Kycle was forked from it on 2026-11-29. The full upstream history is preserved in this repository.
+- **Fork point:** upstream commit `950c1a4e`, dated 2026-11-17 (AltTab 11.10.2 plus one later commit that only changed its readme). Kycle was forked from it on 2026-11-29. The full upstream history is preserved in this repository.
 - **Modifications**, all made on or after 2026-11-29, in summary:
   - removal of the licence, trial and paywall code, so that every feature is available without payment;
   - removal of the third-party crash-reporting service, of the feedback upload (feedback now opens a GitHub issue in the browser), and of links to the upstream website and donation prompts;
-  - renaming from AltTab to Kycle, with a new bundle identifier, app icon and menu bar icons;
+  - renaming from AltTab to Kycle, with a new bundle identifier, app icon and menu bar icons (AltTab's own logo is no longer offered as a menu bar icon);
   - a new update feed and update-signing key, pointing at this repository's releases;
   - an import of existing AltTab settings on first launch;
   - removal of the bundled Apple SF Pro font (icons are drawn with the system's own symbols at run time) and replacement of the illustration photographs with original artwork;

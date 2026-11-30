@@ -20,8 +20,8 @@
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
-    "@commitlint/config-conventional": "^8.1.0",
-    "glob": "^14.0.2",
+    "@commitlint/config-conventional": "^21.2.4",
+    "glob": "^14.0.6",
     "husky": "^3.0.4",
     "lint-staged": "^17.6.3"
   },
@@ -29,8 +29,8 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "@types/node": "^22.10.2",
+    "@types/node": "^26.6.11",
     "ts-node": "^10.9.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.9.3"
   }
 }

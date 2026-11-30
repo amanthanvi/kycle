@@ -70,7 +70,7 @@ A Debug build has its own bundle identifier, `com.amanthanvi.kycle.dev`, so it k
 
 **Kycle** is deeply integrated with the OS and other apps. Thus doing end-to-end automated QA would be a nightmare. For the time being QA is done manually.
 
-In an attempt to not have too many regressions, this documents will list OS interactions. This should be useful as some of them are very exotic and not many people know about them.
+In an attempt to not have too many regressions, this document lists OS interactions. This should be useful as some of them are very exotic and not many people know about them.
 
 ## List of use-cases
 

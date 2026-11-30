@@ -224,6 +224,9 @@ final class TriggerBinding {
         // Placeholder identifier — replaced in bind().
         holdRecorder = CustomRecorderControl(nil, false, "holdShortcut0")
         nextRecorder = CustomRecorderControl(nil, true, "nextWindowShortcut0")
+        // Both sit in the "Trigger" row, whose title would otherwise name them both.
+        holdRecorder.setAccessibilityLabel(TriggerBinding.holdLabelText)
+        nextRecorder.setAccessibilityLabel(TriggerBinding.selectNextText)
 
         let holdLabelField = LabelAndControl.makeLabel(TriggerBinding.holdLabelText)
         andPressLabel = LabelAndControl.makeLabel(TriggerBinding.andPressText)
@@ -396,6 +399,7 @@ final class AppearancePane {
     /// Preview selected window) are shared with the global appearance UI; reference the same
     /// constants from `AppearanceTab` rather than re-declaring them.
     static let searchableStrings: [String] = [
+        overrideNote,
         AppearanceTab.labelSize,
         AppearanceTab.labelTheme,
         AppearanceTab.labelShortcutStyle,
@@ -405,6 +409,9 @@ final class AppearancePane {
       + AppearanceThemePreference.allCases.map { $0.localizedString }
       + ShortcutStylePreference.allCases.map { $0.localizedString }
 
+    /// These controls start from the Appearance section's values; the note says so, since otherwise the
+    /// pane looks like a second copy of that section.
+    static let overrideNote = NSLocalizedString("Changes here apply to this trigger only. Anything you leave unchanged follows Appearance.", comment: "Settings > Controls > a shortcut or the gesture > Appearance tab: note above the per-trigger appearance controls")
     let view: NSView
     private let style: ShortcutOverrideRadios
     private let size: ShortcutOverrideSegmented
@@ -449,7 +456,7 @@ final class AppearancePane {
             globalValue: { Preferences.previewSelectedWindow },
             onChange: onChange)
 
-        let table = TableGroupView(width: width)
+        let table = TableGroupView(subTitle: AppearancePane.overrideNote, width: width)
         let styleRow = NSStackView(views: [style.stack, style.unlink])
         styleRow.orientation = .horizontal
         styleRow.alignment = .centerY
@@ -716,7 +723,7 @@ extension ShortcutEditor {
     /// binding's `bind()` based on `Preferences.hasOverride`.
     static func makeUnlinkButton() -> NSButton {
         let button = LabelAndControl.makeOverrideSymbolButton(NSImage.fromSymbol(.link, pointSize: 14))
-        button.toolTip = NSLocalizedString("Sync with global value", comment: "")
+        LabelAndControl.setOverrideSymbolButtonTooltip(button, NSLocalizedString("Sync with global value", comment: ""))
         return button
     }
 }

@@ -28,6 +28,9 @@
 /* No comment provided by engineer. */
 "Active screen" = "Active screen";
 
+/* Name of the + button under a list (VoiceOver, tooltip) */
+"Add" = "Add";
+
 /* No comment provided by engineer. */
 "Add a pattern" = "Add a pattern";
 
@@ -86,9 +89,6 @@
 "App under the cursor" = "App under the cursor";
 
 /* No comment provided by engineer. */
-"Apparition delay of Switcher" = "Apparition delay of Switcher";
-
-/* No comment provided by engineer. */
 "Appearance" = "Appearance";
 
 /* No comment provided by engineer. */
@@ -118,6 +118,9 @@
 /* No comment provided by engineer. */
 "Brief description of the change" = "Brief description of the change";
 
+/* Illustration: app.browser */
+"Browser" = "Browser";
+
 /* No comment provided by engineer. */
 "Bundle ID" = "Bundle ID";
 
@@ -127,17 +130,23 @@
 /* No comment provided by engineer. */
 "Capture windows in the background" = "Capture windows in the background";
 
+/* Settings > Controls > a shortcut or the gesture > Appearance tab: note above the per-trigger appearance controls */
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Changes here apply to this trigger only. Anything you leave unchanged follows Appearance.";
+
 /* No comment provided by engineer. */
 "Check for updates now…" = "Check for updates now…";
 
 /* No comment provided by engineer. */
 "Check for updates periodically" = "Check for updates periodically";
 
-/* Menubar option */
+/* No comment provided by engineer. */
 "Check for updates…" = "Check for updates…";
 
-/* Menubar option */
-"Check permissions…" = "Check permissions…";
+/* Menubar option. Title case, as macOS menu items are in English */
+"Check for Updates…" = "Check for Updates…";
+
+/* Menubar option. Title case, as macOS menu items are in English */
+"Check Permissions…" = "Check Permissions…";
 
 /* Onboarding popover; opens Settings on Appearance */
 "Choose a style" = "Choose a style";
@@ -175,6 +184,9 @@
 /* Menubar option */
 "Debug Logs" = "Debug Logs";
 
+/* Settings > Appearance > Animations: a slider in milliseconds */
+"Delay before the switcher appears" = "Delay before the switcher appears";
+
 /* Name of the Accessibility permission since macOS 27: the first half of \"Device Control and Data Access\", as System Settings shows it */
 "Device Control" = "Device Control";
 
@@ -206,16 +218,19 @@
 "End" = "End";
 
 /* No comment provided by engineer. */
+"Enter or exit full screen" = "Enter or exit full screen";
+
+/* No comment provided by engineer. */
 "Exceptions" = "Exceptions";
 
 /* No comment provided by engineer. */
 "Export settings…" = "Export settings…";
 
-/* No comment provided by engineer. */
-"Fade in animation of Preview" = "Fade in animation of Preview";
+/* Settings > Appearance > Animations: a switch. The preview is the full-size image of the selected window */
+"Fade in the window preview" = "Fade in the window preview";
 
-/* No comment provided by engineer. */
-"Fade out animation of Switcher" = "Fade out animation of Switcher";
+/* Settings > Appearance > Animations: a switch */
+"Fade out the switcher when it closes" = "Fade out the switcher when it closes";
 
 /* No comment provided by engineer. */
 "Failed to import settings" = "Failed to import settings";
@@ -231,9 +246,6 @@
 
 /* No comment provided by engineer. */
 "Focus selected window" = "Focus selected window";
-
-/* No comment provided by engineer. */
-"Fullscreen/Defullscreen window" = "Fullscreen/Defullscreen window";
 
 /* No comment provided by engineer. */
 "General" = "General";
@@ -261,19 +273,10 @@
 "Hide" = "Hide";
 
 /* No comment provided by engineer. */
-"Hide colored circles on mouse hover" = "Hide colored circles on mouse hover";
-
-/* No comment provided by engineer. */
-"Hide Space number labels" = "Hide Space number labels";
-
-/* No comment provided by engineer. */
-"Hide status icons" = "Hide status icons";
+"Hide or show app" = "Hide or show app";
 
 /* No comment provided by engineer. */
 "Hide windows" = "Hide windows";
-
-/* No comment provided by engineer. */
-"Hide/Show app" = "Hide/Show app";
 
 /* No comment provided by engineer. */
 "Hold" = "Hold";
@@ -317,6 +320,9 @@
 /* No comment provided by engineer. */
 "Kycle couldn’t start." = "Kycle couldn’t start.";
 
+/* Permissions window title, once both permissions are granted */
+"Kycle has the permissions it needs" = "Kycle has the permissions it needs";
+
 /* About window; links to the upstream project */
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle is a fork of AltTab by Louis Pontoise and contributors";
 
@@ -359,6 +365,9 @@
 /* No comment provided by engineer. */
 "Light" = "Light";
 
+/* Illustration: app.lists */
+"Lists" = "Lists";
+
 /* No comment provided by engineer. */
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@.";
 
@@ -372,10 +381,10 @@
 "Middle" = "Middle";
 
 /* No comment provided by engineer. */
-"Minimize/Deminimize window" = "Minimize/Deminimize window";
+"Minimize or restore window" = "Minimize or restore window";
 
-/* No comment provided by engineer. */
-"Miscellaneous" = "Miscellaneous";
+/* Settings > Controls: a disclosure row that reveals the less common shortcuts */
+"More actions" = "More actions";
 
 /* LetsMove replacement alert */
 "Move to Applications Folder" = "Move to Applications Folder";
@@ -400,12 +409,6 @@
 
 /* No comment provided by engineer. */
 "Non-visible Spaces" = "Non-visible Spaces";
-
-/* Illustration: app.notes, window.checklist */
-"Notes" = "Notes";
-
-/* Illustration: window.checklist */
-"Notes — List" = "Notes — List";
 
 /* No comment provided by engineer. */
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
@@ -467,23 +470,23 @@
 /* VoiceOver description of an app notification badge */
 "Red badge with number %@" = "Red badge with number %@";
 
+/* Name of the − button under a list (VoiceOver, tooltip) */
+"Remove" = "Remove";
+
 /* No comment provided by engineer. */
 "Report a bug" = "Report a bug";
 
 /* No comment provided by engineer. */
 "Report on current version" = "Report on current version";
 
+/* Alert title, above “You can’t undo this action.” */
+"Reset all settings?" = "Reset all settings?";
+
 /* No comment provided by engineer. */
 "Reset settings and restart" = "Reset settings and restart";
 
 /* No comment provided by engineer. */
 "Restart Now" = "Restart Now";
-
-/* Illustration: window.recipes */
-"Safari — Food" = "Safari — Food";
-
-/* Illustration: window.japan */
-"Safari — Trip" = "Safari — Trip";
 
 /* No comment provided by engineer. */
 "Screen including menu bar" = "Screen including menu bar";
@@ -515,8 +518,11 @@
 /* No comment provided by engineer. */
 "Select windows using vim keys" = "Select windows using vim keys";
 
-/* Menubar option */
+/* No comment provided by engineer. */
 "Send feedback" = "Send feedback";
+
+/* Menubar option. Title case, as macOS menu items are in English */
+"Send Feedback…" = "Send Feedback…";
 
 /* No comment provided by engineer. */
 "Settings imported" = "Settings imported";
@@ -531,9 +537,6 @@
 "Shortcut already assigned to: %@" = "Shortcut already assigned to: %@";
 
 /* No comment provided by engineer. */
-"Shortcuts when active" = "Shortcuts when active";
-
-/* Menubar option */
 "Show" = "Show";
 
 /* No comment provided by engineer. */
@@ -544,6 +547,9 @@
 
 /* No comment provided by engineer. */
 "Show at the end" = "Show at the end";
+
+/* Settings > Customize: a switch. The circles are the close, minimize and fullscreen buttons on a thumbnail */
+"Show colored circles on mouse hover" = "Show colored circles on mouse hover";
 
 /* No comment provided by engineer. */
 "Show fullscreen windows" = "Show fullscreen windows";
@@ -568,6 +574,15 @@
 
 /* No comment provided by engineer. */
 "Show single window for all tabs" = "Show single window for all tabs";
+
+/* Settings > Customize: a switch */
+"Show Space number labels" = "Show Space number labels";
+
+/* Settings > Customize: a switch. Status icons mark a minimized or fullscreen window */
+"Show status icons" = "Show status icons";
+
+/* Menubar menu item that opens the window switcher */
+"Show Switcher" = "Show Switcher";
 
 /* No comment provided by engineer. */
 "Show the search hint" = "Show the search hint";
@@ -724,6 +739,9 @@
 
 /* No comment provided by engineer. */
 "When no open window" = "When no open window";
+
+/* Settings > Controls: title of the group of shortcuts that only work while the switcher is on screen */
+"While the switcher is open" = "While the switcher is open";
 
 /* No comment provided by engineer. */
 "Window is fullscreen" = "Window is fullscreen";

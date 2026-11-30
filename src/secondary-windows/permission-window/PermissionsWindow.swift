@@ -19,6 +19,7 @@ class PermissionsWindow: NSWindow {
     private var screenRecordingView: PermissionView!
     private var primaryButton: NSButton!
     private var waiveView: NSView!
+    private var headerLabel: NSTextField!
 
     convenience init() {
         self.init(contentRect: .zero, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
@@ -98,19 +99,8 @@ class PermissionsWindow: NSWindow {
     }
 
     private func makeHeader() -> NSView {
-        let iconSize = NSSize(width: 50, height: 50)
-        let icon = LightImageView()
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.updateContents(.cgImage(App.appIcon), iconSize)
-        icon.fit(iconSize.width, iconSize.height)
-        let text = NSTextField(wrappingLabelWithString: title)
-        text.translatesAutoresizingMaskIntoConstraints = false
-        text.font = .systemFont(ofSize: 19.5, weight: .semibold)
-        text.isSelectable = false
-        let header = NSStackView(views: [icon, text])
-        header.translatesAutoresizingMaskIntoConstraints = false
-        header.spacing = 14
-        header.alignment = .centerY
+        let header = WindowHeader(title: title)
+        headerLabel = header.titleLabel
         return header
     }
 
@@ -147,10 +137,6 @@ class PermissionsWindow: NSWindow {
         let quit = Button(String(format: NSLocalizedString("Quit %@", comment: "%@ is Kycle"), App.name)) { _ in
             App.shared.terminate(nil)
         }
-        quit.attributedTitle = NSAttributedString(string: quit.title, attributes: [
-            .foregroundColor: NSColor.systemRed,
-            .font: NSFont.systemFont(ofSize: 12.5, weight: .medium),
-        ])
         primaryButton = Button(NSLocalizedString("Grant permission", comment: "Permissions window button")) { [weak self] _ in
             self?.performPrimaryAction()
         }
@@ -179,16 +165,28 @@ class PermissionsWindow: NSWindow {
             .font: NSFont.systemFont(ofSize: 11.5),
             .underlineStyle: NSUnderlineStyle.single.rawValue,
         ])
-        let warning = NSTextField(labelWithString: "⚠︎ " + NSLocalizedString("Windows will show as app icons", comment: "Permissions window"))
-        warning.translatesAutoresizingMaskIntoConstraints = false
-        warning.font = .systemFont(ofSize: 10.5)
-        warning.textColor = .systemOrange
-        let stack = NSStackView(views: [link, warning])
+        let stack = NSStackView(views: [link, makeWaiveWarning()])
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.orientation = .vertical
         stack.alignment = .trailing
         stack.spacing = 2
         return stack
+    }
+
+    /// The cost of skipping: the text at the secondary label's contrast, the orange only in the symbol,
+    /// where it marks a warning without carrying the words (orange text on the window was 2.2:1).
+    private func makeWaiveWarning() -> NSView {
+        let text = NSTextField(labelWithString: NSLocalizedString("Windows will show as app icons", comment: "Permissions window"))
+        text.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        text.textColor = .secondaryLabelColor
+        let symbol = NSImageView(image: Symbols.warningTriangle.image(pointSize: NSFont.smallSystemFontSize))
+        symbol.contentTintColor = .systemOrange
+        symbol.setAccessibilityElement(false)
+        let warning = NSStackView(views: [symbol, text])
+        warning.spacing = 4
+        warning.alignment = .centerY
+        warning.translatesAutoresizingMaskIntoConstraints = false
+        return warning
     }
 
     private func performPrimaryAction() {
@@ -213,6 +211,12 @@ class PermissionsWindow: NSWindow {
         screenRecordingView.update(PermissionFlow.state(of: .screenRecording, accessibility: accessibility, screenRecording: screenRecording), screenRecording,
             offersGrantAfterSkip: PermissionFlow.offersGrantAfterSkip(.screenRecording, accessibility: accessibility, screenRecording: screenRecording))
         waiveView.isHidden = !PermissionFlow.showsWaiveOption(accessibility: accessibility, screenRecording: screenRecording)
+        // The window's own title too: VoiceOver, the Window menu and Mission Control read that one.
+        let heading = PermissionFlow.hasEveryPermission(accessibility: accessibility, screenRecording: screenRecording)
+            ? NSLocalizedString("Kycle has the permissions it needs", comment: "Permissions window title, once both permissions are granted")
+            : NSLocalizedString("Kycle requires some permissions", comment: "Permissions window title")
+        headerLabel.stringValue = heading
+        title = heading
         primaryButton.title = PermissionFlow.primaryAction(accessibility: accessibility, screenRecording: screenRecording) == .close
             ? NSLocalizedString("Close", comment: "Permissions window button")
             : NSLocalizedString("Grant permission", comment: "Permissions window button")

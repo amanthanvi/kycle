@@ -71,6 +71,12 @@ enum PermissionFlow {
         return step == .screenRecording && screenRecording == .skipped && accessibility == .granted
     }
 
+    /// Whether the window's header can say everything is in place. A skipped Screen Recording completes the
+    /// flow but is still a permission Kycle asks for, so only two grants change the header.
+    static func hasEveryPermission(accessibility: PermissionStatus, screenRecording: PermissionStatus) -> Bool {
+        return accessibility == .granted && screenRecording == .granted
+    }
+
     enum PrimaryAction: Equatable {
         case grant
         case close

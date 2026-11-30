@@ -117,6 +117,14 @@ final class PermissionFlowTests: XCTestCase {
         XCTAssertFalse(PermissionFlow.offersGrantAfterSkip(.screenRecording, accessibility: .notGranted, screenRecording: .skipped))
     }
 
+    /// The header confirms only when both permissions are granted: a skip completes the flow without granting.
+    func testHeaderConfirmsOnlyWhenBothGranted() {
+        XCTAssertTrue(PermissionFlow.hasEveryPermission(accessibility: .granted, screenRecording: .granted))
+        XCTAssertFalse(PermissionFlow.hasEveryPermission(accessibility: .granted, screenRecording: .skipped))
+        XCTAssertFalse(PermissionFlow.hasEveryPermission(accessibility: .granted, screenRecording: .notGranted))
+        XCTAssertFalse(PermissionFlow.hasEveryPermission(accessibility: .notGranted, screenRecording: .granted))
+    }
+
     /// The bar's main button grants while a step is live, and closes once nothing is left.
     func testPrimaryActionGrantsUntilCompleteThenCloses() {
         XCTAssertEqual(PermissionFlow.primaryAction(accessibility: .notGranted, screenRecording: .notGranted), .grant)

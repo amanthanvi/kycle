@@ -82,10 +82,20 @@ class IllustratedImageThemeView: ClickHoverImageView {
         fatalError("Class only supports programmatic initialization")
     }
 
+    /// A hairline around the preview; the accent ring, drawn in the padding around the artwork, while
+    /// the preview shows the variant of the row under the pointer.
     private func setBorder() {
         layer?.cornerRadius = imageCornerRadius + IllustratedImageThemeView.padding
-        layer?.borderColor = isFocused ? NSColor.systemAccentColor.cgColor : NSColor.lightGray.cgColor
-        layer?.borderWidth = 3
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = isFocused ? 2 : 1
+        withDrawingAppearance {
+            layer?.borderColor = (isFocused ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        setBorder()
     }
 
     private func setFocused(_ focused: Bool) {
@@ -145,10 +155,10 @@ class ShowHideIllustratedView {
     // Row labels exposed so `CustomizeStyleSheet.searchableStrings` can reference them without
     // duplicating `NSLocalizedString` calls. Each is the single source of truth for that row's
     // localized text; `setupItems` below uses these constants when building the rows.
-    static let hideStatusIconsLabel = NSLocalizedString("Hide status icons", comment: "")
+    static let showStatusIconsLabel = NSLocalizedString("Show status icons", comment: "Settings > Customize: a switch. Status icons mark a minimized or fullscreen window")
     static let hideStatusIconsSubtitle = NSLocalizedString("Kycle will show if the window is currently minimized or fullscreen with a status icon.", comment: "")
-    static let hideSpaceNumberLabelsLabel = NSLocalizedString("Hide Space number labels", comment: "")
-    static let hideColoredCirclesLabel = NSLocalizedString("Hide colored circles on mouse hover", comment: "")
+    static let showSpaceNumberLabelsLabel = NSLocalizedString("Show Space number labels", comment: "Settings > Customize: a switch")
+    static let showColoredCirclesLabel = NSLocalizedString("Show colored circles on mouse hover", comment: "Settings > Customize: a switch. The circles are the close, minimize and fullscreen buttons on a thumbnail")
 
     private let style: AppearanceStylePreference
     private var showHideRows = [ShowHideRowInfo]()
@@ -181,37 +191,37 @@ class ShowHideIllustratedView {
     private func setupItems() {
         var hideStatusIcons = ShowHideRowInfo()
         hideStatusIcons.rowId = "hideStatusIcons"
-        hideStatusIcons.uncheckedImage = "show_status_icons"
-        hideStatusIcons.checkedImage = "hide_status_icons"
+        hideStatusIcons.uncheckedImage = "hide_status_icons"
+        hideStatusIcons.checkedImage = "show_status_icons"
         hideStatusIcons.supportedStyles = [.thumbnails, .titles]
-        hideStatusIcons.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.hideStatusIconsLabel)]
+        hideStatusIcons.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showStatusIconsLabel)]
         hideStatusIcons.subTitle = ShowHideIllustratedView.hideStatusIconsSubtitle
-        hideStatusIcons.rightViews.append(LabelAndControl.makeInfoButton(searchableTooltipTexts: [hideStatusIcons.subTitle!], onMouseEntered: { event, view in
-            Popover.shared.show(event: event, positioningView: view, message: hideStatusIcons.subTitle!)
+        hideStatusIcons.rightViews.append(LabelAndControl.makeInfoButton(searchableTooltipTexts: [hideStatusIcons.subTitle!], onMouseEntered: { _, view in
+            Popover.shared.show(positioningView: view, message: hideStatusIcons.subTitle!)
         }, onMouseExited: { event, view in
             Popover.shared.hide()
         }))
-        hideStatusIcons.rightViews.append(LabelAndControl.makeSwitch(hideStatusIcons.rowId, extraAction: { sender in
+        hideStatusIcons.rightViews.append(LabelAndControl.makeInvertedSwitch(hideStatusIcons.rowId, extraAction: { sender in
             self.onCheckboxClicked(sender: sender, rowId: hideStatusIcons.rowId)
         }))
         showHideRows.append(hideStatusIcons)
         var hideSpaceNumberLabels = ShowHideRowInfo()
         hideSpaceNumberLabels.rowId = "hideSpaceNumberLabels"
-        hideSpaceNumberLabels.uncheckedImage = "show_space_number_labels"
-        hideSpaceNumberLabels.checkedImage = "hide_space_number_labels"
+        hideSpaceNumberLabels.uncheckedImage = "hide_space_number_labels"
+        hideSpaceNumberLabels.checkedImage = "show_space_number_labels"
         hideSpaceNumberLabels.supportedStyles = [.thumbnails, .titles]
-        hideSpaceNumberLabels.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.hideSpaceNumberLabelsLabel)]
-        hideSpaceNumberLabels.rightViews.append(LabelAndControl.makeSwitch(hideSpaceNumberLabels.rowId, extraAction: { sender in
+        hideSpaceNumberLabels.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showSpaceNumberLabelsLabel)]
+        hideSpaceNumberLabels.rightViews.append(LabelAndControl.makeInvertedSwitch(hideSpaceNumberLabels.rowId, extraAction: { sender in
             self.onCheckboxClicked(sender: sender, rowId: hideSpaceNumberLabels.rowId)
         }))
         showHideRows.append(hideSpaceNumberLabels)
         var hideColoredCircles = ShowHideRowInfo()
         hideColoredCircles.rowId = "hideColoredCircles"
-        hideColoredCircles.uncheckedImage = "show_colored_circles"
-        hideColoredCircles.checkedImage = "hide_colored_circles"
+        hideColoredCircles.uncheckedImage = "hide_colored_circles"
+        hideColoredCircles.checkedImage = "show_colored_circles"
         hideColoredCircles.supportedStyles = [.thumbnails]
-        hideColoredCircles.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.hideColoredCirclesLabel)]
-        hideColoredCircles.rightViews.append(LabelAndControl.makeSwitch(hideColoredCircles.rowId, extraAction: { sender in
+        hideColoredCircles.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showColoredCirclesLabel)]
+        hideColoredCircles.rightViews.append(LabelAndControl.makeInvertedSwitch(hideColoredCircles.rowId, extraAction: { sender in
             self.onCheckboxClicked(sender: sender, rowId: hideColoredCircles.rowId)
         }))
         showHideRows.append(hideColoredCircles)
@@ -298,7 +308,7 @@ class Popover: NSPopover {
         applySearchHighlightToCurrentMessage()
     }
 
-    func show(event: NSEvent, positioningView: NSView, message: String, extraView: NSView? = nil) {
+    func show(positioningView: NSView, message: String, extraView: NSView? = nil) {
         if !hidingInitiated { return }
         hidingInitiated = false
         let view = NSView()
@@ -322,14 +332,11 @@ class Popover: NSPopover {
         currentMessageLabel = label
         applySearchHighlightToCurrentMessage()
         contentViewController?.view = view
-        // Convert the mouse location to the positioning view's coordinate system
-        let locationInWindow = event.locationInWindow
-        let locationInPositioningView = positioningView.convert(locationInWindow, from: nil)
-        let rect = CGRect(origin: locationInPositioningView, size: .zero)
         appearanceObservation = positioningView.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] view, _ in
             self?.appearance = view.effectiveAppearance
         }
-        show(relativeTo: rect, of: positioningView, preferredEdge: .minX)
+        // Below the info button rather than beside it: beside, it covered the very label it explains.
+        show(relativeTo: positioningView.bounds, of: positioningView, preferredEdge: positioningView.isFlipped ? .maxY : .minY)
     }
 
     private func applySearchHighlightToCurrentMessage() {
@@ -411,7 +418,7 @@ class AppearanceTab: NSObject {
         // 20pt here pushes the TGV content to `container.leading + 20`, while the section title
         // sits at `container.leading + TableGroupView.padding(10)` — a 10pt visible misalignment
         // between the title and the row content below it.
-        let view = TableGroupSetView(originalViews: [appearanceView, multipleScreensView, animationsButton], titleTableGroupSpacing: 15, padding: 0, bottomPadding: 0)
+        let view = TableGroupSetView(originalViews: [appearanceView, multipleScreensView], titleTableGroupSpacing: 15, padding: 0, bottomPadding: 0)
         view.translatesAutoresizingMaskIntoConstraints = false
         view.widthAnchor.constraint(equalToConstant: view.fittingSize.width).isActive = true
         return view
@@ -447,7 +454,7 @@ class AppearanceTab: NSObject {
             }), makeOverrideIcon("appearanceThemeOverride")])
         addAfterKeysReleasedRow(table)
         addPreviewSelectedWindowRow(table)
-        table.addRow(rightViews: customizeStyleButton)
+        table.addRow(rightViews: [animationsButton, customizeStyleButton])
         refreshAllOverrideInfoLabels()
         return table
     }
@@ -471,10 +478,10 @@ class AppearanceTab: NSObject {
         let indices = Preferences.shortcutIndicesWithDifferentValue(overrideBaseName, globalKey: globalKey)
         if indices.isEmpty {
             icon.isHidden = true
-            icon.toolTip = nil
+            LabelAndControl.setOverrideSymbolButtonTooltip(icon, nil)
         } else {
             let numbers = indices.map { String($0 + 1) }.joined(separator: ", ")
-            icon.toolTip = NSLocalizedString("Overridden in Shortcut:", comment: "") + " " + numbers
+            LabelAndControl.setOverrideSymbolButtonTooltip(icon, NSLocalizedString("Overridden in Shortcut:", comment: "") + " " + numbers)
             icon.tag = indices[0]
             icon.isHidden = false
         }

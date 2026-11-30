@@ -114,9 +114,32 @@ class LabelAndControl: NSObject {
         return views
     }
 
+    /// The + and − segments under the shortcut and exception lists are symbols only; these name them
+    /// for VoiceOver and the pointer's tooltip.
+    static func nameAddRemoveSegments(_ segments: NSSegmentedControl) {
+        let names = [NSLocalizedString("Add", comment: "Name of the + button under a list (VoiceOver, tooltip)"),
+                     NSLocalizedString("Remove", comment: "Name of the − button under a list (VoiceOver, tooltip)")]
+        for (segment, name) in names.enumerated() {
+            segments.image(forSegment: segment)?.accessibilityDescription = name
+            segments.setToolTip(name, forSegment: segment)
+        }
+    }
+
     static func makeSwitch(_ rawName: String, extraAction: ActionClosure? = nil) -> Switch {
         let button = Switch(CachedUserDefaults.bool(rawName))
         _ = setupControl(button, rawName, extraAction: extraAction)
+        return button
+    }
+
+    /// A "Show …" switch over a stored `hide…` preference; see `ShowSwitch`.
+    static func makeInvertedSwitch(_ rawName: String, extraAction: ActionClosure? = nil) -> Switch {
+        let button = Switch(ShowSwitch.isOn(storedHide: CachedUserDefaults.bool(rawName)))
+        button.identifier = NSUserInterfaceItemIdentifier(rawName)
+        button.onAction = {
+            guard let control = $0 as? NSButton else { return }
+            Preferences.set(rawName, ShowSwitch.storedValue(isOn: control.state == .on))
+            extraAction?($0)
+        }
         return button
     }
 
@@ -153,6 +176,7 @@ class LabelAndControl: NSObject {
         view.onClick = onClick
         view.onMouseEntered = onMouseEntered
         view.onMouseExited = onMouseExited
+        exposeToAccessibility(view, imageView, searchableTooltipTexts)
         NSLayoutConstraint.activate([
             imageView.topAnchor.constraint(equalTo: view.topAnchor),
             imageView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -160,6 +184,22 @@ class LabelAndControl: NSObject {
             imageView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         return view
+    }
+
+    /// The explanation only shows in a popover on pointer hover, which VoiceOver never triggers. The view
+    /// reads as the explanation itself instead, and the glyph inside it (a symbol-font character) stays silent.
+    private static func exposeToAccessibility(_ view: ClickHoverImageView, _ glyph: NSView, _ texts: [String]) {
+        glyph.setAccessibilityElement(false)
+        guard !texts.isEmpty else { return }
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.staticText)
+        view.setAccessibilityLabel(texts.joined(separator: "\n"))
+    }
+
+    /// Image-only buttons have no title for VoiceOver to read; their tooltip says what they do.
+    static func setOverrideSymbolButtonTooltip(_ button: NSButton, _ tooltip: String?) {
+        button.toolTip = tooltip
+        button.setAccessibilityLabel(tooltip)
     }
 
     static func dropdown_(_ rawName: String, _ macroPreferences: [MacroPreference]) -> NSPopUpButton {
@@ -340,7 +380,7 @@ class LabelAndControl: NSObject {
 
     private static func makeSuffix(_ controlName: String, _ text: String) -> NSTextField {
         let suffix = NSTextField(labelWithString: text)
-        suffix.textColor = .gray
+        suffix.textColor = .secondaryLabelColor
         suffix.identifier = NSUserInterfaceItemIdentifier(controlName + ControlIdentifierDiscriminator.SUFFIX.rawValue)
         SettingsSearchIndex.registerString(text)
         SettingsSearchIndex.registerTarget(SettingsSearchHighlight.highlightTarget(suffix))

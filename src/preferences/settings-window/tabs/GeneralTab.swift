@@ -76,7 +76,7 @@ class GeneralTab {
     @objc static func resetPreferences() {
         let alert = NSAlert()
         alert.alertStyle = .critical
-        alert.messageText = ""
+        alert.messageText = NSLocalizedString("Reset all settings?", comment: "Alert title, above “You can’t undo this action.”")
         alert.informativeText = NSLocalizedString("You can’t undo this action.", comment: "")
         let cancelButton = alert.addButton(withTitle: NSLocalizedString("Cancel", comment: ""))
         cancelButton.keyEquivalent = "\u{1b}" // Escape

@@ -3,11 +3,8 @@ enum MenubarIconPreference: CaseIterable, MacroPreference {
     case outlined
     case filled
     case colored
-    case legacyOutlined
-    case legacyFilled
-    case legacyColored
 
-    var isTemplate: Bool { self != .colored && self != .legacyColored }
+    var isTemplate: Bool { self != .colored }
 
     var localizedString: LocalizedString {
         switch self {
@@ -15,9 +12,6 @@ enum MenubarIconPreference: CaseIterable, MacroPreference {
             case .outlined: return " "
             case .filled: return " "
             case .colored: return " "
-            case .legacyOutlined: return "  "
-            case .legacyFilled: return "  "
-            case .legacyColored: return "  "
         }
     }
 }
@@ -345,9 +339,9 @@ enum AppearanceSizePreference: CaseIterable, SfSymbolMacroPreference {
 
     var symbol: Symbols {
         switch self {
-            case .small: return .moonWaningGibbous
-            case .medium: return .moonLastQuarter
-            case .large: return .moonWaningCrescent
+            case .small: return .squareGrid3x3
+            case .medium: return .squareGrid2x2
+            case .large: return .rectangleSplit2x1
             case .auto: return .sparkles
         }
     }

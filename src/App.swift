@@ -11,7 +11,10 @@ class App: NSApplication {
     static let bundleIdentifier = Bundle.main.bundleIdentifier!
     static let bundleURL = Bundle.main.bundleURL
     static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as! String
+    /// The build number (12.x): what the updater and the preference migrations compare. Not for display.
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as! String
+    /// The version users see (1.x).
+    static let displayVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? version
     static let copyright = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as! String
     static let appIcon: CGImage = {
         let url = Bundle.main.url(forResource: "app", withExtension: "png")!
@@ -574,7 +577,7 @@ extension App: NSApplicationDelegate {
         #if DEBUG
         MainThreadWatchdog.start()
         #endif
-        Logger.info { "Launching Kycle \(App.version)" }
+        Logger.info { "Launching Kycle \(App.displayVersion) (build \(App.version))" }
         // Create the background queues first, before anything that can pump the main run loop re-entrantly
         // (the "move to /Applications" modal below, the WindowServer tap's discovery). Window.init reads
         // BackgroundWork.screenshotsQueue (an implicitly-unwrapped optional) via Application.fetchAppIcon, so

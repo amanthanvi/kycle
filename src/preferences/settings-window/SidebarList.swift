@@ -137,7 +137,8 @@ class SidebarListRow: ClickHoverStackView {
         textColumn.translatesAutoresizingMaskIntoConstraints = false
         let spacer = NSView()
         titleLabel.alignment = .left
-        titleLabel.lineBreakMode = .byTruncatingHead
+        // Middle, so a long bundle ID keeps both its vendor and its app name ("com.micr…TeamViewer").
+        titleLabel.lineBreakMode = .byTruncatingMiddle
         titleLabel.cell?.usesSingleLineMode = true
         summaryLabel.alignment = .left
         summaryLabel.font = NSFont.systemFont(ofSize: 11)

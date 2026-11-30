@@ -1,0 +1,31 @@
+version: 2
+updates:
+  # Development tooling only (commit hooks, formatter and translation scripts); nothing here ships in the app.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev-tooling:
+        patterns: ["*"]
+      dev-tooling-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # A new major version of these two needs a migration, not a bump: husky 9 no longer reads the hooks
+      # in package.json, and ts-node cannot load TypeScript 7.
+      - dependency-name: husky
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: pip
+    directory: /scripts/assets
+    schedule:
+      interval: monthly
+    groups:
+      asset-scripts:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

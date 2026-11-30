@@ -3,8 +3,8 @@ import Cocoa
 class TileOverView: FlippedView {
     var quitButton = TrafficLightButton(.quit, NSLocalizedString("Quit app", comment: ""))
     var closeButton = TrafficLightButton(.close, NSLocalizedString("Close window", comment: ""))
-    var minimizeButton = TrafficLightButton(.miniaturize, NSLocalizedString("Minimize/Deminimize window", comment: ""))
-    var maximizeButton = TrafficLightButton(.fullscreen, NSLocalizedString("Fullscreen/Defullscreen window", comment: ""))
+    var minimizeButton = TrafficLightButton(.miniaturize, NSLocalizedString("Minimize or restore window", comment: ""))
+    var maximizeButton = TrafficLightButton(.fullscreen, NSLocalizedString("Enter or exit full screen", comment: ""))
     var isShowingWindowControls = false
     weak var scrollView: ScrollView?
     var previousTarget: TileView?

@@ -7,7 +7,7 @@ The visual reference was upstream AltTab's separate website repository, which Ky
 - `settings-*`: all three style cards and the matching Customize examples. Used by Settings.
 - `permission-*`: Device Control and Screen Recording explanations.
 
-Text carries stable `data-i18n` identifiers with English defaults. Text that reads the same in every language (digits, key glyphs, key names, app names like Safari) has no `data-i18n`, so it is drawn as written and never sent to translators. Keep `font-family`, `font-size`, `data-max-width`, `data-min-font-size`, anchors and clip bounds on each text item. The shared native drawer supplies existing translations, measures the resolved text, shrinks to the declared minimum, and truncates by complete characters if necessary. Keep clips inside any RTL positioning wrapper. `data-dark-fill` supplies theme-dependent labels; `data-rtl-transform` repositions before/after panels without mirroring their contents.
+Text carries stable `data-i18n` identifiers with English defaults. Text that reads the same in every language (digits, key glyphs, key names) has no `data-i18n`, so it is drawn as written and never sent to translators. Keep `font-family`, `font-size`, `data-max-width`, `data-min-font-size`, anchors and clip bounds on each text item. The shared native drawer supplies existing translations, measures the resolved text, shrinks to the declared minimum, and truncates by complete characters if necessary. Keep clips inside any RTL positioning wrapper. `data-dark-fill` supplies theme-dependent labels; `data-rtl-transform` repositions before/after panels without mirroring their contents.
 
 The app targets macOS 12.0 and draws illustrations using public Core Graphics and Core Text. Run `python3 scripts/assets/compile_illustrations.py` after editing the SVGs. It generates `resources/native-illustrations/scenes.plist` plus shared, separate JPEGs; only that directory ships in the app. The SVGs remain independently editable source files. Run the compiler with `--check` to verify generated files are current. The compiler intentionally supports only the primitives used here and rejects unsupported features rather than losing them.
 
@@ -19,6 +19,10 @@ through `svg_strings.py`. It feeds temporary source into genstrings; no duplicat
 ## Optimization
 
 Run `npx --yes svgo@4.1.0 --config scripts/assets/svgo.config.mjs -f resources/svg-illustrations` after editing. The configuration preserves the text attributes and grouping used by localization, dark appearance and RTL positioning. Do not replace it with the default preset: inherited fonts or transformed clipping groups can change native rendering. Stable localization IDs live in `data-i18n`; internal SVG reference IDs may be shortened.
+
+## App icons and names
+
+The apps in the scenes are fictional: "Browser" is a ringed planet on a teal tile and "Lists" is three ticked rows on a coral tile, both drawn as plain geometry in each SVG. Do not draw real apps' icons or use their names; the label of an app is translated like any other text. The backdrop is a dusk in the app icon's violet.
 
 ## Embedded pictures
 

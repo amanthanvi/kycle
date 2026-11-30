@@ -108,7 +108,8 @@ class PermissionView: NSView {
                 status.stringValue = skipped
                     ? NSLocalizedString("Skipped", comment: "")
                     : NSLocalizedString("Allowed", comment: "")
-                status.textColor = skipped ? .systemOrange : .systemGreen
+                // The badge carries the green or orange; the word stays readable at the secondary contrast.
+                status.textColor = .secondaryLabelColor
         }
     }
 
