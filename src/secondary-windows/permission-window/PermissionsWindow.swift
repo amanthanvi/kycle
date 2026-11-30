@@ -211,9 +211,12 @@ class PermissionsWindow: NSWindow {
         screenRecordingView.update(PermissionFlow.state(of: .screenRecording, accessibility: accessibility, screenRecording: screenRecording), screenRecording,
             offersGrantAfterSkip: PermissionFlow.offersGrantAfterSkip(.screenRecording, accessibility: accessibility, screenRecording: screenRecording))
         waiveView.isHidden = !PermissionFlow.showsWaiveOption(accessibility: accessibility, screenRecording: screenRecording)
-        headerLabel.stringValue = PermissionFlow.hasEveryPermission(accessibility: accessibility, screenRecording: screenRecording)
+        // The window's own title too: VoiceOver, the Window menu and Mission Control read that one.
+        let heading = PermissionFlow.hasEveryPermission(accessibility: accessibility, screenRecording: screenRecording)
             ? NSLocalizedString("Kycle has the permissions it needs", comment: "Permissions window title, once both permissions are granted")
-            : title
+            : NSLocalizedString("Kycle requires some permissions", comment: "Permissions window title")
+        headerLabel.stringValue = heading
+        title = heading
         primaryButton.title = PermissionFlow.primaryAction(accessibility: accessibility, screenRecording: screenRecording) == .close
             ? NSLocalizedString("Close", comment: "Permissions window button")
             : NSLocalizedString("Grant permission", comment: "Permissions window button")
