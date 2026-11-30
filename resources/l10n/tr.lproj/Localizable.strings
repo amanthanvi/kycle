@@ -8,6 +8,7 @@
 "Accessibility" = "Erişilebilirlik";
 "Active app" = "Etkin uygulama";
 "Active screen" = "Etkin ekran";
+"Add" = "Ekle";
 "Add a pattern" = "Desen ekle";
 "Add a running app" = "Çalışan bir uygulama ekle";
 "Add an app from disk" = "Diskten bir uygulama ekle";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Önce Son Odaklananlar";
 "Red badge" = "Kırmızı işaret";
 "Red badge with number %@" = "%@ sayılı kırmızı işaret";
+"Remove" = "Kaldır";
 "Report a bug" = "Hata bildir";
 "Report on current version" = "Mevcut sürümde bildir";
 "Reset all settings?" = "Tüm ayarlar sıfırlansın mı?";

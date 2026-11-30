@@ -8,6 +8,7 @@
 "Accessibility" = "إمكانية الوصول";
 "Active app" = "التطبيق النشط";
 "Active screen" = "الشاشة النشطة";
+"Add" = "إضافة";
 "Add a pattern" = "إضافة نمط";
 "Add a running app" = "إضافة تطبيق قيد التشغيل";
 "Add an app from disk" = "إضافة تطبيق من القرص";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "الأحدث تركيزًا أولاً";
 "Red badge" = "شارة حمراء";
 "Red badge with number %@" = "شارة حمراء تحمل الرقم %@";
+"Remove" = "إزالة";
 "Report a bug" = "الإبلاغ عن خلل";
 "Report on current version" = "الإبلاغ عن الإصدار الحالي";
 "Reset all settings?" = "إعادة تعيين كل الإعدادات؟";

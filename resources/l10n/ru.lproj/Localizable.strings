@@ -8,6 +8,7 @@
 "Accessibility" = "Универсальный доступ";
 "Active app" = "Активное приложение";
 "Active screen" = "Активный экран";
+"Add" = "Добавить";
 "Add a pattern" = "Добавить шаблон";
 "Add a running app" = "Добавить запущенное приложение";
 "Add an app from disk" = "Добавить приложение с диска";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Сначала недавно активные";
 "Red badge" = "Красная наклейка";
 "Red badge with number %@" = "Красная наклейка с числом %@";
+"Remove" = "Удалить";
 "Report a bug" = "Сообщить об ошибке";
 "Report on current version" = "Сообщить о текущей версии";
 "Reset all settings?" = "Сбросить все настройки?";

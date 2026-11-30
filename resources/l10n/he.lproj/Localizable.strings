@@ -8,6 +8,7 @@
 "Accessibility" = "נגישות";
 "Active app" = "יישום פעיל";
 "Active screen" = "מסך פעיל";
+"Add" = "הוסף";
 "Add a pattern" = "הוסף תבנית";
 "Add a running app" = "הוסף יישום פעיל";
 "Add an app from disk" = "הוסף יישום מהדיסק";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "האחרונים שמוקדו תחילה";
 "Red badge" = "תג אדום";
 "Red badge with number %@" = "תג אדום עם המספר %@";
+"Remove" = "הסר";
 "Report a bug" = "דווח על באג";
 "Report on current version" = "דווח על הגרסה הנוכחית";
 "Reset all settings?" = "לאפס את כל ההגדרות?";

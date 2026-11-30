@@ -8,6 +8,7 @@
 "Accessibility" = "Aksesibilitas";
 "Active app" = "Aplikasi aktif";
 "Active screen" = "Layar aktif";
+"Add" = "Tambah";
 "Add a pattern" = "Tambah pola";
 "Add a running app" = "Tambah aplikasi yang sedang berjalan";
 "Add an app from disk" = "Tambah aplikasi dari disk";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Terbaru Difokuskan Dulu";
 "Red badge" = "Lencana merah";
 "Red badge with number %@" = "Lencana merah dengan angka %@";
+"Remove" = "Hapus";
 "Report a bug" = "Laporkan bug";
 "Report on current version" = "Laporkan pada versi saat ini";
 "Reset all settings?" = "Setel ulang semua pengaturan?";

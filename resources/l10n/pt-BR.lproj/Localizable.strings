@@ -8,6 +8,7 @@
 "Accessibility" = "Acessibilidade";
 "Active app" = "App ativo";
 "Active screen" = "Tela ativa";
+"Add" = "Adicionar";
 "Add a pattern" = "Adicionar um padrão";
 "Add a running app" = "Adicionar um app em execução";
 "Add an app from disk" = "Adicionar um app do disco";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Focadas recentemente primeiro";
 "Red badge" = "Selo vermelho";
 "Red badge with number %@" = "Selo vermelho com o número %@";
+"Remove" = "Remover";
 "Report a bug" = "Relatar um bug";
 "Report on current version" = "Relatar na versão atual";
 "Reset all settings?" = "Redefinir todos os ajustes?";

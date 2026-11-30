@@ -8,6 +8,7 @@
 "Accessibility" = "Accessibilité";
 "Active app" = "App active";
 "Active screen" = "Écran actif";
+"Add" = "Ajouter";
 "Add a pattern" = "Ajouter un motif";
 "Add a running app" = "Ajouter une app en cours d'exécution";
 "Add an app from disk" = "Ajouter une app depuis le disque";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Récemment sélectionnées d'abord";
 "Red badge" = "Pastille rouge";
 "Red badge with number %@" = "Pastille rouge avec le nombre %@";
+"Remove" = "Supprimer";
 "Report a bug" = "Signaler un bug";
 "Report on current version" = "Signaler sur la version actuelle";
 "Reset all settings?" = "Réinitialiser tous les réglages ?";

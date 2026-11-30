@@ -290,6 +290,7 @@ class ControlsTab {
         countButtons.segmentStyle = .rounded
         countButtons.setWidth(28, forSegment: 0)
         countButtons.setWidth(28, forSegment: 1)
+        LabelAndControl.nameAddRemoveSegments(countButtons)
         shortcutCountButtons = countButtons
         let buttonsRow = NSStackView(views: [countButtons])
         buttonsRow.orientation = .horizontal

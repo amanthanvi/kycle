@@ -8,6 +8,7 @@
 "Accessibility" = "Trợ năng";
 "Active app" = "Ứng dụng đang hoạt động";
 "Active screen" = "Màn hình đang hoạt động";
+"Add" = "Thêm";
 "Add a pattern" = "Thêm một mẫu";
 "Add a running app" = "Thêm một ứng dụng đang chạy";
 "Add an app from disk" = "Thêm một ứng dụng từ ổ đĩa";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Mới tập trung gần đây nhất trước";
 "Red badge" = "Biểu tượng màu đỏ";
 "Red badge with number %@" = "Biểu tượng màu đỏ có số %@";
+"Remove" = "Xóa";
 "Report a bug" = "Báo cáo lỗi";
 "Report on current version" = "Báo cáo trên phiên bản hiện tại";
 "Reset all settings?" = "Đặt lại tất cả cài đặt?";

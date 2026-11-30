@@ -8,6 +8,7 @@
 "Accessibility" = "アクセシビリティ";
 "Active app" = "アクティブな App";
 "Active screen" = "アクティブな画面";
+"Add" = "追加";
 "Add a pattern" = "パターンを追加";
 "Add a running app" = "実行中の App を追加";
 "Add an app from disk" = "ディスクから App を追加";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "最近フォーカスした順";
 "Red badge" = "赤いバッジ";
 "Red badge with number %@" = "数字%@の赤いバッジ";
+"Remove" = "削除";
 "Report a bug" = "バグを報告";
 "Report on current version" = "現在のバージョンについて報告";
 "Reset all settings?" = "すべての設定をリセットしますか？";

@@ -8,6 +8,7 @@
 "Accessibility" = "การช่วยการเข้าถึง";
 "Active app" = "แอปที่ทำงานอยู่";
 "Active screen" = "หน้าจอที่ทำงานอยู่";
+"Add" = "เพิ่ม";
 "Add a pattern" = "เพิ่มรูปแบบ";
 "Add a running app" = "เพิ่มแอปที่กำลังทำงาน";
 "Add an app from disk" = "เพิ่มแอปจากดิสก์";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "โฟกัสล่าสุดก่อน";
 "Red badge" = "ป้ายกำกับสีแดง";
 "Red badge with number %@" = "ป้ายกำกับสีแดงที่มีหมายเลข %@";
+"Remove" = "เอาออก";
 "Report a bug" = "รายงานข้อบกพร่อง";
 "Report on current version" = "รายงานเกี่ยวกับเวอร์ชันปัจจุบัน";
 "Reset all settings?" = "รีเซ็ตการตั้งค่าทั้งหมดใช่ไหม";

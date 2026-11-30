@@ -8,6 +8,7 @@
 "Accessibility" = "辅助功能";
 "Active app" = "活跃应用";
 "Active screen" = "活跃屏幕";
+"Add" = "添加";
 "Add a pattern" = "添加规则";
 "Add a running app" = "添加正在运行的应用";
 "Add an app from disk" = "从磁盘添加应用";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "最近聚焦优先";
 "Red badge" = "红色标记";
 "Red badge with number %@" = "带有数字 %@ 的红色标记";
+"Remove" = "移除";
 "Report a bug" = "报告错误";
 "Report on current version" = "在当前版本上报告";
 "Reset all settings?" = "要重置所有设置吗？";

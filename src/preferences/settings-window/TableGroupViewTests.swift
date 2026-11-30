@@ -32,4 +32,21 @@ final class TableGroupViewTests: XCTestCase {
         XCTAssertEqual(rows[2].view.layer?.maskedCorners, lastRowCorners)
         XCTAssertEqual(rows[1].view.layer?.cornerRadius, 0)
     }
+
+    func testRowControlsWithoutANameTakeTheRowTitle() {
+        let table = TableGroupView(width: 300)
+        let toggle = NSSwitch()
+        let named = NSButton(title: "Record", target: nil, action: nil)
+        table.addRow(leftText: "Show status icons", rightViews: [toggle, named])
+        XCTAssertEqual(toggle.accessibilityLabel(), "Show status icons")
+        XCTAssertEqual(named.accessibilityLabel(), "Record")
+    }
+
+    func testRowControlsKeepALabelOfTheirOwn() {
+        let table = TableGroupView(width: 300)
+        let toggle = NSSwitch()
+        toggle.setAccessibilityLabel("Own")
+        table.addRow(leftText: "Row title", rightViews: [toggle])
+        XCTAssertEqual(toggle.accessibilityLabel(), "Own")
+    }
 }

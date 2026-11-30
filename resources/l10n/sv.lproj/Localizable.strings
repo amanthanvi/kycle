@@ -8,6 +8,7 @@
 "Accessibility" = "Hjälpmedel";
 "Active app" = "Aktiv app";
 "Active screen" = "Aktiv skärm";
+"Add" = "Lägg till";
 "Add a pattern" = "Lägg till ett mönster";
 "Add a running app" = "Lägg till en app som körs";
 "Add an app from disk" = "Lägg till en app från disk";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Senast fokuserade först";
 "Red badge" = "Röd bricka";
 "Red badge with number %@" = "Röd bricka med talet %@";
+"Remove" = "Ta bort";
 "Report a bug" = "Rapportera ett fel";
 "Report on current version" = "Rapportera om aktuell version";
 "Reset all settings?" = "Vill du återställa alla inställningar?";

@@ -28,6 +28,9 @@
 /* No comment provided by engineer. */
 "Active screen" = "Active screen";
 
+/* Name of the + button under a list (VoiceOver, tooltip) */
+"Add" = "Add";
+
 /* No comment provided by engineer. */
 "Add a pattern" = "Add a pattern";
 
@@ -469,6 +472,9 @@
 
 /* VoiceOver description of an app notification badge */
 "Red badge with number %@" = "Red badge with number %@";
+
+/* Name of the − button under a list (VoiceOver, tooltip) */
+"Remove" = "Remove";
 
 /* No comment provided by engineer. */
 "Report a bug" = "Report a bug";

@@ -8,6 +8,7 @@
 "Accessibility" = "Toegankelijkheid";
 "Active app" = "Actieve app";
 "Active screen" = "Actief scherm";
+"Add" = "Voeg toe";
 "Add a pattern" = "Patroon toevoegen";
 "Add a running app" = "Actieve app toevoegen";
 "Add an app from disk" = "App vanaf schijf toevoegen";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Recent gefocust eerst";
 "Red badge" = "Rode badge";
 "Red badge with number %@" = "Rode badge met het getal %@";
+"Remove" = "Verwijder";
 "Report a bug" = "Een bug melden";
 "Report on current version" = "Rapporteren over huidige versie";
 "Reset all settings?" = "Alle instellingen herstellen?";

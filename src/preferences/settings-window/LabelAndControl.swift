@@ -114,6 +114,17 @@ class LabelAndControl: NSObject {
         return views
     }
 
+    /// The + and − segments under the shortcut and exception lists are symbols only; these name them
+    /// for VoiceOver and the pointer's tooltip.
+    static func nameAddRemoveSegments(_ segments: NSSegmentedControl) {
+        let names = [NSLocalizedString("Add", comment: "Name of the + button under a list (VoiceOver, tooltip)"),
+                     NSLocalizedString("Remove", comment: "Name of the − button under a list (VoiceOver, tooltip)")]
+        for (segment, name) in names.enumerated() {
+            segments.image(forSegment: segment)?.accessibilityDescription = name
+            segments.setToolTip(name, forSegment: segment)
+        }
+    }
+
     static func makeSwitch(_ rawName: String, extraAction: ActionClosure? = nil) -> Switch {
         let button = Switch(CachedUserDefaults.bool(rawName))
         _ = setupControl(button, rawName, extraAction: extraAction)

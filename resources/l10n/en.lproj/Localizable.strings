@@ -8,6 +8,7 @@
 "Accessibility" = "Accessibility";
 "Active app" = "Active app";
 "Active screen" = "Active screen";
+"Add" = "Add";
 "Add a pattern" = "Add a pattern";
 "Add a running app" = "Add a running app";
 "Add an app from disk" = "Add an app from disk";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "Recently Focused First";
 "Red badge" = "Red badge";
 "Red badge with number %@" = "Red badge with number %@";
+"Remove" = "Remove";
 "Report a bug" = "Report a bug";
 "Report on current version" = "Report on current version";
 "Reset all settings?" = "Reset all settings?";

@@ -410,6 +410,7 @@ class TableGroupView: ClickHoverStackView {
     /// Rows always go to the table opened last: `addNewTable` is what starts a new one.
     private func finalizeRow(rowInfo: RowInfo, rowView: ClickHoverStackView, isAddSeparator: Bool,
                              onClick: EventClosure?, onMouseEntered: EventClosure?, onMouseExited: EventClosure?) {
+        TableGroupView.labelControls(in: rowView, from: rowInfo.leftViews)
         rowInfo.previousSeparator = addSeparatorIfNeeded(isAddSeparator: isAddSeparator)
         tableStackViews.last?.addArrangedSubview(rowView)
         setRowViewEvents(rowView, onClick: onClick, onMouseEntered: onMouseEntered, onMouseExited: onMouseExited)
@@ -630,6 +631,22 @@ class TableGroupView: ClickHoverStackView {
         let fittingSize = NSSize(width: width, height: CGFloat.greatestFiniteMagnitude)
         let boundingRect = label.attributedStringValue.boundingRect(with: fittingSize, options: [.usesLineFragmentOrigin, .usesFontLeading])
         return ceil(boundingRect.height)
+    }
+
+    /// The row's title is drawn by a separate label, so without this VoiceOver announces the row's
+    /// switch, menu or shortcut recorder with no name ("switch, off"). Controls that already carry a
+    /// title or a label of their own keep it.
+    static func labelControls(in row: NSView, from leftViews: [NSView]?) {
+        guard let title = leftViews?.compactMap({ ($0 as? LightLabel)?.stringValue }).first(where: { !$0.isEmpty }) else { return }
+        var pending = [row]
+        while let view = pending.popLast() {
+            pending.append(contentsOf: view.subviews)
+            guard let control = view as? NSControl, !(control is NSTextField) else { continue }
+            // A pop-up button's title is its selected item, not a name.
+            let ownTitle = control is NSPopUpButton ? "" : (control as? NSButton)?.title ?? ""
+            guard ownTitle.isEmpty, (control.accessibilityLabel() ?? "").isEmpty else { continue }
+            control.setAccessibilityLabel(title)
+        }
     }
 
     /// Hides or shows rows with the separator above each, keeping the rounded corners on the rows

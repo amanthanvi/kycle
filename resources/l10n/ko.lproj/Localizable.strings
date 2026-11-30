@@ -8,6 +8,7 @@
 "Accessibility" = "손쉬운 사용";
 "Active app" = "활성화된 앱";
 "Active screen" = "활성화된 화면";
+"Add" = "추가";
 "Add a pattern" = "패턴 추가";
 "Add a running app" = "실행 중인 앱 추가";
 "Add an app from disk" = "디스크에서 앱 추가";
@@ -155,6 +156,7 @@
 "Recently Focused First" = "최근 사용 순";
 "Red badge" = "빨간색 배지";
 "Red badge with number %@" = "숫자 %@이(가) 표시된 빨간색 배지";
+"Remove" = "제거";
 "Report a bug" = "버그 신고";
 "Report on current version" = "현재 버전에서 신고";
 "Reset all settings?" = "모든 설정을 초기화하겠습니까?";
