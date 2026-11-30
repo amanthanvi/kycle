@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "إلغاء";
 "Capture windows in the background" = "التقاط النوافذ في الخلفية";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "تنطبق التغييرات هنا على هذا المُشغّل فقط. ما لا تغيّره يتبع إعدادات المظهر.";
 "Check for updates now…" = "البحث عن التحديثات الآن…";
 "Check for updates periodically" = "البحث عن التحديثات بشكل دوري";
 "Check for updates…" = "البحث عن التحديثات…";

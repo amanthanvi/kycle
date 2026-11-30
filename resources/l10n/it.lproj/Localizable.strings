@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Annulla";
 "Capture windows in the background" = "Cattura finestre in background";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Le modifiche qui valgono solo per questo attivatore. Ciò che non modifichi segue Aspetto.";
 "Check for updates now…" = "Cerca aggiornamenti ora…";
 "Check for updates periodically" = "Cerca aggiornamenti periodicamente";
 "Check for updates…" = "Cerca aggiornamenti…";

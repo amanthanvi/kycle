@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "キャンセル";
 "Capture windows in the background" = "バックグラウンドでウインドウをキャプチャ";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "ここでの変更はこのトリガーにのみ適用されます。変更しない項目は“外観”の設定に従います。";
 "Check for updates now…" = "今すぐアップデートを確認…";
 "Check for updates periodically" = "アップデートを定期的に確認";
 "Check for updates…" = "アップデートを確認…";

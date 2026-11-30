@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "İptal";
 "Capture windows in the background" = "Pencereleri arka planda yakala";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Buradaki değişiklikler yalnızca bu tetikleyici için geçerlidir. Değiştirmediğiniz her şey Görünüm ayarlarını izler.";
 "Check for updates now…" = "Şimdi güncellemeleri denetle…";
 "Check for updates periodically" = "Güncellemeleri düzenli olarak denetle";
 "Check for updates…" = "Güncellemeleri denetle…";

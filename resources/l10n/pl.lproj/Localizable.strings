@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Anuluj";
 "Capture windows in the background" = "Przechwytuj okna w tle";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Zmiany tutaj dotyczą tylko tego wyzwalacza. To, czego nie zmienisz, odpowiada ustawieniom Wyglądu.";
 "Check for updates now…" = "Sprawdź uaktualnienia teraz…";
 "Check for updates periodically" = "Sprawdzaj uaktualnienia okresowo";
 "Check for updates…" = "Sprawdź uaktualnienia…";

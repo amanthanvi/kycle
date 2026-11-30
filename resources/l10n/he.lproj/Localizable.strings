@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "ביטול";
 "Capture windows in the background" = "לכוד חלונות ברקע";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "שינויים כאן חלים רק על הטריגר הזה. מה שלא תשנה יפעל לפי הגדרות המראה.";
 "Check for updates now…" = "חפש עדכונים כעת…";
 "Check for updates periodically" = "חפש עדכונים מעת לעת";
 "Check for updates…" = "חפש עדכונים…";

@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Avbryt";
 "Capture windows in the background" = "Fånga fönster i bakgrunden";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Ändringar här gäller bara den här utlösaren. Det du inte ändrar följer Utseende.";
 "Check for updates now…" = "Sök efter uppdateringar nu…";
 "Check for updates periodically" = "Sök efter uppdateringar regelbundet";
 "Check for updates…" = "Sök efter uppdateringar…";

@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "取消";
 "Capture windows in the background" = "在后台捕获窗口";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "此处的更改仅适用于此触发。未更改的项目沿用“外观”设置。";
 "Check for updates now…" = "立即检查更新…";
 "Check for updates periodically" = "定期检查更新";
 "Check for updates…" = "检查更新…";

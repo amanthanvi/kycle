@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Cancel";
 "Capture windows in the background" = "Capture windows in the background";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Changes here apply to this trigger only. Anything you leave unchanged follows Appearance.";
 "Check for updates now…" = "Check for updates now…";
 "Check for updates periodically" = "Check for updates periodically";
 "Check for updates…" = "Check for updates…";

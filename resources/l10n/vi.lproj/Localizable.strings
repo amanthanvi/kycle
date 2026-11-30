@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Hủy";
 "Capture windows in the background" = "Chụp cửa sổ ở chế độ nền";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Thay đổi ở đây chỉ áp dụng cho kích hoạt này. Những gì bạn không thay đổi sẽ theo cài đặt Giao diện.";
 "Check for updates now…" = "Kiểm tra cập nhật ngay…";
 "Check for updates periodically" = "Kiểm tra cập nhật định kỳ";
 "Check for updates…" = "Kiểm tra cập nhật…";

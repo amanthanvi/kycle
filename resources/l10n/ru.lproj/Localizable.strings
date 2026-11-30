@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Отмена";
 "Capture windows in the background" = "Захватывать окна в фоновом режиме";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Изменения здесь касаются только этого триггера. Всё, что вы не измените, следует разделу «Оформление».";
 "Check for updates now…" = "Проверить обновления сейчас…";
 "Check for updates periodically" = "Периодически проверять обновления";
 "Check for updates…" = "Проверить обновления…";

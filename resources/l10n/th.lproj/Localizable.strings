@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "ยกเลิก";
 "Capture windows in the background" = "จับภาพหน้าต่างในเบื้องหลัง";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "การเปลี่ยนแปลงตรงนี้มีผลกับทริกเกอร์นี้เท่านั้น ส่วนที่คุณไม่ได้เปลี่ยนจะเป็นไปตามการตั้งค่าลักษณะ";
 "Check for updates now…" = "ตรวจหาอัปเดตทันที…";
 "Check for updates periodically" = "ตรวจหาอัปเดตเป็นระยะ";
 "Check for updates…" = "ตรวจหาอัปเดต…";

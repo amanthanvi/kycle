@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Annuleer";
 "Capture windows in the background" = "Vensters op de achtergrond vastleggen";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Wijzigingen hier gelden alleen voor deze activering. Wat je niet wijzigt, volgt Weergave.";
 "Check for updates now…" = "Nu op updates controleren…";
 "Check for updates periodically" = "Regelmatig op updates controleren";
 "Check for updates…" = "Op updates controleren…";

@@ -127,6 +127,9 @@
 /* No comment provided by engineer. */
 "Capture windows in the background" = "Capture windows in the background";
 
+/* Settings > Controls > a shortcut or the gesture > Appearance tab: note above the per-trigger appearance controls */
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Changes here apply to this trigger only. Anything you leave unchanged follows Appearance.";
+
 /* No comment provided by engineer. */
 "Check for updates now…" = "Check for updates now…";
 

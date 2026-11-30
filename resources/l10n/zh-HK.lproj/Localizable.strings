@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "取消";
 "Capture windows in the background" = "在背景擷取視窗";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "此處的更改只適用於此觸發方式。未更改的項目會沿用「外觀」設定。";
 "Check for updates now…" = "立即檢查更新…";
 "Check for updates periodically" = "定期檢查更新";
 "Check for updates…" = "檢查更新…";

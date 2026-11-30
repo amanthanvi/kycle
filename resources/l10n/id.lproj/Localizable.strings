@@ -41,6 +41,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Batal";
 "Capture windows in the background" = "Tangkap jendela di latar belakang";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "Perubahan di sini hanya berlaku untuk pemicu ini. Yang tidak Anda ubah mengikuti pengaturan Tampilan.";
 "Check for updates now…" = "Periksa pembaruan sekarang…";
 "Check for updates periodically" = "Periksa pembaruan secara berkala";
 "Check for updates…" = "Periksa pembaruan…";
