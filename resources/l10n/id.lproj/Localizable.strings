@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "Pasang pembaruan otomatis secara berkala";
 "Brief description of the bug" = "Deskripsi singkat tentang bug";
 "Brief description of the change" = "Deskripsi singkat tentang perubahan";
+"Browser" = "Browser";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Batal";
 "Capture windows in the background" = "Tangkap jendela di latar belakang";
@@ -117,6 +118,7 @@
 "Large" = "Besar";
 "Later" = "Nanti";
 "Light" = "Terang";
+"Lists" = "Daftar";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS mencadangkan ⌘⌥⎋, ⌘⌥⇧⎋, dan ⌘⌥⇧⌃⎋ untuk Paksa Keluar dan tidak dapat dilepaskan. Kycle tidak dapat menggunakannya.\n\nPerubahan Anda akan menetapkan salah satunya ke: %@.";
 "Medium" = "Sedang";
 "Menubar icon" = "Ikon bilah menu";
@@ -131,7 +133,6 @@
 "No Window" = "Tanpa Jendela";
 "Non-active apps" = "Aplikasi tidak aktif";
 "Non-visible Spaces" = "Ruang tidak terlihat";
-"Notes" = "Catatan";
 "Notes — List" = "Catatan — Daftar";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Tidak ada yang dikirim sampai Anda menekan “Submit” di GitHub. Profil debug (versi, pengaturan, perangkat keras) akan disalin ke papan klip. Tempelkan ke isu jika Anda nyaman membagikannya.";
 "OK" = "OK";

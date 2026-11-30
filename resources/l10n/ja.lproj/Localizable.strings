@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "アップデートを定期的に自動インストール";
 "Brief description of the bug" = "バグの簡単な説明";
 "Brief description of the change" = "変更の簡単な説明";
+"Browser" = "ブラウザ";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "キャンセル";
 "Capture windows in the background" = "バックグラウンドでウインドウをキャプチャ";
@@ -117,6 +118,7 @@
 "Large" = "大";
 "Later" = "後で";
 "Light" = "ライト";
+"Lists" = "リスト";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS は ⌘⌥⎋、⌘⌥⇧⎋、⌘⌥⇧⌃⎋ を強制終了用に予約しており、解除できません。Kycle では使用できません。\n\n変更しようとしている割り当て: %@。";
 "Medium" = "中";
 "Menubar icon" = "メニューバーアイコン";
@@ -131,7 +133,6 @@
 "No Window" = "ウインドウなし";
 "Non-active apps" = "非アクティブな App";
 "Non-visible Spaces" = "表示されていない Space";
-"Notes" = "メモ";
 "Notes — List" = "メモ — リスト";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub で「Submit」を押すまで、何も送信されません。デバッグプロファイル（バージョン、設定、ハードウェア）がクリップボードにコピーされます。共有してもよい場合は、Issue に貼り付けてください。";
 "OK" = "OK";

@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "Updates regelmatig automatisch installeren";
 "Brief description of the bug" = "Korte beschrijving van de bug";
 "Brief description of the change" = "Korte beschrijving van de wijziging";
+"Browser" = "Browser";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Annuleer";
 "Capture windows in the background" = "Vensters op de achtergrond vastleggen";
@@ -117,6 +118,7 @@
 "Large" = "Groot";
 "Later" = "Later";
 "Light" = "Licht";
+"Lists" = "Lijsten";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS reserveert ⌘⌥⎋, ⌘⌥⇧⎋ en ⌘⌥⇧⌃⎋ voor Geforceerd stoppen en deze kunnen niet worden vrijgegeven. Kycle kan ze niet gebruiken.\n\nJe wijziging zou er een toewijzen aan: %@.";
 "Medium" = "Middelgroot";
 "Menubar icon" = "Menubalksymbool";
@@ -131,7 +133,6 @@
 "No Window" = "Geen venster";
 "Non-active apps" = "Niet-actieve apps";
 "Non-visible Spaces" = "Niet-zichtbare Spaces";
-"Notes" = "Notities";
 "Notes — List" = "Notities — Lijst";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Er wordt niets verzonden totdat je op GitHub op “Submit” klikt. Een debugprofiel (versies, instellingen, hardware) wordt naar het klembord gekopieerd. Plak het in het issue als je het wilt delen.";
 "OK" = "OK";

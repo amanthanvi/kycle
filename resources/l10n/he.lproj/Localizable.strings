@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "התקן עדכונים אוטומטית מעת לעת";
 "Brief description of the bug" = "תיאור קצר של הבאג";
 "Brief description of the change" = "תיאור קצר של השינוי";
+"Browser" = "דפדפן";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "ביטול";
 "Capture windows in the background" = "לכוד חלונות ברקע";
@@ -117,6 +118,7 @@
 "Large" = "גדול";
 "Later" = "מאוחר יותר";
 "Light" = "בהיר";
+"Lists" = "רשימות";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS שומר את ⌘⌥⎋, ⌘⌥⇧⎋ ו-⌘⌥⇧⌃⎋ עבור כפיית יציאה ולא ניתן לבטל את שיוכם. Kycle אינו יכול להשתמש בהם.\n\nהשינוי שלך ישייך אחד מהם ל: %@.";
 "Medium" = "בינוני";
 "Menubar icon" = "סמל שורת התפריטים";
@@ -131,7 +133,6 @@
 "No Window" = "אין חלון";
 "Non-active apps" = "יישומים לא פעילים";
 "Non-visible Spaces" = "מרחבים לא נראים";
-"Notes" = "פתקים";
 "Notes — List" = "פתקים — רשימה";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "שום דבר לא יישלח עד שתלחץ על ”Submit“ ב-GitHub. פרופיל ניפוי באגים (גרסאות, הגדרות, חומרה) יועתק ללוח. הדבק אותו ב-issue אם נוח לך לשתף אותו.";
 "OK" = "אישור";

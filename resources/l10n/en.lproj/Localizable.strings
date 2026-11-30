@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "Auto-install updates periodically";
 "Brief description of the bug" = "Brief description of the bug";
 "Brief description of the change" = "Brief description of the change";
+"Browser" = "Browser";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Cancel";
 "Capture windows in the background" = "Capture windows in the background";
@@ -117,6 +118,7 @@
 "Large" = "Large";
 "Later" = "Later";
 "Light" = "Light";
+"Lists" = "Lists";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@.";
 "Medium" = "Medium";
 "Menubar icon" = "Menubar icon";
@@ -131,7 +133,6 @@
 "No Window" = "No Window";
 "Non-active apps" = "Non-active apps";
 "Non-visible Spaces" = "Non-visible Spaces";
-"Notes" = "Notes";
 "Notes — List" = "Notes — List";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
 "OK" = "OK";

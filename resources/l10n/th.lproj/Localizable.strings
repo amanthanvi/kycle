@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "ติดตั้งอัปเดตอัตโนมัติเป็นระยะ";
 "Brief description of the bug" = "คำอธิบายโดยย่อของข้อบกพร่อง";
 "Brief description of the change" = "คำอธิบายโดยย่อของการเปลี่ยนแปลง";
+"Browser" = "เบราว์เซอร์";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "ยกเลิก";
 "Capture windows in the background" = "จับภาพหน้าต่างในเบื้องหลัง";
@@ -117,6 +118,7 @@
 "Large" = "ใหญ่";
 "Later" = "ภายหลัง";
 "Light" = "สว่าง";
+"Lists" = "รายการ";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS สงวน ⌘⌥⎋, ⌘⌥⇧⎋ และ ⌘⌥⇧⌃⎋ ไว้สำหรับการบังคับออก และไม่สามารถยกเลิกการกำหนดได้ Kycle ไม่สามารถใช้ปุ่มเหล่านี้\n\nการเปลี่ยนแปลงของคุณจะกำหนดปุ่มหนึ่งในเหล่านี้ให้กับ: %@";
 "Medium" = "ปานกลาง";
 "Menubar icon" = "ไอคอนแถบเมนู";
@@ -131,7 +133,6 @@
 "No Window" = "ไม่มีหน้าต่าง";
 "Non-active apps" = "แอปที่ไม่ได้ทำงานอยู่";
 "Non-visible Spaces" = "พื้นที่ทำงานที่ไม่ได้แสดง";
-"Notes" = "โน้ต";
 "Notes — List" = "โน้ต — รายการ";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "ระบบจะไม่ส่งอะไรจนกว่าคุณจะกด “Submit” บน GitHub โปรไฟล์ดีบัก (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) จะถูกคัดลอกไปยังคลิปบอร์ด วางลงในปัญหาได้หากคุณสะดวกที่จะแชร์";
 "OK" = "ตกลง";

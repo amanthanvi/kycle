@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "تثبيت التحديثات تلقائيًا بشكل دوري";
 "Brief description of the bug" = "وصف موجز للخلل";
 "Brief description of the change" = "وصف موجز للتغيير";
+"Browser" = "المتصفح";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "إلغاء";
 "Capture windows in the background" = "التقاط النوافذ في الخلفية";
@@ -117,6 +118,7 @@
 "Large" = "كبير";
 "Later" = "لاحقًا";
 "Light" = "فاتح";
+"Lists" = "القوائم";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "يحجز macOS ⌘⌥⎋ و⌘⌥⇧⎋ و⌘⌥⇧⌃⎋ لإنهاء بالقوة ولا يمكن إلغاء ربطها. لا يمكن لـ Kycle استخدامها.\n\nسيؤدي تغييرك إلى تعيين أحدها إلى: %@.";
 "Medium" = "متوسط";
 "Menubar icon" = "أيقونة شريط القائمة";
@@ -131,7 +133,6 @@
 "No Window" = "لا توجد نافذة";
 "Non-active apps" = "التطبيقات غير النشطة";
 "Non-visible Spaces" = "المساحات غير المرئية";
-"Notes" = "الملاحظات";
 "Notes — List" = "الملاحظات — قائمة";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "لن يتم إرسال أي شيء حتى تضغط على «Submit» في GitHub. سيتم نسخ ملف تعريف التصحيح (الإصدارات والإعدادات والأجهزة) إلى الحافظة. الصقه في المشكلة إذا كنت موافقًا على مشاركته.";
 "OK" = "موافق";

@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "주기적으로 업데이트 자동 설치";
 "Brief description of the bug" = "버그에 대한 간단한 설명";
 "Brief description of the change" = "변경 사항에 대한 간단한 설명";
+"Browser" = "브라우저";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "취소";
 "Capture windows in the background" = "백그라운드에서 윈도우 캡처";
@@ -117,6 +118,7 @@
 "Large" = "크게";
 "Later" = "나중에";
 "Light" = "라이트";
+"Lists" = "목록";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS는 ⌘⌥⎋, ⌘⌥⇧⎋, ⌘⌥⇧⌃⎋를 강제 종료용으로 예약하며 해제할 수 없습니다. Kycle은 이를 사용할 수 없습니다.\n\n변경하면 이 중 하나가 %@에 할당됩니다.";
 "Medium" = "보통";
 "Menubar icon" = "메뉴 막대 아이콘";
@@ -131,7 +133,6 @@
 "No Window" = "윈도우 없음";
 "Non-active apps" = "비활성 앱";
 "Non-visible Spaces" = "보이지 않는 Space";
-"Notes" = "메모";
 "Notes — List" = "메모 — 목록";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub에서 “Submit”을 누르기 전에는 아무것도 전송되지 않습니다. 디버그 프로필(버전, 설정, 하드웨어)이 클립보드에 복사됩니다. 공유해도 괜찮다면 이슈에 붙여넣으세요.";
 "OK" = "확인";

@@ -115,6 +115,9 @@
 /* No comment provided by engineer. */
 "Brief description of the change" = "Brief description of the change";
 
+/* Illustration: app.browser */
+"Browser" = "Browser";
+
 /* No comment provided by engineer. */
 "Bundle ID" = "Bundle ID";
 
@@ -356,6 +359,9 @@
 /* No comment provided by engineer. */
 "Light" = "Light";
 
+/* Illustration: app.lists */
+"Lists" = "Lists";
+
 /* No comment provided by engineer. */
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@.";
 
@@ -397,9 +403,6 @@
 
 /* No comment provided by engineer. */
 "Non-visible Spaces" = "Non-visible Spaces";
-
-/* Illustration: app.notes, window.checklist */
-"Notes" = "Notes";
 
 /* Illustration: window.checklist */
 "Notes — List" = "Notes — List";

@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "定期自動安裝更新";
 "Brief description of the bug" = "問題的簡短描述";
 "Brief description of the change" = "變更的簡短描述";
+"Browser" = "瀏覽器";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "取消";
 "Capture windows in the background" = "在背景擷取視窗";
@@ -117,6 +118,7 @@
 "Large" = "大";
 "Later" = "稍後";
 "Light" = "淺色";
+"Lists" = "列表";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS 將 ⌘⌥⎋、⌘⌥⇧⎋ 和 ⌘⌥⇧⌃⎋ 保留作「強制結束」之用，且無法解除指派。Kycle 無法使用這些組合鍵。\n\n您的變更會將其中之一指派給：%@。";
 "Medium" = "中";
 "Menubar icon" = "選單列圖像";
@@ -131,7 +133,6 @@
 "No Window" = "沒有視窗";
 "Non-active apps" = "非使用中的 App";
 "Non-visible Spaces" = "不可見的 Spaces";
-"Notes" = "備忘錄";
 "Notes — List" = "備忘錄 — 清單";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "在你於 GitHub 按下「Submit」之前，不會傳送任何內容。除錯設定檔（版本、設定、硬體）會拷貝到剪貼簿。如果你願意分享，請將其貼到 issue 中。";
 "OK" = "好";

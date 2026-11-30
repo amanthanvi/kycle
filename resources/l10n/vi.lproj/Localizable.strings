@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "Tự động cài đặt cập nhật định kỳ";
 "Brief description of the bug" = "Mô tả ngắn gọn về lỗi";
 "Brief description of the change" = "Mô tả ngắn gọn về thay đổi";
+"Browser" = "Trình duyệt";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Hủy";
 "Capture windows in the background" = "Chụp cửa sổ ở chế độ nền";
@@ -117,6 +118,7 @@
 "Large" = "Lớn";
 "Later" = "Để sau";
 "Light" = "Sáng";
+"Lists" = "Danh sách";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS dành riêng ⌘⌥⎋, ⌘⌥⇧⎋, và ⌘⌥⇧⌃⎋ cho Buộc thoát và không thể gỡ bỏ. Kycle không thể sử dụng chúng.\n\nThay đổi của bạn sẽ gán một trong số đó cho: %@.";
 "Medium" = "Trung bình";
 "Menubar icon" = "Biểu tượng thanh menu";
@@ -131,7 +133,6 @@
 "No Window" = "Không có cửa sổ";
 "Non-active apps" = "Ứng dụng không hoạt động";
 "Non-visible Spaces" = "Không gian không hiển thị";
-"Notes" = "Ghi chú";
 "Notes — List" = "Ghi chú — Danh sách";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Sẽ không có gì được gửi cho đến khi bạn nhấn “Submit” trên GitHub. Hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán nó vào issue nếu bạn thấy thoải mái khi chia sẻ.";
 "OK" = "OK";

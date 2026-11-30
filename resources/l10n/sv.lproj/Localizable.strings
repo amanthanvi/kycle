@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "Installera uppdateringar automatiskt regelbundet";
 "Brief description of the bug" = "Kort beskrivning av felet";
 "Brief description of the change" = "Kort beskrivning av ändringen";
+"Browser" = "Webbläsare";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "Avbryt";
 "Capture windows in the background" = "Fånga fönster i bakgrunden";
@@ -117,6 +118,7 @@
 "Large" = "Stor";
 "Later" = "Senare";
 "Light" = "Ljus";
+"Lists" = "Listor";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS reserverar ⌘⌥⎋, ⌘⌥⇧⎋ och ⌘⌥⇧⌃⎋ för Tvinga att avsluta och de kan inte frigöras. Kycle kan inte använda dem.\n\nDin ändring skulle tilldela ett av dessa till: %@.";
 "Medium" = "Mellan";
 "Menubar icon" = "Menyradsikon";
@@ -131,7 +133,6 @@
 "No Window" = "Inget fönster";
 "Non-active apps" = "Icke-aktiva appar";
 "Non-visible Spaces" = "Skrivbord som inte visas";
-"Notes" = "Anteckningar";
 "Notes — List" = "Anteckningar — Lista";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Inget skickas förrän du trycker på ”Submit” på GitHub. En felsökningsprofil (versioner, inställningar, hårdvara) kopieras till urklipp. Klistra in den i ärendet om du är bekväm med att dela den.";
 "OK" = "OK";

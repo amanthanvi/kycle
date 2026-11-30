@@ -37,6 +37,7 @@
 "Auto-install updates periodically" = "Güncellemeleri düzenli olarak otomatik yükle";
 "Brief description of the bug" = "Hatanın kısa açıklaması";
 "Brief description of the change" = "Değişikliğin kısa açıklaması";
+"Browser" = "Tarayıcı";
 "Bundle ID" = "Bundle ID";
 "Cancel" = "İptal";
 "Capture windows in the background" = "Pencereleri arka planda yakala";
@@ -117,6 +118,7 @@
 "Large" = "Büyük";
 "Later" = "Daha sonra";
 "Light" = "Açık";
+"Lists" = "Listeler";
 "macOS reserves ⌘⌥⎋, ⌘⌥⇧⎋, and ⌘⌥⇧⌃⎋ for Force Quit and they cannot be unbound. Kycle cannot use them.\n\nYour change would assign one of these to: %@." = "macOS, ⌘⌥⎋, ⌘⌥⇧⎋ ve ⌘⌥⇧⌃⎋ tuşlarını Çıkmaya Zorla için ayırmıştır ve bunların bağlantısı kaldırılamaz. Kycle bunları kullanamaz.\n\nYaptığınız değişiklik bunlardan birini şuna atayacaktır: %@.";
 "Medium" = "Orta";
 "Menubar icon" = "Menü çubuğu simgesi";
@@ -131,7 +133,6 @@
 "No Window" = "Pencere Yok";
 "Non-active apps" = "Etkin olmayan uygulamalar";
 "Non-visible Spaces" = "Görünmeyen Alanlar";
-"Notes" = "Notlar";
 "Notes — List" = "Notlar — Liste";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub’da “Submit”e basana kadar hiçbir şey gönderilmez. Bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız konuya yapıştırın.";
 "OK" = "Tamam";
