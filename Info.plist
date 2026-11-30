@@ -27,6 +27,9 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- The git commit a release was built from, so its exact source can be found (set by scripts/release.sh). -->
+	<key>KycleSourceCommit</key>
+	<string>$(KYCLE_SOURCE_COMMIT)</string>
 
 	<!-- ===== Launch behavior (read by LaunchServices before app starts) ===== -->
 	<key>LSMinimumSystemVersion</key>

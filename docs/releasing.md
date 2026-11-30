@@ -42,13 +42,14 @@ Versions are `MAJOR.MINOR.PATCH`, and each one is used for a single release only
 
 The script:
 
-1. checks the version, the tools and that the tree is clean;
+1. checks the version, the tools, that the tree is clean, and that `config/local.xcconfig` sets nothing besides the signing identity (so the release depends only on committed build settings);
 2. does a clean Release build with that version (log in `build/release/xcodebuild.log`);
-3. checks the version keys, that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
+3. checks the version keys, that the app records the commit it was built from (`KycleSourceCommit` in its `Info.plist`), that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
 4. zips the app with `ditto`;
 5. if a notary profile is set: submits the zip to Apple's notary service, waits, staples the ticket to the app, checks it with Gatekeeper and zips it again;
 6. signs the zip with `sign_update --account kycle` (or `--ed-key-file` when `KYCLE_SPARKLE_KEY_FILE` is set) and checks the signature against the `SUPublicEDKey` in the built app;
 7. writes `appcast.xml`, listing just this release: version, minimum macOS (`MACOSX_DEPLOYMENT_TARGET` from `config/base.xcconfig`), download URL, size and EdDSA signature.
+8. writes `release-notes.md`, which names the source commit. Fill in what changed before publishing.
 
 It leaves `build/release/v<version>/Kycle-<version>.zip` and `build/release/v<version>/appcast.xml`, plus the app's `.dSYM` for symbolicating crash logs (`build/` is gitignored). Re-running it replaces that release's output. The `gh release create` command is printed only for a notarized build.
 
@@ -61,7 +62,7 @@ Sparkle's `Autoupdate` and `Updater.app` are vendored ad-hoc signed. `Autoupdate
 Push the commit you built from, then run the `gh release create` command the script printed. It looks like this:
 
 ```sh
-gh release create v12.0.0 --repo amanthanvi/kycle --target <commit> --title "Kycle 12.0.0" --generate-notes \
+gh release create v12.0.0 --repo amanthanvi/kycle --target <commit> --title "Kycle 12.0.0" --notes-file build/release/v12.0.0/release-notes.md \
   build/release/v12.0.0/Kycle-12.0.0.zip build/release/v12.0.0/appcast.xml
 ```
 

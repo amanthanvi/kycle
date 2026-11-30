@@ -60,10 +60,10 @@ final class AltTabSettingsImportTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "1")
     }
 
-    func testALegacyMenubarIconChoiceIsKept() {
-        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "menubarIcon": "4"]
+    func testANewerAltTabStillHasItsDroppedMenubarIconMapped() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.12.0", "menubarIcon": "4"]
         PreferencesMigrations.migratePreferences()
-        XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "4", "Kycle offers the same six menu bar icons, so the choice carries over as is")
+        XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "1", "legacy filled becomes filled, though no migration threshold is above 11.10.2")
     }
 
     func testOldAltTabSettingsTakeTheMigrationsAnUpgradeWouldHaveRun() throws {
