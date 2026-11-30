@@ -473,6 +473,9 @@
 /* No comment provided by engineer. */
 "Report on current version" = "Report on current version";
 
+/* Alert title, above “You can’t undo this action.” */
+"Reset all settings?" = "Reset all settings?";
+
 /* No comment provided by engineer. */
 "Reset settings and restart" = "Reset settings and restart";
 
