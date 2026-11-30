@@ -111,6 +111,14 @@ for plist in "$SPARKLE_VERSIONED/Resources/Info.plist" "$SPARKLE_PKG/Resources/I
     [ -f "$plist" ] && plutil -replace CFBundleIdentifier -string "org.sparkle-project.Sparkle" "$plist"
 done
 
+# Release builds strip the framework's local symbols, as they do Kycle.app's own binary (COPY_PHASE_STRIP is
+# set in release.xcconfig only). SwiftPM strips just debug info from the package product, which leaves about a
+# third of the binary as names that crash logs can take from Sparkle.framework.dSYM instead; release.sh keeps
+# that dSYM. This has to precede the signing below, which seals the binary.
+if [ "${COPY_PHASE_STRIP:-NO}" = YES ]; then
+    strip -x "$SPARKLE_VERSIONED/Sparkle"
+fi
+
 # Sign the helpers, then the framework, with the identity Xcode signs Kycle.app with, following
 # Sparkle's manual re-signing recipe (https://sparkle-project.org/documentation/sandboxing/#code-signing):
 # each piece separately, innermost first, `-o runtime`, never `--deep` (and so no `--deep` in

@@ -150,8 +150,11 @@ echo "codesign --verify --deep --strict: OK; $checked Mach-O files signed by the
 
 step "Zipping"
 mkdir -p "$OUT"
-# Kept beside the release for symbolicating crash logs; not part of what gets published.
+# Kept beside the release for symbolicating crash logs; not part of what gets published. Sparkle's is
+# needed too: the embedded Sparkle binary has no symbol names (scripts/copy_sparkle_helpers.sh).
 [ -d "$APP.dSYM" ] && ditto "$APP.dSYM" "$OUT/$APP_NAME.app.dSYM"
+SPARKLE_DSYM="$(dirname "$APP")/Sparkle.framework.dSYM"
+[ -d "$SPARKLE_DSYM" ] && ditto "$SPARKLE_DSYM" "$OUT/Sparkle.framework.dSYM"
 make_zip() { rm -f "$ZIP"; ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"; }
 make_zip
 
