@@ -42,20 +42,23 @@ serves `public/404.html` for unknown paths on its own. A direct upload works too
 
 Every picture of the app sits in a slot marked `data-slot`:
 
-| Slot | Where | Holds now |
+| Slot | Where | Holds |
 |---|---|---|
-| `hero` | the plate under the headline | the HTML demo switcher (8 made-up windows) |
-| `style-thumbnails`, `style-app-icons`, `style-titles` | "Three ways to show your windows" | HTML switchers in each style |
+| `hero` | the plate under the headline | the interactive HTML switcher, drawn to match the app and labelled as such; 8 made-up windows |
+| `search` | under the shortcut card | `img/shots/search-{light,dark}.webp` |
+| `style-thumbnails`, `style-app-icons`, `style-titles` | "Three ways to show your windows" | `img/shots/{thumbnails,app-icons,titles}-{light,dark}.webp` |
 
-To put a real capture in a slot, replace the slot's inner `.switcher` with
-`<img class="capture" src="/img/shots/<name>.webp" width="…" height="…" alt="…">`. Keep the hero's
-interactive switcher unless the capture is better at showing what the app does. Encode captures as WebP
-around quality 82 at 2x the displayed width (the hero plate is at most 1152 CSS px wide, a style figure
-about 370), and keep the full-size originals outside the repository.
+The screenshots come from the 1.0.0 press kit (`build/press-kit/stills/*-on-dusk.png`, real app over a
+made-up scene, transparent outside the panel). Each was encoded with
+`cwebp -q 80 -alpha_q 90 -resize <width> 0` at about twice its largest displayed width (2304 px for the
+full-width ones, 1200 for App Icons, 900 for Titles); the originals stay outside the repository. A
+`<picture>` picks the light or dark capture to match the visitor's theme, and every capture is
+lazy-loaded. To swap one, replace both WebP files under the same names and update the `width` and
+`height` on its `<img>`.
 
-The landscape and noodle pictures in `public/img/` were drawn by
-`scripts/assets/generate_illustration_images.py` (the same original artwork as the app's
-illustrations), rendered larger and encoded as WebP.
+The landscape and noodle pictures in `public/img/` (used inside the demo's windows) were drawn by
+`scripts/assets/generate_illustration_images.py`, the same original artwork as the app's
+illustrations, rendered larger and encoded as WebP.
 
 ## Regenerating the social card and touch icon
 

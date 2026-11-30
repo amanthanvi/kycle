@@ -199,6 +199,15 @@
         </dl>
       </div>
       <p class="aside">You can also move with the mouse, the trackpad or vim-style keys, set a trackpad swipe to open the switcher, and drop a file onto a thumbnail to open it in that window's app.</p>
+      <figure class="search-fig">
+        <div class="shot shot-search" data-slot="search">
+          <picture>
+              <source srcset="/img/shots/search-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="capture" src="/img/shots/search-light.webp" width="2304" height="642" alt="Searching in the switcher: the query launch narrows twelve windows to four, with the matching letters highlighted in each title." loading="lazy" decoding="async">
+            </picture>
+        </div>
+        <figcaption>Press <kbd class="key">S</kbd> and type: "launch" narrows twelve windows to the four whose titles match. Screenshot of Kycle 1.0.0; the windows are made up.</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -207,44 +216,35 @@
       <h2 id="styles-title" class="h2">Three ways to show your windows</h2>
       <p class="lead">Each style comes in small, medium, large or auto size, and in light, dark or your system's theme. The selected window gets a ring in your Mac's accent colour, with a gap so it never covers the picture.</p>
       <div class="styles">
-        <figure class="style-fig">
-          <div class="shot" data-slot="style-thumbnails">
-            <div class="switcher switcher-mini" data-style="thumbnails" data-accent="blue" aria-hidden="true">
-              <ul class="tiles">
-                <li data-ar="1.55" class="tile"><div class="tile-head"><svg class="app-icon"><use href="#i-browser"/></svg><span class="tile-title">Japan itinerary</span></div><div class="thumb win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i><b></b></div><div class="win-body page"><span class="page-h">Japan itinerary</span><img src="/img/landscape.webp" alt="" width="800" height="256" loading="lazy"><span class="page-s">Tokyo, Hakone, Kyoto</span></div></div></li>
-                <li data-ar=".95" class="tile is-selected"><div class="tile-head"><svg class="app-icon"><use href="#i-lists"/></svg><span class="tile-title">Groceries</span></div><div class="thumb win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i></div><div class="win-body list"><span class="list-h">Groceries</span><span class="row done">Miso</span><span class="row done">Spring onions</span><span class="row">Soba noodles</span><span class="row">Eggs</span></div></div></li>
-                </ul>
-            </div>
+        <figure class="style-fig style-wide">
+          <div class="shot shot-wide" data-slot="style-thumbnails">
+            <picture>
+              <source srcset="/img/shots/thumbnails-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="capture" src="/img/shots/thumbnails-light.webp" width="2304" height="1344" alt="Kycle's switcher in the Thumbnails style: twelve windows from made-up apps, each with its title and a picture of the window. The selected one has a blue ring." loading="lazy" decoding="async">
+            </picture>
           </div>
           <figcaption><strong>Thumbnails.</strong> A live picture of each window, with its title and app icon. This style needs the Screen Recording permission.</figcaption>
         </figure>
         <figure class="style-fig">
           <div class="shot" data-slot="style-app-icons">
-            <div class="switcher switcher-mini" data-style="app-icons" data-accent="blue" aria-hidden="true">
-              <ul class="tiles">
-                <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#i-browser"/></svg><span class="tile-title">Japan itinerary</span></div></li>
-                <li class="tile is-selected"><div class="tile-head"><svg class="app-icon"><use href="#i-lists"/></svg><span class="tile-title">Groceries</span></div></li>
-                <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#i-draft"/></svg><span class="tile-title">Chapter 3</span></div></li>
-                <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#i-prompt"/></svg><span class="tile-title">~/garden-planner</span></div></li>
-              </ul>
-            </div>
+            <picture>
+              <source srcset="/img/shots/app-icons-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="capture" src="/img/shots/app-icons-light.webp" width="1200" height="329" alt="The switcher in the App Icons style: a row of app icons, the selected one ringed in blue with its window title under it." loading="lazy" decoding="async">
+            </picture>
           </div>
           <figcaption><strong>App Icons.</strong> One icon per window, with the selected window's title under it. Works without Screen Recording.</figcaption>
         </figure>
         <figure class="style-fig">
           <div class="shot" data-slot="style-titles">
-            <div class="switcher switcher-mini" data-style="titles" data-accent="blue" aria-hidden="true">
-              <ul class="tiles">
-                <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#i-browser"/></svg><span class="tile-title">Japan itinerary</span></div></li>
-                <li class="tile is-selected"><div class="tile-head"><svg class="app-icon"><use href="#i-lists"/></svg><span class="tile-title">Groceries</span></div></li>
-                <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#i-draft"/></svg><span class="tile-title">Chapter 3</span></div></li>
-                <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#i-prompt"/></svg><span class="tile-title">~/garden-planner</span></div></li>
-              </ul>
-            </div>
+            <picture>
+              <source srcset="/img/shots/titles-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="capture" src="/img/shots/titles-light.webp" width="900" height="699" alt="The switcher in the Titles style: a list of window titles with app icons, one row ringed in blue." loading="lazy" decoding="async">
+            </picture>
           </div>
           <figcaption><strong>Titles.</strong> A list of window titles beside their app icons. Works without Screen Recording.</figcaption>
         </figure>
       </div>
+      <p class="aside">These are screenshots of Kycle 1.0.0 in light or dark, matching this page. The apps and windows in them are made up for the pictures.</p>
     </div>
   </section>
 
