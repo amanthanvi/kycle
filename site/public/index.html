@@ -309,19 +309,28 @@
     <div class="wrap two">
       <div>
         <h2 id="privacy-title" class="h2">One network request, and you can turn it off</h2>
-        <p class="lead">Kycle has no telemetry and no third-party crash reporting, and the app has no networking code of its own.</p>
-        <p>The one request it makes is the update check, which asks this project's GitHub releases whether there is a newer version. GitHub sees your IP address, the app's name and its version. The check runs once a week, and downloads an update only when you accept it. You can turn automatic checks off in Settings. Starting a bug report also checks once, so you don't report a bug that is already fixed.</p>
+        <p class="lead">Kycle has no telemetry and no third-party crash reporting, and the app has no networking code of its own. The one request it makes is the update check, through the Sparkle framework, to this project's GitHub releases.</p>
+        <p>It downloads an update only when you accept one. Starting a bug report also checks once, even with automatic checks off, so you don't report a bug that is already fixed.</p>
         <p>This website keeps the same rule: it loads nothing from any other server and has no analytics.</p>
       </div>
-      <div class="note">
-        <h3 class="h3">The permissions it asks for</h3>
-        <dl class="perms">
-          <dt>Accessibility</dt>
-          <dd>Required. It is how Kycle lists your windows, brings them forward, closes and minimizes them, and hears your shortcut. macOS 27 calls it Device Control and Data Access.</dd>
-          <dt>Screen Recording</dt>
-          <dd>Only for pictures of windows, in the Thumbnails style and the preview of the selected window. Skip it and use App Icons or Titles.</dd>
+      <div class="req" role="group" aria-labelledby="req-title">
+        <h3 class="h3" id="req-title">The update check, in full</h3>
+        <p class="req-url"><span class="req-verb">GET</span> <code>github.com/amanthanvi/kycle/releases/latest/download/appcast.xml</code></p>
+        <dl class="req-list">
+          <div><dt>GitHub sees</dt><dd>Your IP address, the app's name, and the Kycle and Sparkle versions</dd></div>
+          <div><dt>How often</dt><dd>Once a week</dd></div>
+          <div><dt>Turn it off</dt><dd>Settings, automatic update checks</dd></div>
         </dl>
       </div>
+    </div>
+    <div class="wrap">
+      <h3 class="h3 perms-title">The permissions it asks for</h3>
+      <table class="spec spec-tight">
+        <tbody>
+          <tr><th scope="row">Accessibility</th><td>Required. It is how Kycle lists your windows, brings them forward, closes and minimizes them, and hears your shortcut. macOS 27 calls it Device Control and Data Access.</td></tr>
+          <tr><th scope="row">Screen Recording</th><td>Only for pictures of windows, in the Thumbnails style and the preview of the selected window. Skip it and use App Icons or Titles.</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
