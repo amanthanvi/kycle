@@ -105,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycleは完全に無保証です。Kycleはフリーソフトウェアです。GNU General Public Licenseバージョン3の条件の下で、再頒布や改変を行うことができます。";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycleがキーボードまたはマウスにアクセスできませんでした。再試行するか、Kycleを終了してください。";
 "Kycle couldn’t start." = "Kycleを起動できませんでした。";
+"Kycle has the permissions it needs" = "Kycle に必要なアクセス権はすべて許可されています";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle は、Louis Pontoise と貢献者による AltTab のフォークです";
 "Kycle is ready" = "Kycle の準備ができました";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle は画面収録の権限なしで動作しています。%@は表示されません。";

@@ -320,6 +320,9 @@
 /* No comment provided by engineer. */
 "Kycle couldn’t start." = "Kycle couldn’t start.";
 
+/* Permissions window title, once both permissions are granted */
+"Kycle has the permissions it needs" = "Kycle has the permissions it needs";
+
 /* About window; links to the upstream project */
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle is a fork of AltTab by Louis Pontoise and contributors";
 

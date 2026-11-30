@@ -105,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle jest dostarczany bez żadnej gwarancji. Jest wolnym oprogramowaniem: możesz go rozpowszechniać i modyfikować na warunkach GNU General Public License w wersji 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle nie mógł uzyskać dostępu do klawiatury lub myszy. Możesz spróbować ponownie lub zamknąć Kycle.";
 "Kycle couldn’t start." = "Nie udało się uruchomić Kycle.";
+"Kycle has the permissions it needs" = "Kycle ma wszystkie potrzebne uprawnienia";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle to fork projektu AltTab, którego autorami są Louis Pontoise i współtwórcy";
 "Kycle is ready" = "Kycle jest gotowy";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle działa bez uprawnień do Nagrywania ekranu. %@ nie będą wyświetlane.";

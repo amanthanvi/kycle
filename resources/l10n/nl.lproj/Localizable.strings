@@ -105,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle wordt geleverd zonder enige garantie. Het is vrije software: je mag het verder verspreiden en wijzigen onder de voorwaarden van de GNU General Public License, versie 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle kon geen toegang krijgen tot het toetsenbord of de muis. Je kunt het opnieuw proberen of Kycle afsluiten.";
 "Kycle couldn’t start." = "Kycle kon niet starten.";
+"Kycle has the permissions it needs" = "Kycle heeft de benodigde toestemmingen";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle is een fork van AltTab, gemaakt door Louis Pontoise en bijdragers";
 "Kycle is ready" = "Kycle is klaar";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle werkt zonder toegang voor Schermopname. %@ worden niet weergegeven.";

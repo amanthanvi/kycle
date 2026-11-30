@@ -105,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle 不提供任何担保。它是自由软件：你可以依据 GNU General Public License 第 3 版的条款再发布和修改它。";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle 无法访问键盘或鼠标。你可以重试或退出 Kycle。";
 "Kycle couldn’t start." = "Kycle 无法启动。";
+"Kycle has the permissions it needs" = "Kycle 已获得所需的权限";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle 是 Louis Pontoise 及贡献者开发的 AltTab 的分支";
 "Kycle is ready" = "Kycle 已准备就绪";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle 正在运行但未获得屏幕录制权限。%@将无法显示。";
