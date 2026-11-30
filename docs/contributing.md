@@ -51,6 +51,8 @@ Afterwards run `bash ai/build.sh` and `bash ai/test.sh`, and search the result f
 
 The app is deeply integrated with the OS and relies on retro-engineered private APIs (for example, to find windows across Spaces). They are undocumented, may change in any macOS release, and are why the app cannot be distributed on the Mac App Store. The ones in use are documented next to the code that calls them, in `src/macos/api-wrappers/`.
 
+A Debug build has its own bundle identifier, `com.amanthanvi.kycle.dev`, so it keeps its own settings and privacy grants and never touches an installed Kycle's. It also never registers itself to start at login. It still listens for the same shortcuts, so while one is running next to an installed Kycle, both answer.
+
 ## Project layout
 
 | Path | Role |

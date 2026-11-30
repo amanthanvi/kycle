@@ -2,6 +2,9 @@
 
 #include "base.xcconfig"
 
+// A Debug build is its own app to macOS: its own preferences, command-line port and privacy grants, so
+// running one never touches an installed Kycle's settings.
+PRODUCT_BUNDLE_IDENTIFIER = com.amanthanvi.kycle.dev
 CODE_SIGN_IDENTITY = Local Self-Signed
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG // for macro `#if DEBUG`
 OTHER_SWIFT_FLAGS = -driver-time-compilation -Xfrontend -warn-long-function-bodies=250 -Xfrontend -warn-long-expression-type-checking=250 // find slow compilation areas
