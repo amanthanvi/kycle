@@ -23,8 +23,10 @@
 	<string>public.app-category.utilities</string>
 
 	<!-- ===== Versioning (substituted from xcconfig; scripts/release.sh sets the release version) ===== -->
+	<!-- What users see (1.0.0). CFBundleVersion below is the build number the updater and the settings
+	     migrations compare; see docs/releasing.md for how the two relate. -->
 	<key>CFBundleShortVersionString</key>
-	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<!-- The git commit a release was built from, so its exact source can be found (set by scripts/release.sh). -->

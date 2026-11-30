@@ -9,7 +9,7 @@ class AboutTab {
         appIcon.fit(128, 128)
         let name = NSTextField(labelWithString: App.name)
         name.font = WindowHeader.titleFont
-        let version = NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.version)
+        let version = NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.displayVersion)
         version.textColor = .secondaryLabelColor
         let appText = StackView([
             name,

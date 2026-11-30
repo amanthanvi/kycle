@@ -15,7 +15,7 @@ class DebugProfile {
     static func make() -> String {
         let tuples: [(String, String)] = [
             // identity — kept first so they are the first lines a reader of the pasted profile sees.
-            ("App", "\(App.name) v\(App.version)"),
+            ("App", "\(App.name) v\(App.displayVersion) (build \(App.version))"),
             ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
             // app
             ("App preferences", appPreferences()),
