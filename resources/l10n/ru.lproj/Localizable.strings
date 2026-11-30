@@ -135,7 +135,6 @@
 "No Window" = "Без окна";
 "Non-active apps" = "Неактивные приложения";
 "Non-visible Spaces" = "Невидимые пространства";
-"Notes — List" = "Заметки — Список";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Ничего не отправляется, пока вы не нажмёте «Submit» на GitHub. Отладочный профиль (версии, настройки, оборудование) будет скопирован в буфер обмена. Вставьте его в issue, если не против поделиться им.";
 "OK" = "OK";
 "Only on different screen" = "Только на другом экране";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "Сбросить все настройки?";
 "Reset settings and restart" = "Сбросить настройки и перезапустить";
 "Restart Now" = "Перезапустить сейчас";
-"Safari — Food" = "Safari — Еда";
-"Safari — Trip" = "Safari — Поездка";
 "Screen including menu bar" = "Экран со строкой меню";
 "Screen including mouse" = "Экран с курсором мыши";
 "Screen Recording" = "Запись экрана";

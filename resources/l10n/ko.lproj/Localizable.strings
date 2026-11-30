@@ -135,7 +135,6 @@
 "No Window" = "윈도우 없음";
 "Non-active apps" = "비활성 앱";
 "Non-visible Spaces" = "보이지 않는 Space";
-"Notes — List" = "메모 — 목록";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub에서 “Submit”을 누르기 전에는 아무것도 전송되지 않습니다. 디버그 프로필(버전, 설정, 하드웨어)이 클립보드에 복사됩니다. 공유해도 괜찮다면 이슈에 붙여넣으세요.";
 "OK" = "확인";
 "Only on different screen" = "다른 화면에서만";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "모든 설정을 초기화하겠습니까?";
 "Reset settings and restart" = "설정 초기화 및 재시작";
 "Restart Now" = "지금 재시작";
-"Safari — Food" = "Safari — 요리";
-"Safari — Trip" = "Safari — 여행";
 "Screen including menu bar" = "메뉴 막대가 있는 화면";
 "Screen including mouse" = "마우스가 있는 화면";
 "Screen Recording" = "화면 녹화";

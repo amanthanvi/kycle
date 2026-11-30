@@ -135,7 +135,6 @@
 "No Window" = "ไม่มีหน้าต่าง";
 "Non-active apps" = "แอปที่ไม่ได้ทำงานอยู่";
 "Non-visible Spaces" = "พื้นที่ทำงานที่ไม่ได้แสดง";
-"Notes — List" = "โน้ต — รายการ";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "ระบบจะไม่ส่งอะไรจนกว่าคุณจะกด “Submit” บน GitHub โปรไฟล์ดีบัก (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) จะถูกคัดลอกไปยังคลิปบอร์ด วางลงในปัญหาได้หากคุณสะดวกที่จะแชร์";
 "OK" = "ตกลง";
 "Only on different screen" = "เฉพาะบนหน้าจอที่ต่างกัน";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "รีเซ็ตการตั้งค่าทั้งหมดใช่ไหม";
 "Reset settings and restart" = "รีเซ็ตการตั้งค่าและรีสตาร์ท";
 "Restart Now" = "รีสตาร์ททันที";
-"Safari — Food" = "Safari — อาหาร";
-"Safari — Trip" = "Safari — เที่ยว";
 "Screen including menu bar" = "หน้าจอที่มีแถบเมนู";
 "Screen including mouse" = "หน้าจอที่มีเมาส์";
 "Screen Recording" = "การบันทึกหน้าจอ";

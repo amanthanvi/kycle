@@ -65,9 +65,11 @@ enum ControlsInlineGroups {
         button.setAccessibilityLabel(moreActionsLabel)
         button.onAction = { setMoreActionsShown(($0 as? NSButton)?.state == .on) }
         disclosure = button
-        table.addRow(leftViews: [button, TableGroupView.makeText(moreActionsLabel)], onClick: { _, _ in
+        let label = TableGroupView.makeText(moreActionsLabel)
+        label.setAccessibilityElement(false) // the disclosure button already says it
+        table.addRow(leftViews: [button, label], onClick: { _, _ in
             setMoreActionsShown(disclosure?.state != .on)
-        })
+        }, onMouseEntered: { _, _ in })
     }
 
     /// A query that matches a collapsed action opens the disclosure, so its row (highlighted like any

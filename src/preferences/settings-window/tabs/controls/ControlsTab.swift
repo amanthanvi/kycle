@@ -51,7 +51,7 @@ class ControlsTab {
     ]
     /// Canonical id → localized label for the always-active ("when active") shortcuts. Single source
     /// of truth: `ControlsInlineGroups` reads its row titles from here, and `conflictLabel(_:)`
-    /// uses it to name a conflicting shortcut without needing its (possibly-unbuilt) sheet control.
+    /// uses it to name a conflicting shortcut.
     static let staticShortcutLabels = [
         "focusWindowShortcut": NSLocalizedString("Focus selected window", comment: ""),
         "previousWindowShortcut": NSLocalizedString("Select previous window", comment: ""),

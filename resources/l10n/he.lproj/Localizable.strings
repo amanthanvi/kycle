@@ -135,7 +135,6 @@
 "No Window" = "אין חלון";
 "Non-active apps" = "יישומים לא פעילים";
 "Non-visible Spaces" = "מרחבים לא נראים";
-"Notes — List" = "פתקים — רשימה";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "שום דבר לא יישלח עד שתלחץ על ”Submit“ ב-GitHub. פרופיל ניפוי באגים (גרסאות, הגדרות, חומרה) יועתק ללוח. הדבק אותו ב-issue אם נוח לך לשתף אותו.";
 "OK" = "אישור";
 "Only on different screen" = "רק במסך אחר";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "לאפס את כל ההגדרות?";
 "Reset settings and restart" = "אפס הגדרות והפעל מחדש";
 "Restart Now" = "הפעל מחדש כעת";
-"Safari — Food" = "Safari — אוכל";
-"Safari — Trip" = "Safari — טיול";
 "Screen including menu bar" = "מסך הכולל את שורת התפריטים";
 "Screen including mouse" = "מסך הכולל את העכבר";
 "Screen Recording" = "הקלטת מסך";

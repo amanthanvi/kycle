@@ -135,7 +135,6 @@
 "No Window" = "无窗口";
 "Non-active apps" = "非活跃应用";
 "Non-visible Spaces" = "不可见的桌面";
-"Notes — List" = "备忘录 — 清单";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "在你于 GitHub 上点按“Submit”之前，不会发送任何内容。调试配置文件（版本、设置、硬件）将拷贝到剪贴板。如果你愿意分享，请将其粘贴到 issue 中。";
 "OK" = "好";
 "Only on different screen" = "仅在不同屏幕上";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "要重置所有设置吗？";
 "Reset settings and restart" = "重置设置并重启";
 "Restart Now" = "立即重启";
-"Safari — Food" = "Safari — 美食";
-"Safari — Trip" = "Safari — 旅行";
 "Screen including menu bar" = "包含菜单栏的屏幕";
 "Screen including mouse" = "包含鼠标的屏幕";
 "Screen Recording" = "屏幕录制";

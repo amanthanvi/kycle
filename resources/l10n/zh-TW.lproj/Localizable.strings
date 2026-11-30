@@ -135,7 +135,6 @@
 "No Window" = "沒有視窗";
 "Non-active apps" = "非使用中的 App";
 "Non-visible Spaces" = "不可見的 Spaces";
-"Notes — List" = "備忘錄 — 清單";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "在你於 GitHub 按下「Submit」之前，不會傳送任何內容。除錯設定檔（版本、設定、硬體）會拷貝到剪貼簿。如果你願意分享，請將其貼到 issue 中。";
 "OK" = "好";
 "Only on different screen" = "僅在不同螢幕上";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "要重設所有設定嗎？";
 "Reset settings and restart" = "重設設定並重新啟動";
 "Restart Now" = "立即重新啟動";
-"Safari — Food" = "Safari — 美食";
-"Safari — Trip" = "Safari — 旅行";
 "Screen including menu bar" = "包含選單列的螢幕";
 "Screen including mouse" = "包含滑鼠的螢幕";
 "Screen Recording" = "螢幕錄影";

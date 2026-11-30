@@ -410,9 +410,6 @@
 /* No comment provided by engineer. */
 "Non-visible Spaces" = "Non-visible Spaces";
 
-/* Illustration: window.checklist */
-"Notes — List" = "Notes — List";
-
 /* No comment provided by engineer. */
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
 
@@ -490,12 +487,6 @@
 
 /* No comment provided by engineer. */
 "Restart Now" = "Restart Now";
-
-/* Illustration: window.recipes */
-"Safari — Food" = "Safari — Food";
-
-/* Illustration: window.japan */
-"Safari — Trip" = "Safari — Trip";
 
 /* No comment provided by engineer. */
 "Screen including menu bar" = "Screen including menu bar";

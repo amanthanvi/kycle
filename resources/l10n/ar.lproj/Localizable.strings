@@ -135,7 +135,6 @@
 "No Window" = "لا توجد نافذة";
 "Non-active apps" = "التطبيقات غير النشطة";
 "Non-visible Spaces" = "المساحات غير المرئية";
-"Notes — List" = "الملاحظات — قائمة";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "لن يتم إرسال أي شيء حتى تضغط على «Submit» في GitHub. سيتم نسخ ملف تعريف التصحيح (الإصدارات والإعدادات والأجهزة) إلى الحافظة. الصقه في المشكلة إذا كنت موافقًا على مشاركته.";
 "OK" = "موافق";
 "Only on different screen" = "فقط على شاشة مختلفة";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "إعادة تعيين كل الإعدادات؟";
 "Reset settings and restart" = "إعادة تعيين الإعدادات وإعادة التشغيل";
 "Restart Now" = "إعادة التشغيل الآن";
-"Safari — Food" = "Safari — طعام";
-"Safari — Trip" = "Safari — سفر";
 "Screen including menu bar" = "الشاشة التي تتضمن شريط القائمة";
 "Screen including mouse" = "الشاشة التي تتضمن الفأرة";
 "Screen Recording" = "تسجيل الشاشة";

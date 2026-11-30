@@ -42,7 +42,7 @@
 "Bundle ID" = "Bundle ID";
 "Cancel" = "キャンセル";
 "Capture windows in the background" = "バックグラウンドでウインドウをキャプチャ";
-"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "ここでの変更はこのトリガーにのみ適用されます。変更しない項目は“外観”の設定に従います。";
+"Changes here apply to this trigger only. Anything you leave unchanged follows Appearance." = "ここでの変更はこのトリガーにのみ適用されます。変更しない項目は「外観」の設定に従います。";
 "Check for updates now…" = "今すぐアップデートを確認…";
 "Check for updates periodically" = "アップデートを定期的に確認";
 "Check for updates…" = "アップデートを確認…";
@@ -135,7 +135,6 @@
 "No Window" = "ウインドウなし";
 "Non-active apps" = "非アクティブな App";
 "Non-visible Spaces" = "表示されていない Space";
-"Notes — List" = "メモ — リスト";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub で「Submit」を押すまで、何も送信されません。デバッグプロファイル（バージョン、設定、ハードウェア）がクリップボードにコピーされます。共有してもよい場合は、Issue に貼り付けてください。";
 "OK" = "OK";
 "Only on different screen" = "別の画面のときのみ";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "すべての設定をリセットしますか？";
 "Reset settings and restart" = "設定をリセットして再起動";
 "Restart Now" = "今すぐ再起動";
-"Safari — Food" = "Safari — 料理";
-"Safari — Trip" = "Safari — 旅行";
 "Screen including menu bar" = "メニューバーを含む画面";
 "Screen including mouse" = "マウスのある画面";
 "Screen Recording" = "画面収録";

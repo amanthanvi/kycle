@@ -224,6 +224,9 @@ final class TriggerBinding {
         // Placeholder identifier — replaced in bind().
         holdRecorder = CustomRecorderControl(nil, false, "holdShortcut0")
         nextRecorder = CustomRecorderControl(nil, true, "nextWindowShortcut0")
+        // Both sit in the "Trigger" row, whose title would otherwise name them both.
+        holdRecorder.setAccessibilityLabel(TriggerBinding.holdLabelText)
+        nextRecorder.setAccessibilityLabel(TriggerBinding.selectNextText)
 
         let holdLabelField = LabelAndControl.makeLabel(TriggerBinding.holdLabelText)
         andPressLabel = LabelAndControl.makeLabel(TriggerBinding.andPressText)

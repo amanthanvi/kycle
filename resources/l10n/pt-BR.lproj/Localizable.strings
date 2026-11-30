@@ -135,7 +135,6 @@
 "No Window" = "Sem janela";
 "Non-active apps" = "Apps inativos";
 "Non-visible Spaces" = "Espaços não visíveis";
-"Notes — List" = "Notas — Lista";
 "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nada é enviado até você clicar em “Submit” no GitHub. Um perfil de depuração (versões, ajustes, hardware) será copiado para a área de transferência. Cole-o na issue se você se sentir à vontade para compartilhá-lo.";
 "OK" = "OK";
 "Only on different screen" = "Apenas em outra tela";
@@ -162,8 +161,6 @@
 "Reset all settings?" = "Redefinir todos os ajustes?";
 "Reset settings and restart" = "Redefinir ajustes e reiniciar";
 "Restart Now" = "Reiniciar agora";
-"Safari — Food" = "Safari — Comida";
-"Safari — Trip" = "Safari — Viagem";
 "Screen including menu bar" = "Tela que contém a barra de menus";
 "Screen including mouse" = "Tela que contém o mouse";
 "Screen Recording" = "Gravação de Tela";
