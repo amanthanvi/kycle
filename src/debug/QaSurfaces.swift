@@ -237,11 +237,6 @@ enum QaSurfaces {
             ControlsInlineGroups.setMoreActionsShown(false)
             SettingsWindow.shared?.qaSearch(ControlsTab.staticShortcutLabels["quitAppShortcut"]!)
             return Target(windows: { [SettingsWindow.shared].compactMap { $0 } }, pager: { SettingsWindow.shared?.qaPager("controls") })
-        }, Surface(id: "popover.gesture-info", inSettings: true) {
-            _ = settings("controls")
-            ControlsTab.qaSelect(gesture: true, segment: 0)
-            hoverInfoButton(in: SettingsWindow.shared)
-            return Target()
         }]
     }
 

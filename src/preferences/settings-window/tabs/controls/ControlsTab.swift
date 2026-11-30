@@ -332,22 +332,17 @@ class ControlsTab {
     /// Appearance / Ordering panes), but with a single dropdown for the gesture trigger and bound
     /// permanently to `Preferences.gestureIndex`. Built once, never rebinds.
     private static func makeGestureEditor() -> NSView {
+        // The advice and the button that acts on it are on screen, not in a hover popover, so the
+        // keyboard and VoiceOver reach them too.
         let message = NSLocalizedString("You may need to disable some conflicting system gestures", comment: "")
         let openTrackpad = NSButton(title: NSLocalizedString("Open Trackpad Settings…", comment: ""), target: self, action: #selector(openSystemGestures(_:)))
-        let infoBtn = LabelAndControl.makeInfoButton(searchableTooltipTexts: [message], onMouseEntered: { _, view in
-            Popover.shared.show(positioningView: view, message: message, extraView: openTrackpad)
-        })
         let gestureDropdown = LabelAndControl.makeDropdown("nextWindowGesture", GesturePreference.allCases)
-        let triggerContent = NSStackView()
-        triggerContent.orientation = .horizontal
-        triggerContent.alignment = .centerY
-        triggerContent.setViews([gestureDropdown], in: .trailing)
-        triggerContent.setViews([infoBtn], in: .leading)
-        triggerContent.heightAnchor.constraint(equalToConstant: ShortcutEditor.triggerRowContentHeight).isActive = true
+        gestureDropdown.heightAnchor.constraint(equalToConstant: ShortcutEditor.triggerRowContentHeight).isActive = true
 
         let width = shortcutEditorContentWidth
         let triggerTable = TableGroupView(width: width)
-        triggerTable.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, rightViews: [triggerContent]))
+        triggerTable.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, subTitle: message, rightViews: [gestureDropdown]))
+        triggerTable.addRow(rightViews: [openTrackpad])
 
         // Section-level search registration: every pane's static strings go into the active
         // SettingsSearchIndex even though we haven't built the panes yet. This keeps the
