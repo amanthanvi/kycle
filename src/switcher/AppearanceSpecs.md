@@ -42,7 +42,14 @@ Mirrors `AppearanceTests.swift` 1:1.
 `TileHighlightStyle` decides how `TileUnderLayer` marks the selected and the hovered tile. Both rings are a
 border drawn inside the tile's `highlightFrame`, so they never move a tile or resize the panel. Colours are
 resolved once per summon against the panel's appearance (`Appearance.updateHighlight`): the ring is
-`controlAccentColor` (any accent, Graphite included), the inner stroke `labelColor` at 35%.
+`controlAccentColor`, the inner stroke `labelColor` at 35%. An accent with no hue (Graphite) is a mid grey
+that nearly matches the light panel, so the ring and the Titles fill then take `labelColor` instead, the ring
+at 60%.
+
+On the clear glass App Icons uses on macOS 26 and later, `Appearance.titleHaloColor` is the colour opposite
+to the theme's text (white for the light theme, black for the dark one), and `TileView` draws the title with
+a halo in it: that glass is as bright as whatever is behind the panel, whatever the theme. Elsewhere it is
+`nil` and the title has no halo. Not unit-tested: it needs the live glass.
 
 | | Thumbnails, App Icons | Titles |
 |---|---|---|
@@ -55,4 +62,5 @@ resolved once per summon against the panel's appearance (`Appearance.updateHighl
 - **testSelectedTileHasRingWithoutFillExceptInTitles** — the selected tile gets a 3pt ring and no fill (2pt and an 8% fill in Titles).
 - **testHoveredTileHasThinnerWeakerRingWithoutFill** — hover is a 1.5pt ring (1pt in Titles) at 70% of the accent, with no fill.
 - **testIncreaseContrastWidensRingsAndAddsInnerStrokeToSelection** — Increase Contrast widens every ring by 1pt and adds a 1pt inner stroke to the selection only.
+- **testOnlyAnAccentWithoutHueCountsAsGrey** — an accent whose red, green and blue are within 0.08 of each other counts as grey; a coloured accent does not, however pale or dark.
 - **testSelectionNeverReachesPastTheCellPadding** — the selection ring plus its inner stroke stays within the 5pt padding between a tile's edge and its thumbnail.

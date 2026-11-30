@@ -129,19 +129,30 @@ moves per scenario). It would also truncate the selected title sooner, the one t
 
 ### Colours per appearance
 
-- Ring: `NSColor.controlAccentColor` in light, dark, and every accent including Graphite and
-  multicolour, resolved once per summon with `performAsCurrentDrawingAppearance` on the panel's
-  appearance (`Appearance.updateHighlight`), so a selection move only assigns colours.
+- Ring: `NSColor.controlAccentColor` in light and dark, resolved once per summon with
+  `performAsCurrentDrawingAppearance` on the panel's appearance (`Appearance.updateHighlight`), so a
+  selection move only assigns colours.
+- Graphite is the exception. It has no hue, and as a mid grey it measured 1.5:1 against the light panel,
+  weaker than the old filled look. An accent that close to grey (`TileHighlightStyle.isGrey`) is replaced
+  by `labelColor`: the ring at 60%, the Titles fill at 8%. Seen on the live material: a dark grey ring on
+  the light panel, a light grey ring on the dark one.
 - Measured on the live material (macOS 27, Thumbnails, panel over a dark desktop), ring against the
   panel: dark panel #202020 — blue 4.0:1, orange 6.2:1, Graphite 4.9:1; light panel #B9B9B9 — blue
   2.3:1, orange 1.3:1, Graphite 1.5:1. On a #ECECEC stand-in for the light panel over a light desktop:
-  blue 3.9:1, orange 2.2:1, Graphite 2.4:1. Dark clears the 3:1 floor with every accent; light does not
-  with the warm accents or Graphite. Orange still reads by hue; Graphite in light is the weakest case,
-  a mid grey on a light grey. Not changed yet: a darker ring for light appearance would depart from the
-  system accent, which is the owner's call.
+  blue 3.9:1, orange 2.2:1, Graphite 2.4:1. The Graphite figures are from before the rule above. Dark
+  clears the 3:1 floor with every accent; light does not with the warm accents, which still read by hue.
 - Increase Contrast: ring width +1 (4, 3 in Titles), and a 1pt inner stroke in `labelColor` at 35% so
   the ring separates from a thumbnail of the same hue as the accent.
 - Reduce Transparency: no change; the ring does not depend on the material.
+
+### The App Icons title on clear glass
+
+On macOS 26 and later the App Icons panel is clear glass, which takes its brightness from whatever is
+behind it, while the title takes its colour from the theme. A light theme over a dark window drew a dark
+title on dark glass, and a dark theme over a white page a white title on pale glass. The title now carries
+a halo in the colour opposite to its own (`Appearance.titleHaloColor`, 2.5pt blur, on the text and on the
+label). Checked on screen in both themes over a white and a black backdrop: readable in all four, and
+the halo does not show where the backdrop matches the theme.
 
 ### Behaviour
 
