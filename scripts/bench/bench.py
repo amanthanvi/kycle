@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Kycle switcher benchmark driver. See docs/benchmark.md.
+
+  bench.py build NAME                 build the working tree (optimized, own bundle id) into build/bench/NAME.app
+  bench.py run [--apps A,B] [...]     run scenarios against one or more built apps, interleaved, print JSON
+"""
+import argparse
+import json
+import os
+import plistlib
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BENCH_DIR = os.path.join(ROOT, "build", "bench")
+DERIVED_DATA = os.path.join(BENCH_DIR, "DerivedData")
+BUNDLE_ID = "com.amanthanvi.kycle.dev.perf"
+# The Debug configuration keeps the `#if DEBUG` benchmark hooks; these overrides give it the Release
+# configuration's code generation (config/release.xcconfig), so what is measured is what ships.
+OPTIMIZED = ["SWIFT_OPTIMIZATION_LEVEL=-Osize", "SWIFT_COMPILATION_MODE=wholemodule", "GCC_OPTIMIZATION_LEVEL=s",
+             "LLVM_LTO=YES_THIN"]
+STYLES = ["thumbnails", "appIcons", "titles"]
+SIZES = {"small": 10, "medium": 50, "large": 200}
+RUN_TIMEOUT = 240
+
+
+def scenario_args(name):
+    """`thumbnails-50` -> synthetic set of 50; `real-thumbnails` -> this Mac's windows; `launch` -> launch only.
+    A `@MS` suffix sets the "Show after" delay, e.g. `thumbnails-large@0`; `/nosearch` skips the search."""
+    name, _, variant = name.partition("/")
+    if variant == "nosearch":
+        return scenario_args(name) + ["--bench-query="]
+    if variant:
+        raise SystemExit(f"unknown scenario variant {variant}")
+    name, _, delay = name.partition("@")
+    if delay:
+        return scenario_args(name) + [f"--bench-display-delay={int(delay)}"]
+    if name == "launch":
+        return ["--bench-windows=50", "--bench-exit-when-ready"]
+    if name == "launch-real":
+        return ["--bench-windows=0", "--bench-exit-when-ready"]
+    kind, _, rest = name.partition("-")
+    if kind == "real":
+        return ["--bench-windows=0", f"--bench-style={rest}"]
+    if kind not in STYLES:
+        raise SystemExit(f"unknown scenario {name}")
+    count = SIZES.get(rest, None) or int(rest)
+    if count < 1:
+        raise SystemExit(f"{name}: a synthetic set needs at least one window (real-{kind} uses this Mac's windows)")
+    return [f"--bench-windows={count}", f"--bench-style={kind}"]
+
+
+DEFAULT_SCENARIOS = [f"{s}-{n}" for s in STYLES for n in SIZES] + ["real-thumbnails"]
+
+
+def percentile(sorted_values, p):
+    """Nearest-rank percentile: the smallest sample with at least p% of samples at or below it."""
+    if not sorted_values:
+        return None
+    rank = max(1, -(-len(sorted_values) * p // 100))
+    return sorted_values[int(rank) - 1]
+
+
+def summarize(values):
+    values = sorted(v for v in values if v is not None)
+    if not values:
+        return None
+    n = len(values)
+    median = values[n // 2] if n % 2 else (values[n // 2 - 1] + values[n // 2]) / 2
+    return {"n": n, "min": values[0], "median": median, "p95": percentile(values, 95), "mean": sum(values) / n}
+
+
+def bundle_id(app):
+    with open(os.path.join(app, "Contents", "Info.plist"), "rb") as f:
+        return plistlib.load(f).get("CFBundleIdentifier")
+
+
+def build(name):
+    os.makedirs(BENCH_DIR, exist_ok=True)
+    log = os.path.join(BENCH_DIR, f"build-{name}.log")
+    cmd = ["xcodebuild", "-project", "alt-tab-macos.xcodeproj", "-scheme", "Debug", "-configuration", "Debug",
+           "-derivedDataPath", DERIVED_DATA, f"PRODUCT_BUNDLE_IDENTIFIER={BUNDLE_ID}"] + OPTIMIZED
+    with open(log, "w") as f:
+        if subprocess.call(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT) != 0:
+            raise SystemExit(f"build failed, see {log}")
+    built = os.path.join(DERIVED_DATA, "Build", "Products", "Debug", "Kycle.app")
+    target = os.path.join(BENCH_DIR, f"{name}.app")
+    subprocess.check_call(["rm", "-rf", target])
+    subprocess.check_call(["ditto", built, target])
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    # beside the bundle, not in it: a file added to a signed bundle breaks its signature
+    with open(source_note(target), "w") as f:
+        f.write(head + ("-dirty" if dirty else "") + "\n")
+    print(target)
+
+
+def source_note(app):
+    """Where `build` records the commit an app was built from."""
+    return os.path.splitext(app.rstrip("/"))[0] + ".source.txt"
+
+
+def app_path(name):
+    path = name if name.endswith(".app") else os.path.join(BENCH_DIR, f"{name}.app")
+    if bundle_id(path) != BUNDLE_ID:
+        raise SystemExit(f"{path} is not a benchmark build (bundle id {bundle_id(path)}, want {BUNDLE_ID})")
+    return path
+
+
+def reset_settings():
+    """The build's own settings, and the usage counters `UsageStats` keeps in a suite of their own."""
+    for domain in [BUNDLE_ID, BUNDLE_ID + ".usage"]:
+        subprocess.call(["defaults", "delete", domain], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def stop(proc, executable):
+    """Only the process this driver started, and only once its executable is confirmed to be the build."""
+    comm = subprocess.run(["ps", "-o", "comm=", "-p", str(proc.pid)], capture_output=True, text=True).stdout.strip()
+    if os.path.realpath(comm) != os.path.realpath(executable):
+        return
+    proc.send_signal(signal.SIGTERM)
+    try:
+        proc.wait(10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+
+
+def run_once(app, scenario, iterations):
+    executable = os.path.join(app, "Contents", "MacOS", "Kycle")
+    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as out:
+        output = out.name
+    os.unlink(output)
+    reset_settings()
+    load_before = os.getloadavg()[0]
+    args = [executable, "--qa-pristine-prefs", "--qa-no-menu", "--benchmark", "suite",
+            f"--bench-iterations={iterations}", f"--bench-output={output}"] + scenario_args(scenario)
+    log = output + ".log"
+    with open(log, "w") as log_file:
+        proc = subprocess.Popen(args, stdout=log_file, stderr=subprocess.STDOUT)
+        try:
+            proc.wait(RUN_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            stop(proc, executable)
+        finally:
+            reset_settings()
+    report = {"error": "timeout" if proc.returncode is None or proc.returncode < 0 else f"no report (exit {proc.returncode})"}
+    if os.path.exists(output):
+        with open(output) as f:
+            report = json.load(f)
+        os.unlink(output)
+        report["load"] = [load_before, os.getloadavg()[0]]
+    keep_log(log, scenario, report)
+    return report
+
+
+def unusable(report):
+    """A run cut off by its deadline, or made while the screen was locked or asleep: its samples say nothing."""
+    return any(k.startswith(("stalledAt", "screenUnavailable")) for k in report.get("timeouts", {}))
+
+
+def keep_log(log, scenario, report):
+    """The app's output (errors only, its default) is kept only for a run that went wrong."""
+    if "error" in report or unusable(report):
+        logs = os.path.join(BENCH_DIR, "logs")
+        os.makedirs(logs, exist_ok=True)
+        os.replace(log, os.path.join(logs, f"{time.strftime('%Y%m%d-%H%M%S')}-{scenario}.log"))
+        report["log"] = "kept"
+    else:
+        os.unlink(log)
+
+
+def aggregate(runs):
+    """runs: list of reports for one (app, scenario). Pools warm samples; one-per-run values become samples.
+    A run with no report, or an unusable one, contributes nothing but a count."""
+    pooled, per_run, digests = {}, {}, {}
+    timeouts, errors, discarded = {}, [], 0
+    for r in runs:
+        if "error" in r:
+            errors.append(r["error"])
+            continue
+        if unusable(r):
+            discarded += 1
+            continue
+        for metric, values in r.get("samples", {}).items():
+            pooled.setdefault(metric, []).extend(values)
+        for metric, value in r.get("cold", {}).items():
+            per_run.setdefault("cold." + metric, []).append(value)
+        for metric, value in r.get("values", {}).items():
+            if isinstance(value, str):
+                digests.setdefault(metric, set()).add(value)
+            elif isinstance(value, (int, float)):
+                per_run.setdefault(metric, []).append(value)
+        for metric, count in r.get("timeouts", {}).items():
+            timeouts[metric] = timeouts.get(metric, 0) + count
+        per_run.setdefault("loadAverage", []).extend(r.get("load", []))
+    metrics = {m: summarize(v) for m, v in sorted({**pooled, **per_run}.items())}
+    return {"runs": len(runs), "errors": errors, "discardedRuns": discarded, "timeouts": timeouts, "metrics": metrics,
+            "digests": {k: sorted(v) for k, v in sorted(digests.items())}}
+
+
+# Reported per build as a sanity check; a ratio of them between builds means nothing.
+NOT_COMPARED = {"visibleTiles", "windowsInModel", "searchResults", "staleTiles", "loadAverage"}
+
+
+def compare(results, apps):
+    """Median and p95 ratios of the first app over each other one: >1 means the other one is faster/smaller."""
+    if len(apps) < 2:
+        return {}
+    base = apps[0]
+    out = {}
+    for scenario, by_app in results.items():
+        for other in apps[1:]:
+            rows = {}
+            for metric, b in by_app[base]["metrics"].items():
+                c = by_app[other]["metrics"].get(metric)
+                if not b or not c or metric in NOT_COMPARED:
+                    continue
+                rows[metric] = {"base": b["median"], "candidate": c["median"],
+                                "ratioMedian": b["median"] / c["median"] if c["median"] else None,
+                                "ratioP95": b["p95"] / c["p95"] if c["p95"] else None}
+            digests = by_app[base].get("digests", {})
+            other_digests = by_app[other].get("digests", {})
+            rows["sameLayout"] = {k: digests[k] == other_digests.get(k) for k in digests}
+            out.setdefault(scenario, {})[other] = rows
+    return out
+
+
+def run(options):
+    apps = options.apps.split(",")
+    paths = {a: app_path(a) for a in apps}
+    scenarios = options.scenarios.split(",") if options.scenarios else DEFAULT_SCENARIOS
+    raw = {s: {a: [] for a in apps} for s in scenarios}
+    started = time.time()
+    for round_index in range(options.rounds):
+        for scenario in scenarios:
+            iterations = options.launch_runs if scenario.startswith("launch") else options.iterations
+            repeats = iterations if scenario.startswith("launch") else 1
+            order = apps if round_index % 2 == 0 else list(reversed(apps))
+            for _ in range(repeats):
+                for app in order:
+                    report = run_once(paths[app], scenario, max(1, options.iterations))
+                    raw[scenario][app].append(report)
+                    note = report.get("error") or f"load {report['load'][0]:.0f}"
+                    print(f"[{time.time() - started:6.0f}s] round {round_index + 1} {scenario} {app}: {note}", file=sys.stderr)
+    results = {s: {a: aggregate(raw[s][a]) for a in apps} for s in scenarios}
+    sources = {}
+    for a in apps:
+        source = source_note(paths[a])
+        sources[a] = open(source).read().strip() if os.path.exists(source) else None
+    summary = {"apps": sources, "rounds": options.rounds, "iterations": options.iterations,
+               "ncpu": os.cpu_count(), "results": results, "comparison": compare(results, apps)}
+    os.makedirs(os.path.join(ROOT, "ai", "output"), exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    with open(os.path.join(ROOT, "ai", "output", f"bench-{stamp}.json"), "w") as f:
+        json.dump({**summary, "raw": raw}, f, indent=1, sort_keys=True)
+    json.dump(summary, sys.stdout, indent=1, sort_keys=True)
+    print()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("name")
+    r = sub.add_parser("run")
+    r.add_argument("--apps", default="current", help="comma-separated build names (build/bench/NAME.app); the first is the baseline")
+    r.add_argument("--scenarios", help="comma-separated, default: " + ",".join(DEFAULT_SCENARIOS) + " (also: launch, launch-real)")
+    r.add_argument("--rounds", type=int, default=1, help="each round runs every scenario once per app, alternating app order")
+    r.add_argument("--iterations", type=int, default=20, help="warm summons per run")
+    r.add_argument("--launch-runs", type=int, default=20, help="launches per round for the launch scenarios")
+    options = parser.parse_args()
+    if options.command == "build":
+        build(options.name)
+    else:
+        run(options)
+
+
+if __name__ == "__main__":
+    main()

@@ -3,6 +3,7 @@
 python3 scripts/l10n/validate_localizations.py || exit $?
 python3 scripts/assets/compile_illustrations.py --check || exit $?
 python3 scripts/assets/test_compile_illustrations.py || exit $?
+python3 scripts/bench/test_bench.py || exit $?
 
 # The `Test` scheme's own TestAction targets Debug; only CI (scripts/run_tests.sh) overrides it to
 # Release. Release means wholemodule + -Osize, so ANY edit to a shared source recompiles all 131 files of

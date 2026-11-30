@@ -1,0 +1,56 @@
+# BenchmarkPlan — Specs
+
+## Summary
+
+`BenchmarkPlan.swift` holds the pure half of `--benchmark suite`: the launch flags (`BenchmarkSuiteOptions`) and
+the synthetic window set (`BenchmarkFixturePlan`). `BenchmarkSuite` runs the measurements in the app;
+`BenchmarkFixture` turns the plan into `Application` / `Window` objects; `scripts/bench/bench.py` launches the
+runs, interleaves builds and computes the statistics. How to run it, and what is real and what is synthetic,
+is in `docs/benchmark.md`.
+
+## Flags
+
+`--benchmark suite` followed by any of:
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--bench-windows=N` | 0 | 0 = the windows open on this Mac; N > 0 = the synthetic set of N windows |
+| `--bench-style=thumbnails\|appIcons\|titles` | thumbnails | the appearance style |
+| `--bench-iterations=K` | 20 | warm summons, after the one cold summon |
+| `--bench-navigation-steps=S` | 5 | selection moves per summon |
+| `--bench-query=Q` | rep | typed one character at a time, once per summon; empty: no search at all |
+| `--bench-display-delay=MS` | app default | the "Show after" delay |
+| `--bench-output=PATH` | stdout | where the JSON report goes |
+| `--bench-digest-dir=DIR` | none | also write each layout digest's full text into DIR |
+| `--bench-exit-when-ready` | off | record the launch timings and quit without summoning |
+
+An unknown `--bench-` flag, a malformed number, an unknown style, a negative count or delay, or zero
+iterations rejects the whole configuration, so a typo cannot silently measure the wrong scenario.
+
+## Synthetic window set
+
+- The same window count always gives the same apps, titles, sizes and order.
+- About 3.5 windows per app, rounded up: 10 windows → 3 apps, 50 → 15, 200 → 58.
+- Not every app is guaranteed a window: half the windows go to the first quarter of the
+  apps, so the tail can be empty, like apps that are running with no window open.
+- Titles are distinct (each carries its 1-based position), so a search always narrows by title.
+- Sizes come from a fixed list that includes a very wide (2560×1080) and a very tall (1100×1300) window.
+
+## Scenarios
+
+| Scenario | Spec |
+|---|---|
+| Defaults | No `--bench-` flag gives 0 windows, Thumbnails, 20 iterations, 5 steps, query "rep", no output path |
+| All flags | Every flag above parses into its field |
+| Rejects unknown flag | `--bench-colour=red` → nil |
+| Rejects malformed number | `--bench-windows=ten` → nil |
+| Rejects unknown style | `--bench-style=grid` → nil |
+| Rejects zero iterations | `--bench-iterations=0` → nil |
+| Rejects negative delay | `--bench-display-delay=-1` → nil |
+| Ignores other arguments | `--qa-pristine-prefs`, `--benchmark`, `suite` are not `--bench-` flags |
+| Plan is deterministic | two plans of the same count are equal |
+| App count | 0 → 0, 1 → 1, 10 → 3, 50 → 15, 200 → 58 |
+| Window count and app range | N windows, each pointing at an app index in range |
+| Titles distinct | no two titles equal in a 200-window plan |
+| Sizes include extremes | a 200-window plan holds the wide and the tall size |
+| LCG reference values | the generator's first outputs match the Numerical Recipes constants |

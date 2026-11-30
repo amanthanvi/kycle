@@ -1,0 +1,114 @@
+# Switcher benchmark
+
+One command measures what a user waits for when using the switcher, and compares builds:
+
+```sh
+bash ai/bench.sh build base                      # this tree, optimized, into build/bench/base.app
+# …change code…
+bash ai/bench.sh build cand
+bash ai/bench.sh run --apps base,cand --rounds 2 > result.json
+```
+
+`run` prints a JSON summary on stdout (progress goes to stderr) and keeps the raw per-run reports in
+`ai/output/bench-<time>.json`. For each scenario and build it reports `n`, `min`, `median`, `p95` and `mean`
+per metric, and `comparison` gives `base / cand` ratios of the medians and p95s (above 1: the candidate is
+faster or smaller). `--scenarios` picks a subset, `--iterations` sets the warm summons per run (default 20),
+`--launch-runs` the launches per round of the launch scenarios (default 20).
+
+## What a run does
+
+`bench.py` starts the built binary directly (so it inherits the terminal's Accessibility and Screen Recording
+grants) with `--qa-pristine-prefs --qa-no-menu --benchmark suite`. Every preference reads as its default, with
+`BenchmarkSuite.prepare` laying a few overrides on top in the argument domain: the appearance style, no
+menubar icon, no first-launch Settings window, and no next-window or window-action shortcuts, so the instance
+never answers the shortcuts of the Kycle you are using and keys typed while its panel is up cannot close, quit,
+hide or focus a window. It also leaves the system's own ⌘⇥ switched as it found it, where any other instance
+turns it back on when it quits. It writes nothing to Kycle's saved settings, and the driver deletes the
+benchmark build's own settings domains (its settings and its usage counters) before and after every run.
+
+The terminal needs the Screen Recording grant even for the synthetic scenarios: without it the switcher asks
+for no captures, the Thumbnails tiles stay placeholders and `complete` times out.
+
+Inside the app (`src/debug/BenchmarkSuite.swift`), after launch settles:
+
+1. 5s with the switcher closed: CPU.
+2. One cold summon, then `--bench-iterations` warm ones. Each summon calls `App.showUi`, the function the
+   global shortcut calls, then: waits for the frame; holds the switcher open and idle for 300ms (CPU); moves
+   the selection `--bench-navigation-steps` times with `App.cycleSelection`; enters search and types the query
+   one character at a time through the field editor's `insertText`; dismisses with `App.hideUi`.
+3. Writes the JSON report and quits.
+
+Every latency is measured to the commit that puts its result on screen: a run-loop observer ordered after
+CoreAnimation's own commit observer (`BenchmarkProbe`). The WindowServer composites that frame at the next
+display refresh, which adds up to one refresh interval no code in the app can shorten.
+
+## Metrics
+
+| Metric | Unit | From → to |
+|---|---|---|
+| `firstFrame` | ms | `App.showUi` → the commit that orders the panel in. Includes the "Show after" delay (default 100ms) |
+| `complete` | ms | `App.showUi` → the first commit where every tile in the viewport has its title, icon and, in Thumbnails, a window screenshot rather than the icon placeholder |
+| `thumbnailsFresh` | ms | `App.showUi` → every viewport thumbnail replaced by one captured during this summon (Thumbnails only) |
+| `navigation` | ms | `App.cycleSelection` → the commit that repaints the selection |
+| `searchKeystroke` | ms | one `insertText` → the commit with the filtered tiles |
+| `openIdleCpuPercent` | % of one core | CPU during 300ms with the switcher open, after `complete`, with no input |
+| `cpuMsPerSummon` | ms of CPU | all CPU from the summon to 300ms after the dismissal |
+| `closedIdleCpuPercent` | % of one core | CPU during 5s with the switcher closed, before any summon |
+| `footprint*MB` | MB | physical footprint (Activity Monitor's "Memory") at ready, after setup, at the end, and the peak |
+| `launchToReadyMs` | ms | process start (kernel start time) → launch finished (`BenchmarkRunner.startIfNeeded`) |
+| `launchToInventoryMs` | ms | process start → first window inventory landed (real windows only) |
+| `cold.*` | | the first summon after launch, reported apart from the warm samples |
+
+Warm samples are pooled across rounds; one-per-run values (`cold.*`, launch, idle, footprint) become one
+sample per run. Sanity counters sit next to them: `visibleTiles`, `windowsInModel`, `searchResults`,
+`staleTiles`, and `timeouts` (a step that did not finish within 5s, a navigation that did not move,
+`screenUnavailable` for a summon made while the screen was locked or the display asleep, which stops captures,
+and `stalledAt.<stage>` for a run cut off by its 3-minute deadline). A run that has any of the last two is left
+out of every statistic and counted in `discardedRuns`. A step that times out leaves no sample, so read a
+metric's median together with its `n` and the `timeouts` beside it: a build that times out more often is not
+faster for it. `comparison` leaves the sanity counters out.
+
+Each run also fingerprints what the switcher draws on its first warm summon (`digestSummon`, then
+`digestNavigation` after the selection moves and `digestSearch` after the query): every displayed tile's window,
+frame, title text and the frames of its parts. `comparison.<scenario>.<build>.sameLayout` says whether two builds
+drew the same thing. On synthetic scenarios it is deterministic; on real windows it moves with whatever changed
+on screen between runs.
+
+## Scenarios: what is real and what is synthetic
+
+`<style>-<size>`, with style `thumbnails`, `appIcons` or `titles` and size `small` (10 windows), `medium` (50)
+or `large` (200), use a synthetic window set (`BenchmarkFixturePlan`), identical on every run and every Mac:
+
+- **Synthetic:** the apps and windows (built straight into the model on pids and window ids no real process
+  or surface can have, ~3.5 windows per app, fixed titles and sizes), and the thumbnail pixels (drawn once per
+  window at the size a capture would request, in the display's color space as ScreenCaptureKit returns them,
+  then each capture hands out a new image over those pixels on the screenshots queue and delivers it through
+  `Window.refreshThumbnail`, as a capture does).
+- **Not exercised:** ScreenCaptureKit, accessibility discovery, and the post-show reconcile
+  (`Applications.manuallyRefreshAllWindows`) and Space sync, which would rightly discard windows the
+  WindowServer never issued. No real process enters the model while the fixture is active.
+- **Real:** everything else the switcher does: filtering, sorting, selection, layout, tile views, text, icons
+  (rendered from /System/Applications), search, CoreAnimation and the panel.
+
+`real-<style>` (`real-thumbnails` by default) uses the windows open on this Mac with the whole pipeline real,
+captures included. Its numbers depend on what is open and on the machine, so it is a sanity check, not a
+comparison across days. `launch` (synthetic) and `launch-real` start the app and quit once ready.
+
+Two suffixes work on any scenario:
+
+- `@MS` sets the "Show after" delay (`windowDisplayDelay`, default 100ms), e.g. `thumbnails-large@0`. With the
+  default, `firstFrame` can never drop below 100ms, so `@0` is what shows the switcher's own work.
+- `/nosearch` (after any `@MS`) leaves out the search. Most summons in real use follow one that had no search,
+  and find every title as the last summon left it. With the search, each summon follows one whose search
+  rewrote the titles, so it has every title to redraw.
+
+## Trustworthy numbers
+
+- Builds are the Debug configuration (the benchmark hooks are `#if DEBUG`) with the Release configuration's
+  code generation forced on the command line: `-Osize`, whole-module, `GCC_OPTIMIZATION_LEVEL=s`, ThinLTO. The
+  bundle identifier is `com.amanthanvi.kycle.dev.perf`, so its settings and command-line port are its own.
+  Debug-only extras still run: the main-thread watchdog thread and the `#if DEBUG` bookkeeping.
+- Compare builds only within one `run`: it interleaves them per scenario and alternates their order each
+  round, so machine load affects both alike. The load average is recorded per run (`loadAverage`).
+- The switcher appears on screen for each summon (about half a second), and its panel takes keyboard focus
+  while it is up.
