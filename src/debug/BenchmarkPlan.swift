@@ -22,6 +22,9 @@ struct BenchmarkSuiteOptions: Equatable {
     var displayDelayMs: Int?
     /// Launch-only: record the launch timings, write them, and quit without summoning.
     var exitWhenReady = false
+    /// QA only: set up the windows, then summon nothing and stay up until the run deadline, so the switcher
+    /// can be opened on the synthetic set (`--qa-open=switcher`) and photographed.
+    var hold = false
 
     var isSynthetic: Bool { windowCount > 0 }
 
@@ -50,6 +53,7 @@ struct BenchmarkSuiteOptions: Equatable {
             case "output": outputPath = value.isEmpty ? nil : value
             case "digest-dir": digestDirectory = value.isEmpty ? nil : value
             case "exit-when-ready": exitWhenReady = true
+            case "hold": hold = true
             default: return false
         }
         return true

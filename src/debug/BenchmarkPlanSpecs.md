@@ -23,6 +23,7 @@ is in `docs/benchmark.md`.
 | `--bench-output=PATH` | stdout | where the JSON report goes |
 | `--bench-digest-dir=DIR` | none | also write each layout digest's full text into DIR |
 | `--bench-exit-when-ready` | off | record the launch timings and quit without summoning |
+| `--bench-hold` | off | QA: set up the windows, summon nothing, and stay up until the run's deadline (3 minutes) for `--qa-open=switcher` |
 
 An unknown `--bench-` flag, a malformed number, an unknown style, a negative count or delay, or zero
 iterations rejects the whole configuration, so a typo cannot silently measure the wrong scenario.

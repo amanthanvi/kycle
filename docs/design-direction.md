@@ -36,8 +36,8 @@ Kycle keeps native controls and System Settings' layout, and is recognisable by 
    in dark mode and when its row is selected.
 2. **The offset ring.** What is chosen gets an accent ring with a gap between it and the thing, the
    shape macOS gives keyboard focus, so a picture is never tinted or covered: 3pt wide, 3pt out from
-   the style card's picture (`ImageTextButtonView.ringWidth`, `ringGap`). The switcher spec below
-   uses the same ring.
+   the style card's picture (`ImageTextButtonView.ringWidth`, `ringGap`). The switcher's selection
+   is the same 3pt accent ring, drawn at the tile's edge with the tile's own padding as the gap.
 3. **The violet dusk.** Every illustration is set on a dusk in the app icon's violet, with fictional
    apps ("Browser", a ringed planet on teal; "Lists", ticked rows on coral) drawn as plain geometry.
    Never draw a real app's icon or use its name.
@@ -69,9 +69,11 @@ Settings, sheets and secondary windows (points):
 | Motion, state change | 0.15–0.2 s ease-out | sheets, popovers, selection; none when Reduce Motion is on, unless it is a cross-fade |
 
 The switcher keeps its own scale in `src/switcher/Appearance.swift` (per style and size), with these
-fixed points today: the selection is the accent colour (3pt border, 2pt for Titles, over a 20% accent
-fill), hover is the same at lower strength, and the panel radius follows the macOS release (23pt
-before macOS 26, larger with Liquid Glass). The spec at the end of this document replaces the fill.
+fixed points: the selection is a 3pt accent ring with no fill (2pt in Titles, over an 8% accent fill),
+hover is a 1.5pt ring at 70% of the accent (1pt in Titles) with no fill, Increase Contrast adds 1pt to
+every ring and a 1pt inner stroke to the selection (`TileHighlightStyle`), and the panel radius follows
+the macOS release (23pt before macOS 26, larger with Liquid Glass). The spec at the end of this
+document records how the ring was chosen.
 
 ## Copy
 
@@ -88,44 +90,70 @@ before macOS 26, larger with Liquid Glass). The spec at the end of this document
 
 ## Switcher selection: build spec
 
-**Status:** specified, not built. It changes `src/switcher/`, which is being reworked for speed; build
-it after that work lands, and measure summon latency with `Benchmark` before and after. It refines the
-selection-ring proposal (commit `aa887c8a`). Window contents in any mock-up are placeholders.
+**Status:** built, except the semibold selected title (see the table) and the VoiceOver wording (see
+"Accessibility"). The ring, hover and Increase Contrast treatment are `TileHighlightStyle` (in
+`AppearanceTestable.swift`), drawn by `TileUnderLayer`. Measured with `ai/bench.sh` against the build
+before it (2 rounds, 200 selection moves and 40 summons per scenario, synthetic windows): selection
+moves did not get slower in any style (medians 0.02–0.15 ms in both builds), first-frame medians moved
+by up to 3.5 ms in both directions with no consistent sign while the machine was heavily loaded, and
+every scenario drew the same layout. It refines the selection-ring proposal (commit `aa887c8a`). Window
+contents in any mock-up are placeholders.
 
 ### What changes
 
-Today the selected tile gets a 20% accent fill behind its whole cell plus a 3pt accent border (2pt in
-Titles), drawn by the shared `TileUnderLayer.focusedLayer`. The fill tints the thumbnail exactly where
-the user is looking, and the look is AltTab's. Kycle's selection becomes the offset ring used in
+Before this change the selected tile got a 20% accent fill behind its whole cell plus a 3pt accent
+border (2pt in Titles), drawn by the shared `TileUnderLayer.focusedLayer`. The fill tinted the thumbnail exactly where
+the user was looking, and the look was AltTab's. Kycle's selection is the offset ring used in
 Settings, with no fill:
 
 | Property | Thumbnails | App Icons | Titles |
 |---|---|---|---|
 | Ring frame | the cell's `highlightFrame`, unchanged | `highlightFrame` (icon plus `edgeInsetsSize` above and below), unchanged | the row's `highlightFrame`, unchanged |
 | Ring width | 3 | 3 | 2 |
-| Gap to content | `intraCellPadding` (5) minus the ring width = 2 | the icon's own inset, ≥ 2 | 3 (text inset) |
+| Gap to content | `edgeInsetsSize` (12) minus the ring width = 9 | 5 or 6 minus the ring width = 2 or 3, plus the icon's own transparent margin | 7 minus the ring width = 5 |
 | Corner radius | `cellCornerRadius`, unchanged | `cellCornerRadius`, unchanged | `cellCornerRadius`, unchanged |
 | Fill | none | none | 8% accent, kept: a row of text has no picture to tint, and the fill helps the eye run along the row |
-| Selected title | semibold | semibold (already) | semibold |
+| Selected title | unchanged (not built) | semibold on macOS 26 and later (already) | unchanged (not built) |
 | Unselected thumbnails | 100% opacity (see "Dimming", not built by default) | — | — |
 
 Hover keeps today's treatment at lower strength: ring at 70% accent, 1.5pt (1pt in Titles), no fill.
 
-The ring is the existing `focusedLayer` with `backgroundColor` cleared: no new layer, no new
-geometry. `highlightFrame` and every size in `Appearance` stay as they are, so tile layout and the
-panel size do not move.
+The ring is the existing `focusedLayer` with `backgroundColor` cleared: no new geometry.
+`highlightFrame` and every size in `Appearance` stay as they are, so tile layout and the panel size do
+not move. Increase Contrast's inner stroke is one sublayer of `focusedLayer`, hidden otherwise.
+
+The semibold selected title was built and measured, then left out: the title's attributed string
+carries its own font, so changing the weight rebuilds two titles per selection move, and that doubled
+the median selection move in Thumbnails and Titles (0.04 to 0.08–0.09 ms, p95 0.4 to 0.6–0.8 ms, 200
+moves per scenario). It would also truncate the selected title sooner, the one the user is confirming.
 
 ### Colours per appearance
 
-- Ring: `NSColor.controlAccentColor` in light, dark, and every accent including Graphite and
-  multicolour; resolve it with `performAsCurrentDrawingAppearance` on the panel's appearance, as
-  `Appearance.highlightFocusedBorderColor` already does.
-- The default blue accent against flat stand-ins for the panel (computed, not measured on the live
-  material): #0A84FF on #1E1E1E is 4.6:1 and on #2A2A2A 3.9:1; #007AFF on #ECECEC is 3.4:1. All clear
-  the 3:1 floor for a UI component; check the real materials, and other accents, when building.
+- Ring: `NSColor.controlAccentColor` in light and dark, resolved once per summon with
+  `performAsCurrentDrawingAppearance` on the panel's appearance (`Appearance.updateHighlight`), so a
+  selection move only assigns colours.
+- Graphite is the exception. It has no hue, and as a mid grey it measured 1.5:1 against the light panel,
+  weaker than the old filled look. An accent that close to grey (`TileHighlightStyle.isGrey`) is replaced
+  by `labelColor`: the ring at 60%, the Titles fill at 8%. Seen on the live material: a dark grey ring on
+  the light panel, a light grey ring on the dark one.
+- Measured on the live material (macOS 27, Thumbnails, panel over a dark desktop), ring against the
+  panel: dark panel #202020 — blue 4.0:1, orange 6.2:1, Graphite 4.9:1; light panel #B9B9B9 — blue
+  2.3:1, orange 1.3:1, Graphite 1.5:1. On a #ECECEC stand-in for the light panel over a light desktop:
+  blue 3.9:1, orange 2.2:1, Graphite 2.4:1. The Graphite figures are from before the rule above. Dark
+  clears the 3:1 floor with every accent; light does not with the warm accents, which still read by hue.
 - Increase Contrast: ring width +1 (4, 3 in Titles), and a 1pt inner stroke in `labelColor` at 35% so
   the ring separates from a thumbnail of the same hue as the accent.
 - Reduce Transparency: no change; the ring does not depend on the material.
+
+### The App Icons title on clear glass
+
+On macOS 26 and later the App Icons panel is clear glass, which takes its brightness from whatever is
+behind it, while the title takes its colour from the theme. A light theme over a dark window drew a dark
+title on dark glass, and a dark theme over a white page a white title on pale glass. The title now carries
+a halo in the colour opposite to its own (`Appearance.titleHaloColor`, 2.5pt blur, on the text and on the
+label). Checked on screen in both themes over a white and a black backdrop: readable in all four, and
+the halo does not show where the backdrop matches the theme. During a search the label's halo is dropped
+and matched characters carry none, so the yellow pill behind a match stays clean.
 
 ### Behaviour
 
@@ -137,15 +165,23 @@ panel size do not move.
 
 ### Accessibility
 
-- VoiceOver: the selected tile already reports `AXSelected`; announce "title, app" for it (the title
-  first, since it is what the user is confirming). No change to the key handling.
-- The ring is never the only cue for the keyboard: the selected title is semibold in every style.
+- VoiceOver: unchanged. Each selection move makes the selected tile first responder
+  (`Windows.voiceOverWindow`), and the tile's label is its title and its help the app name, so the title
+  is read first. "Title, app" as one label was not built: it would need a localized separator, and it
+  repeats the app name when titles already show it.
+- The ring is a shape, not only a colour, so it reads in grayscale; the selected title is not set
+  apart by weight (see the table).
 
 ### Cost
 
-One property change per selection change (`borderColor` stays, `backgroundColor` becomes clear,
-`borderWidth` per style), on a layer that is already updated then. No offscreen pass: the ring is a
-plain border on a leaf layer. Nothing added to the summon path.
+A selection move assigns the same properties as before on the two shared layers (frame, corner radius,
+fill, border colour and width); with Increase Contrast it also places the inner stroke, one sublayer of the
+selection layer. The ring itself is a plain layer border, with no offscreen pass. The summon path resolves
+the colours once, where every selection move used to resolve two. Measured against the filled look:
+selection moves and first frame unchanged (the benchmark, 200 windows, each style).
+
+The App Icons title halo is the one new offscreen pass: a layer shadow under the one or two titles that
+style shows at a time, on macOS 26 and later only.
 
 ### Later, each behind its own decision
 

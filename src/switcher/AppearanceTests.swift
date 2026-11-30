@@ -48,6 +48,54 @@ final class AppearanceTests: XCTestCase {
         XCTAssertEqual(hi2, min(0.30, 2.1 / 16), accuracy: 0.001)
     }
 
+    /// The selected tile gets a ring and no fill, so its thumbnail is not tinted; Titles keeps an 8% fill.
+    func testSelectedTileHasRingWithoutFillExceptInTitles() {
+        XCTAssertEqual(TileHighlightStyle.of(isTitles: false, isSelected: true, increaseContrast: false),
+            TileHighlightStyle(ringWidth: 3, ringAlpha: 1, fillAlpha: 0, innerStrokeWidth: 0))
+        XCTAssertEqual(TileHighlightStyle.of(isTitles: true, isSelected: true, increaseContrast: false),
+            TileHighlightStyle(ringWidth: 2, ringAlpha: 1, fillAlpha: 0.08, innerStrokeWidth: 0))
+    }
+
+    /// Hover is a thinner ring at 70% of the accent, with no fill in any style.
+    func testHoveredTileHasThinnerWeakerRingWithoutFill() {
+        XCTAssertEqual(TileHighlightStyle.of(isTitles: false, isSelected: false, increaseContrast: false),
+            TileHighlightStyle(ringWidth: 1.5, ringAlpha: 0.7, fillAlpha: 0, innerStrokeWidth: 0))
+        XCTAssertEqual(TileHighlightStyle.of(isTitles: true, isSelected: false, increaseContrast: false),
+            TileHighlightStyle(ringWidth: 1, ringAlpha: 0.7, fillAlpha: 0, innerStrokeWidth: 0))
+    }
+
+    /// Increase Contrast widens every ring by 1pt and adds a 1pt inner stroke to the selection only.
+    func testIncreaseContrastWidensRingsAndAddsInnerStrokeToSelection() {
+        XCTAssertEqual(TileHighlightStyle.of(isTitles: false, isSelected: true, increaseContrast: true),
+            TileHighlightStyle(ringWidth: 4, ringAlpha: 1, fillAlpha: 0, innerStrokeWidth: 1))
+        XCTAssertEqual(TileHighlightStyle.of(isTitles: true, isSelected: true, increaseContrast: true),
+            TileHighlightStyle(ringWidth: 3, ringAlpha: 1, fillAlpha: 0.08, innerStrokeWidth: 1))
+        XCTAssertEqual(TileHighlightStyle.of(isTitles: false, isSelected: false, increaseContrast: true),
+            TileHighlightStyle(ringWidth: 2.5, ringAlpha: 0.7, fillAlpha: 0, innerStrokeWidth: 0))
+    }
+
+    /// An accent with no hue (Graphite) counts as grey, so the ring takes the text colour; a coloured accent
+    /// does not, however pale or dark.
+    func testOnlyAnAccentWithoutHueCountsAsGrey() {
+        XCTAssertTrue(TileHighlightStyle.isGrey(red: 0.55, green: 0.55, blue: 0.55))
+        XCTAssertTrue(TileHighlightStyle.isGrey(red: 0.60, green: 0.60, blue: 0.62))
+        XCTAssertFalse(TileHighlightStyle.isGrey(red: 0.0, green: 0.48, blue: 1.0))
+        XCTAssertFalse(TileHighlightStyle.isGrey(red: 1.0, green: 0.8, blue: 0.0))
+        XCTAssertFalse(TileHighlightStyle.isGrey(red: 0.65, green: 0.5, blue: 0.35))
+    }
+
+    /// The selection ring plus its inner stroke is never wider than 5pt, the smallest inset any style leaves
+    /// between a tile's edge and its content (`Appearance.edgeInsetsSize`: App Icons before macOS 26), so the
+    /// ring never covers a picture.
+    func testSelectionNeverReachesPastTheCellPadding() {
+        for isTitles in [false, true] {
+            for increaseContrast in [false, true] {
+                let style = TileHighlightStyle.of(isTitles: isTitles, isSelected: true, increaseContrast: increaseContrast)
+                XCTAssertLessThanOrEqual(style.ringWidth + style.innerStrokeWidth, 5)
+            }
+        }
+    }
+
     func testThumbnailPlaceholderReservesKnownWindowGeometryWhileCaptureIsAvailable() {
         XCTAssertTrue(ThumbnailPlaceholderLayout.reservesWindowGeometry(
             CGSize(width: 1200, height: 800), screenRecordingGranted: true))

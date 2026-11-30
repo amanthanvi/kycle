@@ -26,14 +26,21 @@ class Appearance {
     static var fontColor = NSColor.red
     static var imagesShadowColor = NSColor.red // for icon, thumbnail and windowless images
     static var material = LegacyMaterial.ultraDark
-    static var highlightBorderWidth = CGFloat(3)
+    static var selectedHighlight = TileHighlightStyle.of(isTitles: false, isSelected: true, increaseContrast: false)
+    static var hoveredHighlight = TileHighlightStyle.of(isTitles: false, isSelected: false, increaseContrast: false)
+    /// Resolved once per summon against the panel's appearance, so a selection move only assigns them.
+    static var accentColor = NSColor.controlAccentColor.cgColor
+    static var hoveredRingColor = NSColor.controlAccentColor.cgColor
+    static var selectedFillColor = NSColor.clear.cgColor
+    static var innerStrokeColor = NSColor.labelColor.cgColor
+    /// Set for App Icons on the clear glass only (macOS 26 and later). That glass takes its brightness from
+    /// whatever is behind the panel, not from the theme, so a title in the theme's text colour can land dark
+    /// on dark or light on light. A halo in the opposite colour keeps it readable, and does not show over a
+    /// backdrop that matches the theme.
+    static var titleHaloColor: NSColor?
 
     // theme: constants
     static var enablePanelShadow = true
-    static var highlightFocusedBackgroundColor: NSColor { get { NSColor.systemAccentColor.withAlphaComponent(0.2) } }
-    static var highlightHoveredBackgroundColor: NSColor { get { NSColor.systemAccentColor.withAlphaComponent(0.1) } }
-    static var highlightFocusedBorderColor: NSColor { get { NSColor.systemAccentColor } }
-    static var highlightHoveredBorderColor: NSColor { get { NSColor.systemAccentColor.withAlphaComponent(0.7) } }
     static var searchMatchHighlightColor: NSColor { get { NSColor.systemYellow.withAlphaComponent(0.5) } }
     static var searchMatchForegroundColor: NSColor { get { NSColor(calibratedWhite: 0.12, alpha: 1) } }
 
@@ -76,17 +83,19 @@ class Appearance {
     }
 
     private static func updateTheme() {
-        highlightBorderWidth = currentStyle == .titles ? 2 : 3
         if currentTheme == .dark {
             darkTheme()
         } else {
             lightTheme()
         }
+        updateHighlight()
         // for Liquid Glass, we don't want a shadow around the panel
         if #available(macOS 26.0, *), currentStyle == .appIcons && LiquidGlass.canUsePrivateLook {
             enablePanelShadow = false
+            titleHaloColor = currentTheme == .dark ? .black : .white
         } else {
             enablePanelShadow = true
+            titleHaloColor = nil
         }
     }
 
@@ -186,6 +195,42 @@ class Appearance {
             font = NSFont.systemFont(ofSize: fontHeight)
         }
     }
+
+    private static func updateHighlight() {
+        let isTitles = currentStyle == .titles
+        let increaseContrast = shouldIncreaseContrast
+        selectedHighlight = TileHighlightStyle.of(isTitles: isTitles, isSelected: true, increaseContrast: increaseContrast)
+        hoveredHighlight = TileHighlightStyle.of(isTitles: isTitles, isSelected: false, increaseContrast: increaseContrast)
+        // `cgColor` resolves a dynamic color against `NSAppearance.current`, not the panel's appearance.
+        (currentTheme == .dark ? darkPanelAppearance : lightPanelAppearance).performAsCurrentDrawingAppearance {
+            var accent = NSColor.systemAccentColor
+            var ringAlpha = CGFloat(1)
+            if let rgb = accent.usingColorSpace(.sRGB),
+               TileHighlightStyle.isGrey(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent) {
+                accent = .labelColor
+                ringAlpha = TileHighlightStyle.greyAccentRingAlpha
+            }
+            accentColor = accent.withAlphaComponent(ringAlpha).cgColor
+            hoveredRingColor = accent.withAlphaComponent(ringAlpha * hoveredHighlight.ringAlpha).cgColor
+            selectedFillColor = accent.withAlphaComponent(selectedHighlight.fillAlpha).cgColor
+            innerStrokeColor = NSColor.labelColor.withAlphaComponent(TileHighlightStyle.innerStrokeAlpha).cgColor
+        }
+    }
+
+    private static let darkPanelAppearance = NSAppearance(named: .vibrantDark)!
+    private static let lightPanelAppearance = NSAppearance(named: .vibrantLight)!
+
+    private static var shouldIncreaseContrast: Bool {
+        #if DEBUG
+        if qaIncreaseContrast { return true }
+        #endif
+        return NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+    }
+
+    #if DEBUG
+    /// `--qa-increase-contrast`: draw the switcher as Increase Contrast does, without changing the system setting.
+    private static let qaIncreaseContrast = CommandLine.arguments.contains("--qa-increase-contrast")
+    #endif
 
     private static func lightTheme() {
         fontColor = .black.withAlphaComponent(0.8)

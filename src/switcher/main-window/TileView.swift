@@ -10,6 +10,8 @@ class TileView: FlippedView {
     var appIcon = LightImageLayer()
     var appIconHighlight = noAnimation { CALayer() }
     var label = TileTitleView(font: Appearance.font)
+    private var titleHalo: NSColor?
+    private static let titleHaloRadius = CGFloat(2.5)
     var statusIcons = StatusIconsView()
     var dockLabelIcon = TileFontIconView(badgeSize: TileFontIconView.badgeBaseSize(forIconSize: TileView.iconSize().width))
     var windowlessAppIndicator = WindowlessAppIndicator(tooltip: TileView.noOpenWindowToolTip)
@@ -182,6 +184,25 @@ class TileView: FlippedView {
         rebuildDockLabelIcon()
         applyShadows()
         applyCurrentStyle()
+    }
+
+    /// The halo is drawn twice on purpose, on the label here and on the text in `baseTitleAttributes`. Either
+    /// one alone left a dark title on dark glass hard to read (compared on screen); and the text's own is
+    /// clipped at the label's edges when a long title fills it, which the label's is not.
+    /// During a search the label's is dropped: it lies under everything the label draws, so it showed through
+    /// the translucent pill behind a match and dimmed it (seen on screen in the dark theme).
+    private func applyTitleHalo(searching: Bool) {
+        let halo = searching ? nil : Appearance.titleHaloColor
+        guard halo != titleHalo else { return }
+        titleHalo = halo
+        label.shadow = halo.map { TileView.makeTitleHalo($0) }
+    }
+
+    private static func makeTitleHalo(_ color: NSColor) -> NSShadow {
+        let shadow = NSShadow()
+        shadow.shadowColor = color
+        shadow.shadowBlurRadius = titleHaloRadius
+        return shadow
     }
 
     private func applyShadows() {
@@ -375,6 +396,7 @@ class TileView: FlippedView {
     private func applySearchHighlight() {
         let attributes = baseTitleAttributes()
         let query = Search.normalizedQuery(SwitcherSession.current?.searchQuery ?? "")
+        applyTitleHalo(searching: !query.isEmpty)
         let hasAppMatch = window_?.swAppMatchSpan != nil
         appIconHighlight.isHidden = query.isEmpty || !hasAppMatch
         if !appIconHighlight.isHidden {
@@ -415,6 +437,7 @@ class TileView: FlippedView {
         for range in visibleHighlightRanges(truncation.visibleToOriginal, highlightedIndexes, offsets) {
             attributed.addAttribute(TileTitleView.searchHighlightBackgroundKey, value: Appearance.searchMatchHighlightColor, range: range)
             attributed.addAttribute(.foregroundColor, value: Appearance.searchMatchForegroundColor, range: range)
+            attributed.removeAttribute(.shadow, range: range) // a match sits on its own pill; a halo would only smudge it
         }
         let visibleOriginalIndexes = Set(truncation.visibleToOriginal.compactMap { $0 })
         let hasHiddenHighlights = highlightedIndexes.contains { !visibleOriginalIndexes.contains($0) }
@@ -422,6 +445,7 @@ class TileView: FlippedView {
             let range = NSRange(location: offsets[ellipsisIndex], length: offsets[ellipsisIndex + 1] - offsets[ellipsisIndex])
             attributed.addAttribute(TileTitleView.searchHighlightBackgroundKey, value: Appearance.searchMatchHighlightColor, range: range)
             attributed.addAttribute(.foregroundColor, value: Appearance.searchMatchForegroundColor, range: range)
+            attributed.removeAttribute(.shadow, range: range) // a match sits on its own pill; a halo would only smudge it
         }
         label.attributedStringValue = attributed
     }
@@ -431,7 +455,9 @@ class TileView: FlippedView {
         paragraphStyle.alignment = label.alignment
         paragraphStyle.baseWritingDirection = .leftToRight
         paragraphStyle.lineBreakMode = forceClipping ? .byClipping : label.lineBreakMode
-        return [.foregroundColor: Appearance.fontColor, .font: Appearance.font, .paragraphStyle: paragraphStyle]
+        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: Appearance.fontColor, .font: Appearance.font, .paragraphStyle: paragraphStyle]
+        if let halo = Appearance.titleHaloColor { attributes[.shadow] = TileView.makeTitleHalo(halo) }
+        return attributes
     }
 
     /// The title the tile draws is built from the app name, the window title, or both joined by " - ",
