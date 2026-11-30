@@ -3,5 +3,9 @@
 #include "test-base.xcconfig"
 
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG // for macro `#if DEBUG`
-OTHER_SWIFT_FLAGS = -driver-time-compilation -Xfrontend -warn-long-function-bodies=250 -Xfrontend -warn-long-expression-type-checking=250 // find slow compilation areas
+// How long one function or expression may take to type-check before the build warns, which fails it, since
+// warnings are errors. 250ms finds slow code on a developer's Mac. A shared CI runner can take longer over
+// the same code, so .github/workflows/ci.yml passes a higher limit.
+KYCLE_TYPECHECK_LIMIT_MS = 250
+OTHER_SWIFT_FLAGS = -driver-time-compilation -Xfrontend -warn-long-function-bodies=$(KYCLE_TYPECHECK_LIMIT_MS) -Xfrontend -warn-long-expression-type-checking=$(KYCLE_TYPECHECK_LIMIT_MS)
 SWIFT_COMPILATION_MODE = incremental
