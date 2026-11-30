@@ -444,6 +444,7 @@
 		D3E0A0000000000000000002 /* DemoScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000001 /* DemoScene.swift */; };
 		D3E0A0000000000000000003 /* DemoScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000001 /* DemoScene.swift */; };
 		D3E0A0000000000000000012 /* DemoSceneArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000011 /* DemoSceneArt.swift */; };
+		D3E0A0000000000000000022 /* QaSwitcherDrive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000021 /* QaSwitcherDrive.swift */; };
 		D3E0A0000000000000000033 /* DemoSceneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000031 /* DemoSceneTests.swift */; };
 		348E289FD8E3B1F131E6F4B1 /* BenchmarkFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F00E1522BD249E890074E5 /* BenchmarkFixture.swift */; };
 		3C93F66156A5610F75AFF08F /* BenchmarkProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A066E55118EF4FC3CFB394 /* BenchmarkProbe.swift */; };
@@ -871,6 +872,7 @@
 		BEBBBEFC56FD062F81D32B45 /* BenchmarkPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkPlanTests.swift; sourceTree = "<group>"; };
 		D3E0A0000000000000000001 /* DemoScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoScene.swift; sourceTree = "<group>"; };
 		D3E0A0000000000000000011 /* DemoSceneArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSceneArt.swift; sourceTree = "<group>"; };
+		D3E0A0000000000000000021 /* QaSwitcherDrive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QaSwitcherDrive.swift; sourceTree = "<group>"; };
 		D3E0A0000000000000000031 /* DemoSceneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSceneTests.swift; sourceTree = "<group>"; };
 		D3E0A0000000000000000041 /* DemoSceneSpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DemoSceneSpecs.md; sourceTree = "<group>"; };
 		74F00E1522BD249E890074E5 /* BenchmarkFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkFixture.swift; sourceTree = "<group>"; };
@@ -1317,6 +1319,7 @@
 				BF0CA0029999AAAABBBB0002 /* QaSheetAnimation.swift */,
 				D3E0A0000000000000000001 /* DemoScene.swift */,
 				D3E0A0000000000000000011 /* DemoSceneArt.swift */,
+				D3E0A0000000000000000021 /* QaSwitcherDrive.swift */,
 				D3E0A0000000000000000031 /* DemoSceneTests.swift */,
 				D3E0A0000000000000000041 /* DemoSceneSpecs.md */,
 			);
@@ -2316,6 +2319,7 @@
 				00C077547D164DA673C564A1 /* BenchmarkPlan.swift in Sources */,
 				D3E0A0000000000000000002 /* DemoScene.swift in Sources */,
 				D3E0A0000000000000000012 /* DemoSceneArt.swift in Sources */,
+				D3E0A0000000000000000022 /* QaSwitcherDrive.swift in Sources */,
 				5FBB24E12F389A0400BF7E14 /* MainThreadStall.swift in Sources */,
 				5FBB24E32F389A0400BF7E14 /* MainThreadWatchdog.swift in Sources */,
 				5F21C9E62C6E94920091F72F /* AnimationsSheet.swift in Sources */,
