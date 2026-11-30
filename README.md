@@ -17,7 +17,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/switcher-thumbnails-dark.png">
-    <img src="docs/images/switcher-thumbnails-light.png" width="800" alt="The Kycle switcher showing ten open windows as thumbnails, with a blue ring around the selected one">
+    <img src="docs/images/switcher-thumbnails-light.png" width="800" alt="The Kycle switcher showing twelve open windows as thumbnails, with a blue ring around the selected one">
   </picture>
 </p>
 
@@ -31,13 +31,20 @@ The `cmd+tab` switcher in macOS moves between apps. Kycle moves between windows.
 - Move the selection with `tab`, the arrow keys or a click. Vim-style keys and a trackpad swipe are in Settings.
 - It stays fast with many windows open. With 200 windows, the switcher's own work to appear is 5 to 7 times faster than the code Kycle started from. [How it is measured](docs/benchmark.md).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/switcher-search-dark.png">
+    <img src="docs/images/switcher-search-light.png" width="800" alt="Search in the switcher: the query &quot;launch&quot; narrows twelve windows to four, with the match highlighted in each title">
+  </picture>
+</p>
+
 ### Three styles
 
 | App Icons | Titles |
 |---|---|
 | <img src="docs/images/switcher-app-icons.png" alt="The switcher in the App Icons style: one large icon per window, with the selected window's title below it"> | <img src="docs/images/switcher-titles.png" alt="The switcher in the Titles style: a list of window titles with small app icons"> |
 
-Thumbnails (above) shows a picture of each window. App Icons and Titles need no Screen Recording permission. Each style comes in light and dark, in three sizes or an automatic one.
+Thumbnails (at the top) shows a picture of each window. App Icons and Titles need no Screen Recording permission. Each style comes in light and dark, in three sizes or an automatic one.
 
 <details>
 <summary>Everything you can change in Settings</summary>
