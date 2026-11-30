@@ -23,8 +23,9 @@ APP_NAME="Kycle"
 BUNDLE_ID="com.amanthanvi.kycle"
 SPARKLE_KEY_ACCOUNT="kycle"
 # The build number continues upstream AltTab's numbering, because preference migrations compare against
-# upstream's versions and ours must stay above them. Public 1.2.3 is build 12.2.3.
-BUILD_MAJOR_OFFSET=11
+# upstream's versions and ours must stay above them. Public 1.2.3 is build 13.2.3. Builds made from source
+# before the first release are build 12.0.0, so 1.0.0 has to be above that for the updater to offer it.
+BUILD_MAJOR_OFFSET=12
 
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
