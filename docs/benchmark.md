@@ -57,7 +57,9 @@ display refresh, which adds up to one refresh interval no code in the app can sh
 
 Warm samples are pooled across rounds; one-per-run values (`cold.*`, launch, idle, footprint) become one
 sample per run. Sanity counters sit next to them: `visibleTiles`, `windowsInModel`, `searchResults`,
-`staleTiles`, and `timeouts` (a step that did not finish within 5s, or a navigation that did not move).
+`staleTiles`, and `timeouts` (a step that did not finish within 5s, a navigation that did not move,
+`screenUnavailable` for a summon made while the screen was locked or the display asleep, which stops captures,
+and `stalledAt.<stage>` for a run cut off by its 3-minute deadline). Discard a run that has any of the last two.
 
 Each run also fingerprints what the switcher draws on its first warm summon (`digestSummon`, then
 `digestNavigation` after the selection moves and `digestSearch` after the query): every displayed tile's window,

@@ -111,6 +111,9 @@ final class BenchmarkSuite {
     private func summon() {
         guard iteration <= options.iterations else { finish(); return }
         Self.stage = "summon\(iteration)"
+        // A locked screen or a sleeping display stops captures, so such a summon never completes. Counted to
+        // flag the run, not to excuse it.
+        if ScreenLockEvents.isScreenLocked || CGDisplayIsAsleep(CGMainDisplayID()) != 0 { timeouts["screenUnavailable", default: 0] += 1 }
         thumbnailsAtSummon = currentThumbnails()
         let cpu = BenchmarkProbe.cpuSeconds()
         let t0 = BenchmarkProbe.now
