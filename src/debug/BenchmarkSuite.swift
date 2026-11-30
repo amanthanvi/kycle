@@ -16,10 +16,15 @@ final class BenchmarkSuite {
     private var timeouts = [String: Int]()
     private var thumbnailsAtSummon = [CGWindowID: ObjectIdentifier]()
     private var iteration = 0
+    private var finished = false
     private static let stepTimeout = 5.0
     private static let gapBetweenSummons = 0.3
     private static let openIdleWindow = 0.3
     private static let closedIdleWindow = 5.0
+    /// A run that has not finished by then writes what it has and quits, so a stalled instance never lingers
+    /// on the machine answering nothing.
+    private static let runDeadline = 180.0
+    private static var stage = "launching"
 
     private init(_ options: BenchmarkSuiteOptions) {
         self.options = options
@@ -47,6 +52,13 @@ final class BenchmarkSuite {
         UserDefaults.standard.setVolatileDomain(pinned.merging(overrides) { _, override in override }, forName: domain)
         overrides.keys.forEach { CachedUserDefaults.removeFromCache($0) }
         Preferences.invalidateAllCache()
+        DispatchQueue.main.asyncAfter(deadline: .now() + runDeadline) { stalled(options) }
+    }
+
+    private static func stalled(_ options: BenchmarkSuiteOptions) {
+        let suite = current ?? BenchmarkSuite(options)
+        suite.timeouts["stalledAt." + stage, default: 0] += 1
+        suite.finish()
     }
 
     static func start(_ options: BenchmarkSuiteOptions) {
@@ -58,6 +70,7 @@ final class BenchmarkSuite {
     // MARK: launch
 
     private func recordLaunch() {
+        Self.stage = "settling"
         values["launchToReadyMs"] = BenchmarkProbe.secondsSinceProcessStart().map { $0 * 1000 }
         values["footprintAtReadyMB"] = BenchmarkProbe.footprintMB().current
         BenchmarkProbe.install()
@@ -97,6 +110,7 @@ final class BenchmarkSuite {
 
     private func summon() {
         guard iteration <= options.iterations else { finish(); return }
+        Self.stage = "summon\(iteration)"
         thumbnailsAtSummon = currentThumbnails()
         let cpu = BenchmarkProbe.cpuSeconds()
         let t0 = BenchmarkProbe.now
@@ -248,6 +262,9 @@ final class BenchmarkSuite {
                 + "h:\(tile.appIconHighlight.isHidden ? "-" : "\(tile.appIconHighlight.frame)")\n"
         }
         values[key] = Self.fnv1a(text)
+        if let directory = options.digestDirectory {
+            FileManager.default.createFile(atPath: "\(directory)/\(key).txt", contents: text.data(using: .utf8))
+        }
     }
 
     private static func fnv1a(_ text: String) -> String {
@@ -290,6 +307,8 @@ final class BenchmarkSuite {
     }
 
     private func finish() {
+        guard !finished else { return }
+        finished = true
         let footprint = BenchmarkProbe.footprintMB()
         values["footprintAtEndMB"] = footprint.current
         values["footprintPeakMB"] = footprint.peak

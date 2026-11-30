@@ -16,6 +16,8 @@ struct BenchmarkSuiteOptions: Equatable {
     var navigationSteps = 5
     var query = "rep"
     var outputPath: String?
+    /// Also writes each layout digest's full text there, to see what differs between two builds.
+    var digestDirectory: String?
     /// The "Show after" delay; nil keeps the app's default.
     var displayDelayMs: Int?
     /// Launch-only: record the launch timings, write them, and quit without summoning.
@@ -46,6 +48,7 @@ struct BenchmarkSuiteOptions: Equatable {
                 style = parsed
             case "query": query = value
             case "output": outputPath = value.isEmpty ? nil : value
+            case "digest-dir": digestDirectory = value.isEmpty ? nil : value
             case "exit-when-ready": exitWhenReady = true
             default: return false
         }
