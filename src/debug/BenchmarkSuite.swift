@@ -55,6 +55,7 @@ final class BenchmarkSuite {
         UserDefaults.standard.setVolatileDomain(pinned.merging(overrides) { _, override in override }, forName: domain)
         overrides.keys.forEach { CachedUserDefaults.removeFromCache($0) }
         Preferences.invalidateAllCache()
+        if options.isSynthetic { BenchmarkFixture.refuseRealProcesses() }
         DispatchQueue.main.asyncAfter(deadline: .now() + runDeadline) { stalled(options) }
     }
 
@@ -79,7 +80,7 @@ final class BenchmarkSuite {
         BenchmarkProbe.install()
         if options.isSynthetic {
             let t = BenchmarkProbe.now
-            BenchmarkFixture.install(BenchmarkFixturePlan.make(windowCount: options.windowCount))
+            BenchmarkFixture.install(options.fixturePlan, demo: options.demoScene)
             values["fixtureBuildMs"] = (BenchmarkProbe.now - t) * 1000
             after(2.0) { self.settled() }
         } else {

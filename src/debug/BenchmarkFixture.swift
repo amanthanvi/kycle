@@ -16,8 +16,15 @@ import Cocoa
 /// - the post-show reconcile (`Applications.manuallyRefreshAllWindows`) and Space sync do not run: they
 ///   would ask the WindowServer about wids it never issued and correctly discard them.
 /// - app icons are real: rendered from the apps in /System/Applications, once, before measuring.
+///
+/// With `demo`, the apps, icons and pictures are `DemoScene`'s fictional ones (`DemoSceneArt`) instead.
 enum BenchmarkFixture {
     private(set) static var isActive = false
+    /// Set at launch, before discovery starts, rather than when the fixture is installed: launch admits the
+    /// frontmost app (`App.continueAppLaunchAfterPermissionsAreGranted`) before `install` runs, and a real app
+    /// admitted then could go on adding its windows, an extra tile on some launches.
+    private static var refusesRealProcesses = false
+    private static var isDemo = false
     private static let firstPid: pid_t = 200_000
     private static let firstWid: CGWindowID = 2_000_000_000
     private static let renderedLock = NSLock()
@@ -27,10 +34,16 @@ enum BenchmarkFixture {
     /// on the main thread, which a real capture never costs.
     private static var colorSpace = CGColorSpaceCreateDeviceRGB()
 
-    static func install(_ plan: BenchmarkFixturePlan) {
+    static func refuseRealProcesses() {
+        refusesRealProcesses = true
+    }
+
+    static func install(_ plan: BenchmarkFixturePlan, demo: Bool) {
         isActive = true
+        refusesRealProcesses = true
+        isDemo = demo
         colorSpace = NSScreen.main?.colorSpace?.cgColorSpace ?? colorSpace
-        let icons = systemAppIcons(plan.appNames.count)
+        let icons = demo ? DemoSceneArt.appIcons() : systemAppIcons(plan.appNames.count)
         let apps = plan.appNames.enumerated().map { i, name in makeApp(i, name, icons.isEmpty ? nil : icons[i % icons.count]) }
         for (i, spec) in plan.windows.enumerated() {
             makeWindow(i, spec, apps[spec.appIndex])
@@ -43,7 +56,7 @@ enum BenchmarkFixture {
 
     /// The model admits no real process while the fixture is active (`Applications.findOrCreate`).
     static func refusesRealProcess(_ pid: pid_t) -> Bool {
-        isActive && pid < firstPid
+        refusesRealProcesses && pid < firstPid
     }
 
     private static func makeApp(_ index: Int, _ name: String, _ icon: CGImage?) -> Application {
@@ -103,7 +116,7 @@ enum BenchmarkFixture {
         var image = rendered[wid]
         renderedLock.unlock()
         if image?.width != Int(size.width) || image?.height != Int(size.height) {
-            image = render(wid, size)
+            image = isDemo ? DemoSceneArt.thumbnail(Int(wid - firstWid), size, colorSpace) : render(wid, size)
             renderedLock.lock()
             rendered[wid] = image
             renderedLock.unlock()
