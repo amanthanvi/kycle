@@ -40,3 +40,26 @@ enum ThumbnailPlaceholderLayout {
         return windowSize.width > 0 && windowSize.height > 0
     }
 }
+
+/// How the switcher marks a tile: the selected one with an accent ring and no fill, so the thumbnail the
+/// user is looking at is never tinted; the hovered one with a thinner, weaker ring. Titles keeps a light fill
+/// on the selected row, which has no picture to tint. Increase Contrast thickens both rings and adds an
+/// inner stroke to the selected one, which separates the ring from a thumbnail of the accent's own hue.
+/// Every ring is drawn inside the tile's `highlightFrame`, so none of this moves a tile or resizes the panel.
+struct TileHighlightStyle: Equatable {
+    let ringWidth: CGFloat
+    let ringAlpha: CGFloat
+    let fillAlpha: CGFloat
+    let innerStrokeWidth: CGFloat
+
+    static let innerStrokeAlpha = CGFloat(0.35)
+
+    static func of(isTitles: Bool, isSelected: Bool, increaseContrast: Bool) -> TileHighlightStyle {
+        let contrast: CGFloat = increaseContrast ? 1 : 0
+        if isSelected {
+            return TileHighlightStyle(ringWidth: (isTitles ? 2 : 3) + contrast, ringAlpha: 1,
+                fillAlpha: isTitles ? 0.08 : 0, innerStrokeWidth: increaseContrast ? 1 : 0)
+        }
+        return TileHighlightStyle(ringWidth: (isTitles ? 1 : 1.5) + contrast, ringAlpha: 0.7, fillAlpha: 0, innerStrokeWidth: 0)
+    }
+}

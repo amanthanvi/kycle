@@ -36,3 +36,23 @@ Mirrors `AppearanceTests.swift` 1:1.
 - **testThumbnailPlaceholderReservesKnownWindowGeometryWhileCaptureIsAvailable** — a newly discovered window reserves its final aspect ratio while its first capture is in flight, so replacing the app-icon placeholder does not resize the switcher.
 - **testThumbnailPlaceholderUsesIconGeometryWithoutScreenRecording** — an icon-only tile stays square when no window capture can arrive.
 - **testThumbnailPlaceholderUsesIconGeometryWithoutValidWindowSize** — unknown or invalid window geometry falls back to the app icon.
+
+## Selection and hover rings
+
+`TileHighlightStyle` decides how `TileUnderLayer` marks the selected and the hovered tile. Both rings are a
+border drawn inside the tile's `highlightFrame`, so they never move a tile or resize the panel. Colours are
+resolved once per summon against the panel's appearance (`Appearance.updateHighlight`): the ring is
+`controlAccentColor` (any accent, Graphite included), the inner stroke `labelColor` at 35%.
+
+| | Thumbnails, App Icons | Titles |
+|---|---|---|
+| Selected ring | 3pt accent | 2pt accent |
+| Selected fill | none | 8% accent |
+| Hovered ring | 1.5pt, 70% accent | 1pt, 70% accent |
+| Hovered fill | none | none |
+| Increase Contrast | every ring +1pt; the selection adds a 1pt inner stroke | same |
+
+- **testSelectedTileHasRingWithoutFillExceptInTitles** — the selected tile gets a 3pt ring and no fill (2pt and an 8% fill in Titles).
+- **testHoveredTileHasThinnerWeakerRingWithoutFill** — hover is a 1.5pt ring (1pt in Titles) at 70% of the accent, with no fill.
+- **testIncreaseContrastWidensRingsAndAddsInnerStrokeToSelection** — Increase Contrast widens every ring by 1pt and adds a 1pt inner stroke to the selection only.
+- **testSelectionNeverReachesPastTheCellPadding** — the selection ring plus its inner stroke stays within the 5pt padding between a tile's edge and its thumbnail.
