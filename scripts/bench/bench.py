@@ -119,21 +119,35 @@ def run_once(app, scenario, iterations):
     load_before = os.getloadavg()[0]
     args = [executable, "--qa-pristine-prefs", "--qa-no-menu", "--benchmark", "suite",
             f"--bench-iterations={iterations}", f"--bench-output={output}"] + scenario_args(scenario)
-    proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        proc.wait(RUN_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        stop(proc, executable)
-        return {"error": "timeout"}
-    finally:
-        reset_settings()
-    if not os.path.exists(output):
-        return {"error": f"no report (exit {proc.returncode})"}
-    with open(output) as f:
-        report = json.load(f)
-    os.unlink(output)
-    report["load"] = [load_before, os.getloadavg()[0]]
+    log = output + ".log"
+    with open(log, "w") as log_file:
+        proc = subprocess.Popen(args, stdout=log_file, stderr=subprocess.STDOUT)
+        try:
+            proc.wait(RUN_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            stop(proc, executable)
+        finally:
+            reset_settings()
+    report = {"error": "timeout" if proc.returncode is None or proc.returncode < 0 else f"no report (exit {proc.returncode})"}
+    if os.path.exists(output):
+        with open(output) as f:
+            report = json.load(f)
+        os.unlink(output)
+        report["load"] = [load_before, os.getloadavg()[0]]
+    keep_log(log, scenario, report)
     return report
+
+
+def keep_log(log, scenario, report):
+    """The app's output (errors only, its default) is kept only for a run that went wrong."""
+    failed = "error" in report or any(k.startswith(("stalledAt", "screenUnavailable")) for k in report.get("timeouts", {}))
+    if failed:
+        logs = os.path.join(BENCH_DIR, "logs")
+        os.makedirs(logs, exist_ok=True)
+        os.replace(log, os.path.join(logs, f"{time.strftime('%Y%m%d-%H%M%S')}-{scenario}.log"))
+        report["log"] = "kept"
+    else:
+        os.unlink(log)
 
 
 def aggregate(runs):
