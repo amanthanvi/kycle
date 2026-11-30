@@ -31,6 +31,10 @@ enum LoginItem {
             preferenceEnabled = true
             Preferences.set("startAtLogin", "true", false)
         }
+        #if DEBUG
+        // A development build must not start itself at every login, whatever the setting says.
+        preferenceEnabled = false
+        #endif
         do {
             try writePlistToDisk(preferenceEnabled)
         } catch let error {
