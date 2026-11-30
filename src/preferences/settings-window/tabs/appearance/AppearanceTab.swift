@@ -82,10 +82,20 @@ class IllustratedImageThemeView: ClickHoverImageView {
         fatalError("Class only supports programmatic initialization")
     }
 
+    /// A hairline around the preview; the accent ring, drawn in the padding around the artwork, while
+    /// the preview shows the variant of the row under the pointer.
     private func setBorder() {
         layer?.cornerRadius = imageCornerRadius + IllustratedImageThemeView.padding
-        layer?.borderColor = isFocused ? NSColor.systemAccentColor.cgColor : NSColor.lightGray.cgColor
-        layer?.borderWidth = 3
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = isFocused ? 2 : 1
+        withDrawingAppearance {
+            layer?.borderColor = (isFocused ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        setBorder()
     }
 
     private func setFocused(_ focused: Bool) {

@@ -44,12 +44,18 @@ class ImageTextButtonView: NSStackView {
 
     static let spacing = CGFloat(5)
     static let cornerRadius = CGFloat(7)
-    static let borderWidth = CGFloat(3)
+    /// Kycle's selection mark: an accent ring with a gap between it and the artwork, the shape macOS
+    /// gives keyboard focus, so the artwork itself is never tinted or covered. The switcher spec in
+    /// docs/design-direction.md uses the same ring.
+    static let ringWidth = CGFloat(3)
+    static let ringGap = CGFloat(3)
+    static let ringInset = ringWidth + ringGap
     static let padding = CGFloat(0)
 
     var onClick: ActionClosure?
     var button: NSButton!
     var label: NSTextField!
+    private let ring = NSView()
     fileprivate(set) var isPressed = false
     private var windowObservers = [NSObjectProtocol]()
 
@@ -87,9 +93,11 @@ class ImageTextButtonView: NSStackView {
         button.translatesAutoresizingMaskIntoConstraints = false
         button.wantsLayer = true
         button.layer?.cornerRadius = cornerRadius
-        button.layer?.borderWidth = ImageTextButtonView.borderWidth
+        button.layer?.cornerCurve = .continuous
+        button.layer?.borderWidth = 1
         button.state = state
         addArrangedSubview(button)
+        makeRing(cornerRadius)
         // Create an NSView to contain the image and provide padding
         let imageContainer = NSView()
         imageContainer.translatesAutoresizingMaskIntoConstraints = false
@@ -112,9 +120,9 @@ class ImageTextButtonView: NSStackView {
             imageContainer.bottomAnchor.constraint(equalTo: button.bottomAnchor),
             imageContainer.leadingAnchor.constraint(equalTo: button.leadingAnchor),
             imageContainer.trailingAnchor.constraint(equalTo: button.trailingAnchor),
-            button.topAnchor.constraint(equalTo: topAnchor, constant: ImageTextButtonView.borderWidth),
-            button.leadingAnchor.constraint(equalTo: leadingAnchor, constant: ImageTextButtonView.borderWidth),
-            button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -ImageTextButtonView.borderWidth),
+            button.topAnchor.constraint(equalTo: topAnchor, constant: ImageTextButtonView.ringInset),
+            button.leadingAnchor.constraint(equalTo: leadingAnchor, constant: ImageTextButtonView.ringInset),
+            button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -ImageTextButtonView.ringInset),
             button.heightAnchor.constraint(equalTo: button.widthAnchor, multiplier: imageAspectRatio),
         ])
         button.identifier = NSUserInterfaceItemIdentifier(rawName)
@@ -125,6 +133,21 @@ class ImageTextButtonView: NSStackView {
             self.state = .on
             self.onClick?(control)
         }
+    }
+
+    private func makeRing(_ cornerRadius: CGFloat) {
+        ring.translatesAutoresizingMaskIntoConstraints = false
+        ring.wantsLayer = true
+        ring.layer?.cornerRadius = cornerRadius + Self.ringInset
+        ring.layer?.cornerCurve = .continuous
+        ring.layer?.borderWidth = Self.ringWidth
+        addSubview(ring, positioned: .below, relativeTo: button)
+        NSLayoutConstraint.activate([
+            ring.topAnchor.constraint(equalTo: button.topAnchor, constant: -Self.ringInset),
+            ring.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: Self.ringInset),
+            ring.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: -Self.ringInset),
+            ring.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: Self.ringInset),
+        ])
     }
 
     private func makeLabel(_ labelText: String) {
@@ -165,10 +188,12 @@ class ImageTextButtonView: NSStackView {
     func updateStyle() {
         let isSelected = button.state == .on
         let isKey = window?.isKeyWindow ?? false
-        let selectedColor: NSColor = isKey ? NSColor.systemAccentColor : NSColor.unemphasizedSelectedContentBackgroundColor
-        let borderColor: NSColor = isSelected ? selectedColor : NSColor.lightGray.withAlphaComponent(0.3)
-        withDrawingAppearance { button.layer?.borderColor = borderColor.cgColor }
-        button.layer?.borderWidth = ImageTextButtonView.borderWidth
+        let ringColor: NSColor = isKey ? .controlAccentColor : .unemphasizedSelectedContentBackgroundColor
+        ring.isHidden = !isSelected
+        withDrawingAppearance {
+            ring.layer?.borderColor = ringColor.cgColor
+            button.layer?.borderColor = NSColor.separatorColor.cgColor
+        }
         label.font = isSelected ? NSFont.boldSystemFont(ofSize: 12) : NSFont.systemFont(ofSize: 12)
         alphaValue = isPressed ? 0.7 : 1.0
     }
