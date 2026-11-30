@@ -5,7 +5,7 @@ import Cocoa
 /// coloured tiles in System Settings, so selection and focus keep the user's accent colour around it.
 enum SectionTile {
     /// The app icon's gradient, from its lit top (#A35CF6) to its base (#6E25D6). White on the base is
-    /// 7.6:1; on the top 3.6:1, above the 3:1 a graphical symbol needs.
+    /// 7.2:1; on the top 3.9:1, above the 3:1 a graphical symbol needs.
     static let top = NSColor(srgbRed: 0xA3 / 255, green: 0x5C / 255, blue: 0xF6 / 255, alpha: 1)
     static let bottom = NSColor(srgbRed: 0x6E / 255, green: 0x25 / 255, blue: 0xD6 / 255, alpha: 1)
     /// Share of the tile the symbol's longer side may take.
