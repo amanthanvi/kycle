@@ -3,7 +3,7 @@ import Cocoa
 /// The SF Symbols the app draws. Raw values are system symbol names, drawn by macOS at runtime through
 /// `NSImage(systemSymbolName:)`: Apple's licence lets apps show SF Symbols that way but forbids shipping
 /// the SF fonts or the glyphs, so the bundle contains neither. Every name must exist on macOS 12, the
-/// deployment target (`testEverySymbolExistsOnMacOS12`). The moon phases are drawn by `MoonPhase`.
+/// deployment target (`testEverySymbolExistsOnMacOS12`).
 enum Symbols: String, CaseIterable {
     // Switcher status icons
     case circledPlusSign = "plus.circle"
@@ -33,10 +33,10 @@ enum Symbols: String, CaseIterable {
     case cursorarrowRays = "cursorarrow.rays"
     case pauseRectangle = "pause.rectangle"
     case magnifyingglass = "magnifyingglass"
-    // AppearanceSizePreference; drawn by `MoonPhase`, so their raw values name no system symbol
-    case moonWaningGibbous
-    case moonLastQuarter
-    case moonWaningCrescent
+    // AppearanceSizePreference: fewer, larger tiles as the size grows
+    case squareGrid3x3 = "square.grid.3x3"
+    case squareGrid2x2 = "square.grid.2x2"
+    case rectangleSplit2x1 = "rectangle.split.2x1"
     case sparkles = "sparkles"
     // AppearanceThemePreference
     case sunMax = "sun.max"
@@ -45,8 +45,7 @@ enum Symbols: String, CaseIterable {
 
     /// The symbol at `pointSize`, as a template image.
     func image(pointSize: CGFloat) -> NSImage {
-        guard let phase = MoonPhase(self) else { return SystemSymbol.image(rawValue, pointSize: pointSize) }
-        return phase.image(pointSize: pointSize)
+        SystemSymbol.image(rawValue, pointSize: pointSize)
     }
 }
 
@@ -63,70 +62,6 @@ enum SystemSymbol {
         // nil for a name the running macOS lacks: draw nothing rather than crash
         return NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(configuration)
             ?? NSImage(size: NSSize(width: pointSize, height: pointSize))
-    }
-}
-
-/// The Appearance › Size icons: a ring whose left part is filled, from a crescent to a gibbous moon. The
-/// system's `moonphase.*` symbols don't fit: they need macOS 13, and even in monochrome they swap which
-/// part is filled between the light and dark appearances (measured on macOS 27: `moonphase.waning.gibbous`
-/// fills a crescent in light and a gibbous in dark), so a setting would change icon with the theme.
-enum MoonPhase {
-    case waningGibbous
-    case lastQuarter
-    case waningCrescent
-
-    /// Outer diameter and ring width, in points per point of font size: the proportions of a circled
-    /// symbol at regular weight, so the moons match the symbols beside them.
-    private static let diameter = CGFloat(0.996)
-    private static let ringWidth = CGFloat(0.085)
-    /// How far the boundary of the filled part reaches right of the vertical diameter, as a fraction of the
-    /// ring's inner radius; negative reaches left.
-    private var terminatorReach: CGFloat {
-        switch self {
-            case .waningGibbous: return 0.41
-            case .lastQuarter: return 0
-            case .waningCrescent: return -0.41
-        }
-    }
-
-    init?(_ symbol: Symbols) {
-        switch symbol {
-            case .moonWaningGibbous: self = .waningGibbous
-            case .moonLastQuarter: self = .lastQuarter
-            case .moonWaningCrescent: self = .waningCrescent
-            default: return nil
-        }
-    }
-
-    func image(pointSize: CGFloat) -> NSImage {
-        let side = Self.diameter * pointSize
-        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            draw(in: rect, ringWidth: Self.ringWidth * pointSize, context)
-            return true
-        }
-        image.isTemplate = true
-        return image
-    }
-
-    private func draw(in rect: NSRect, ringWidth: CGFloat, _ context: CGContext) {
-        context.setStrokeColor(.black)
-        context.setFillColor(.black)
-        context.setLineWidth(ringWidth)
-        context.strokeEllipse(in: rect.insetBy(dx: ringWidth / 2, dy: ringWidth / 2))
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let innerRadius = rect.width / 2 - ringWidth
-        // reaching into the ring leaves no anti-aliased seam between the ring and the filled part
-        let fillRadius = rect.width / 2 - ringWidth / 2
-        let filled = CGMutablePath()
-        filled.addArc(center: center, radius: fillRadius, startAngle: .pi / 2, endAngle: 3 * .pi / 2, clockwise: false)
-        if terminatorReach != 0 {
-            let terminator = CGAffineTransform(translationX: center.x, y: center.y).scaledBy(x: terminatorReach * innerRadius, y: fillRadius)
-            filled.addArc(center: .zero, radius: 1, startAngle: -.pi / 2, endAngle: .pi / 2, clockwise: false, transform: terminator)
-        }
-        filled.closeSubpath()
-        context.addPath(filled)
-        context.fillPath()
     }
 }
 
