@@ -441,6 +441,10 @@
 		00C077547D164DA673C564A1 /* BenchmarkPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD8D1C81F4BF2AFFF6E19AF /* BenchmarkPlan.swift */; };
 		3492D7957B1D45EE992E71C3 /* BenchmarkPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD8D1C81F4BF2AFFF6E19AF /* BenchmarkPlan.swift */; };
 		711FA90DC29EFB21AEFF24FC /* BenchmarkPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBBBEFC56FD062F81D32B45 /* BenchmarkPlanTests.swift */; };
+		D3E0A0000000000000000002 /* DemoScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000001 /* DemoScene.swift */; };
+		D3E0A0000000000000000003 /* DemoScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000001 /* DemoScene.swift */; };
+		D3E0A0000000000000000012 /* DemoSceneArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000011 /* DemoSceneArt.swift */; };
+		D3E0A0000000000000000033 /* DemoSceneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E0A0000000000000000031 /* DemoSceneTests.swift */; };
 		348E289FD8E3B1F131E6F4B1 /* BenchmarkFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F00E1522BD249E890074E5 /* BenchmarkFixture.swift */; };
 		3C93F66156A5610F75AFF08F /* BenchmarkProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A066E55118EF4FC3CFB394 /* BenchmarkProbe.swift */; };
 		9C55DCD82DC646B57ABDFB89 /* BenchmarkSuite.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB38863266F3C99EF96B6172 /* BenchmarkSuite.swift */; };
@@ -865,6 +869,10 @@
 		2CD8D1C81F4BF2AFFF6E19AF /* BenchmarkPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkPlan.swift; sourceTree = "<group>"; };
 		325F55ACAAC092CD5D15BC92 /* BenchmarkPlanSpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = BenchmarkPlanSpecs.md; sourceTree = "<group>"; };
 		BEBBBEFC56FD062F81D32B45 /* BenchmarkPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkPlanTests.swift; sourceTree = "<group>"; };
+		D3E0A0000000000000000001 /* DemoScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoScene.swift; sourceTree = "<group>"; };
+		D3E0A0000000000000000011 /* DemoSceneArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSceneArt.swift; sourceTree = "<group>"; };
+		D3E0A0000000000000000031 /* DemoSceneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSceneTests.swift; sourceTree = "<group>"; };
+		D3E0A0000000000000000041 /* DemoSceneSpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DemoSceneSpecs.md; sourceTree = "<group>"; };
 		74F00E1522BD249E890074E5 /* BenchmarkFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkFixture.swift; sourceTree = "<group>"; };
 		64A066E55118EF4FC3CFB394 /* BenchmarkProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkProbe.swift; sourceTree = "<group>"; };
 		BB38863266F3C99EF96B6172 /* BenchmarkSuite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BenchmarkSuite.swift; sourceTree = "<group>"; };
@@ -1307,6 +1315,10 @@
 				BF0CA0019999AAAABBBB0002 /* QaSurfaces.swift */,
 				AB19CA019999AAAABBBB0002 /* QaLifecycle.swift */,
 				BF0CA0029999AAAABBBB0002 /* QaSheetAnimation.swift */,
+				D3E0A0000000000000000001 /* DemoScene.swift */,
+				D3E0A0000000000000000011 /* DemoSceneArt.swift */,
+				D3E0A0000000000000000031 /* DemoSceneTests.swift */,
+				D3E0A0000000000000000041 /* DemoSceneSpecs.md */,
 			);
 			path = debug;
 			sourceTree = "<group>";
@@ -2091,6 +2103,8 @@
 				5E5EA12E0000000000000102 /* KeyRepeatTimerTests.swift in Sources */,
 				711FA90DC29EFB21AEFF24FC /* BenchmarkPlanTests.swift in Sources */,
 				3492D7957B1D45EE992E71C3 /* BenchmarkPlan.swift in Sources */,
+				D3E0A0000000000000000003 /* DemoScene.swift in Sources */,
+				D3E0A0000000000000000033 /* DemoSceneTests.swift in Sources */,
 				5F117E40000000000000F003 /* WindowFilterResolver.swift in Sources */,
 				5F117E40000000000000F102 /* WindowFilterResolverTests.swift in Sources */,
 				5F117E40000000000000E003 /* TabReadPolicy.swift in Sources */,
@@ -2300,6 +2314,8 @@
 				3C93F66156A5610F75AFF08F /* BenchmarkProbe.swift in Sources */,
 				348E289FD8E3B1F131E6F4B1 /* BenchmarkFixture.swift in Sources */,
 				00C077547D164DA673C564A1 /* BenchmarkPlan.swift in Sources */,
+				D3E0A0000000000000000002 /* DemoScene.swift in Sources */,
+				D3E0A0000000000000000012 /* DemoSceneArt.swift in Sources */,
 				5FBB24E12F389A0400BF7E14 /* MainThreadStall.swift in Sources */,
 				5FBB24E32F389A0400BF7E14 /* MainThreadWatchdog.swift in Sources */,
 				5F21C9E62C6E94920091F72F /* AnimationsSheet.swift in Sources */,

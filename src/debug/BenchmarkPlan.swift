@@ -25,8 +25,14 @@ struct BenchmarkSuiteOptions: Equatable {
     /// QA only: set up the windows, then summon nothing and stay up until the run deadline, so the switcher
     /// can be opened on the synthetic set (`--qa-open=switcher`) and photographed.
     var hold = false
+    /// The fictional scene of `DemoScene` instead of the generated set; `windowCount` is then ignored.
+    var demoScene = false
 
-    var isSynthetic: Bool { windowCount > 0 }
+    var isSynthetic: Bool { windowCount > 0 || demoScene }
+
+    var fixturePlan: BenchmarkFixturePlan {
+        demoScene ? DemoScene.plan : BenchmarkFixturePlan.make(windowCount: windowCount)
+    }
 
     static func parse(_ args: [String]) -> BenchmarkSuiteOptions? {
         var options = BenchmarkSuiteOptions()
@@ -50,6 +56,9 @@ struct BenchmarkSuiteOptions: Equatable {
                 guard let parsed = Style(rawValue: value) else { return false }
                 style = parsed
             case "query": query = value
+            case "scene":
+                guard value == "demo" else { return false }
+                demoScene = true
             case "output": outputPath = value.isEmpty ? nil : value
             case "digest-dir": digestDirectory = value.isEmpty ? nil : value
             case "exit-when-ready": exitWhenReady = true

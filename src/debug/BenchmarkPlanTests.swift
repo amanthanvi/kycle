@@ -59,6 +59,18 @@ final class BenchmarkPlanTests: XCTestCase {
         XCTAssertNil(parse("--bench-display-delay=-1"))
     }
 
+    /// `--bench-scene=demo` sets up `DemoScene`'s windows whatever `--bench-windows` says.
+    func testDemoScene() {
+        let options = parse("--bench-scene=demo", "--bench-windows=50", "--bench-hold")
+        XCTAssertEqual(options?.demoScene, true)
+        XCTAssertEqual(options?.isSynthetic, true)
+        XCTAssertEqual(options?.fixturePlan, DemoScene.plan)
+    }
+
+    func testRejectsUnknownScene() {
+        XCTAssertNil(parse("--bench-scene=office"))
+    }
+
     /// Launch arguments meant for the app itself are not `--bench-` flags.
     func testIgnoresOtherArguments() {
         XCTAssertEqual(parse("--qa-pristine-prefs", "--qa-no-menu", "--bench-windows=10")?.windowCount, 10)

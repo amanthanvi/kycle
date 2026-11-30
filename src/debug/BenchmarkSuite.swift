@@ -80,7 +80,7 @@ final class BenchmarkSuite {
         BenchmarkProbe.install()
         if options.isSynthetic {
             let t = BenchmarkProbe.now
-            BenchmarkFixture.install(BenchmarkFixturePlan.make(windowCount: options.windowCount))
+            BenchmarkFixture.install(options.fixturePlan, demo: options.demoScene)
             values["fixtureBuildMs"] = (BenchmarkProbe.now - t) * 1000
             after(2.0) { self.settled() }
         } else {

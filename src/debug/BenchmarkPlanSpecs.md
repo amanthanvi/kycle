@@ -24,8 +24,9 @@ is in `docs/benchmark.md`.
 | `--bench-digest-dir=DIR` | none | also write each layout digest's full text into DIR |
 | `--bench-exit-when-ready` | off | record the launch timings and quit without summoning |
 | `--bench-hold` | off | QA: set up the windows, summon nothing, and stay up until the run's deadline (3 minutes) for `--qa-open=switcher` |
+| `--bench-scene=demo` | off | `DemoScene`'s fictional working day instead of the generated set; `--bench-windows` is then ignored |
 
-An unknown `--bench-` flag, a malformed number, an unknown style, a negative count or delay, or zero
+An unknown `--bench-` flag, a malformed number, an unknown style or scene, a negative count or delay, or zero
 iterations rejects the whole configuration, so a typo cannot silently measure the wrong scenario.
 
 ## Synthetic window set
@@ -48,6 +49,8 @@ iterations rejects the whole configuration, so a typo cannot silently measure th
 | Rejects unknown style | `--bench-style=grid` → nil |
 | Rejects zero iterations | `--bench-iterations=0` → nil |
 | Rejects negative delay | `--bench-display-delay=-1` → nil |
+| Demo scene | `--bench-scene=demo` is synthetic and plans `DemoScene.plan`, even with `--bench-windows=50` |
+| Rejects unknown scene | `--bench-scene=office` → nil |
 | Ignores other arguments | `--qa-pristine-prefs`, `--benchmark`, `suite` are not `--bench-` flags |
 | Plan is deterministic | two plans of the same count are equal |
 | App count | 0 → 0, 1 → 1, 10 → 3, 50 → 15, 200 → 58 |
