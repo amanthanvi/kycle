@@ -28,7 +28,11 @@ RUN_TIMEOUT = 240
 
 
 def scenario_args(name):
-    """`thumbnails-50` -> synthetic set of 50; `real-thumbnails` -> this Mac's windows; `launch` -> launch only."""
+    """`thumbnails-50` -> synthetic set of 50; `real-thumbnails` -> this Mac's windows; `launch` -> launch only.
+    A `@MS` suffix sets the "Show after" delay, e.g. `thumbnails-large@0`."""
+    name, _, delay = name.partition("@")
+    if delay:
+        return scenario_args(name) + [f"--bench-display-delay={int(delay)}"]
     if name == "launch":
         return ["--bench-windows=50", "--bench-exit-when-ready"]
     if name == "launch-real":

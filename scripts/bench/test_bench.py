@@ -26,6 +26,7 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(bench.scenario_args("titles-large"), ["--bench-windows=200", "--bench-style=titles"])
         self.assertEqual(bench.scenario_args("real-appIcons"), ["--bench-windows=0", "--bench-style=appIcons"])
         self.assertIn("--bench-exit-when-ready", bench.scenario_args("launch"))
+        self.assertEqual(bench.scenario_args("titles-10@0"), ["--bench-windows=10", "--bench-style=titles", "--bench-display-delay=0"])
         with self.assertRaises(SystemExit):
             bench.scenario_args("grid-10")
 

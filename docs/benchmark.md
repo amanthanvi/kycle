@@ -84,7 +84,9 @@ or `large` (200), use a synthetic window set (`BenchmarkFixturePlan`), identical
   (rendered from /System/Applications), search, CoreAnimation and the panel.
 
 `real-<style>` (`real-thumbnails` by default) uses the windows open on this Mac with the whole pipeline real,
-captures included. Its numbers depend on what is open and on the machine, so it is a sanity check, not a
+captures included. A `@MS` suffix on any scenario sets the "Show after" delay (`windowDisplayDelay`, default
+100ms), e.g. `thumbnails-large@0`: with the default, `firstFrame` can never drop below 100ms, so `@0` is what
+shows the switcher's own work. Its numbers depend on what is open and on the machine, so it is a sanity check, not a
 comparison across days. `launch` (synthetic) and `launch-real` start the app and quit once ready.
 
 ## Trustworthy numbers
