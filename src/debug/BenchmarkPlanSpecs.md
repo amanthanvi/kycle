@@ -18,7 +18,7 @@ is in `docs/benchmark.md`.
 | `--bench-style=thumbnails\|appIcons\|titles` | thumbnails | the appearance style |
 | `--bench-iterations=K` | 20 | warm summons, after the one cold summon |
 | `--bench-navigation-steps=S` | 5 | selection moves per summon |
-| `--bench-query=Q` | rep | typed one character at a time, once per summon |
+| `--bench-query=Q` | rep | typed one character at a time, once per summon; empty: no search at all |
 | `--bench-display-delay=MS` | app default | the "Show after" delay |
 | `--bench-output=PATH` | stdout | where the JSON report goes |
 | `--bench-digest-dir=DIR` | none | also write each layout digest's full text into DIR |

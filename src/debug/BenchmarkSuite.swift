@@ -167,6 +167,7 @@ final class BenchmarkSuite {
     /// Typed through the field editor's `insertText`, the call a keystroke ends in once AppKit has routed it,
     /// so the text system and the `textDidChange` path run exactly as they do for a key.
     private func search(_ remaining: [Character], _ then: @escaping () -> Void) {
+        guard !remaining.isEmpty else { then(); return }
         guard !TilesView.isSearchEditing else { type(remaining, then); return }
         TilesView.enableSearchEditing()
         after(0.05) { self.type(remaining, then) }

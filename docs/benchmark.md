@@ -86,7 +86,9 @@ or `large` (200), use a synthetic window set (`BenchmarkFixturePlan`), identical
 `real-<style>` (`real-thumbnails` by default) uses the windows open on this Mac with the whole pipeline real,
 captures included. A `@MS` suffix on any scenario sets the "Show after" delay (`windowDisplayDelay`, default
 100ms), e.g. `thumbnails-large@0`: with the default, `firstFrame` can never drop below 100ms, so `@0` is what
-shows the switcher's own work. Its numbers depend on what is open and on the machine, so it is a sanity check, not a
+shows the switcher's own work. A `/nosearch` suffix (after any `@MS`) leaves out the search: every summon after the first
+then shows titles exactly as the previous one left them, which is the common case, where a search changes every
+title the next summon has to redraw. Its numbers depend on what is open and on the machine, so it is a sanity check, not a
 comparison across days. `launch` (synthetic) and `launch-real` start the app and quit once ready.
 
 ## Trustworthy numbers

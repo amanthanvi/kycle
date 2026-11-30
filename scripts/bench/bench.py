@@ -29,7 +29,12 @@ RUN_TIMEOUT = 240
 
 def scenario_args(name):
     """`thumbnails-50` -> synthetic set of 50; `real-thumbnails` -> this Mac's windows; `launch` -> launch only.
-    A `@MS` suffix sets the "Show after" delay, e.g. `thumbnails-large@0`."""
+    A `@MS` suffix sets the "Show after" delay, e.g. `thumbnails-large@0`; `/nosearch` skips the search."""
+    name, _, variant = name.partition("/")
+    if variant == "nosearch":
+        return scenario_args(name) + ["--bench-query="]
+    if variant:
+        raise SystemExit(f"unknown scenario variant {variant}")
     name, _, delay = name.partition("@")
     if delay:
         return scenario_args(name) + [f"--bench-display-delay={int(delay)}"]
