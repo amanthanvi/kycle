@@ -31,7 +31,7 @@ class App: NSApplication {
     private static var pendingShowSettingsWindow = false
     static var sparkleDelegate: SparkleDelegate?
     static var updaterController: SPUStandardUpdaterController?
-    private static var delayedDisplayWork: DispatchWorkItem?
+    private static var delayedDisplayTimer: DispatchSourceTimer?
     private static let switcherUiRepaintCoalescer = RepaintCoalescer()
 
     override init() {
@@ -359,8 +359,8 @@ class App: NSApplication {
         Logger.debug { "isFirstSummon:\(session.isFirstSummon) shortcutIndex:\(shortcutIndex)" }
         UsageStats.recordTrigger(shortcutIndex)
         if session.isFirstSummon || shortcutIndex != session.shortcutIndex {
-            delayedDisplayWork?.cancel()
-            delayedDisplayWork = nil
+            delayedDisplayTimer?.cancel()
+            delayedDisplayTimer = nil
             NSScreen.updatePreferred()
             let isLaunchSummon = isVeryFirstSummon
             if isVeryFirstSummon {
@@ -392,13 +392,18 @@ class App: NSApplication {
             if displayDelay == DispatchTimeInterval.milliseconds(0) {
                 buildUiAndShowPanel()
             } else {
-                let work = DispatchWorkItem { [weak session] in
+                // A strict timer with no leeway. `asyncAfter` lets the system fire up to a tenth of the delay late
+                // (10ms at the default 100ms) to batch wake-ups, and the user is waiting on exactly this one.
+                let timer = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
+                timer.schedule(deadline: .now() + displayDelay, leeway: .nanoseconds(0))
+                timer.setEventHandler { [weak session] in
+                    timer.cancel()
+                    if delayedDisplayTimer === timer { delayedDisplayTimer = nil }
                     guard let session, SwitcherSession.current === session else { return }
-                    delayedDisplayWork = nil
                     buildUiAndShowPanel(true)
                 }
-                delayedDisplayWork = work
-                DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + displayDelay, execute: work)
+                delayedDisplayTimer = timer
+                timer.resume()
             }
         } else {
             cycleSelection(.leading)
