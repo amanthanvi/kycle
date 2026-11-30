@@ -55,6 +55,7 @@ final class BenchmarkSuite {
         UserDefaults.standard.setVolatileDomain(pinned.merging(overrides) { _, override in override }, forName: domain)
         overrides.keys.forEach { CachedUserDefaults.removeFromCache($0) }
         Preferences.invalidateAllCache()
+        if options.isSynthetic { BenchmarkFixture.refuseRealProcesses() }
         DispatchQueue.main.asyncAfter(deadline: .now() + runDeadline) { stalled(options) }
     }
 
