@@ -19,7 +19,7 @@ AltTab has added a paid "Pro" tier with a trial, and features that used to be fr
 - No paid tier, no trial, no licence keys, no account.
 - No telemetry and no third-party crash reporting.
 
-The app contains no networking code of its own. The only network activity is the update check, which the bundled [Sparkle](https://sparkle-project.org) framework makes against this repository's GitHub releases. It sends nothing beyond the request itself, so GitHub sees your IP address and the Kycle and Sparkle versions. By default it runs weekly; you can turn automatic checks off in Settings. It also runs once per session when you start a bug report from the feedback window, even with automatic checks off, so that you are not reporting a bug that is already fixed. "Send feedback" opens a prefilled GitHub issue in your browser and submits nothing by itself.
+The app contains no networking code of its own. The only network activity is the update check, which the bundled [Sparkle](https://sparkle-project.org) framework makes against this repository's GitHub releases. It sends nothing beyond the request itself, so GitHub sees your IP address, the app's name and the Kycle and Sparkle versions. By default it runs weekly, and downloads an update only when you accept one; you can turn automatic checks off in Settings. It also runs at most once per session when you start a bug report from the feedback window, even with automatic checks off, so that you are not reporting a bug that is already fixed. "Send feedback" opens a prefilled GitHub issue in your browser and submits nothing by itself.
 
 ## Features
 
@@ -56,7 +56,7 @@ Done: the licence, trial and paywall code and the third-party crash reporter are
 
 Checked by running it: the switcher in all three styles, Auto size, search, search-on-release, extra shortcuts, the settings import and the command-line interface.
 
-Still to do: publish the first signed, notarized release (12.0.0). Until it exists, the in-app update check finds nothing.
+Still to do: publish the first signed, notarized release (12.0.0). Until it exists, the in-app update check has nothing to find, and checking by hand reports an error.
 
 File names, type names and comments in the source still say "AltTab" on purpose, so that upstream bug fixes keep merging cleanly.
 

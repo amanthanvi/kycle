@@ -66,6 +66,13 @@ final class AltTabSettingsImportTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "1", "legacy filled becomes filled, though no migration threshold is above 11.10.2")
     }
 
+    func testAKycleInstallFromBeforeTheIconsWereDroppedHasItsIconMapped() {
+        defaults.set(App.version, forKey: "preferencesVersion")
+        defaults.set("5", forKey: "menubarIcon")
+        PreferencesMigrations.migratePreferences()
+        XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "2", "no versioned migration runs for Kycle's own version")
+    }
+
     func testOldAltTabSettingsTakeTheMigrationsAnUpgradeWouldHaveRun() throws {
         altTab[AltTabSettingsImport.bundleIdentifier] = [
             "preferencesVersion": "10.3.0", "holdShortcut": "⌘", "language": "5", "showAppsOrWindows": "1", "crashPolicy": "0",

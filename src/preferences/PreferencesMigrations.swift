@@ -41,6 +41,9 @@ class PreferencesMigrations {
                 updateToNewPreferences(versionInPlist)
             }
         }
+        // Kycle builds from before these icons were removed, and settings with no usable version stamp, take no
+        // versioned migration; after the ones above, so an old "3" has already been read as "hidden".
+        migrateLegacyMenubarIcons()
         Self.defaults.set(App.version, forKey: preferencesKey)
     }
 
