@@ -102,6 +102,7 @@ final class BenchmarkSuite {
         values["footprintAfterSetupMB"] = BenchmarkProbe.footprintMB().current
         values["windowsInModel"] = Windows.list.count
         guard !options.exitWhenReady else { finish(); return }
+        guard !options.hold else { return }
         let cpu = BenchmarkProbe.cpuSeconds()
         after(Self.closedIdleWindow) {
             self.values["closedIdleCpuPercent"] = (BenchmarkProbe.cpuSeconds() - cpu) / Self.closedIdleWindow * 100
