@@ -471,10 +471,10 @@ class AppearanceTab: NSObject {
         let indices = Preferences.shortcutIndicesWithDifferentValue(overrideBaseName, globalKey: globalKey)
         if indices.isEmpty {
             icon.isHidden = true
-            icon.toolTip = nil
+            LabelAndControl.setOverrideSymbolButtonTooltip(icon, nil)
         } else {
             let numbers = indices.map { String($0 + 1) }.joined(separator: ", ")
-            icon.toolTip = NSLocalizedString("Overridden in Shortcut:", comment: "") + " " + numbers
+            LabelAndControl.setOverrideSymbolButtonTooltip(icon, NSLocalizedString("Overridden in Shortcut:", comment: "") + " " + numbers)
             icon.tag = indices[0]
             icon.isHidden = false
         }
