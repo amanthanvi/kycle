@@ -371,8 +371,8 @@
 /* No comment provided by engineer. */
 "Minimize or restore window" = "Minimize or restore window";
 
-/* No comment provided by engineer. */
-"Miscellaneous" = "Miscellaneous";
+/* Settings > Controls: a disclosure row that reveals the less common shortcuts */
+"More actions" = "More actions";
 
 /* LetsMove replacement alert */
 "Move to Applications Folder" = "Move to Applications Folder";
@@ -532,9 +532,6 @@
 
 /* No comment provided by engineer. */
 "Shortcut already assigned to: %@" = "Shortcut already assigned to: %@";
-
-/* No comment provided by engineer. */
-"Shortcuts when active" = "Shortcuts when active";
 
 /* Menubar option */
 "Show" = "Show";
@@ -736,6 +733,9 @@
 
 /* No comment provided by engineer. */
 "When no open window" = "When no open window";
+
+/* Settings > Controls: title of the group of shortcuts that only work while the switcher is on screen */
+"While the switcher is open" = "While the switcher is open";
 
 /* No comment provided by engineer. */
 "Window is fullscreen" = "Window is fullscreen";

@@ -122,7 +122,7 @@
 "Menubar icon" = "Ikon bilah menu";
 "Middle" = "Tengah";
 "Minimize or restore window" = "Minimalkan atau pulihkan jendela";
-"Miscellaneous" = "Lain-lain";
+"More actions" = "Tindakan lainnya";
 "Move to Applications Folder" = "Pindahkan ke Folder Aplikasi";
 "Move to Applications folder?" = "Pindahkan ke folder Aplikasi?";
 "Multiple screens" = "Beberapa layar";
@@ -176,7 +176,6 @@
 "Settings…" = "Pengaturan…";
 "Shortcut" = "Pintasan";
 "Shortcut already assigned to: %@" = "Pintasan sudah ditetapkan untuk: %@";
-"Shortcuts when active" = "Pintasan saat aktif";
 "Show" = "Tampilkan";
 "Show all windows" = "Tampilkan semua jendela";
 "Show apps with no open window" = "Tampilkan aplikasi tanpa jendela terbuka";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "Saat dinonaktifkan, menghindari indikator perekaman layar ungu macOS, dan menghindari kedipan saat memutar video DRM. Gambar mini akan kurang terbaru.";
 "When fullscreen" = "Saat layar penuh";
 "When no open window" = "Saat tidak ada jendela terbuka";
+"While the switcher is open" = "Saat pengalih terbuka";
 "Window is fullscreen" = "Jendela dalam layar penuh";
 "Window is minimized" = "Jendela diminimalkan";
 "Window is on every Space" = "Jendela ada di setiap Ruang";

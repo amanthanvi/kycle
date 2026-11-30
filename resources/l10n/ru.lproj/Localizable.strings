@@ -122,7 +122,7 @@
 "Menubar icon" = "Значок в строке меню";
 "Middle" = "Середина";
 "Minimize or restore window" = "Свернуть или восстановить окно";
-"Miscellaneous" = "Прочее";
+"More actions" = "Другие действия";
 "Move to Applications Folder" = "Переместить в папку «Программы»";
 "Move to Applications folder?" = "Переместить в папку «Программы»?";
 "Multiple screens" = "Несколько экранов";
@@ -176,7 +176,6 @@
 "Settings…" = "Настройки…";
 "Shortcut" = "Сочетание клавиш";
 "Shortcut already assigned to: %@" = "Сочетание клавиш уже назначено: %@";
-"Shortcuts when active" = "Сочетания клавиш при активном переключателе";
 "Show" = "Показать";
 "Show all windows" = "Показать все окна";
 "Show apps with no open window" = "Показывать приложения без открытых окон";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "Когда отключено, нет фиолетового индикатора записи экрана macOS и нет мерцаний при воспроизведении DRM-видео. Миниатюры будут менее актуальны.";
 "When fullscreen" = "В полноэкранном режиме";
 "When no open window" = "Когда нет открытых окон";
+"While the switcher is open" = "Когда переключатель открыт";
 "Window is fullscreen" = "Окно в полноэкранном режиме";
 "Window is minimized" = "Окно свёрнуто";
 "Window is on every Space" = "Окно на всех пространствах";

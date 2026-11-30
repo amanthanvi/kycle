@@ -122,7 +122,7 @@
 "Menubar icon" = "Biểu tượng thanh menu";
 "Middle" = "Giữa";
 "Minimize or restore window" = "Thu nhỏ hoặc khôi phục cửa sổ";
-"Miscellaneous" = "Khác";
+"More actions" = "Tác vụ khác";
 "Move to Applications Folder" = "Di chuyển vào thư mục Ứng dụng";
 "Move to Applications folder?" = "Di chuyển vào thư mục Ứng dụng?";
 "Multiple screens" = "Nhiều màn hình";
@@ -176,7 +176,6 @@
 "Settings…" = "Cài đặt…";
 "Shortcut" = "Phím tắt";
 "Shortcut already assigned to: %@" = "Phím tắt đã được gán cho: %@";
-"Shortcuts when active" = "Phím tắt khi hoạt động";
 "Show" = "Hiển thị";
 "Show all windows" = "Hiển thị tất cả cửa sổ";
 "Show apps with no open window" = "Hiển thị ứng dụng không có cửa sổ mở";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "Khi tắt, tránh chỉ báo ghi màn hình màu tím của macOS và tránh nhấp nháy khi phát video DRM. Hình thu nhỏ sẽ ít được cập nhật hơn.";
 "When fullscreen" = "Khi toàn màn hình";
 "When no open window" = "Khi không có cửa sổ mở";
+"While the switcher is open" = "Khi Trình chuyển đổi đang mở";
 "Window is fullscreen" = "Cửa sổ ở chế độ toàn màn hình";
 "Window is minimized" = "Cửa sổ đang được thu nhỏ";
 "Window is on every Space" = "Cửa sổ ở trên mọi Không gian";

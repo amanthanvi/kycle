@@ -811,8 +811,6 @@ class SettingsWindow: NSWindow {
         guard let action = button.action else { return nil }
         if action == #selector(AppearanceTab.showCustomizeStyleSheet) { return AppearanceTab.customizeStyleSheet }
         if action == #selector(AppearanceTab.showAnimationsSheet) { return AppearanceTab.animationsSheet }
-        if action == #selector(ControlsTab.showShortcutsSettings) { return ControlsTab.shortcutsWhenActiveSheet }
-        if action == #selector(ControlsTab.showAdditionalControlsSettings) { return ControlsTab.additionalControlsSheet }
         return nil
     }
 
@@ -1120,6 +1118,12 @@ extension SettingsWindow {
         setContentSize(NSSize(width: contentRect(forFrameRect: frame).width, height: Self.defaultWindowHeight))
         navigateToSection(id)
         qaHideScrollers()
+    }
+
+    /// The search field holding `query`, as if typed.
+    func qaSearch(_ query: String) {
+        searchField.stringValue = query
+        applySearch(query)
     }
 
     func qaHideScrollers() {

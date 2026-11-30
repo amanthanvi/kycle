@@ -122,7 +122,7 @@
 "Menubar icon" = "סמל שורת התפריטים";
 "Middle" = "אמצע";
 "Minimize or restore window" = "מזער או שחזר חלון";
-"Miscellaneous" = "שונות";
+"More actions" = "פעולות נוספות";
 "Move to Applications Folder" = "העבר לתיקיית היישומים";
 "Move to Applications folder?" = "להעביר לתיקיית היישומים?";
 "Multiple screens" = "מסכים מרובים";
@@ -176,7 +176,6 @@
 "Settings…" = "הגדרות…";
 "Shortcut" = "קיצור דרך";
 "Shortcut already assigned to: %@" = "קיצור הדרך כבר משויך: %@";
-"Shortcuts when active" = "קיצורי דרך כאשר פעיל";
 "Show" = "הצג";
 "Show all windows" = "הצג את כל החלונות";
 "Show apps with no open window" = "הצג יישומים ללא חלון פתוח";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "כאשר מושבת, נמנע מהמחוון הסגול של הקלטת המסך ב-macOS ונמנע מהבהובים בעת הפעלת וידאו DRM. תמונות ממוזערות יהיו פחות עדכניות.";
 "When fullscreen" = "כאשר במסך מלא";
 "When no open window" = "כאשר אין חלון פתוח";
+"While the switcher is open" = "כשהמחליף פתוח";
 "Window is fullscreen" = "חלון במסך מלא";
 "Window is minimized" = "חלון ממוזער";
 "Window is on every Space" = "חלון נמצא בכל מרחב";

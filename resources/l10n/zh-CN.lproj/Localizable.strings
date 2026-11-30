@@ -122,7 +122,7 @@
 "Menubar icon" = "菜单栏图标";
 "Middle" = "中间";
 "Minimize or restore window" = "最小化或还原窗口";
-"Miscellaneous" = "其他";
+"More actions" = "更多操作";
 "Move to Applications Folder" = "移动到应用程序文件夹";
 "Move to Applications folder?" = "要移动到应用程序文件夹吗？";
 "Multiple screens" = "多个屏幕";
@@ -176,7 +176,6 @@
 "Settings…" = "设置…";
 "Shortcut" = "快捷键";
 "Shortcut already assigned to: %@" = "快捷键已分配给：%@";
-"Shortcuts when active" = "激活时的快捷键";
 "Show" = "显示";
 "Show all windows" = "显示所有窗口";
 "Show apps with no open window" = "显示没有打开窗口的应用";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "停用后，可避免 macOS 的紫色屏幕录制指示器，并避免播放 DRM 视频时出现闪烁。缩略图的实时性会降低。";
 "When fullscreen" = "全屏时";
 "When no open window" = "无打开窗口时";
+"While the switcher is open" = "切换器打开时";
 "Window is fullscreen" = "窗口已全屏";
 "Window is minimized" = "窗口已最小化";
 "Window is on every Space" = "窗口在所有桌面上";

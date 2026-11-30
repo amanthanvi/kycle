@@ -147,8 +147,7 @@
 		D04BAE2200000000ED004T11 /* SettingsSearchHighlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04BAE2200000000ED004T12 /* SettingsSearchHighlightTests.swift */; };
 		D04BAE2200000000ED005T11 /* SettingsSectionSearchContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04BAE2200000000ED005T12 /* SettingsSectionSearchContentTests.swift */; };
 		5F04852E2F09AC9700235D4A /* WindowCaptureEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F04852D2F09AC9700235D4A /* WindowCaptureEvents.swift */; };
-		5F21C9E02C6E94240091F72F /* ShortcutsWhenActiveSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F21C9DF2C6E94240091F72F /* ShortcutsWhenActiveSheet.swift */; };
-		5F21C9E22C6E94410091F72F /* AdditionalControlsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F21C9E12C6E94410091F72F /* AdditionalControlsSheet.swift */; };
+		5F21C9E02C6E94240091F72F /* ControlsInlineGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F21C9DF2C6E94240091F72F /* ControlsInlineGroups.swift */; };
 		5F21C9E42C6E94700091F72F /* CustomizeStyleSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F21C9E32C6E94700091F72F /* CustomizeStyleSheet.swift */; };
 		5F21C9E62C6E94920091F72F /* AnimationsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F21C9E52C6E94920091F72F /* AnimationsSheet.swift */; };
 		5F21C9E82C6E96A00091F72F /* SheetWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F21C9E72C6E96A00091F72F /* SheetWindow.swift */; };
@@ -437,6 +436,7 @@
 		450FF585E8E4CBE9A7D19C48 /* SegmentSymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22F7345C1FBFD4726A9BE15C /* SegmentSymbol.swift */; };
 		415BBE928CD9E22D22F6EED5 /* ShowSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 088FAEB39064CCAF39E93CB6 /* ShowSwitch.swift */; };
 		102427568A9D474BE2DFBF28 /* SegmentSymbolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 307DABF0BA151EE145427BA6 /* SegmentSymbolTests.swift */; };
+		FC8CE098A23DBB8135BBBEA3 /* TableGroupViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D64706F2EE3B05A838FEFB3F /* TableGroupViewTests.swift */; };
 		220E84FAE413E217AED0A948 /* ShowSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE46ADCAF5916A2271F63B3 /* ShowSwitchTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -564,8 +564,7 @@
 		5F04852D2F09AC9700235D4A /* WindowCaptureEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCaptureEvents.swift; sourceTree = "<group>"; };
 		5F05D0E62F31441A004A95F9 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		5F05D0E72F31441A004A95F9 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
-		5F21C9DF2C6E94240091F72F /* ShortcutsWhenActiveSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsWhenActiveSheet.swift; sourceTree = "<group>"; };
-		5F21C9E12C6E94410091F72F /* AdditionalControlsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdditionalControlsSheet.swift; sourceTree = "<group>"; };
+		5F21C9DF2C6E94240091F72F /* ControlsInlineGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlsInlineGroups.swift; sourceTree = "<group>"; };
 		5F21C9E32C6E94700091F72F /* CustomizeStyleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomizeStyleSheet.swift; sourceTree = "<group>"; };
 		5F21C9E52C6E94920091F72F /* AnimationsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationsSheet.swift; sourceTree = "<group>"; };
 		5F21C9E72C6E96A00091F72F /* SheetWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetWindow.swift; sourceTree = "<group>"; };
@@ -853,6 +852,7 @@
 		22F7345C1FBFD4726A9BE15C /* SegmentSymbol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SegmentSymbol.swift; sourceTree = "<group>"; };
 		088FAEB39064CCAF39E93CB6 /* ShowSwitch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShowSwitch.swift; sourceTree = "<group>"; };
 		307DABF0BA151EE145427BA6 /* SegmentSymbolTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SegmentSymbolTests.swift; sourceTree = "<group>"; };
+		D64706F2EE3B05A838FEFB3F /* TableGroupViewTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TableGroupViewTests.swift; sourceTree = "<group>"; };
 		5EE46ADCAF5916A2271F63B3 /* ShowSwitchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShowSwitchTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -1023,8 +1023,7 @@
 				4B4409E4B3D98C491503CE5D /* OverrideClickResolverTests.swift */,
 				5FC5980000000000000A0001 /* NativeHotkeyResolver.swift */,
 				5FC5980000000000000A0101 /* NativeHotkeyResolverTests.swift */,
-				5F21C9DF2C6E94240091F72F /* ShortcutsWhenActiveSheet.swift */,
-				5F21C9E12C6E94410091F72F /* AdditionalControlsSheet.swift */,
+				5F21C9DF2C6E94240091F72F /* ControlsInlineGroups.swift */,
 			);
 			path = controls;
 			sourceTree = "<group>";
@@ -1703,6 +1702,7 @@
 			children = (
 				D04BA2526DC6726E0F7ACF7C /* LabelAndControl.swift */,
 				307DABF0BA151EE145427BA6 /* SegmentSymbolTests.swift */,
+				D64706F2EE3B05A838FEFB3F /* TableGroupViewTests.swift */,
 				5EE46ADCAF5916A2271F63B3 /* ShowSwitchTests.swift */,
 				22F7345C1FBFD4726A9BE15C /* SegmentSymbol.swift */,
 				088FAEB39064CCAF39E93CB6 /* ShowSwitch.swift */,
@@ -1980,6 +1980,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				102427568A9D474BE2DFBF28 /* SegmentSymbolTests.swift in Sources */,
+				FC8CE098A23DBB8135BBBEA3 /* TableGroupViewTests.swift in Sources */,
 				220E84FAE413E217AED0A948 /* ShowSwitchTests.swift in Sources */,
 				450FF585E8E4CBE9A7D19C48 /* SegmentSymbol.swift in Sources */,
 				415BBE928CD9E22D22F6EED5 /* ShowSwitch.swift in Sources */,
@@ -2172,7 +2173,6 @@
 				D04BA004884A273D4D2D3EF1 /* HelperExtensions.swift in Sources */,
 				D04BABED81800E18732912CC /* CGWindowID.swift in Sources */,
 				D04BA26A691D56031FCCF00C /* Sysctl.swift in Sources */,
-				5F21C9E22C6E94410091F72F /* AdditionalControlsSheet.swift in Sources */,
 				D04BA8480A8FF466CA89DA5B /* main.swift in Sources */,
 				D04BAFB973C3D28718FAEB87 /* Windows.swift in Sources */,
 				5E1EC110000000000000C002 /* SelectionResolver.swift in Sources */,
@@ -2252,7 +2252,7 @@
 				D04BA1637E125D38546C26E2 /* StackView.swift in Sources */,
 				D04BA7B8D599E1A7A27FF5AE /* AcknowledgmentsTab.swift in Sources */,
 				D04BA8757C9F20F25EB50785 /* TextField.swift in Sources */,
-				5F21C9E02C6E94240091F72F /* ShortcutsWhenActiveSheet.swift in Sources */,
+				5F21C9E02C6E94240091F72F /* ControlsInlineGroups.swift in Sources */,
 				5EA8E110000000000000F002 /* AxQueryRouting.swift in Sources */,
 				5E9E570000000000000F1003 /* GestureTriggerKernel.swift in Sources */,
 				5C5A1100000000000000A002 /* WsEventRouting.swift in Sources */,

@@ -122,7 +122,7 @@
 "Menubar icon" = "أيقونة شريط القائمة";
 "Middle" = "الوسط";
 "Minimize or restore window" = "تصغير النافذة أو استعادتها";
-"Miscellaneous" = "متفرقات";
+"More actions" = "إجراءات إضافية";
 "Move to Applications Folder" = "النقل إلى مجلد التطبيقات";
 "Move to Applications folder?" = "النقل إلى مجلد التطبيقات؟";
 "Multiple screens" = "شاشات متعددة";
@@ -176,7 +176,6 @@
 "Settings…" = "الإعدادات…";
 "Shortcut" = "اختصار";
 "Shortcut already assigned to: %@" = "الاختصار معيّن بالفعل: %@";
-"Shortcuts when active" = "الاختصارات عند النشاط";
 "Show" = "إظهار";
 "Show all windows" = "إظهار جميع النوافذ";
 "Show apps with no open window" = "إظهار التطبيقات التي ليس لديها نافذة مفتوحة";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "عند التعطيل، يتجنب مؤشر تسجيل الشاشة الأرجواني في macOS، ويتجنب الومضات عند تشغيل فيديو DRM. ستكون المصغّرات أقل حداثة.";
 "When fullscreen" = "عند ملء الشاشة";
 "When no open window" = "عند عدم وجود نافذة مفتوحة";
+"While the switcher is open" = "أثناء فتح المُحوّل";
 "Window is fullscreen" = "النافذة بملء الشاشة";
 "Window is minimized" = "النافذة مصغّرة";
 "Window is on every Space" = "النافذة في كل مساحة";

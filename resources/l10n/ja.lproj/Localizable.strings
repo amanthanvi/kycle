@@ -122,7 +122,7 @@
 "Menubar icon" = "メニューバーアイコン";
 "Middle" = "中央";
 "Minimize or restore window" = "ウインドウを最小化または復元";
-"Miscellaneous" = "その他";
+"More actions" = "その他のアクション";
 "Move to Applications Folder" = "アプリケーションフォルダに移動";
 "Move to Applications folder?" = "アプリケーションフォルダに移動しますか?";
 "Multiple screens" = "複数の画面";
@@ -176,7 +176,6 @@
 "Settings…" = "設定…";
 "Shortcut" = "ショートカット";
 "Shortcut already assigned to: %@" = "ショートカットはすでに割り当てられています: %@";
-"Shortcuts when active" = "アクティブ時のショートカット";
 "Show" = "表示";
 "Show all windows" = "すべてのウインドウを表示";
 "Show apps with no open window" = "開いているウインドウのない App を表示";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "無効にすると、macOS の紫色の画面収録インジケータを回避し、DRM ビデオ再生時のちらつきを防げます。サムネイルの更新頻度は低くなります。";
 "When fullscreen" = "フルスクリーン時";
 "When no open window" = "開いているウインドウがないとき";
+"While the switcher is open" = "スイッチャーの表示中";
 "Window is fullscreen" = "フルスクリーンのウインドウ";
 "Window is minimized" = "最小化されたウインドウ";
 "Window is on every Space" = "すべての Space にあるウインドウ";

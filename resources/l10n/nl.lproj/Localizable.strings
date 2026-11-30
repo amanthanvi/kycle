@@ -122,7 +122,7 @@
 "Menubar icon" = "Menubalksymbool";
 "Middle" = "Midden";
 "Minimize or restore window" = "Venster minimaliseren of herstellen";
-"Miscellaneous" = "Diversen";
+"More actions" = "Meer acties";
 "Move to Applications Folder" = "Verplaats naar map Programma's";
 "Move to Applications folder?" = "Naar map Programma's verplaatsen?";
 "Multiple screens" = "Meerdere schermen";
@@ -176,7 +176,6 @@
 "Settings…" = "Instellingen…";
 "Shortcut" = "Sneltoets";
 "Shortcut already assigned to: %@" = "Sneltoets is al toegewezen aan: %@";
-"Shortcuts when active" = "Sneltoetsen wanneer actief";
 "Show" = "Toon";
 "Show all windows" = "Toon alle vensters";
 "Show apps with no open window" = "Toon apps zonder open venster";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "Wanneer uitgeschakeld voorkomt dit de paarse schermopname-indicator van macOS en flikkeringen bij het afspelen van DRM-video. Miniaturen zijn minder actueel.";
 "When fullscreen" = "In volledig scherm";
 "When no open window" = "Bij geen open venster";
+"While the switcher is open" = "Terwijl de wisselaar open is";
 "Window is fullscreen" = "Venster in volledig scherm";
 "Window is minimized" = "Venster is geminimaliseerd";
 "Window is on every Space" = "Venster op elke Space";

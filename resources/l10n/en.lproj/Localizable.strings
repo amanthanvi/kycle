@@ -122,7 +122,7 @@
 "Menubar icon" = "Menubar icon";
 "Middle" = "Middle";
 "Minimize or restore window" = "Minimize or restore window";
-"Miscellaneous" = "Miscellaneous";
+"More actions" = "More actions";
 "Move to Applications Folder" = "Move to Applications Folder";
 "Move to Applications folder?" = "Move to Applications folder?";
 "Multiple screens" = "Multiple screens";
@@ -176,7 +176,6 @@
 "Settings…" = "Settings…";
 "Shortcut" = "Shortcut";
 "Shortcut already assigned to: %@" = "Shortcut already assigned to: %@";
-"Shortcuts when active" = "Shortcuts when active";
 "Show" = "Show";
 "Show all windows" = "Show all windows";
 "Show apps with no open window" = "Show apps with no open window";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date.";
 "When fullscreen" = "When fullscreen";
 "When no open window" = "When no open window";
+"While the switcher is open" = "While the switcher is open";
 "Window is fullscreen" = "Window is fullscreen";
 "Window is minimized" = "Window is minimized";
 "Window is on every Space" = "Window is on every Space";

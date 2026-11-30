@@ -632,9 +632,20 @@ class TableGroupView: ClickHoverStackView {
         return ceil(boundingRect.height)
     }
 
+    /// Hides or shows rows with the separator above each, keeping the rounded corners on the rows
+    /// that remain visible at either end.
+    func setRows(_ rows: [RowInfo], hidden: Bool) {
+        rows.forEach {
+            $0.view.isHidden = hidden
+            $0.previousSeparator?.isHidden = hidden
+        }
+        updateRowCornerRadius()
+    }
+
     private func updateRowCornerRadius() {
         let cornerRadius = TableGroupView.cardCornerRadius
-        rowInfoTables.forEach { table in
+        rowInfoTables.forEach { allRows in
+            let table = allRows.filter { !$0.view.isHidden }
             for (index, rowInfo) in table.enumerated() {
                 if table.count == 1 {
                     rowInfo.view.layer?.cornerRadius = cornerRadius

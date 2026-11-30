@@ -122,7 +122,7 @@
 "Menubar icon" = "메뉴 막대 아이콘";
 "Middle" = "가운데";
 "Minimize or restore window" = "윈도우 최소화 또는 복원";
-"Miscellaneous" = "기타";
+"More actions" = "기타 동작";
 "Move to Applications Folder" = "응용 프로그램 폴더로 이동";
 "Move to Applications folder?" = "응용 프로그램 폴더로 이동하시겠습니까?";
 "Multiple screens" = "여러 화면";
@@ -176,7 +176,6 @@
 "Settings…" = "설정…";
 "Shortcut" = "단축키";
 "Shortcut already assigned to: %@" = "단축키가 이미 할당되어 있습니다: %@";
-"Shortcuts when active" = "활성 시 단축키";
 "Show" = "보이기";
 "Show all windows" = "모든 윈도우 보이기";
 "Show apps with no open window" = "열린 윈도우가 없는 앱 보이기";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "비활성화하면 macOS의 보라색 화면 녹화 표시기가 나타나지 않으며 DRM 비디오 재생 시 깜박임을 방지합니다. 썸네일은 최신 상태로 유지되지 않을 수 있습니다.";
 "When fullscreen" = "전체 화면일 때";
 "When no open window" = "열린 윈도우가 없을 때";
+"While the switcher is open" = "전환기가 열려 있는 동안";
 "Window is fullscreen" = "윈도우 전체 화면";
 "Window is minimized" = "윈도우 최소화됨";
 "Window is on every Space" = "윈도우가 모든 Space에 있음";

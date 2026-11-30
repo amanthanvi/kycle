@@ -122,7 +122,7 @@
 "Menubar icon" = "Menyradsikon";
 "Middle" = "Mitten";
 "Minimize or restore window" = "Minimera eller återställ fönster";
-"Miscellaneous" = "Övrigt";
+"More actions" = "Fler åtgärder";
 "Move to Applications Folder" = "Flytta till mappen Program";
 "Move to Applications folder?" = "Flytta till mappen Program?";
 "Multiple screens" = "Flera skärmar";
@@ -176,7 +176,6 @@
 "Settings…" = "Inställningar…";
 "Shortcut" = "Kortkommando";
 "Shortcut already assigned to: %@" = "Kortkommandot är redan tilldelat: %@";
-"Shortcuts when active" = "Kortkommandon när aktiv";
 "Show" = "Visa";
 "Show all windows" = "Visa alla fönster";
 "Show apps with no open window" = "Visa appar utan öppet fönster";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "När inaktiverad undviks macOS lila skärminspelningsindikator och flimmer vid uppspelning av DRM-video. Miniatyrer blir mindre uppdaterade.";
 "When fullscreen" = "När i helskärm";
 "When no open window" = "När inget öppet fönster";
+"While the switcher is open" = "Medan växlaren är öppen";
 "Window is fullscreen" = "Fönster i helskärm";
 "Window is minimized" = "Fönster minimerat";
 "Window is on every Space" = "Fönster på varje skrivbord";

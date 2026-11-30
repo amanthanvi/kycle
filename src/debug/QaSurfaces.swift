@@ -226,7 +226,18 @@ enum QaSurfaces {
                     return settings("controls")
                 }
             }
-        } + [Surface(id: "popover.gesture-info", inSettings: true) {
+        } + [Surface(id: "settings.controls.more-actions", inSettings: true) {
+            _ = settings("controls")
+            ControlsTab.qaSelect(gesture: false, segment: 0)
+            ControlsInlineGroups.setMoreActionsShown(true)
+            return settings("controls")
+        }, Surface(id: "settings.search.collapsed-action", inSettings: true) {
+            // A query that only a collapsed action matches has to open the disclosure to show it.
+            _ = settings("controls")
+            ControlsInlineGroups.setMoreActionsShown(false)
+            SettingsWindow.shared?.qaSearch(ControlsTab.staticShortcutLabels["quitAppShortcut"]!)
+            return Target(windows: { [SettingsWindow.shared].compactMap { $0 } }, pager: { SettingsWindow.shared?.qaPager("controls") })
+        }, Surface(id: "popover.gesture-info", inSettings: true) {
             _ = settings("controls")
             ControlsTab.qaSelect(gesture: true, segment: 0)
             hoverInfoButton(in: SettingsWindow.shared)
@@ -238,8 +249,6 @@ enum QaSurfaces {
         let sheets: [(String, String, () -> Void)] = [
             ("customize-style", "appearance", { AppearanceTab.showCustomizeStyleSheet() }),
             ("animations", "appearance", { AppearanceTab.showAnimationsSheet() }),
-            ("shortcuts-when-active", "controls", { ControlsTab.showShortcutsSettings() }),
-            ("additional-controls", "controls", { ControlsTab.showAdditionalControlsSettings() }),
         ]
         return sheets.map { name, section, show in
             Surface(id: "sheet.\(name)", inSettings: true) {

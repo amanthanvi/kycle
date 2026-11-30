@@ -122,7 +122,7 @@
 "Menubar icon" = "Menü çubuğu simgesi";
 "Middle" = "Orta";
 "Minimize or restore window" = "Pencereyi küçült veya geri yükle";
-"Miscellaneous" = "Çeşitli";
+"More actions" = "Diğer eylemler";
 "Move to Applications Folder" = "Uygulamalar Klasörüne Taşı";
 "Move to Applications folder?" = "Uygulamalar klasörüne taşınsın mı?";
 "Multiple screens" = "Birden çok ekran";
@@ -176,7 +176,6 @@
 "Settings…" = "Ayarlar…";
 "Shortcut" = "Kısayol";
 "Shortcut already assigned to: %@" = "Kısayol zaten şuna atanmış: %@";
-"Shortcuts when active" = "Etkinken kullanılan kısayollar";
 "Show" = "Göster";
 "Show all windows" = "Tüm pencereleri göster";
 "Show apps with no open window" = "Açık penceresi olmayan uygulamaları göster";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "Devre dışı bırakıldığında, macOS’un mor ekran kaydı göstergesinden kaçınır ve DRM video oynatılırken titremeleri önler. Küçük resimler daha az güncel olacaktır.";
 "When fullscreen" = "Tam ekrandayken";
 "When no open window" = "Açık pencere olmadığında";
+"While the switcher is open" = "Değiştirici açıkken";
 "Window is fullscreen" = "Pencere tam ekran";
 "Window is minimized" = "Pencere küçültülmüş";
 "Window is on every Space" = "Pencere her Alanda";

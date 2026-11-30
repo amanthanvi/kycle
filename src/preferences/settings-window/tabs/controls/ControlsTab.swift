@@ -27,9 +27,6 @@ class ControlsTab {
     static var arrowKeysCheckbox: Switch!
     static var vimKeysCheckbox: Switch!
 
-    static var shortcutsWhenActiveSheet: ShortcutsWhenActiveSheet!
-    static var additionalControlsSheet: AdditionalControlsSheet!
-
     /// Map from a tab-segment `NSSegmentedControl` (Filtering / Appearance / Ordering) to the
     /// per-segment list of searchable strings. Consulted by
     /// `SettingsWindow.highlightTarget(_ segmentedControl:)` to bubble a search match into the
@@ -53,7 +50,7 @@ class ControlsTab {
         "closeWindowShortcut", "minDeminWindowShortcut", "toggleFullscreenWindowShortcut", "quitAppShortcut", "hideShowAppShortcut",
     ]
     /// Canonical id → localized label for the always-active ("when active") shortcuts. Single source
-    /// of truth: `ShortcutsWhenActiveSheet` reads its row titles from here, and `conflictLabel(_:)`
+    /// of truth: `ControlsInlineGroups` reads its row titles from here, and `conflictLabel(_:)`
     /// uses it to name a conflicting shortcut without needing its (possibly-unbuilt) sheet control.
     static let staticShortcutLabels = [
         "focusWindowShortcut": NSLocalizedString("Focus selected window", comment: ""),
@@ -121,14 +118,8 @@ class ControlsTab {
         gestureEditorView = makeGestureEditor()
 
         let shortcutsView = makeShortcutsView()
-        let additionalControlsButton = NSButton(title: NSLocalizedString("Additional controls", comment: "") + "…", target: self, action: #selector(showAdditionalControlsSettings))
-        let shortcutsButton = NSButton(title: NSLocalizedString("Shortcuts when active", comment: "") + "…", target: self, action: #selector(showShortcutsSettings))
-        let tools = StackView([additionalControlsButton, shortcutsButton], .horizontal)
-        let view = TableGroupSetView(originalViews: [shortcutsView], toolsViews: [tools], padding: 0, bottomPadding: 0, othersAlignment: .leading, toolsAlignment: .trailing)
-
-        // Sheets are built lazily on first show. Pre-build search visibility is provided by
-        // their static `searchableStrings`, consulted through `SettingsSearchIndex`.
-
+        let groups = ControlsInlineGroups.makeGroups(width: SettingsWindow.contentWidth)
+        let view = TableGroupSetView(originalViews: [shortcutsView] + groups, padding: 0, bottomPadding: 0, othersAlignment: .leading)
         refreshShortcutUi()
         let initialBindIndex = (selectedShortcutIndex == gestureSelectionIndex) ? 0 : selectedShortcutIndex
         editor.bind(toShortcut: initialBindIndex)
@@ -138,8 +129,7 @@ class ControlsTab {
 
     static func cleanup() {
         NotificationCenter.default.removeObserver(&shortcutRowsScrollObserver)
-        shortcutsWhenActiveSheet = nil
-        additionalControlsSheet = nil
+        ControlsInlineGroups.cleanup()
         arrowKeysCheckbox = nil
         vimKeysCheckbox = nil
         shortcutControls.removeAll()
@@ -690,16 +680,6 @@ class ControlsTab {
                 }
             }
         }
-    }
-
-    @objc static func showShortcutsSettings() {
-        if shortcutsWhenActiveSheet == nil { shortcutsWhenActiveSheet = ShortcutsWhenActiveSheet() }
-        SettingsWindow.shared.beginSheetWithSearchHighlight(shortcutsWhenActiveSheet)
-    }
-
-    @objc static func showAdditionalControlsSettings() {
-        if additionalControlsSheet == nil { additionalControlsSheet = AdditionalControlsSheet() }
-        SettingsWindow.shared.beginSheetWithSearchHighlight(additionalControlsSheet)
     }
 
     private static func addShortcut(_ triggerPhase: ShortcutTriggerPhase, _ scope: ShortcutScope, _ shortcut: Shortcut, _ controlId: String, _ index: Int?) {

@@ -122,7 +122,7 @@
 "Menubar icon" = "Ikona w pasku menu";
 "Middle" = "Środek";
 "Minimize or restore window" = "Minimalizuj lub przywróć okno";
-"Miscellaneous" = "Inne";
+"More actions" = "Więcej czynności";
 "Move to Applications Folder" = "Przenieś do folderu Aplikacje";
 "Move to Applications folder?" = "Przenieść do folderu Aplikacje?";
 "Multiple screens" = "Wiele ekranów";
@@ -176,7 +176,6 @@
 "Settings…" = "Ustawienia…";
 "Shortcut" = "Skrót";
 "Shortcut already assigned to: %@" = "Skrót jest już przypisany do: %@";
-"Shortcuts when active" = "Skróty, gdy aktywne";
 "Show" = "Pokaż";
 "Show all windows" = "Pokaż wszystkie okna";
 "Show apps with no open window" = "Pokaż aplikacje bez otwartych okien";
@@ -244,6 +243,7 @@
 "When disabled, avoids the macOS purple screen-recording indicator, and avoids flickers when playing DRM video. Thumbnails will be less up-to-date." = "Po wyłączeniu unika fioletowego wskaźnika nagrywania ekranu w macOS i migotania podczas odtwarzania wideo z DRM. Miniatury będą mniej aktualne.";
 "When fullscreen" = "Gdy na pełnym ekranie";
 "When no open window" = "Gdy brak otwartego okna";
+"While the switcher is open" = "Gdy przełącznik jest otwarty";
 "Window is fullscreen" = "Okno na pełnym ekranie";
 "Window is minimized" = "Okno zminimalizowane";
 "Window is on every Space" = "Okno na każdej Przestrzeni";
