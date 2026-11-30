@@ -46,6 +46,8 @@ The `cmd+tab` switcher in macOS moves between apps. Kycle moves between windows.
 
 Thumbnails (at the top) shows a picture of each window. App Icons and Titles need no Screen Recording permission. Each style comes in light and dark, in three sizes or an automatic one.
 
+The screenshots are of Kycle 1.0.0. The apps and windows in them are made up for the pictures.
+
 <details>
 <summary>Everything you can change in Settings</summary>
 
