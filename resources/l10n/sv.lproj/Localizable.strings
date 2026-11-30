@@ -43,7 +43,8 @@
 "Check for updates now…" = "Sök efter uppdateringar nu…";
 "Check for updates periodically" = "Sök efter uppdateringar regelbundet";
 "Check for updates…" = "Sök efter uppdateringar…";
-"Check permissions…" = "Kontrollera behörigheter…";
+"Check for Updates…" = "Sök efter uppdateringar…";
+"Check Permissions…" = "Kontrollera behörigheter…";
 "Choose a style" = "Välj en stil";
 "Close" = "Stäng";
 "Close window" = "Stäng fönster";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "Välj fönster med piltangenterna";
 "Select windows using vim keys" = "Välj fönster med Vim-tangenter";
 "Send feedback" = "Skicka feedback";
+"Send Feedback…" = "Skicka feedback…";
 "Settings imported" = "Inställningar importerade";
 "Settings…" = "Inställningar…";
 "Shortcut" = "Kortkommando";

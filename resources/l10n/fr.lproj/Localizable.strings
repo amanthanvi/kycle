@@ -43,7 +43,8 @@
 "Check for updates now…" = "Rechercher les mises à jour maintenant…";
 "Check for updates periodically" = "Rechercher les mises à jour automatiquement";
 "Check for updates…" = "Rechercher les mises à jour…";
-"Check permissions…" = "Vérifier les autorisations…";
+"Check for Updates…" = "Rechercher les mises à jour…";
+"Check Permissions…" = "Vérifier les autorisations…";
 "Choose a style" = "Choisir un style";
 "Close" = "Fermer";
 "Close window" = "Fermer la fenêtre";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "Sélectionner les fenêtres avec les touches fléchées";
 "Select windows using vim keys" = "Sélectionner les fenêtres avec les touches Vim";
 "Send feedback" = "Envoyer un commentaire";
+"Send Feedback…" = "Envoyer un commentaire…";
 "Settings imported" = "Réglages importés";
 "Settings…" = "Réglages…";
 "Shortcut" = "Raccourci";

@@ -43,7 +43,8 @@
 "Check for updates now…" = "Nu op updates controleren…";
 "Check for updates periodically" = "Regelmatig op updates controleren";
 "Check for updates…" = "Op updates controleren…";
-"Check permissions…" = "Rechten controleren…";
+"Check for Updates…" = "Op updates controleren…";
+"Check Permissions…" = "Rechten controleren…";
 "Choose a style" = "Kies een stijl";
 "Close" = "Sluit";
 "Close window" = "Venster sluiten";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "Vensters selecteren met pijltjestoetsen";
 "Select windows using vim keys" = "Vensters selecteren met Vim-toetsen";
 "Send feedback" = "Feedback versturen";
+"Send Feedback…" = "Feedback versturen…";
 "Settings imported" = "Instellingen geïmporteerd";
 "Settings…" = "Instellingen…";
 "Shortcut" = "Sneltoets";

@@ -43,7 +43,8 @@
 "Check for updates now…" = "Kiểm tra cập nhật ngay…";
 "Check for updates periodically" = "Kiểm tra cập nhật định kỳ";
 "Check for updates…" = "Kiểm tra cập nhật…";
-"Check permissions…" = "Kiểm tra quyền…";
+"Check for Updates…" = "Kiểm tra cập nhật…";
+"Check Permissions…" = "Kiểm tra quyền…";
 "Choose a style" = "Chọn kiểu";
 "Close" = "Đóng";
 "Close window" = "Đóng cửa sổ";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "Chọn cửa sổ bằng phím mũi tên";
 "Select windows using vim keys" = "Chọn cửa sổ bằng phím Vim";
 "Send feedback" = "Gửi phản hồi";
+"Send Feedback…" = "Gửi phản hồi…";
 "Settings imported" = "Đã nhập cài đặt";
 "Settings…" = "Cài đặt…";
 "Shortcut" = "Phím tắt";

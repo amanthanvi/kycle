@@ -43,7 +43,8 @@
 "Check for updates now…" = "Проверить обновления сейчас…";
 "Check for updates periodically" = "Периодически проверять обновления";
 "Check for updates…" = "Проверить обновления…";
-"Check permissions…" = "Проверить разрешения…";
+"Check for Updates…" = "Проверить обновления…";
+"Check Permissions…" = "Проверить разрешения…";
 "Choose a style" = "Выбрать стиль";
 "Close" = "Закрыть";
 "Close window" = "Закрыть окно";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "Выбирать окна клавишами со стрелками";
 "Select windows using vim keys" = "Выбирать окна клавишами Vim";
 "Send feedback" = "Отправить отзыв";
+"Send Feedback…" = "Отправить отзыв…";
 "Settings imported" = "Настройки импортированы";
 "Settings…" = "Настройки…";
 "Shortcut" = "Сочетание клавиш";

@@ -130,11 +130,14 @@
 /* No comment provided by engineer. */
 "Check for updates periodically" = "Check for updates periodically";
 
-/* Menubar option */
+/* No comment provided by engineer. */
 "Check for updates…" = "Check for updates…";
 
-/* Menubar option */
-"Check permissions…" = "Check permissions…";
+/* Menubar option. Title case, as macOS menu items are in English */
+"Check for Updates…" = "Check for Updates…";
+
+/* Menubar option. Title case, as macOS menu items are in English */
+"Check Permissions…" = "Check Permissions…";
 
 /* Onboarding popover; opens Settings on Appearance */
 "Choose a style" = "Choose a style";
@@ -518,8 +521,11 @@
 /* No comment provided by engineer. */
 "Select windows using vim keys" = "Select windows using vim keys";
 
-/* Menubar option */
+/* No comment provided by engineer. */
 "Send feedback" = "Send feedback";
+
+/* Menubar option. Title case, as macOS menu items are in English */
+"Send Feedback…" = "Send Feedback…";
 
 /* No comment provided by engineer. */
 "Settings imported" = "Settings imported";

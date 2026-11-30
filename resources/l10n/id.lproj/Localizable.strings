@@ -43,7 +43,8 @@
 "Check for updates now…" = "Periksa pembaruan sekarang…";
 "Check for updates periodically" = "Periksa pembaruan secara berkala";
 "Check for updates…" = "Periksa pembaruan…";
-"Check permissions…" = "Periksa izin…";
+"Check for Updates…" = "Periksa pembaruan…";
+"Check Permissions…" = "Periksa izin…";
 "Choose a style" = "Pilih gaya";
 "Close" = "Tutup";
 "Close window" = "Tutup jendela";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "Pilih jendela menggunakan tombol panah";
 "Select windows using vim keys" = "Pilih jendela menggunakan tombol Vim";
 "Send feedback" = "Kirim masukan";
+"Send Feedback…" = "Kirim masukan…";
 "Settings imported" = "Pengaturan diimpor";
 "Settings…" = "Pengaturan…";
 "Shortcut" = "Pintasan";

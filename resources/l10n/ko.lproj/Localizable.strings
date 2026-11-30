@@ -43,7 +43,8 @@
 "Check for updates now…" = "지금 업데이트 확인…";
 "Check for updates periodically" = "주기적으로 업데이트 확인";
 "Check for updates…" = "업데이트 확인…";
-"Check permissions…" = "권한 확인…";
+"Check for Updates…" = "업데이트 확인…";
+"Check Permissions…" = "권한 확인…";
 "Choose a style" = "스타일 선택";
 "Close" = "닫기";
 "Close window" = "윈도우 닫기";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "화살표 키로 윈도우 선택";
 "Select windows using vim keys" = "Vim 키로 윈도우 선택";
 "Send feedback" = "피드백 보내기";
+"Send Feedback…" = "피드백 보내기…";
 "Settings imported" = "설정을 가져왔습니다";
 "Settings…" = "설정…";
 "Shortcut" = "단축키";

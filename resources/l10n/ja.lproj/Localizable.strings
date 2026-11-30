@@ -43,7 +43,8 @@
 "Check for updates now…" = "今すぐアップデートを確認…";
 "Check for updates periodically" = "アップデートを定期的に確認";
 "Check for updates…" = "アップデートを確認…";
-"Check permissions…" = "権限を確認…";
+"Check for Updates…" = "アップデートを確認…";
+"Check Permissions…" = "権限を確認…";
 "Choose a style" = "スタイルを選択";
 "Close" = "閉じる";
 "Close window" = "ウインドウを閉じる";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "矢印キーでウインドウを選択";
 "Select windows using vim keys" = "Vim キーでウインドウを選択";
 "Send feedback" = "フィードバックを送信";
+"Send Feedback…" = "フィードバックを送信…";
 "Settings imported" = "設定を読み込みました";
 "Settings…" = "設定…";
 "Shortcut" = "ショートカット";

@@ -43,7 +43,8 @@
 "Check for updates now…" = "Şimdi güncellemeleri denetle…";
 "Check for updates periodically" = "Güncellemeleri düzenli olarak denetle";
 "Check for updates…" = "Güncellemeleri denetle…";
-"Check permissions…" = "İzinleri denetle…";
+"Check for Updates…" = "Güncellemeleri denetle…";
+"Check Permissions…" = "İzinleri denetle…";
 "Choose a style" = "Bir stil seçin";
 "Close" = "Kapat";
 "Close window" = "Pencereyi kapat";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "Pencereleri ok tuşlarıyla seç";
 "Select windows using vim keys" = "Pencereleri Vim tuşlarıyla seç";
 "Send feedback" = "Geri bildirim gönder";
+"Send Feedback…" = "Geri bildirim gönder…";
 "Settings imported" = "Ayarlar içe aktarıldı";
 "Settings…" = "Ayarlar…";
 "Shortcut" = "Kısayol";

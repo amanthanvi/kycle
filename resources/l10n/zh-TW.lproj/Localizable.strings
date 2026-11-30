@@ -43,7 +43,8 @@
 "Check for updates now…" = "立即檢查更新…";
 "Check for updates periodically" = "定期檢查更新";
 "Check for updates…" = "檢查更新…";
-"Check permissions…" = "檢查權限…";
+"Check for Updates…" = "檢查更新…";
+"Check Permissions…" = "檢查權限…";
 "Choose a style" = "選擇樣式";
 "Close" = "關閉";
 "Close window" = "關閉視窗";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "使用方向鍵選擇視窗";
 "Select windows using vim keys" = "使用 Vim 鍵選擇視窗";
 "Send feedback" = "傳送意見回饋";
+"Send Feedback…" = "傳送意見回饋…";
 "Settings imported" = "設定已輸入";
 "Settings…" = "設定…";
 "Shortcut" = "快速鍵";

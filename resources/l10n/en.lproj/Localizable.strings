@@ -43,7 +43,8 @@
 "Check for updates now…" = "Check for updates now…";
 "Check for updates periodically" = "Check for updates periodically";
 "Check for updates…" = "Check for updates…";
-"Check permissions…" = "Check permissions…";
+"Check for Updates…" = "Check for Updates…";
+"Check Permissions…" = "Check Permissions…";
 "Choose a style" = "Choose a style";
 "Close" = "Close";
 "Close window" = "Close window";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "Select windows using arrow keys";
 "Select windows using vim keys" = "Select windows using vim keys";
 "Send feedback" = "Send feedback";
+"Send Feedback…" = "Send Feedback…";
 "Settings imported" = "Settings imported";
 "Settings…" = "Settings…";
 "Shortcut" = "Shortcut";

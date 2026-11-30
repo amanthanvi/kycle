@@ -43,7 +43,8 @@
 "Check for updates now…" = "חפש עדכונים כעת…";
 "Check for updates periodically" = "חפש עדכונים מעת לעת";
 "Check for updates…" = "חפש עדכונים…";
-"Check permissions…" = "בדוק הרשאות…";
+"Check for Updates…" = "חפש עדכונים…";
+"Check Permissions…" = "בדוק הרשאות…";
 "Choose a style" = "בחר סגנון";
 "Close" = "סגור";
 "Close window" = "סגור חלון";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "בחר חלונות באמצעות מקשי חצים";
 "Select windows using vim keys" = "בחר חלונות באמצעות מקשי Vim";
 "Send feedback" = "שלח משוב";
+"Send Feedback…" = "שלח משוב…";
 "Settings imported" = "ההגדרות יובאו";
 "Settings…" = "הגדרות…";
 "Shortcut" = "קיצור דרך";

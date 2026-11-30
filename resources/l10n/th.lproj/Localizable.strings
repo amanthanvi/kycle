@@ -43,7 +43,8 @@
 "Check for updates now…" = "ตรวจหาอัปเดตทันที…";
 "Check for updates periodically" = "ตรวจหาอัปเดตเป็นระยะ";
 "Check for updates…" = "ตรวจหาอัปเดต…";
-"Check permissions…" = "ตรวจสอบสิทธิ์…";
+"Check for Updates…" = "ตรวจหาอัปเดต…";
+"Check Permissions…" = "ตรวจสอบสิทธิ์…";
 "Choose a style" = "เลือกสไตล์";
 "Close" = "ปิด";
 "Close window" = "ปิดหน้าต่าง";
@@ -172,6 +173,7 @@
 "Select windows using arrow keys" = "เลือกหน้าต่างโดยใช้ปุ่มลูกศร";
 "Select windows using vim keys" = "เลือกหน้าต่างโดยใช้ปุ่ม Vim";
 "Send feedback" = "ส่งคำติชม";
+"Send Feedback…" = "ส่งคำติชม…";
 "Settings imported" = "นำเข้าการตั้งค่าแล้ว";
 "Settings…" = "การตั้งค่า…";
 "Shortcut" = "ทางลัด";
