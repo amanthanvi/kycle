@@ -86,10 +86,7 @@
 "Group tabs" = "Grupuj karty";
 "Help improve Kycle" = "Pomóż ulepszyć Kycle";
 "Hide" = "Ukryj";
-"Hide colored circles on mouse hover" = "Ukryj kolorowe kółka przy najechaniu kursorem";
 "Hide or show app" = "Ukryj lub pokaż aplikację";
-"Hide Space number labels" = "Ukryj etykiety numerów Przestrzeni";
-"Hide status icons" = "Ukryj ikony stanu";
 "Hide windows" = "Ukryj okna";
 "Hold" = "Przytrzymaj";
 "hold" = "przytrzymaj";
@@ -184,6 +181,7 @@
 "Show all windows" = "Pokaż wszystkie okna";
 "Show apps with no open window" = "Pokaż aplikacje bez otwartych okien";
 "Show at the end" = "Pokaż na końcu";
+"Show colored circles on mouse hover" = "Pokaż kolorowe kółka przy najechaniu kursorem";
 "Show fullscreen windows" = "Pokaż okna na pełnym ekranie";
 "Show hidden windows" = "Pokaż ukryte okna";
 "Show minimized windows" = "Pokaż zminimalizowane okna";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "Pokaż tylko okna %@ (aktywna aplikacja)";
 "Show separate window for each tab" = "Pokaż osobne okno dla każdej karty";
 "Show single window for all tabs" = "Pokaż pojedyncze okno dla wszystkich kart";
+"Show Space number labels" = "Pokaż etykiety numerów Przestrzeni";
+"Show status icons" = "Pokaż ikony stanu";
 "Show the search hint" = "Pokazuj podpowiedź wyszukiwania";
 "Show titles" = "Pokaż tytuły";
 "Show windows from applications" = "Pokaż okna z aplikacji";

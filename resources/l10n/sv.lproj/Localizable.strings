@@ -86,10 +86,7 @@
 "Group tabs" = "Gruppera flikar";
 "Help improve Kycle" = "Hjälp till att förbättra Kycle";
 "Hide" = "Dölj";
-"Hide colored circles on mouse hover" = "Dölj färgade cirklar när muspekaren är över";
 "Hide or show app" = "Dölj eller visa app";
-"Hide Space number labels" = "Dölj nummeretiketter för skrivbord";
-"Hide status icons" = "Dölj statusikoner";
 "Hide windows" = "Dölj fönster";
 "Hold" = "Håll ned";
 "hold" = "håll ned";
@@ -184,6 +181,7 @@
 "Show all windows" = "Visa alla fönster";
 "Show apps with no open window" = "Visa appar utan öppet fönster";
 "Show at the end" = "Visa i slutet";
+"Show colored circles on mouse hover" = "Visa färgade cirklar när muspekaren är över";
 "Show fullscreen windows" = "Visa fönster i helskärm";
 "Show hidden windows" = "Visa dolda fönster";
 "Show minimized windows" = "Visa minimerade fönster";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "Visa endast fönster från %@ (aktiv app)";
 "Show separate window for each tab" = "Visa separat fönster för varje flik";
 "Show single window for all tabs" = "Visa ett enda fönster för alla flikar";
+"Show Space number labels" = "Visa nummeretiketter för skrivbord";
+"Show status icons" = "Visa statusikoner";
 "Show the search hint" = "Visa söktipset";
 "Show titles" = "Visa titlar";
 "Show windows from applications" = "Visa fönster från program";

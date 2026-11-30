@@ -86,10 +86,7 @@
 "Group tabs" = "Nhóm tab";
 "Help improve Kycle" = "Giúp cải thiện Kycle";
 "Hide" = "Ẩn";
-"Hide colored circles on mouse hover" = "Ẩn các vòng tròn màu khi di chuột";
 "Hide or show app" = "Ẩn hoặc hiển thị ứng dụng";
-"Hide Space number labels" = "Ẩn nhãn số Không gian";
-"Hide status icons" = "Ẩn biểu tượng trạng thái";
 "Hide windows" = "Ẩn cửa sổ";
 "Hold" = "Giữ";
 "hold" = "giữ";
@@ -184,6 +181,7 @@
 "Show all windows" = "Hiển thị tất cả cửa sổ";
 "Show apps with no open window" = "Hiển thị ứng dụng không có cửa sổ mở";
 "Show at the end" = "Hiển thị ở cuối";
+"Show colored circles on mouse hover" = "Hiển thị các vòng tròn màu khi di chuột";
 "Show fullscreen windows" = "Hiển thị cửa sổ toàn màn hình";
 "Show hidden windows" = "Hiển thị cửa sổ đã ẩn";
 "Show minimized windows" = "Hiển thị cửa sổ đã thu nhỏ";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "Chỉ hiện cửa sổ của %@ (ứng dụng đang hoạt động)";
 "Show separate window for each tab" = "Hiển thị cửa sổ riêng cho mỗi tab";
 "Show single window for all tabs" = "Hiển thị một cửa sổ cho tất cả tab";
+"Show Space number labels" = "Hiển thị nhãn số Không gian";
+"Show status icons" = "Hiển thị biểu tượng trạng thái";
 "Show the search hint" = "Hiển thị gợi ý tìm kiếm";
 "Show titles" = "Hiển thị tiêu đề";
 "Show windows from applications" = "Hiển thị cửa sổ từ các ứng dụng";

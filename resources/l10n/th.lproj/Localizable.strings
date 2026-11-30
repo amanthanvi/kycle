@@ -86,10 +86,7 @@
 "Group tabs" = "จัดกลุ่มแท็บ";
 "Help improve Kycle" = "ช่วยปรับปรุง Kycle";
 "Hide" = "ซ่อน";
-"Hide colored circles on mouse hover" = "ซ่อนวงกลมสีเมื่อชี้เมาส์";
 "Hide or show app" = "ซ่อนหรือแสดงแอป";
-"Hide Space number labels" = "ซ่อนป้ายหมายเลขพื้นที่ทำงาน";
-"Hide status icons" = "ซ่อนไอคอนสถานะ";
 "Hide windows" = "ซ่อนหน้าต่าง";
 "Hold" = "กดค้าง";
 "hold" = "กดค้าง";
@@ -184,6 +181,7 @@
 "Show all windows" = "แสดงหน้าต่างทั้งหมด";
 "Show apps with no open window" = "แสดงแอปที่ไม่มีหน้าต่างเปิดอยู่";
 "Show at the end" = "แสดงท้ายสุด";
+"Show colored circles on mouse hover" = "แสดงวงกลมสีเมื่อชี้เมาส์";
 "Show fullscreen windows" = "แสดงหน้าต่างที่เต็มหน้าจอ";
 "Show hidden windows" = "แสดงหน้าต่างที่ซ่อนอยู่";
 "Show minimized windows" = "แสดงหน้าต่างที่ย่อ";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "แสดงเฉพาะหน้าต่างของ %@ (แอปที่ใช้งานอยู่)";
 "Show separate window for each tab" = "แสดงหน้าต่างแยกสำหรับแต่ละแท็บ";
 "Show single window for all tabs" = "แสดงหน้าต่างเดียวสำหรับทุกแท็บ";
+"Show Space number labels" = "แสดงป้ายหมายเลขพื้นที่ทำงาน";
+"Show status icons" = "แสดงไอคอนสถานะ";
 "Show the search hint" = "แสดงคำแนะนำการค้นหา";
 "Show titles" = "แสดงชื่อ";
 "Show windows from applications" = "แสดงหน้าต่างจากแอปพลิเคชัน";

@@ -86,10 +86,7 @@
 "Group tabs" = "Kelompokkan tab";
 "Help improve Kycle" = "Bantu tingkatkan Kycle";
 "Hide" = "Sembunyikan";
-"Hide colored circles on mouse hover" = "Sembunyikan lingkaran berwarna saat kursor diarahkan";
 "Hide or show app" = "Sembunyikan atau tampilkan aplikasi";
-"Hide Space number labels" = "Sembunyikan label nomor Ruang";
-"Hide status icons" = "Sembunyikan ikon status";
 "Hide windows" = "Sembunyikan jendela";
 "Hold" = "Tahan";
 "hold" = "tahan";
@@ -184,6 +181,7 @@
 "Show all windows" = "Tampilkan semua jendela";
 "Show apps with no open window" = "Tampilkan aplikasi tanpa jendela terbuka";
 "Show at the end" = "Tampilkan di akhir";
+"Show colored circles on mouse hover" = "Tampilkan lingkaran berwarna saat kursor diarahkan";
 "Show fullscreen windows" = "Tampilkan jendela layar penuh";
 "Show hidden windows" = "Tampilkan jendela tersembunyi";
 "Show minimized windows" = "Tampilkan jendela yang diminimalkan";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "Tampilkan hanya jendela %@ (aplikasi aktif)";
 "Show separate window for each tab" = "Tampilkan jendela terpisah untuk setiap tab";
 "Show single window for all tabs" = "Tampilkan satu jendela untuk semua tab";
+"Show Space number labels" = "Tampilkan label nomor Ruang";
+"Show status icons" = "Tampilkan ikon status";
 "Show the search hint" = "Tampilkan petunjuk pencarian";
 "Show titles" = "Tampilkan judul";
 "Show windows from applications" = "Tampilkan jendela dari aplikasi";

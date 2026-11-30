@@ -86,10 +86,7 @@
 "Group tabs" = "标签分组";
 "Help improve Kycle" = "帮助改进 Kycle";
 "Hide" = "隐藏";
-"Hide colored circles on mouse hover" = "鼠标悬停时隐藏彩色圆圈";
 "Hide or show app" = "隐藏或显示应用";
-"Hide Space number labels" = "隐藏桌面编号标签";
-"Hide status icons" = "隐藏状态图标";
 "Hide windows" = "隐藏窗口";
 "Hold" = "按住";
 "hold" = "按住";
@@ -184,6 +181,7 @@
 "Show all windows" = "显示所有窗口";
 "Show apps with no open window" = "显示没有打开窗口的应用";
 "Show at the end" = "在末尾显示";
+"Show colored circles on mouse hover" = "鼠标悬停时显示彩色圆圈";
 "Show fullscreen windows" = "显示全屏窗口";
 "Show hidden windows" = "显示隐藏窗口";
 "Show minimized windows" = "显示最小化窗口";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "仅显示 %@ 的窗口（当前应用）";
 "Show separate window for each tab" = "每个标签显示单独的窗口";
 "Show single window for all tabs" = "所有标签显示单个窗口";
+"Show Space number labels" = "显示桌面编号标签";
+"Show status icons" = "显示状态图标";
 "Show the search hint" = "显示搜索提示";
 "Show titles" = "显示标题";
 "Show windows from applications" = "显示来自应用的窗口";

@@ -86,10 +86,7 @@
 "Group tabs" = "Группировать вкладки";
 "Help improve Kycle" = "Помочь улучшить Kycle";
 "Hide" = "Скрыть";
-"Hide colored circles on mouse hover" = "Скрывать цветные кружки при наведении курсора";
 "Hide or show app" = "Скрыть или показать приложение";
-"Hide Space number labels" = "Скрывать номера пространств";
-"Hide status icons" = "Скрывать значки статуса";
 "Hide windows" = "Скрывать окна";
 "Hold" = "Удерживать";
 "hold" = "удерживать";
@@ -184,6 +181,7 @@
 "Show all windows" = "Показать все окна";
 "Show apps with no open window" = "Показывать приложения без открытых окон";
 "Show at the end" = "Показывать в конце";
+"Show colored circles on mouse hover" = "Показывать цветные кружки при наведении курсора";
 "Show fullscreen windows" = "Показывать полноэкранные окна";
 "Show hidden windows" = "Показывать скрытые окна";
 "Show minimized windows" = "Показывать свёрнутые окна";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "Показать только окна %@ (активное приложение)";
 "Show separate window for each tab" = "Отдельное окно для каждой вкладки";
 "Show single window for all tabs" = "Одно окно для всех вкладок";
+"Show Space number labels" = "Показывать номера пространств";
+"Show status icons" = "Показывать значки статуса";
 "Show the search hint" = "Показывать подсказку о поиске";
 "Show titles" = "Показывать заголовки";
 "Show windows from applications" = "Показывать окна приложений";

@@ -86,10 +86,7 @@
 "Group tabs" = "Group tabs";
 "Help improve Kycle" = "Help improve Kycle";
 "Hide" = "Hide";
-"Hide colored circles on mouse hover" = "Hide colored circles on mouse hover";
 "Hide or show app" = "Hide or show app";
-"Hide Space number labels" = "Hide Space number labels";
-"Hide status icons" = "Hide status icons";
 "Hide windows" = "Hide windows";
 "Hold" = "Hold";
 "hold" = "hold";
@@ -184,6 +181,7 @@
 "Show all windows" = "Show all windows";
 "Show apps with no open window" = "Show apps with no open window";
 "Show at the end" = "Show at the end";
+"Show colored circles on mouse hover" = "Show colored circles on mouse hover";
 "Show fullscreen windows" = "Show fullscreen windows";
 "Show hidden windows" = "Show hidden windows";
 "Show minimized windows" = "Show minimized windows";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "Show only %@ windows (active app)";
 "Show separate window for each tab" = "Show separate window for each tab";
 "Show single window for all tabs" = "Show single window for all tabs";
+"Show Space number labels" = "Show Space number labels";
+"Show status icons" = "Show status icons";
 "Show the search hint" = "Show the search hint";
 "Show titles" = "Show titles";
 "Show windows from applications" = "Show windows from applications";

@@ -86,10 +86,7 @@
 "Group tabs" = "קבץ לשוניות";
 "Help improve Kycle" = "סייע בשיפור Kycle";
 "Hide" = "הסתר";
-"Hide colored circles on mouse hover" = "הסתר עיגולים צבעוניים בעת ריחוף עכבר";
 "Hide or show app" = "הסתר או הצג יישום";
-"Hide Space number labels" = "הסתר תוויות מספרי מרחבים";
-"Hide status icons" = "הסתר סמלי מצב";
 "Hide windows" = "הסתר חלונות";
 "Hold" = "החזק";
 "hold" = "החזק";
@@ -184,6 +181,7 @@
 "Show all windows" = "הצג את כל החלונות";
 "Show apps with no open window" = "הצג יישומים ללא חלון פתוח";
 "Show at the end" = "הצג בסוף";
+"Show colored circles on mouse hover" = "הצג עיגולים צבעוניים בעת ריחוף עכבר";
 "Show fullscreen windows" = "הצג חלונות במסך מלא";
 "Show hidden windows" = "הצג חלונות מוסתרים";
 "Show minimized windows" = "הצג חלונות ממוזערים";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "הצגת חלונות של %@ בלבד (היישום הפעיל)";
 "Show separate window for each tab" = "הצג חלון נפרד עבור כל לשונית";
 "Show single window for all tabs" = "הצג חלון אחד עבור כל הלשוניות";
+"Show Space number labels" = "הצג תוויות מספרי מרחבים";
+"Show status icons" = "הצג סמלי מצב";
 "Show the search hint" = "הצגת עצת החיפוש";
 "Show titles" = "הצג כותרות";
 "Show windows from applications" = "הצג חלונות מיישומים";

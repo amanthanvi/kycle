@@ -11,10 +11,10 @@ class CustomizeStyleSheet: SheetWindow {
     static let searchableStrings: [String] = [
         labelShowTitles,
         labelTitleTruncation,
-        ShowHideIllustratedView.hideStatusIconsLabel,
+        ShowHideIllustratedView.showStatusIconsLabel,
         ShowHideIllustratedView.hideStatusIconsSubtitle,
-        ShowHideIllustratedView.hideSpaceNumberLabelsLabel,
-        ShowHideIllustratedView.hideColoredCirclesLabel,
+        ShowHideIllustratedView.showSpaceNumberLabelsLabel,
+        ShowHideIllustratedView.showColoredCirclesLabel,
         IllustratedImageThemeView.placeholderLabelText,
     ] + ShowTitlesPreference.allCases.map { $0.localizedString }
       + TitleTruncationPreference.allCases.map { $0.localizedString }

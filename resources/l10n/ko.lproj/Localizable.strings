@@ -86,10 +86,7 @@
 "Group tabs" = "탭 그룹화";
 "Help improve Kycle" = "Kycle 개선에 도움 주기";
 "Hide" = "숨기기";
-"Hide colored circles on mouse hover" = "마우스 오버 시 색상 원 숨기기";
 "Hide or show app" = "앱 숨기기 또는 보이기";
-"Hide Space number labels" = "Space 번호 레이블 숨기기";
-"Hide status icons" = "상태 아이콘 숨기기";
 "Hide windows" = "윈도우 숨기기";
 "Hold" = "유지";
 "hold" = "누른 채로";
@@ -184,6 +181,7 @@
 "Show all windows" = "모든 윈도우 보이기";
 "Show apps with no open window" = "열린 윈도우가 없는 앱 보이기";
 "Show at the end" = "끝에 표시";
+"Show colored circles on mouse hover" = "마우스 오버 시 색상 원 보기";
 "Show fullscreen windows" = "전체 화면 윈도우 보이기";
 "Show hidden windows" = "숨겨진 윈도우 보이기";
 "Show minimized windows" = "최소화된 윈도우 보이기";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "%@ 윈도우만 표시하기 (활성 앱)";
 "Show separate window for each tab" = "각 탭을 별도의 윈도우로 표시";
 "Show single window for all tabs" = "모든 탭을 하나의 윈도우로 표시";
+"Show Space number labels" = "Space 번호 레이블 보기";
+"Show status icons" = "상태 아이콘 보기";
 "Show the search hint" = "검색 도움말 표시";
 "Show titles" = "제목 보이기";
 "Show windows from applications" = "다음 응용 프로그램의 윈도우 보이기";

@@ -86,10 +86,7 @@
 "Group tabs" = "Tabs gruppieren";
 "Help improve Kycle" = "Helfen Sie, Kycle zu verbessern";
 "Hide" = "Ausblenden";
-"Hide colored circles on mouse hover" = "Farbige Kreise beim Überfahren mit der Maus ausblenden";
 "Hide or show app" = "App ausblenden oder einblenden";
-"Hide Space number labels" = "Space-Nummern ausblenden";
-"Hide status icons" = "Statussymbole ausblenden";
 "Hide windows" = "Fenster ausblenden";
 "Hold" = "Halten";
 "hold" = "halten";
@@ -184,6 +181,7 @@
 "Show all windows" = "Alle Fenster anzeigen";
 "Show apps with no open window" = "Apps ohne geöffnetes Fenster anzeigen";
 "Show at the end" = "Am Ende anzeigen";
+"Show colored circles on mouse hover" = "Farbige Kreise beim Überfahren mit der Maus einblenden";
 "Show fullscreen windows" = "Vollbildfenster anzeigen";
 "Show hidden windows" = "Ausgeblendete Fenster anzeigen";
 "Show minimized windows" = "Minimierte Fenster anzeigen";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "Nur Fenster von %@ anzeigen (aktive App)";
 "Show separate window for each tab" = "Separates Fenster für jeden Tab anzeigen";
 "Show single window for all tabs" = "Ein Fenster für alle Tabs anzeigen";
+"Show Space number labels" = "Space-Nummern einblenden";
+"Show status icons" = "Statussymbole einblenden";
 "Show the search hint" = "Suchhinweis anzeigen";
 "Show titles" = "Titel anzeigen";
 "Show windows from applications" = "Fenster von Apps anzeigen";

@@ -86,10 +86,7 @@
 "Group tabs" = "تجميع علامات التبويب";
 "Help improve Kycle" = "ساعد في تحسين Kycle";
 "Hide" = "إخفاء";
-"Hide colored circles on mouse hover" = "إخفاء الدوائر الملوّنة عند تمرير الفأرة";
 "Hide or show app" = "إخفاء التطبيق أو إظهاره";
-"Hide Space number labels" = "إخفاء تسميات أرقام المساحات";
-"Hide status icons" = "إخفاء رموز الحالة";
 "Hide windows" = "إخفاء النوافذ";
 "Hold" = "الاستمرار بالضغط";
 "hold" = "اضغط مطولًا";
@@ -184,6 +181,7 @@
 "Show all windows" = "إظهار جميع النوافذ";
 "Show apps with no open window" = "إظهار التطبيقات التي ليس لديها نافذة مفتوحة";
 "Show at the end" = "الإظهار في النهاية";
+"Show colored circles on mouse hover" = "إظهار الدوائر الملوّنة عند تمرير الفأرة";
 "Show fullscreen windows" = "إظهار النوافذ بملء الشاشة";
 "Show hidden windows" = "إظهار النوافذ المخفية";
 "Show minimized windows" = "إظهار النوافذ المصغّرة";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "إظهار نوافذ %@ فقط (التطبيق النشط)";
 "Show separate window for each tab" = "إظهار نافذة منفصلة لكل علامة تبويب";
 "Show single window for all tabs" = "إظهار نافذة واحدة لجميع علامات التبويب";
+"Show Space number labels" = "إظهار تسميات أرقام المساحات";
+"Show status icons" = "إظهار رموز الحالة";
 "Show the search hint" = "إظهار تلميح البحث";
 "Show titles" = "إظهار العناوين";
 "Show windows from applications" = "إظهار النوافذ من التطبيقات";

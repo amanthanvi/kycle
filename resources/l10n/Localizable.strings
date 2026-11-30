@@ -264,16 +264,7 @@
 "Hide" = "Hide";
 
 /* No comment provided by engineer. */
-"Hide colored circles on mouse hover" = "Hide colored circles on mouse hover";
-
-/* No comment provided by engineer. */
 "Hide or show app" = "Hide or show app";
-
-/* No comment provided by engineer. */
-"Hide Space number labels" = "Hide Space number labels";
-
-/* No comment provided by engineer. */
-"Hide status icons" = "Hide status icons";
 
 /* No comment provided by engineer. */
 "Hide windows" = "Hide windows";
@@ -557,6 +548,9 @@
 /* No comment provided by engineer. */
 "Show at the end" = "Show at the end";
 
+/* Settings > Customize: a switch. The circles are the close, minimize and fullscreen buttons on a thumbnail */
+"Show colored circles on mouse hover" = "Show colored circles on mouse hover";
+
 /* No comment provided by engineer. */
 "Show fullscreen windows" = "Show fullscreen windows";
 
@@ -580,6 +574,12 @@
 
 /* No comment provided by engineer. */
 "Show single window for all tabs" = "Show single window for all tabs";
+
+/* Settings > Customize: a switch */
+"Show Space number labels" = "Show Space number labels";
+
+/* Settings > Customize: a switch. Status icons mark a minimized or fullscreen window */
+"Show status icons" = "Show status icons";
 
 /* No comment provided by engineer. */
 "Show the search hint" = "Show the search hint";

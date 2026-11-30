@@ -86,10 +86,7 @@
 "Group tabs" = "群組分頁";
 "Help improve Kycle" = "協助改善 Kycle";
 "Hide" = "隱藏";
-"Hide colored circles on mouse hover" = "滑鼠懸停時隱藏彩色圓圈";
 "Hide or show app" = "隱藏或顯示 App";
-"Hide Space number labels" = "隱藏空間編號標籤";
-"Hide status icons" = "隱藏狀態圖示";
 "Hide windows" = "隱藏視窗";
 "Hold" = "按住";
 "hold" = "按住";
@@ -184,6 +181,7 @@
 "Show all windows" = "顯示所有視窗";
 "Show apps with no open window" = "顯示沒有開啟視窗的 App";
 "Show at the end" = "在結尾顯示";
+"Show colored circles on mouse hover" = "滑鼠懸停時顯示彩色圓圈";
 "Show fullscreen windows" = "顯示全螢幕視窗";
 "Show hidden windows" = "顯示隱藏的視窗";
 "Show minimized windows" = "顯示縮到最小的視窗";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "只顯示 %@ 的視窗（使用中的 App）";
 "Show separate window for each tab" = "為每個分頁顯示獨立視窗";
 "Show single window for all tabs" = "為所有分頁顯示單一視窗";
+"Show Space number labels" = "顯示空間編號標籤";
+"Show status icons" = "顯示狀態圖示";
 "Show the search hint" = "顯示搜尋提示";
 "Show titles" = "顯示標題";
 "Show windows from applications" = "顯示來自應用程式的視窗";

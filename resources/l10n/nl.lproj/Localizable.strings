@@ -86,10 +86,7 @@
 "Group tabs" = "Tabbladen groeperen";
 "Help improve Kycle" = "Help Kycle verbeteren";
 "Hide" = "Verberg";
-"Hide colored circles on mouse hover" = "Gekleurde cirkels verbergen bij aanwijzen met muis";
 "Hide or show app" = "App verbergen of tonen";
-"Hide Space number labels" = "Nummerlabels van Spaces verbergen";
-"Hide status icons" = "Statussymbolen verbergen";
 "Hide windows" = "Vensters verbergen";
 "Hold" = "Vasthouden";
 "hold" = "vasthouden";
@@ -184,6 +181,7 @@
 "Show all windows" = "Toon alle vensters";
 "Show apps with no open window" = "Toon apps zonder open venster";
 "Show at the end" = "Toon aan het einde";
+"Show colored circles on mouse hover" = "Gekleurde cirkels tonen bij aanwijzen met muis";
 "Show fullscreen windows" = "Toon vensters in volledig scherm";
 "Show hidden windows" = "Toon verborgen vensters";
 "Show minimized windows" = "Toon geminimaliseerde vensters";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "Alleen vensters van %@ tonen (actieve app)";
 "Show separate window for each tab" = "Toon apart venster voor elk tabblad";
 "Show single window for all tabs" = "Toon één venster voor alle tabbladen";
+"Show Space number labels" = "Nummerlabels van Spaces tonen";
+"Show status icons" = "Statussymbolen tonen";
 "Show the search hint" = "Zoektip tonen";
 "Show titles" = "Toon titels";
 "Show windows from applications" = "Toon vensters van apps";

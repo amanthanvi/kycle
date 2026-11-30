@@ -120,6 +120,18 @@ class LabelAndControl: NSObject {
         return button
     }
 
+    /// A "Show …" switch over a stored `hide…` preference; see `ShowSwitch`.
+    static func makeInvertedSwitch(_ rawName: String, extraAction: ActionClosure? = nil) -> Switch {
+        let button = Switch(ShowSwitch.isOn(storedHide: CachedUserDefaults.bool(rawName)))
+        button.identifier = NSUserInterfaceItemIdentifier(rawName)
+        button.onAction = {
+            guard let control = $0 as? NSButton else { return }
+            Preferences.set(rawName, ShowSwitch.storedValue(isOn: control.state == .on))
+            extraAction?($0)
+        }
+        return button
+    }
+
     /// The small accent-tinted symbol button used by the per-shortcut override affordances: the
     /// "this value has overrides" branch icon and the "sync with global value" unlink icon. Starts
     /// hidden, since both only show up on rows that actually have an override.

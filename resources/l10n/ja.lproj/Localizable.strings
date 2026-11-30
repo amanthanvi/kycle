@@ -86,10 +86,7 @@
 "Group tabs" = "タブをグループ化";
 "Help improve Kycle" = "Kycle の改善に協力";
 "Hide" = "非表示";
-"Hide colored circles on mouse hover" = "マウスホバー時のカラーサークルを非表示";
 "Hide or show app" = "App を非表示または表示";
-"Hide Space number labels" = "Space 番号ラベルを非表示";
-"Hide status icons" = "ステータスアイコンを非表示";
 "Hide windows" = "ウインドウを非表示";
 "Hold" = "押し続ける";
 "hold" = "押し続ける";
@@ -184,6 +181,7 @@
 "Show all windows" = "すべてのウインドウを表示";
 "Show apps with no open window" = "開いているウインドウのない App を表示";
 "Show at the end" = "末尾に表示";
+"Show colored circles on mouse hover" = "マウスホバー時にカラーサークルを表示";
 "Show fullscreen windows" = "フルスクリーンのウインドウを表示";
 "Show hidden windows" = "非表示のウインドウを表示";
 "Show minimized windows" = "最小化されたウインドウを表示";
@@ -192,6 +190,8 @@
 "Show only %@ windows (active app)" = "%@のウインドウだけを表示（使用中のアプリ）";
 "Show separate window for each tab" = "タブごとに別のウインドウを表示";
 "Show single window for all tabs" = "すべてのタブを 1 つのウインドウで表示";
+"Show Space number labels" = "Space 番号ラベルを表示";
+"Show status icons" = "ステータスアイコンを表示";
 "Show the search hint" = "検索のヒントを表示";
 "Show titles" = "タイトルを表示";
 "Show windows from applications" = "対象のアプリケーション";

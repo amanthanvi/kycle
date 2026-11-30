@@ -145,10 +145,10 @@ class ShowHideIllustratedView {
     // Row labels exposed so `CustomizeStyleSheet.searchableStrings` can reference them without
     // duplicating `NSLocalizedString` calls. Each is the single source of truth for that row's
     // localized text; `setupItems` below uses these constants when building the rows.
-    static let hideStatusIconsLabel = NSLocalizedString("Hide status icons", comment: "")
+    static let showStatusIconsLabel = NSLocalizedString("Show status icons", comment: "Settings > Customize: a switch. Status icons mark a minimized or fullscreen window")
     static let hideStatusIconsSubtitle = NSLocalizedString("Kycle will show if the window is currently minimized or fullscreen with a status icon.", comment: "")
-    static let hideSpaceNumberLabelsLabel = NSLocalizedString("Hide Space number labels", comment: "")
-    static let hideColoredCirclesLabel = NSLocalizedString("Hide colored circles on mouse hover", comment: "")
+    static let showSpaceNumberLabelsLabel = NSLocalizedString("Show Space number labels", comment: "Settings > Customize: a switch")
+    static let showColoredCirclesLabel = NSLocalizedString("Show colored circles on mouse hover", comment: "Settings > Customize: a switch. The circles are the close, minimize and fullscreen buttons on a thumbnail")
 
     private let style: AppearanceStylePreference
     private var showHideRows = [ShowHideRowInfo]()
@@ -181,37 +181,37 @@ class ShowHideIllustratedView {
     private func setupItems() {
         var hideStatusIcons = ShowHideRowInfo()
         hideStatusIcons.rowId = "hideStatusIcons"
-        hideStatusIcons.uncheckedImage = "show_status_icons"
-        hideStatusIcons.checkedImage = "hide_status_icons"
+        hideStatusIcons.uncheckedImage = "hide_status_icons"
+        hideStatusIcons.checkedImage = "show_status_icons"
         hideStatusIcons.supportedStyles = [.thumbnails, .titles]
-        hideStatusIcons.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.hideStatusIconsLabel)]
+        hideStatusIcons.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showStatusIconsLabel)]
         hideStatusIcons.subTitle = ShowHideIllustratedView.hideStatusIconsSubtitle
         hideStatusIcons.rightViews.append(LabelAndControl.makeInfoButton(searchableTooltipTexts: [hideStatusIcons.subTitle!], onMouseEntered: { _, view in
             Popover.shared.show(positioningView: view, message: hideStatusIcons.subTitle!)
         }, onMouseExited: { event, view in
             Popover.shared.hide()
         }))
-        hideStatusIcons.rightViews.append(LabelAndControl.makeSwitch(hideStatusIcons.rowId, extraAction: { sender in
+        hideStatusIcons.rightViews.append(LabelAndControl.makeInvertedSwitch(hideStatusIcons.rowId, extraAction: { sender in
             self.onCheckboxClicked(sender: sender, rowId: hideStatusIcons.rowId)
         }))
         showHideRows.append(hideStatusIcons)
         var hideSpaceNumberLabels = ShowHideRowInfo()
         hideSpaceNumberLabels.rowId = "hideSpaceNumberLabels"
-        hideSpaceNumberLabels.uncheckedImage = "show_space_number_labels"
-        hideSpaceNumberLabels.checkedImage = "hide_space_number_labels"
+        hideSpaceNumberLabels.uncheckedImage = "hide_space_number_labels"
+        hideSpaceNumberLabels.checkedImage = "show_space_number_labels"
         hideSpaceNumberLabels.supportedStyles = [.thumbnails, .titles]
-        hideSpaceNumberLabels.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.hideSpaceNumberLabelsLabel)]
-        hideSpaceNumberLabels.rightViews.append(LabelAndControl.makeSwitch(hideSpaceNumberLabels.rowId, extraAction: { sender in
+        hideSpaceNumberLabels.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showSpaceNumberLabelsLabel)]
+        hideSpaceNumberLabels.rightViews.append(LabelAndControl.makeInvertedSwitch(hideSpaceNumberLabels.rowId, extraAction: { sender in
             self.onCheckboxClicked(sender: sender, rowId: hideSpaceNumberLabels.rowId)
         }))
         showHideRows.append(hideSpaceNumberLabels)
         var hideColoredCircles = ShowHideRowInfo()
         hideColoredCircles.rowId = "hideColoredCircles"
-        hideColoredCircles.uncheckedImage = "show_colored_circles"
-        hideColoredCircles.checkedImage = "hide_colored_circles"
+        hideColoredCircles.uncheckedImage = "hide_colored_circles"
+        hideColoredCircles.checkedImage = "show_colored_circles"
         hideColoredCircles.supportedStyles = [.thumbnails]
-        hideColoredCircles.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.hideColoredCirclesLabel)]
-        hideColoredCircles.rightViews.append(LabelAndControl.makeSwitch(hideColoredCircles.rowId, extraAction: { sender in
+        hideColoredCircles.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showColoredCirclesLabel)]
+        hideColoredCircles.rightViews.append(LabelAndControl.makeInvertedSwitch(hideColoredCircles.rowId, extraAction: { sender in
             self.onCheckboxClicked(sender: sender, rowId: hideColoredCircles.rowId)
         }))
         showHideRows.append(hideColoredCircles)
