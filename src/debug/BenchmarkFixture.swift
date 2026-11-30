@@ -22,9 +22,14 @@ enum BenchmarkFixture {
     private static let firstWid: CGWindowID = 2_000_000_000
     private static let renderedLock = NSLock()
     private static var rendered = [CGWindowID: CGImage]()
+    /// ScreenCaptureKit hands back images in the display's own color space (measured on macOS 27: the same ICC
+    /// profile as `NSScreen.main`). An image in any other space is color-matched by CoreAnimation at commit,
+    /// on the main thread, which a real capture never costs.
+    private static var colorSpace = CGColorSpaceCreateDeviceRGB()
 
     static func install(_ plan: BenchmarkFixturePlan) {
         isActive = true
+        colorSpace = NSScreen.main?.colorSpace?.cgColorSpace ?? colorSpace
         let icons = systemAppIcons(plan.appNames.count)
         let apps = plan.appNames.enumerated().map { i, name in makeApp(i, name, icons.isEmpty ? nil : icons[i % icons.count]) }
         for (i, spec) in plan.windows.enumerated() {
@@ -113,7 +118,7 @@ enum BenchmarkFixture {
     private static func render(_ wid: CGWindowID, _ size: CGSize) -> CGImage? {
         let width = Int(size.width), height = Int(size.height)
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(),
+            space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
         let hue = CGFloat(wid % 97) / 97
         context.setFillColor(NSColor(hue: hue, saturation: 0.25, brightness: 0.97, alpha: 1).cgColor)

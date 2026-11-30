@@ -66,8 +66,9 @@ or `large` (200), use a synthetic window set (`BenchmarkFixturePlan`), identical
 
 - **Synthetic:** the apps and windows (built straight into the model on pids and window ids no real process
   or surface can have, ~3.5 windows per app, fixed titles and sizes), and the thumbnail pixels (drawn once per
-  window at the size a capture would request, then each capture hands out a new image over those pixels on the
-  screenshots queue and delivers it through `Window.refreshThumbnail`, as a capture does).
+  window at the size a capture would request, in the display's color space as ScreenCaptureKit returns them,
+  then each capture hands out a new image over those pixels on the screenshots queue and delivers it through
+  `Window.refreshThumbnail`, as a capture does).
 - **Not exercised:** ScreenCaptureKit, accessibility discovery, and the post-show reconcile
   (`Applications.manuallyRefreshAllWindows`) and Space sync, which would rightly discard windows the
   WindowServer never issued. No real process enters the model while the fixture is active.
