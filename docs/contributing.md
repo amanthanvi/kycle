@@ -14,7 +14,8 @@ Kycle is a free and open source fork of AltTab, licensed under GPL-3.0. Contribu
 
 The project has minimal dependency on Xcode-only features. Some pieces keep their AltTab names on purpose (the project file, the entitlements file, type names, comments), so that upstream bug fixes keep merging cleanly.
 
-* Run `scripts/codesign/setup_local.sh` once to create a self-signed certificate. A stable signature keeps the Accessibility and Screen Recording grants from being asked for again on every build.
+* Run `scripts/codesign/setup_local.sh` once to create a self-signed certificate named "Local Self-Signed" in your default keychain. `config/debug.xcconfig` signs Debug builds with that name. macOS ties the Accessibility and Screen Recording grants to an app's code signature, so builds signed differently each time (or ad hoc) are each treated as a new app: the permissions are asked for again and stale entries pile up in System Settings.
+* To sign with a different identity, put `CODE_SIGN_IDENTITY = <name>` in `config/local.xcconfig`, which is gitignored and included by the Debug and Release configurations.
 * Build with `xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug -derivedDataPath DerivedData`, or open the project in Xcode. `ai/build.sh` does the same after an asset check.
 * Run the unit tests with `ai/test.sh`. `scripts/run_tests.sh` is the CI entrypoint.
 * Releases are built locally with `scripts/release.sh`; see [releasing.md](releasing.md).
