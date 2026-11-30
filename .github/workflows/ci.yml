@@ -32,7 +32,6 @@ jobs:
       - name: Build the app (Debug)
         run: |
           set -o pipefail
-          # A hosted runner type-checks slower than a developer's Mac, and unevenly: the 250ms limit
-          # (config/debug.xcconfig) failed a documentation-only change here at 312ms.
+          # KYCLE_TYPECHECK_LIMIT_MS: see config/debug.xcconfig.
           xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug \
             -derivedDataPath DerivedData KYCLE_TYPECHECK_LIMIT_MS=1000 | scripts/xcbeautify
