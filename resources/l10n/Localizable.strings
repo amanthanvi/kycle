@@ -536,7 +536,7 @@
 /* No comment provided by engineer. */
 "Shortcut already assigned to: %@" = "Shortcut already assigned to: %@";
 
-/* Menubar option */
+/* No comment provided by engineer. */
 "Show" = "Show";
 
 /* No comment provided by engineer. */
@@ -580,6 +580,9 @@
 
 /* Settings > Customize: a switch. Status icons mark a minimized or fullscreen window */
 "Show status icons" = "Show status icons";
+
+/* Menubar menu item that opens the window switcher */
+"Show Switcher" = "Show Switcher";
 
 /* No comment provided by engineer. */
 "Show the search hint" = "Show the search hint";

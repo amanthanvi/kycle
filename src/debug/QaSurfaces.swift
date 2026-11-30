@@ -285,7 +285,7 @@ enum QaSurfaces {
         let settingsSheets: [(String, String, () -> Void)] = [
             ("reset-settings", "general", { GeneralTab.resetPreferences() }),
             ("language-change", "general", { GeneralTab.setLanguageCallback(NSControl()) }),
-            ("conflicting-shortcut", "controls", { _ = ControlsTab.confirmUnassigningConflict("• " + NSLocalizedString("Show", comment: "Menubar option")) }),
+            ("conflicting-shortcut", "controls", { _ = ControlsTab.confirmUnassigningConflict("• " + NSLocalizedString("Show Switcher", comment: "Menubar menu item that opens the window switcher")) }),
         ]
         return appModal.map { name, show in
             Surface(id: "alert.\(name)", inSettings: false) {

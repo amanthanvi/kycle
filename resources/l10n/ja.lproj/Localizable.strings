@@ -192,6 +192,7 @@
 "Show single window for all tabs" = "すべてのタブを 1 つのウインドウで表示";
 "Show Space number labels" = "Space 番号ラベルを表示";
 "Show status icons" = "ステータスアイコンを表示";
+"Show Switcher" = "スイッチャーを表示";
 "Show the search hint" = "検索のヒントを表示";
 "Show titles" = "タイトルを表示";
 "Show windows from applications" = "対象のアプリケーション";
