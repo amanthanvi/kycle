@@ -24,13 +24,7 @@ openssl genrsa -out $certificateFile.key 2048
 # generate self-signed certificate
 openssl req -x509 -new -config $certificateFile.conf -nodes -key $certificateFile.key -extensions extensions -sha256 -out $certificateFile.crt
 
-openssl_version=$(openssl version)
-# openssl v3.x requires to pass -legacy
-# see https://www.misterpki.com/openssl-pkcs12-legacy/
-if [[ $openssl_version == OpenSSL\ 3* ]]; then
-  flag="-legacy"
-else
-  flag=""
-fi
-# wrap key and certificate into PKCS12
-openssl pkcs12 $flag -export -inkey $certificateFile.key -in $certificateFile.crt -out $certificateFile.p12 -passout pass:$certificatePassword
+# wrap key and certificate into PKCS12. macOS's `security import` only reads the older PKCS12 protection
+# (SHA-1 MAC, 3DES); the defaults of OpenSSL 3 and later make a file it rejects with "MAC verification
+# failed". Naming the algorithms works on every OpenSSL and LibreSSL, without the legacy provider.
+openssl pkcs12 -export -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 -inkey $certificateFile.key -in $certificateFile.crt -out $certificateFile.p12 -passout pass:$certificatePassword
