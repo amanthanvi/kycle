@@ -24,56 +24,24 @@ python3 -m http.server 8000 --directory site/public
 Then open http://localhost:8000. Paths are root-relative (`/styles.css`), so open it through a server
 rather than as a file.
 
-## Deploy to Cloudflare Pages
+## Deploy
 
-Not deployed yet; the owner reviews first. When approved, in the Cloudflare dashboard create a Pages
-project connected to this repository with:
-
-- Framework preset: none
-- Build command: none (leave empty)
-- Build output directory: `site/public`
-- Production branch: `main`
-
-Then add `kycle.app` under the project's Custom domains. Cloudflare Pages reads `public/_headers` and
-serves `public/404.html` for unknown paths on its own. A direct upload works too:
-`npx wrangler pages deploy site/public --project-name kycle-site`.
-
-## Images and slots
-
-Every picture of the app sits in a slot marked `data-slot`:
-
-| Slot | Where | Holds |
-|---|---|---|
-| `hero` | the plate under the headline | the interactive HTML switcher, drawn to match the app and labelled as such; 8 made-up windows |
-| `search` | under the shortcut card | `img/shots/search-{light,dark}.webp` |
-| `style-thumbnails`, `style-app-icons`, `style-titles` | "Three ways to show your windows" | `img/shots/{thumbnails,app-icons,titles}-{light,dark}.webp` |
-
-The screenshots come from the 1.0.0 press kit (`build/press-kit/stills/*-on-dusk.png`, real app over a
-made-up scene, transparent outside the panel). Each was encoded with
-`cwebp -q 80 -alpha_q 90 -resize <width> 0` at about twice its largest displayed width (2304 px for the
-full-width ones, 1200 for App Icons, 900 for Titles); the originals stay outside the repository. A
-`<picture>` picks the light or dark capture to match the visitor's theme, and every capture is
-lazy-loaded. To swap one, replace both WebP files under the same names and update the `width` and
-`height` on its `<img>`.
-
-The landscape and noodle pictures in `public/img/` (used inside the demo's windows) were drawn by
-`scripts/assets/generate_illustration_images.py`, the same original artwork as the app's
-illustrations, rendered larger and encoded as WebP.
-
-## Regenerating the social card and touch icon
-
-Render `og/og.html` at 1200 × 630 in any headless browser and save it as `public/img/og.jpg`
-(quality about 86). `public/img/apple-touch-icon.png` is `assets/icon.svg` rendered at 180 × 180 on
-white.
-
-## Font
-
-Archivo (Omnibus-Type, SIL Open Font License 1.1, no Reserved Font Name) from
-`google/fonts` at commit `95f4904f`, `ofl/archivo/Archivo[wdth,wght].ttf`, limited to weights
-400 to 800 and widths 100 to 125 and subset to Latin with fontTools 4.60.1:
+The site is a Cloudflare Pages project named `kycle`, served at https://kycle.app (and `www.kycle.app`).
+It is deployed by uploading `public/` from a checkout; pushing to the repository does not deploy it.
 
 ```sh
-fonttools varLib.instancer 'Archivo[wdth,wght].ttf' wght=400:800 wdth=100:125 -o Archivo-lim.ttf
-pyftsubset Archivo-lim.ttf --unicodes="U+0020-007E,U+00A0,U+00A9,U+00D7,U+2019,U+201C,U+201D,U+2026,U+2009,U+2032" \
-  --layout-features="kern,liga,tnum,case,ss01" --flavor=woff2 --output-file=archivo.woff2
+CLOUDFLARE_API_TOKEN=<token> npx wrangler@4.169.1 pages deploy site/public --project-name kycle --branch main
 ```
+
+The token needs Account → Cloudflare Pages → Edit. `--branch main` makes it the production deployment; any
+other branch name gives a preview address under `kycle.pages.dev`.
+
+How it was set up, in case it has to be done again:
+
+- `wrangler pages project create kycle --production-branch main --force`. Without `--force`, current wrangler
+  versions try to create a Workers project instead.
+- The custom domains were attached through the Pages API, and each has a proxied CNAME to `kycle.pages.dev`
+  in the kycle.app zone. Adding them needs a token with Zone → DNS → Edit as well.
+
+Cloudflare Pages reads `public/_headers` and serves `public/404.html` for unknown paths on its own; both
+were checked on the live site.
