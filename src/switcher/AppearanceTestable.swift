@@ -53,6 +53,15 @@ struct TileHighlightStyle: Equatable {
     let innerStrokeWidth: CGFloat
 
     static let innerStrokeAlpha = CGFloat(0.35)
+    /// The strength of the text colour that stands in for an accent with no hue.
+    static let greyAccentRingAlpha = CGFloat(0.6)
+
+    /// Whether the accent has no hue to tell it from the panel, as Graphite: a mid grey that measured 1.5:1
+    /// against the light panel. The ring then takes the text colour at `greyAccentRingAlpha`, which is dark on
+    /// the light panel and light on the dark one.
+    static func isGrey(red: CGFloat, green: CGFloat, blue: CGFloat) -> Bool {
+        max(red, green, blue) - min(red, green, blue) < 0.08
+    }
 
     static func of(isTitles: Bool, isSelected: Bool, increaseContrast: Bool) -> TileHighlightStyle {
         let contrast: CGFloat = increaseContrast ? 1 : 0

@@ -33,6 +33,11 @@ class Appearance {
     static var hoveredRingColor = NSColor.controlAccentColor.cgColor
     static var selectedFillColor = NSColor.clear.cgColor
     static var innerStrokeColor = NSColor.labelColor.cgColor
+    /// Set for App Icons on the clear glass only (macOS 26 and later). That glass takes its brightness from
+    /// whatever is behind the panel, not from the theme, so a title in the theme's text colour can land dark
+    /// on dark or light on light. A halo in the opposite colour keeps it readable, and does not show over a
+    /// backdrop that matches the theme.
+    static var titleHaloColor: NSColor?
 
     // theme: constants
     static var enablePanelShadow = true
@@ -87,8 +92,10 @@ class Appearance {
         // for Liquid Glass, we don't want a shadow around the panel
         if #available(macOS 26.0, *), currentStyle == .appIcons && LiquidGlass.canUsePrivateLook {
             enablePanelShadow = false
+            titleHaloColor = currentTheme == .dark ? .black : .white
         } else {
             enablePanelShadow = true
+            titleHaloColor = nil
         }
     }
 
@@ -196,9 +203,15 @@ class Appearance {
         hoveredHighlight = TileHighlightStyle.of(isTitles: isTitles, isSelected: false, increaseContrast: increaseContrast)
         // `cgColor` resolves a dynamic color against `NSAppearance.current`, not the panel's appearance.
         (currentTheme == .dark ? darkPanelAppearance : lightPanelAppearance).performAsCurrentDrawingAppearance {
-            let accent = NSColor.systemAccentColor
-            accentColor = accent.cgColor
-            hoveredRingColor = accent.withAlphaComponent(hoveredHighlight.ringAlpha).cgColor
+            var accent = NSColor.systemAccentColor
+            var ringAlpha = CGFloat(1)
+            if let rgb = accent.usingColorSpace(.sRGB),
+               TileHighlightStyle.isGrey(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent) {
+                accent = .labelColor
+                ringAlpha = TileHighlightStyle.greyAccentRingAlpha
+            }
+            accentColor = accent.withAlphaComponent(ringAlpha).cgColor
+            hoveredRingColor = accent.withAlphaComponent(ringAlpha * hoveredHighlight.ringAlpha).cgColor
             selectedFillColor = accent.withAlphaComponent(selectedHighlight.fillAlpha).cgColor
             innerStrokeColor = NSColor.labelColor.withAlphaComponent(TileHighlightStyle.innerStrokeAlpha).cgColor
         }

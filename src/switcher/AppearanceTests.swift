@@ -74,6 +74,16 @@ final class AppearanceTests: XCTestCase {
             TileHighlightStyle(ringWidth: 2.5, ringAlpha: 0.7, fillAlpha: 0, innerStrokeWidth: 0))
     }
 
+    /// An accent with no hue (Graphite) counts as grey, so the ring takes the text colour; a coloured accent
+    /// does not, however pale or dark.
+    func testOnlyAnAccentWithoutHueCountsAsGrey() {
+        XCTAssertTrue(TileHighlightStyle.isGrey(red: 0.55, green: 0.55, blue: 0.55))
+        XCTAssertTrue(TileHighlightStyle.isGrey(red: 0.60, green: 0.60, blue: 0.62))
+        XCTAssertFalse(TileHighlightStyle.isGrey(red: 0.0, green: 0.48, blue: 1.0))
+        XCTAssertFalse(TileHighlightStyle.isGrey(red: 1.0, green: 0.8, blue: 0.0))
+        XCTAssertFalse(TileHighlightStyle.isGrey(red: 0.65, green: 0.5, blue: 0.35))
+    }
+
     /// The selection ring plus its inner stroke never reaches past the 5pt padding between a tile's edge
     /// and its thumbnail, so the ring never covers the picture.
     func testSelectionNeverReachesPastTheCellPadding() {
