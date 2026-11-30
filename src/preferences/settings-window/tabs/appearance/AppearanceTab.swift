@@ -186,8 +186,8 @@ class ShowHideIllustratedView {
         hideStatusIcons.supportedStyles = [.thumbnails, .titles]
         hideStatusIcons.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.hideStatusIconsLabel)]
         hideStatusIcons.subTitle = ShowHideIllustratedView.hideStatusIconsSubtitle
-        hideStatusIcons.rightViews.append(LabelAndControl.makeInfoButton(searchableTooltipTexts: [hideStatusIcons.subTitle!], onMouseEntered: { event, view in
-            Popover.shared.show(event: event, positioningView: view, message: hideStatusIcons.subTitle!)
+        hideStatusIcons.rightViews.append(LabelAndControl.makeInfoButton(searchableTooltipTexts: [hideStatusIcons.subTitle!], onMouseEntered: { _, view in
+            Popover.shared.show(positioningView: view, message: hideStatusIcons.subTitle!)
         }, onMouseExited: { event, view in
             Popover.shared.hide()
         }))
@@ -298,7 +298,7 @@ class Popover: NSPopover {
         applySearchHighlightToCurrentMessage()
     }
 
-    func show(event: NSEvent, positioningView: NSView, message: String, extraView: NSView? = nil) {
+    func show(positioningView: NSView, message: String, extraView: NSView? = nil) {
         if !hidingInitiated { return }
         hidingInitiated = false
         let view = NSView()
@@ -322,14 +322,11 @@ class Popover: NSPopover {
         currentMessageLabel = label
         applySearchHighlightToCurrentMessage()
         contentViewController?.view = view
-        // Convert the mouse location to the positioning view's coordinate system
-        let locationInWindow = event.locationInWindow
-        let locationInPositioningView = positioningView.convert(locationInWindow, from: nil)
-        let rect = CGRect(origin: locationInPositioningView, size: .zero)
         appearanceObservation = positioningView.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] view, _ in
             self?.appearance = view.effectiveAppearance
         }
-        show(relativeTo: rect, of: positioningView, preferredEdge: .minX)
+        // Below the info button rather than beside it: beside, it covered the very label it explains.
+        show(relativeTo: positioningView.bounds, of: positioningView, preferredEdge: positioningView.isFlipped ? .maxY : .minY)
     }
 
     private func applySearchHighlightToCurrentMessage() {

@@ -344,8 +344,8 @@ class ControlsTab {
     private static func makeGestureEditor() -> NSView {
         let message = NSLocalizedString("You may need to disable some conflicting system gestures", comment: "")
         let openTrackpad = NSButton(title: NSLocalizedString("Open Trackpad Settings…", comment: ""), target: self, action: #selector(openSystemGestures(_:)))
-        let infoBtn = LabelAndControl.makeInfoButton(searchableTooltipTexts: [message], onMouseEntered: { event, view in
-            Popover.shared.show(event: event, positioningView: view, message: message, extraView: openTrackpad)
+        let infoBtn = LabelAndControl.makeInfoButton(searchableTooltipTexts: [message], onMouseEntered: { _, view in
+            Popover.shared.show(positioningView: view, message: message, extraView: openTrackpad)
         })
         let gestureDropdown = LabelAndControl.makeDropdown("nextWindowGesture", GesturePreference.allCases)
         let triggerContent = NSStackView()
