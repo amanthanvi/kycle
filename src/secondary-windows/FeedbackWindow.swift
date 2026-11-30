@@ -205,7 +205,7 @@ class FeedbackWindow: NSWindow {
         let format = NSLocalizedString(
             "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting.",
             comment: "")
-        alert.informativeText = String(format: format, App.version, item.displayVersionString)
+        alert.informativeText = String(format: format, App.displayVersion, item.displayVersionString)
         alert.addButton(withTitle: NSLocalizedString("Update now", comment: ""))
         alert.addButton(withTitle: NSLocalizedString("Report on current version", comment: ""))
         alert.present(attachedTo: self) { [weak self] response in

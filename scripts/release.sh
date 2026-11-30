@@ -4,7 +4,7 @@
 # It publishes nothing: no tag, no push, no upload. It prints the `gh release create` command.
 # See docs/releasing.md for the prerequisites.
 #
-# Usage: scripts/release.sh <version>         e.g. scripts/release.sh 12.0.0
+# Usage: scripts/release.sh <version>         e.g. scripts/release.sh 1.0.0
 # Environment:
 #   KYCLE_NOTARY_PROFILE  notarytool keychain profile (`xcrun notarytool store-credentials`).
 #                         Unset: notarization is skipped with a warning.
@@ -22,8 +22,9 @@ REPO_SLUG="amanthanvi/kycle"
 APP_NAME="Kycle"
 BUNDLE_ID="com.amanthanvi.kycle"
 SPARKLE_KEY_ACCOUNT="kycle"
-# Preference migrations compare against upstream AltTab's versions, so ours must stay above them.
-LAST_UPSTREAM_VERSION="11.10.2"
+# The build number continues upstream AltTab's numbering, because preference migrations compare against
+# upstream's versions and ours must stay above them. Public 1.2.3 is build 12.2.3.
+BUILD_MAJOR_OFFSET=11
 
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -45,12 +46,13 @@ version_gt() {
     return 1
 }
 
-[ $# -eq 1 ] || die "usage: scripts/release.sh <version>   (e.g. 12.0.0)"
+[ $# -eq 1 ] || die "usage: scripts/release.sh <version>   (e.g. 1.0.0)"
 VERSION="$1"
 # No leading zeros: bash arithmetic reads 08 as a malformed octal number.
 NUMBER='(0|[1-9][0-9]*)'
-[[ "$VERSION" =~ ^$NUMBER\.$NUMBER\.$NUMBER$ ]] || die "version must look like 12.0.0 (no leading zeros), got '$VERSION'"
-version_gt "$VERSION" "$LAST_UPSTREAM_VERSION" || die "version must be above upstream's $LAST_UPSTREAM_VERSION (see docs/releasing.md)"
+[[ "$VERSION" =~ ^$NUMBER\.$NUMBER\.$NUMBER$ ]] || die "version must look like 1.0.0 (no leading zeros), got '$VERSION'"
+[ "${BASH_REMATCH[1]}" -ge 1 ] || die "version must be 1.0.0 or above: the build number has to stay above upstream's (see docs/releasing.md)"
+BUILD_VERSION="$((BASH_REMATCH[1] + BUILD_MAJOR_OFFSET)).${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
 
 TAG="v$VERSION"
 ARCHIVE_NAME="$APP_NAME-$VERSION.tar.xz"
@@ -110,11 +112,11 @@ COMMITTED_ED_PUBLIC_KEY="$(awk '/^SPARKLE_PUBLIC_ED_KEY *=/ { sub(/^[^=]*= */, "
 MIN_SYSTEM_VERSION="$(awk -F ' *= *' '$1 == "MACOSX_DEPLOYMENT_TARGET" { print $2 }' config/base.xcconfig)"
 [[ "$MIN_SYSTEM_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '$MIN_SYSTEM_VERSION')"
 
-step "Building $APP_NAME $VERSION (Release); log: ${BUILD_LOG#"$ROOT"/}"
+step "Building $APP_NAME $VERSION (build $BUILD_VERSION, Release); log: ${BUILD_LOG#"$ROOT"/}"
 mkdir -p "$RELEASE_DIR"
 rm -rf "$DERIVED_DATA" "$OUT"
 if ! xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
-        -derivedDataPath "$DERIVED_DATA" CURRENT_PROJECT_VERSION="$VERSION" KYCLE_SOURCE_COMMIT="$COMMIT" build >"$BUILD_LOG" 2>&1; then
+        -derivedDataPath "$DERIVED_DATA" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_VERSION" KYCLE_SOURCE_COMMIT="$COMMIT" build >"$BUILD_LOG" 2>&1; then
     tail -n 40 "$BUILD_LOG" >&2
     die "the Release build failed; full log in $BUILD_LOG"
 fi
@@ -123,7 +125,7 @@ fi
 step "Checking the app's version and code signatures"
 info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info CFBundleShortVersionString)" = "$VERSION" ] || die "CFBundleShortVersionString is '$(info CFBundleShortVersionString)', expected $VERSION"
-[ "$(info CFBundleVersion)" = "$VERSION" ] || die "CFBundleVersion is '$(info CFBundleVersion)', expected $VERSION"
+[ "$(info CFBundleVersion)" = "$BUILD_VERSION" ] || die "CFBundleVersion is '$(info CFBundleVersion)', expected $BUILD_VERSION"
 [ "$(info LSMinimumSystemVersion)" = "$MIN_SYSTEM_VERSION" ] || die "LSMinimumSystemVersion is '$(info LSMinimumSystemVersion)', expected $MIN_SYSTEM_VERSION"
 [ "$(info CFBundleIdentifier)" = "$BUNDLE_ID" ] || die "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
 [ "$(info KycleSourceCommit)" = "$COMMIT" ] || die "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
@@ -279,7 +281,7 @@ cat > "$APPCAST" <<XML
     <item>
       <title>Version $VERSION</title>
       <pubDate>$PUB_DATE</pubDate>
-      <sparkle:version>$VERSION</sparkle:version>
+      <sparkle:version>$BUILD_VERSION</sparkle:version>
       <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>$MIN_SYSTEM_VERSION</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/$REPO_SLUG/releases/tag/$TAG</sparkle:fullReleaseNotesLink>

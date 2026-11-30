@@ -27,7 +27,9 @@ Releases are built on the maintainer's Mac by `scripts/release.sh`. The script b
 
 ## Versioning
 
-Versions are `MAJOR.MINOR.PATCH`, and each one is used for a single release only. Kycle's preference migrations compare against upstream AltTab's version numbers (for example `11.10.2`), so Kycle continues above upstream instead of restarting: **the first Kycle release is `12.0.0`**, and every later one must be higher than the one before. The script refuses anything at or below `11.10.2`, or at or below the highest `v*` tag in the repository. The version goes into both `CFBundleShortVersionString` and `CFBundleVersion` (through `CURRENT_PROJECT_VERSION`), and Sparkle compares `CFBundleVersion`.
+Versions are `MAJOR.MINOR.PATCH`, and each one is used for a single release only. **The first Kycle release is `1.0.0`**, and every later one must be higher than the one before; the script refuses anything at or below the highest `v*` tag in the repository.
+
+Each release also has a build number, which users don't see. Kycle's preference migrations compare against upstream AltTab's version numbers (for example `11.10.2`), so the build number continues above upstream instead of restarting: its major is the public major plus 11. Version `1.0.0` is build `12.0.0`, `1.2.3` is build `12.2.3`, `2.0.0` is build `13.0.0`. The script derives it; you only ever type the public version. The public version goes into `CFBundleShortVersionString` (`MARKETING_VERSION`) and names the tag and the download; the build number goes into `CFBundleVersion` (`CURRENT_PROJECT_VERSION`) and into the appcast's `sparkle:version`, which is what Sparkle and the migrations compare.
 
 ## Making a release
 
@@ -35,7 +37,7 @@ Versions are `MAJOR.MINOR.PATCH`, and each one is used for a single release only
 2. Run:
 
    ```sh
-   KYCLE_NOTARY_PROFILE=kycle-notary scripts/release.sh 12.0.0
+   KYCLE_NOTARY_PROFILE=kycle-notary scripts/release.sh 1.0.0
    ```
 
    Without `KYCLE_NOTARY_PROFILE`, the script skips notarization and prints a loud warning. Such a build is fine for testing the pipeline, but Gatekeeper blocks it on every other Mac, so don't publish it.
@@ -68,11 +70,11 @@ People who download the release by hand can open it with a double-click: Archive
 Push the commit you built from, then run the `gh release create` command the script printed. It looks like this:
 
 ```sh
-gh release create v12.0.0 --repo amanthanvi/kycle --target <commit> --title "Kycle 12.0.0" --notes-file build/release/v12.0.0/release-notes.md \
-  build/release/v12.0.0/Kycle-12.0.0.tar.xz build/release/v12.0.0/appcast.xml
+gh release create v1.0.0 --repo amanthanvi/kycle --target <commit> --title "Kycle 1.0.0" --notes-file build/release/v1.0.0/release-notes.md \
+  build/release/v1.0.0/Kycle-1.0.0.tar.xz build/release/v1.0.0/appcast.xml
 ```
 
-That creates the `v12.0.0` tag on GitHub and uploads both files. Publish it as a normal release, not a draft or pre-release, so it becomes the "latest" one. You can edit the notes on GitHub afterwards, and add the release to `changelog.md`.
+That creates the `v1.0.0` tag on GitHub and uploads both files. Publish it as a normal release, not a draft or pre-release, so it becomes the "latest" one. You can edit the notes on GitHub afterwards, and add the release to `changelog.md`.
 
 ## How installed copies find the update
 

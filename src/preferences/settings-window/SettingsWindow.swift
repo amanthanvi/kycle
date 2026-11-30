@@ -366,7 +366,7 @@ class SettingsWindow: NSWindow {
         icon.setAccessibilityElement(false)
         let name = NSTextField(labelWithString: App.name)
         name.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
-        let version = NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.version)
+        let version = NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.displayVersion)
         version.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         version.textColor = .secondaryLabelColor
         let text = NSStackView(views: [name, version])
