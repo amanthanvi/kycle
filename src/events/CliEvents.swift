@@ -138,6 +138,9 @@ class CliServer {
         if let reply = QaSurfaces.command(rawValue) {
             return reply
         }
+        if let reply = QaSwitcherDrive.command(rawValue) {
+            return reply
+        }
         // The provider timeline, drained rather than read: each record is reported exactly once, so a test
         // gets the events of its own session and not the whole run's backlog. The harness writes them out as
         // NDJSON (`TrackingTelemetryNdjson`).
