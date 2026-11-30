@@ -7,7 +7,7 @@ import Cocoa
 ///   --qa-search                            start searching, as the search shortcut does
 ///   --qa-type=<text>                       type into the switcher's search field
 ///   --qa-press=<label>                     click the visible style card with that label (Settings)
-///   --qa-scroll-by=<points>                scroll Settings' content by that much, animated
+///   --qa-scroll-by=<points>                scroll Settings' Controls section by that much, animated
 ///
 /// In-process rather than as posted key events: a posted key goes to every event tap on the Mac, including
 /// another switcher the owner is running, and to whichever app is frontmost if this one's panel is not key.
@@ -58,12 +58,13 @@ enum QaSwitcherDrive {
         return view.subviews.flatMap(cards)
     }
 
+    /// Stays within the Controls section, so a recording of it never runs on into the next one.
     private static func scroll(by delta: CGFloat) -> Bool {
-        guard let scrollView = SettingsWindow.shared?.qaPager("controls").scrollView,
-              let document = scrollView.documentView else { return false }
+        guard let pager = SettingsWindow.shared?.qaPager("controls") else { return false }
+        let scrollView = pager.scrollView
         let clip = scrollView.contentView
-        let maxY = max(0, document.frame.height - clip.bounds.height)
-        let target = NSPoint(x: clip.bounds.minX, y: max(0, min(clip.bounds.minY + delta, maxY)))
+        let maxY = max(pager.top, pager.bottom - clip.bounds.height)
+        let target = NSPoint(x: clip.bounds.minX, y: max(pager.top, min(clip.bounds.minY + delta, maxY)))
         NSAnimationContext.runAnimationGroup { context in
             context.duration = scrollDuration
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
