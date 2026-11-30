@@ -13,6 +13,12 @@ final class BenchmarkRunner {
 
     /// Runs right after `Preferences.initialize`, for the modes that need settings in place before launch reads them.
     static func prepareIfNeeded() {
+        // A benchmark launch whose flags were rejected must not carry on as an ordinary first launch: that one
+        // puts onboarding on screen and answers the global shortcuts, with nothing left to ever quit it.
+        if config == nil && CommandLine.arguments.contains("--benchmark") {
+            print("Rejected benchmark arguments; quitting")
+            exit(64)
+        }
         guard case .suite(let options) = config?.mode else { return }
         BenchmarkSuite.prepare(options)
     }
