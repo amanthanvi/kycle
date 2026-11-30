@@ -22,8 +22,12 @@ grants) with `--qa-pristine-prefs --qa-no-menu --benchmark suite`. Every prefere
 `BenchmarkSuite.prepare` laying a few overrides on top in the argument domain: the appearance style, no
 menubar icon, no first-launch Settings window, and no next-window or window-action shortcuts, so the instance
 never answers the shortcuts of the Kycle you are using and keys typed while its panel is up cannot close, quit,
-hide or focus a window. It writes nothing to Kycle's saved settings, and the driver deletes the benchmark
-build's own settings domains (its settings and its usage counters) before and after every run.
+hide or focus a window. It also leaves the system's own ⌘⇥ switched as it found it, where any other instance
+turns it back on when it quits. It writes nothing to Kycle's saved settings, and the driver deletes the
+benchmark build's own settings domains (its settings and its usage counters) before and after every run.
+
+The terminal needs the Screen Recording grant even for the synthetic scenarios: without it the switcher asks
+for no captures, the Thumbnails tiles stay placeholders and `complete` times out.
 
 Inside the app (`src/debug/BenchmarkSuite.swift`), after launch settles:
 
@@ -59,7 +63,10 @@ Warm samples are pooled across rounds; one-per-run values (`cold.*`, launch, idl
 sample per run. Sanity counters sit next to them: `visibleTiles`, `windowsInModel`, `searchResults`,
 `staleTiles`, and `timeouts` (a step that did not finish within 5s, a navigation that did not move,
 `screenUnavailable` for a summon made while the screen was locked or the display asleep, which stops captures,
-and `stalledAt.<stage>` for a run cut off by its 3-minute deadline). Discard a run that has any of the last two.
+and `stalledAt.<stage>` for a run cut off by its 3-minute deadline). A run that has any of the last two is left
+out of every statistic and counted in `discardedRuns`. A step that times out leaves no sample, so read a
+metric's median together with its `n` and the `timeouts` beside it: a build that times out more often is not
+faster for it. `comparison` leaves the sanity counters out.
 
 Each run also fingerprints what the switcher draws on its first warm summon (`digestSummon`, then
 `digestNavigation` after the selection moves and `digestSearch` after the query): every displayed tile's window,
@@ -84,12 +91,16 @@ or `large` (200), use a synthetic window set (`BenchmarkFixturePlan`), identical
   (rendered from /System/Applications), search, CoreAnimation and the panel.
 
 `real-<style>` (`real-thumbnails` by default) uses the windows open on this Mac with the whole pipeline real,
-captures included. A `@MS` suffix on any scenario sets the "Show after" delay (`windowDisplayDelay`, default
-100ms), e.g. `thumbnails-large@0`: with the default, `firstFrame` can never drop below 100ms, so `@0` is what
-shows the switcher's own work. A `/nosearch` suffix (after any `@MS`) leaves out the search: every summon after the first
-then shows titles exactly as the previous one left them, which is the common case, where a search changes every
-title the next summon has to redraw. Its numbers depend on what is open and on the machine, so it is a sanity check, not a
+captures included. Its numbers depend on what is open and on the machine, so it is a sanity check, not a
 comparison across days. `launch` (synthetic) and `launch-real` start the app and quit once ready.
+
+Two suffixes work on any scenario:
+
+- `@MS` sets the "Show after" delay (`windowDisplayDelay`, default 100ms), e.g. `thumbnails-large@0`. With the
+  default, `firstFrame` can never drop below 100ms, so `@0` is what shows the switcher's own work.
+- `/nosearch` (after any `@MS`) leaves out the search. Most summons in real use follow one that had no search,
+  and find every title as the last summon left it. With the search, each summon follows one whose search
+  rewrote the titles, so it has every title to redraw.
 
 ## Trustworthy numbers
 

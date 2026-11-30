@@ -91,6 +91,11 @@ func CGSCopySpacesForWindows(_ cid: CGSConnectionID, _ mask: CGSSpaceMask.RawVal
 func CGSSetSymbolicHotKeyEnabled(_ hotKey: CGSSymbolicHotKey.RawValue, _ isEnabled: Bool) -> CGError
 
 func setNativeCommandTabEnabled(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey] = CGSSymbolicHotKey.allCases) {
+    #if DEBUG
+    // A benchmark instance binds no shortcut, and this setting is shared by the whole login session: turning it
+    // back on at each quit would hand command+tab to the Dock while the Kycle being used still claims it.
+    guard BenchmarkRunner.config == nil else { return }
+    #endif
     for hotkey in hotkeys {
         CGSSetSymbolicHotKeyEnabled(hotkey.rawValue, isEnabled)
     }

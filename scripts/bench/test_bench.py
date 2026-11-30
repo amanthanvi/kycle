@@ -30,6 +30,8 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(bench.scenario_args("titles-10@0"), ["--bench-windows=10", "--bench-style=titles", "--bench-display-delay=0"])
         with self.assertRaises(SystemExit):
             bench.scenario_args("grid-10")
+        with self.assertRaises(SystemExit):
+            bench.scenario_args("thumbnails-0")
 
     def test_aggregate_pools_warm_samples_and_per_run_values(self):
         runs = [{"samples": {"firstFrame": [1, 2]}, "cold": {"firstFrame": 9}, "values": {"launchToReadyMs": 5, "digestSearch": "ab"},
@@ -44,6 +46,22 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(a["timeouts"], {"complete": 1})
         self.assertEqual(a["errors"], ["timeout"])
         self.assertEqual(a["digests"], {"digestSearch": ["ab"]})
+
+    def test_aggregate_leaves_out_a_run_that_stalled_or_had_no_screen(self):
+        good = {"samples": {"firstFrame": [1, 2]}, "timeouts": {"complete": 1}, "load": [1, 1]}
+        stalled = {"samples": {"firstFrame": [500]}, "timeouts": {"stalledAt.summon": 1}, "load": [9, 9]}
+        dark = {"samples": {"firstFrame": [900]}, "timeouts": {"screenUnavailable": 3}, "load": [9, 9]}
+        a = bench.aggregate([good, stalled, dark])
+        self.assertEqual(a["discardedRuns"], 2)
+        self.assertEqual(a["metrics"]["firstFrame"]["n"], 2)
+        self.assertEqual(a["timeouts"], {"complete": 1})
+
+    def test_compare_skips_the_sanity_counters(self):
+        m = lambda: {"metrics": {"visibleTiles": {"median": 10, "p95": 10}, "loadAverage": {"median": 3, "p95": 4}}, "digests": {}}
+        self.assertEqual(bench.compare({"s": {"a": m(), "b": m()}}, ["a", "b"])["s"]["b"], {"sameLayout": {}})
+
+    def test_source_note_sits_beside_the_bundle(self):
+        self.assertEqual(bench.source_note("/x/build/bench/base.app"), "/x/build/bench/base.source.txt")
 
     def test_compare_ratio(self):
         m = lambda med, p95, d: {"metrics": {"firstFrame": {"median": med, "p95": p95}}, "digests": {"digestSearch": [d]}}

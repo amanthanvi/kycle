@@ -14,6 +14,9 @@ final class BenchmarkSuite {
     private var cold = [String: Double]()
     private var values = [String: Any]()
     private var timeouts = [String: Int]()
+    /// Addresses, not the images: holding the images would keep every replaced capture alive and double the
+    /// footprint this run reports. The price: a new capture given a freed one's address reads as stale, and that
+    /// summon's `thumbnailsFresh` times out.
     private var thumbnailsAtSummon = [CGWindowID: ObjectIdentifier]()
     private var iteration = 0
     private var finished = false

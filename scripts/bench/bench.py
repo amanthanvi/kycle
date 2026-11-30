@@ -48,6 +48,8 @@ def scenario_args(name):
     if kind not in STYLES:
         raise SystemExit(f"unknown scenario {name}")
     count = SIZES.get(rest, None) or int(rest)
+    if count < 1:
+        raise SystemExit(f"{name}: a synthetic set needs at least one window (real-{kind} uses this Mac's windows)")
     return [f"--bench-windows={count}", f"--bench-style={kind}"]
 
 
@@ -90,9 +92,15 @@ def build(name):
     subprocess.check_call(["ditto", built, target])
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    with open(os.path.join(target, "Contents", "bench-source.txt"), "w") as f:
+    # beside the bundle, not in it: a file added to a signed bundle breaks its signature
+    with open(source_note(target), "w") as f:
         f.write(head + ("-dirty" if dirty else "") + "\n")
     print(target)
+
+
+def source_note(app):
+    """Where `build` records the commit an app was built from."""
+    return os.path.splitext(app.rstrip("/"))[0] + ".source.txt"
 
 
 def app_path(name):
@@ -149,10 +157,14 @@ def run_once(app, scenario, iterations):
     return report
 
 
+def unusable(report):
+    """A run cut off by its deadline, or made while the screen was locked or asleep: its samples say nothing."""
+    return any(k.startswith(("stalledAt", "screenUnavailable")) for k in report.get("timeouts", {}))
+
+
 def keep_log(log, scenario, report):
     """The app's output (errors only, its default) is kept only for a run that went wrong."""
-    failed = "error" in report or any(k.startswith(("stalledAt", "screenUnavailable")) for k in report.get("timeouts", {}))
-    if failed:
+    if "error" in report or unusable(report):
         logs = os.path.join(BENCH_DIR, "logs")
         os.makedirs(logs, exist_ok=True)
         os.replace(log, os.path.join(logs, f"{time.strftime('%Y%m%d-%H%M%S')}-{scenario}.log"))
@@ -162,12 +174,16 @@ def keep_log(log, scenario, report):
 
 
 def aggregate(runs):
-    """runs: list of reports for one (app, scenario). Pools warm samples; one-per-run values become samples."""
+    """runs: list of reports for one (app, scenario). Pools warm samples; one-per-run values become samples.
+    A run with no report, or an unusable one, contributes nothing but a count."""
     pooled, per_run, digests = {}, {}, {}
-    timeouts, errors = {}, []
+    timeouts, errors, discarded = {}, [], 0
     for r in runs:
         if "error" in r:
             errors.append(r["error"])
+            continue
+        if unusable(r):
+            discarded += 1
             continue
         for metric, values in r.get("samples", {}).items():
             pooled.setdefault(metric, []).extend(values)
@@ -182,8 +198,12 @@ def aggregate(runs):
             timeouts[metric] = timeouts.get(metric, 0) + count
         per_run.setdefault("loadAverage", []).extend(r.get("load", []))
     metrics = {m: summarize(v) for m, v in sorted({**pooled, **per_run}.items())}
-    return {"runs": len(runs), "errors": errors, "timeouts": timeouts, "metrics": metrics,
+    return {"runs": len(runs), "errors": errors, "discardedRuns": discarded, "timeouts": timeouts, "metrics": metrics,
             "digests": {k: sorted(v) for k, v in sorted(digests.items())}}
+
+
+# Reported per build as a sanity check; a ratio of them between builds means nothing.
+NOT_COMPARED = {"visibleTiles", "windowsInModel", "searchResults", "staleTiles", "loadAverage"}
 
 
 def compare(results, apps):
@@ -197,7 +217,7 @@ def compare(results, apps):
             rows = {}
             for metric, b in by_app[base]["metrics"].items():
                 c = by_app[other]["metrics"].get(metric)
-                if not b or not c:
+                if not b or not c or metric in NOT_COMPARED:
                     continue
                 rows[metric] = {"base": b["median"], "candidate": c["median"],
                                 "ratioMedian": b["median"] / c["median"] if c["median"] else None,
@@ -229,7 +249,7 @@ def run(options):
     results = {s: {a: aggregate(raw[s][a]) for a in apps} for s in scenarios}
     sources = {}
     for a in apps:
-        source = os.path.join(paths[a], "Contents", "bench-source.txt")
+        source = source_note(paths[a])
         sources[a] = open(source).read().strip() if os.path.exists(source) else None
     summary = {"apps": sources, "rounds": options.rounds, "iterations": options.iterations,
                "ncpu": os.cpu_count(), "results": results, "comparison": compare(results, apps)}
