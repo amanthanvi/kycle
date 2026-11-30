@@ -14,5 +14,5 @@ Include what you found, how to reproduce it, the Kycle version and the macOS ver
 
 - Kycle needs the Accessibility permission, and the Screen Recording permission for window thumbnails. It is not sandboxed. A flaw that lets another program make Kycle act on its behalf is in scope.
 - Kycle's command-line interface (`Kycle --list`, `--focus` and so on) answers any program running as the same macOS user. That is by design: such a program can already read and control that user's windows in other ways.
-- The only network request Kycle makes is the update check, to this repository's releases. An update is installed only if it passes Sparkle's signature checks against the project's EdDSA key and Apple code signature. Anything that weakens those checks is in scope.
+- The only network request Kycle makes is the update check, to this repository's releases. An update is installed only if it carries an EdDSA signature from the project's key or, when that key is being replaced, is signed with the same Developer ID as the installed copy. Anything that weakens those checks is in scope.
 - Problems in AltTab itself that also affect Kycle are welcome here; please also consider telling the [upstream project](https://github.com/lwouis/alt-tab-macos).

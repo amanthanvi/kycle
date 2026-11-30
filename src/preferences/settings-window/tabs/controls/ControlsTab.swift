@@ -61,10 +61,10 @@ class ControlsTab {
         "cancelShortcut": NSLocalizedString("Cancel", comment: ""),
         "searchShortcut": NSLocalizedString("Search", comment: ""),
         "closeWindowShortcut": NSLocalizedString("Close window", comment: ""),
-        "minDeminWindowShortcut": NSLocalizedString("Minimize/Deminimize window", comment: ""),
-        "toggleFullscreenWindowShortcut": NSLocalizedString("Fullscreen/Defullscreen window", comment: ""),
+        "minDeminWindowShortcut": NSLocalizedString("Minimize or restore window", comment: ""),
+        "toggleFullscreenWindowShortcut": NSLocalizedString("Enter or exit full screen", comment: ""),
         "quitAppShortcut": NSLocalizedString("Quit app", comment: ""),
-        "hideShowAppShortcut": NSLocalizedString("Hide/Show app", comment: ""),
+        "hideShowAppShortcut": NSLocalizedString("Hide or show app", comment: ""),
     ]
     private static let removableShortcutPreferences = [
         "holdShortcut", "nextWindowShortcut",
@@ -344,8 +344,8 @@ class ControlsTab {
     private static func makeGestureEditor() -> NSView {
         let message = NSLocalizedString("You may need to disable some conflicting system gestures", comment: "")
         let openTrackpad = NSButton(title: NSLocalizedString("Open Trackpad Settings…", comment: ""), target: self, action: #selector(openSystemGestures(_:)))
-        let infoBtn = LabelAndControl.makeInfoButton(searchableTooltipTexts: [message], onMouseEntered: { event, view in
-            Popover.shared.show(event: event, positioningView: view, message: message, extraView: openTrackpad)
+        let infoBtn = LabelAndControl.makeInfoButton(searchableTooltipTexts: [message], onMouseEntered: { _, view in
+            Popover.shared.show(positioningView: view, message: message, extraView: openTrackpad)
         })
         let gestureDropdown = LabelAndControl.makeDropdown("nextWindowGesture", GesturePreference.allCases)
         let triggerContent = NSStackView()

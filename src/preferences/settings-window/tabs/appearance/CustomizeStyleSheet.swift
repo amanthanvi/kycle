@@ -48,7 +48,27 @@ class CustomizeStyleSheet: SheetWindow {
             IllustratedImageThemeView.resetImage(self.illustratedImageView, event, view)
         }
         let advancedView = TableGroupSetView(originalViews: [advancedTable], padding: 0)
-        return TableGroupSetView(originalViews: [illustratedImageView, showHideView, advancedView], padding: 0)
+        let view = TableGroupSetView(originalViews: [makeTitle(), illustratedImageView, showHideView, advancedView], padding: 0)
+        if let title = view.verticalViews.first { view.setCustomSpacing(TableGroupView.padding, after: title) }
+        return view
+    }
+
+    /// Named after the style it customizes, set like the titles of the other Settings sheets.
+    private func makeTitle() -> NSView {
+        let label = NSTextField(labelWithString: style.localizedString)
+        label.font = NSFont.systemFont(ofSize: 13, weight: .medium)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        let container = NSView()
+        container.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: container.topAnchor),
+            label.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            label.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: TableGroupView.padding),
+            label.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            container.widthAnchor.constraint(equalToConstant: CustomizeStyleSheet.width),
+        ])
+        return container
     }
 
     private func showTitlesIllustratedImage() {

@@ -9,7 +9,6 @@ CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO // for notarization
 // No --deep: scripts/copy_sparkle_helpers.sh signs Sparkle's nested code itself, as Sparkle requires.
 OTHER_CODE_SIGN_FLAGS = --timestamp --options runtime // for notarization
 SWIFT_COMPILATION_MODE = wholemodule
-OTHER_SWIFT_FLAGS = $(inherited) -file-prefix-map $(SRCROOT)=. // keep the builder's checkout path out of the binary
 SWIFT_OPTIMIZATION_LEVEL = -Osize // -16% binary, -8% download; measured +2% on fuzzy search, the only CPU-bound Swift path (most of its time is in system libraries)
 GCC_OPTIMIZATION_LEVEL = s // optimize for size; Xcode default for Release but explicit
 LLVM_LTO = YES_THIN // ThinLTO: cross-module DCE + inlining across all static-linked .o (host + ShortcutRecorder)
@@ -22,5 +21,5 @@ STRIP_INSTALLED_PRODUCT = YES
 STRIP_STYLE = all
 OTHER_LDFLAGS = $(OTHER_LDFLAGS) -Wl,-no_function_starts // the function-start table (16 KB per slice) only helps tools that symbolicate without the dSYM, which is kept
 
-// Per-developer overrides (CODE_SIGN_IDENTITY, SPARKLE_PUBLIC_ED_KEY, …).
+// Per-developer override of CODE_SIGN_IDENTITY; scripts/release.sh refuses any other setting in it.
 #include? "local.xcconfig"

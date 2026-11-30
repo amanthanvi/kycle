@@ -48,10 +48,10 @@ The script:
 4. if a notary profile is set: zips the app (a throwaway file, because Apple's notary service doesn't accept tar archives), submits that zip, waits, staples the ticket to the app and checks it with Gatekeeper;
 5. archives the app as `Kycle-<version>.tar.xz` (after stapling, so the ticket is inside), unpacks the archive again and requires the result to be identical to the built app (every file hash, symlink and permission) and to pass `codesign --verify --deep --strict`;
 6. signs the archive with `sign_update --account kycle` (or `--ed-key-file` when `KYCLE_SPARKLE_KEY_FILE` is set) and checks the signature against the `SUPublicEDKey` in the built app;
-7. writes `appcast.xml`, listing just this release: version, minimum macOS (`MACOSX_DEPLOYMENT_TARGET` from `config/base.xcconfig`), download URL, size and EdDSA signature.
-8. writes `release-notes.md`, which names the source commit. Fill in what changed before publishing.
+7. writes `appcast.xml`, listing just this release: version, minimum macOS (`MACOSX_DEPLOYMENT_TARGET` from `config/base.xcconfig`), download URL, size and EdDSA signature;
+8. writes `release-notes.md`, which names the source commit. Fill in what changed before publishing, after your last run of the script: each run replaces the file.
 
-It leaves `build/release/v<version>/Kycle-<version>.tar.xz` and `build/release/v<version>/appcast.xml`, plus the `.dSYM` of the app and of Sparkle for symbolicating crash logs (`build/` is gitignored). Re-running it replaces that release's output. The `gh release create` command is printed only for a notarized build.
+It leaves `build/release/v<version>/Kycle-<version>.tar.xz`, `appcast.xml` and `release-notes.md` there, plus the `.dSYM` of the app and of Sparkle for symbolicating crash logs (`build/` is gitignored). Re-running it replaces that release's output. The `gh release create` command is printed only for a notarized build.
 
 ### How Sparkle's helpers are signed
 

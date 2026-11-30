@@ -27,7 +27,6 @@
 "App is hidden" = "App nascosta";
 "App is running but has no open window" = "App in esecuzione ma senza finestre aperte";
 "App under the cursor" = "App sotto il cursore";
-"Apparition delay of Switcher" = "Ritardo di apparizione del selettore";
 "Appearance" = "Aspetto";
 "Application Name" = "Nome dell'applicazione";
 "Application Name - Window Title" = "Nome dell'applicazione - Titolo della finestra";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "Cerca aggiornamenti ora…";
 "Check for updates periodically" = "Cerca aggiornamenti periodicamente";
 "Check for updates…" = "Cerca aggiornamenti…";
-"Check permissions…" = "Controlla i permessi…";
+"Check for Updates…" = "Cerca aggiornamenti…";
+"Check Permissions…" = "Controlla i permessi…";
 "Choose a style" = "Scegli uno stile";
 "Close" = "Chiudi";
 "Close window" = "Chiudi finestra";
@@ -57,6 +57,7 @@
 "Customize more…" = "Personalizza di più…";
 "Dark" = "Scuro";
 "Debug Logs" = "Log di debug";
+"Delay before the switcher appears" = "Ritardo prima che appaia il selettore";
 "Device Control" = "Controllo del dispositivo";
 "Disabled" = "Disattivato";
 "Do Not Move" = "Non spostare";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "es. com.example.app";
 "e.g. Debug" = "es. Debug";
 "End" = "Fine";
+"Enter or exit full screen" = "Attiva o esci da schermo intero";
 "Exceptions" = "Eccezioni";
 "Export settings…" = "Esporta impostazioni…";
-"Fade in animation of Preview" = "Dissolvenza in apparizione dell'anteprima";
-"Fade out animation of Switcher" = "Dissolvenza in scomparsa del selettore";
+"Fade in the window preview" = "Mostra l’anteprima con dissolvenza";
+"Fade out the switcher when it closes" = "Dissolvi il selettore alla chiusura";
 "Failed to import settings" = "Impossibile importare le impostazioni";
 "Filtering" = "Filtri";
 "Find a window by typing" = "Trova una finestra digitando";
 "Focus" = "Focus";
 "Focus selected window" = "Metti a fuoco la finestra selezionata";
-"Fullscreen/Defullscreen window" = "Attiva/disattiva schermo intero";
 "General" = "Generali";
 "Gesture" = "Gesto";
 "Go back" = "Indietro";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "Aiuta a migliorare Kycle";
 "Hide" = "Nascondi";
 "Hide colored circles on mouse hover" = "Nascondi i cerchi colorati al passaggio del mouse";
+"Hide or show app" = "Nascondi o mostra app";
 "Hide Space number labels" = "Nascondi le etichette numeriche degli Spazi";
 "Hide status icons" = "Nascondi le icone di stato";
 "Hide windows" = "Nascondi finestre";
-"Hide/Show app" = "Nascondi/Mostra app";
 "Hold" = "Tieni premuto";
 "hold" = "tieni premuto";
 "I can move myself to the Applications folder if you'd like." = "Posso spostarmi nella cartella Applicazioni, se vuoi.";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycle è fornito senza alcuna garanzia. È software libero: puoi ridistribuirlo e modificarlo secondo i termini della GNU General Public License, versione 3.";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycle non ha potuto accedere alla tastiera o al mouse. Puoi riprovare o uscire da Kycle.";
 "Kycle couldn’t start." = "Impossibile avviare Kycle.";
+"Kycle has the permissions it needs" = "Kycle ha i permessi necessari";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle è un fork di AltTab, creato da Louis Pontoise e dai suoi collaboratori";
 "Kycle is ready" = "Kycle è pronto";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle è in esecuzione senza i permessi di Registrazione schermo. %@ non verranno mostrate.";
@@ -122,7 +124,7 @@
 "Medium" = "Medio";
 "Menubar icon" = "Icona della barra dei menu";
 "Middle" = "Centro";
-"Minimize/Deminimize window" = "Riduci a icona/ripristina finestra";
+"Minimize or restore window" = "Riduci a icona o ripristina finestra";
 "Miscellaneous" = "Varie";
 "Move to Applications Folder" = "Sposta nella cartella Applicazioni";
 "Move to Applications folder?" = "Spostare nella cartella Applicazioni?";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "Badge rosso con il numero %@";
 "Report a bug" = "Segnala un bug";
 "Report on current version" = "Segnala sulla versione attuale";
+"Reset all settings?" = "Ripristinare tutte le impostazioni?";
 "Reset settings and restart" = "Ripristina impostazioni e riavvia";
 "Restart Now" = "Riavvia ora";
 "Safari — Food" = "Safari — Cucina";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "Seleziona la finestra con i tasti freccia";
 "Select windows using vim keys" = "Seleziona la finestra con i tasti Vim";
 "Send feedback" = "Invia feedback";
+"Send Feedback…" = "Invia feedback…";
 "Settings imported" = "Impostazioni importate";
 "Settings…" = "Impostazioni…";
 "Shortcut" = "Scorciatoia";

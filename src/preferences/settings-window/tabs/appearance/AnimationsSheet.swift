@@ -2,9 +2,9 @@ import Cocoa
 
 class AnimationsSheet: SheetWindow {
     private static let title = NSLocalizedString("Animations", comment: "")
-    private static let labelDelay = NSLocalizedString("Apparition delay of Switcher", comment: "")
-    private static let labelFadeOut = NSLocalizedString("Fade out animation of Switcher", comment: "")
-    private static let labelFadeIn = NSLocalizedString("Fade in animation of Preview", comment: "")
+    private static let labelDelay = NSLocalizedString("Delay before the switcher appears", comment: "Settings > Appearance > Animations: a slider in milliseconds")
+    private static let labelFadeOut = NSLocalizedString("Fade out the switcher when it closes", comment: "Settings > Appearance > Animations: a switch")
+    private static let labelFadeIn = NSLocalizedString("Fade in the window preview", comment: "Settings > Appearance > Animations: a switch. The preview is the full-size image of the selected window")
 
     /// Pre-build search index for the open-button. See `SettingsSearchIndex.sheetSearchableStrings`.
     static let searchableStrings: [String] = [title, labelDelay, labelFadeOut, labelFadeIn]

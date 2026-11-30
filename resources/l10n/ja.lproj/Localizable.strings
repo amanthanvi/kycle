@@ -27,7 +27,6 @@
 "App is hidden" = "App は非表示";
 "App is running but has no open window" = "App は実行中ですが開いているウインドウはありません";
 "App under the cursor" = "カーソルの下の App";
-"Apparition delay of Switcher" = "スイッチャーの表示遅延";
 "Appearance" = "外観";
 "Application Name" = "アプリケーション名";
 "Application Name - Window Title" = "アプリケーション名 - ウインドウタイトル";
@@ -44,7 +43,8 @@
 "Check for updates now…" = "今すぐアップデートを確認…";
 "Check for updates periodically" = "アップデートを定期的に確認";
 "Check for updates…" = "アップデートを確認…";
-"Check permissions…" = "権限を確認…";
+"Check for Updates…" = "アップデートを確認…";
+"Check Permissions…" = "権限を確認…";
 "Choose a style" = "スタイルを選択";
 "Close" = "閉じる";
 "Close window" = "ウインドウを閉じる";
@@ -57,6 +57,7 @@
 "Customize more…" = "さらにカスタマイズ…";
 "Dark" = "ダーク";
 "Debug Logs" = "デバッグログ";
+"Delay before the switcher appears" = "スイッチャーが表示されるまでの遅延";
 "Device Control" = "デバイスの制御";
 "Disabled" = "無効";
 "Do Not Move" = "移動しない";
@@ -67,16 +68,16 @@
 "e.g. com.example.app" = "例: com.example.app";
 "e.g. Debug" = "例: Debug";
 "End" = "末尾";
+"Enter or exit full screen" = "フルスクリーンを開始または終了";
 "Exceptions" = "例外";
 "Export settings…" = "設定を書き出す…";
-"Fade in animation of Preview" = "プレビューのフェードインアニメーション";
-"Fade out animation of Switcher" = "スイッチャーのフェードアウトアニメーション";
+"Fade in the window preview" = "ウインドウのプレビューをフェードイン";
+"Fade out the switcher when it closes" = "閉じるときにスイッチャーをフェードアウト";
 "Failed to import settings" = "設定の読み込みに失敗しました";
 "Filtering" = "フィルタリング";
 "Find a window by typing" = "文字を入力してウインドウを探す";
 "Focus" = "フォーカス";
 "Focus selected window" = "選択したウインドウにフォーカス";
-"Fullscreen/Defullscreen window" = "ウインドウのフルスクリーン切り替え";
 "General" = "一般";
 "Gesture" = "ジェスチャ";
 "Go back" = "戻る";
@@ -86,10 +87,10 @@
 "Help improve Kycle" = "Kycle の改善に協力";
 "Hide" = "非表示";
 "Hide colored circles on mouse hover" = "マウスホバー時のカラーサークルを非表示";
+"Hide or show app" = "App を非表示または表示";
 "Hide Space number labels" = "Space 番号ラベルを非表示";
 "Hide status icons" = "ステータスアイコンを非表示";
 "Hide windows" = "ウインドウを非表示";
-"Hide/Show app" = "App の表示/非表示";
 "Hold" = "押し続ける";
 "hold" = "押し続ける";
 "I can move myself to the Applications folder if you'd like." = "ご希望であれば、アプリケーションフォルダに自動で移動できます。";
@@ -104,6 +105,7 @@
 "Kycle comes with absolutely no warranty. It is free software: you may redistribute it and modify it under the terms of the GNU General Public License, version 3." = "Kycleは完全に無保証です。Kycleはフリーソフトウェアです。GNU General Public Licenseバージョン3の条件の下で、再頒布や改変を行うことができます。";
 "Kycle couldn’t access the keyboard or mouse. You can try again or quit Kycle." = "Kycleがキーボードまたはマウスにアクセスできませんでした。再試行するか、Kycleを終了してください。";
 "Kycle couldn’t start." = "Kycleを起動できませんでした。";
+"Kycle has the permissions it needs" = "Kycle に必要なアクセス権はすべて許可されています";
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle は、Louis Pontoise と貢献者による AltTab のフォークです";
 "Kycle is ready" = "Kycle の準備ができました";
 "Kycle is running without Screen Recording permissions. %@ won’t show." = "Kycle は画面収録の権限なしで動作しています。%@は表示されません。";
@@ -122,7 +124,7 @@
 "Medium" = "中";
 "Menubar icon" = "メニューバーアイコン";
 "Middle" = "中央";
-"Minimize/Deminimize window" = "ウインドウの最小化切り替え";
+"Minimize or restore window" = "ウインドウを最小化または復元";
 "Miscellaneous" = "その他";
 "Move to Applications Folder" = "アプリケーションフォルダに移動";
 "Move to Applications folder?" = "アプリケーションフォルダに移動しますか?";
@@ -156,6 +158,7 @@
 "Red badge with number %@" = "数字%@の赤いバッジ";
 "Report a bug" = "バグを報告";
 "Report on current version" = "現在のバージョンについて報告";
+"Reset all settings?" = "すべての設定をリセットしますか？";
 "Reset settings and restart" = "設定をリセットして再起動";
 "Restart Now" = "今すぐ再起動";
 "Safari — Food" = "Safari — 料理";
@@ -171,6 +174,7 @@
 "Select windows using arrow keys" = "矢印キーでウインドウを選択";
 "Select windows using vim keys" = "Vim キーでウインドウを選択";
 "Send feedback" = "フィードバックを送信";
+"Send Feedback…" = "フィードバックを送信…";
 "Settings imported" = "設定を読み込みました";
 "Settings…" = "設定…";
 "Shortcut" = "ショートカット";

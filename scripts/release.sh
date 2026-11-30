@@ -88,8 +88,11 @@ echo "Releasing $TAG from commit $COMMIT"
 
 # The release must be buildable from its tagged source alone, so the gitignored local file may only
 # choose who signs it.
+[ -z "${XCODE_XCCONFIG_FILE:-}" ] || die "XCODE_XCCONFIG_FILE is set; a release must not depend on uncommitted build settings"
 if [ -f config/local.xcconfig ]; then
-    extra_settings="$(sed -E 's://.*$::' config/local.xcconfig | awk -F= 'NF { gsub(/[[:space:]]/, "", $1); if ($1 != "CODE_SIGN_IDENTITY" && $1 != "DEVELOPMENT_TEAM") print $1 }' | sort -u | tr '\n' ' ')"
+    extra_settings="$(sed -E 's://.*$::' config/local.xcconfig | tr -d '\r' \
+        | awk -F= '{ n = $1; gsub(/[[:space:]]/, "", n); sub(/\[.*/, "", n) } n != "" && n != "CODE_SIGN_IDENTITY" && n != "DEVELOPMENT_TEAM" { print n }' \
+        | sort -u | tr '\n' ' ')"
     [ -z "$extra_settings" ] || die "config/local.xcconfig sets more than the signing identity (${extra_settings% }); a release must not depend on uncommitted build settings"
 fi
 
@@ -124,6 +127,9 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info LSMinimumSystemVersion)" = "$MIN_SYSTEM_VERSION" ] || die "LSMinimumSystemVersion is '$(info LSMinimumSystemVersion)', expected $MIN_SYSTEM_VERSION"
 [ "$(info CFBundleIdentifier)" = "$BUNDLE_ID" ] || die "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
 [ "$(info KycleSourceCommit)" = "$COMMIT" ] || die "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
+# Paths baked into the binary would publish the builder's user name and folder layout.
+! grep -rqF -- "$ROOT" "$APP" || die "the built app contains this checkout's path ($ROOT); look for #file or #filePath in the sources"
+! grep -rqF -- "$HOME/" "$APP" || die "the built app contains a path under your home folder"
 ED_PUBLIC_KEY="$(info SUPublicEDKey)" || die "the app's Info.plist has no SUPublicEDKey"
 [ "$ED_PUBLIC_KEY" = "$COMMITTED_ED_PUBLIC_KEY" ] || die "the app embeds SUPublicEDKey '$ED_PUBLIC_KEY', not the committed one in config/base.xcconfig; remove the override from config/local.xcconfig"
 codesign --verify --deep --strict "$APP" || die "codesign --verify --deep --strict rejected $APP"
@@ -296,7 +302,7 @@ EOF
 
 step "Done"
 echo "Output (not published):"
-ls -l "$ARCHIVE" "$APPCAST"
+ls -l "$ARCHIVE" "$APPCAST" "$NOTES"
 if [ "$NOTARIZED" = no ]; then
     warn "This build is NOT notarized. Gatekeeper blocks it on other Macs; don't publish it." \
          "Run again with KYCLE_NOTARY_PROFILE set to get a publishable build."
@@ -310,6 +316,7 @@ To publish, push commit ${COMMIT:0:12} to GitHub, then run:
     "${ARCHIVE#"$ROOT"/}" "${APPCAST#"$ROOT"/}"
 
 Edit ${NOTES#"$ROOT"/} first to say what changed; keep its line naming the source commit.
+Running this script again replaces that file.
 
 Installed copies poll https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml,
 so this release must be published as the latest one (not a draft or pre-release).

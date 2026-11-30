@@ -9,4 +9,4 @@ Kycle is a small volunteer project. Everyone taking part in it, in issues, pull 
 
 Maintainers may edit or remove comments, close or lock threads, and block people who do not follow this.
 
-To report a problem with someone's behaviour, contact a maintainer privately through their GitHub profile rather than replying in public.
+To report a problem with someone's behaviour, use GitHub's "Report content" option on the comment or profile. If the maintainers should act on it, open an issue that links to it, without repeating what was said.

@@ -86,9 +86,6 @@
 "App under the cursor" = "App under the cursor";
 
 /* No comment provided by engineer. */
-"Apparition delay of Switcher" = "Apparition delay of Switcher";
-
-/* No comment provided by engineer. */
 "Appearance" = "Appearance";
 
 /* No comment provided by engineer. */
@@ -133,11 +130,14 @@
 /* No comment provided by engineer. */
 "Check for updates periodically" = "Check for updates periodically";
 
-/* Menubar option */
+/* No comment provided by engineer. */
 "Check for updates…" = "Check for updates…";
 
-/* Menubar option */
-"Check permissions…" = "Check permissions…";
+/* Menubar option. Title case, as macOS menu items are in English */
+"Check for Updates…" = "Check for Updates…";
+
+/* Menubar option. Title case, as macOS menu items are in English */
+"Check Permissions…" = "Check Permissions…";
 
 /* Onboarding popover; opens Settings on Appearance */
 "Choose a style" = "Choose a style";
@@ -175,6 +175,9 @@
 /* Menubar option */
 "Debug Logs" = "Debug Logs";
 
+/* Settings > Appearance > Animations: a slider in milliseconds */
+"Delay before the switcher appears" = "Delay before the switcher appears";
+
 /* Name of the Accessibility permission since macOS 27: the first half of \"Device Control and Data Access\", as System Settings shows it */
 "Device Control" = "Device Control";
 
@@ -206,16 +209,19 @@
 "End" = "End";
 
 /* No comment provided by engineer. */
+"Enter or exit full screen" = "Enter or exit full screen";
+
+/* No comment provided by engineer. */
 "Exceptions" = "Exceptions";
 
 /* No comment provided by engineer. */
 "Export settings…" = "Export settings…";
 
-/* No comment provided by engineer. */
-"Fade in animation of Preview" = "Fade in animation of Preview";
+/* Settings > Appearance > Animations: a switch. The preview is the full-size image of the selected window */
+"Fade in the window preview" = "Fade in the window preview";
 
-/* No comment provided by engineer. */
-"Fade out animation of Switcher" = "Fade out animation of Switcher";
+/* Settings > Appearance > Animations: a switch */
+"Fade out the switcher when it closes" = "Fade out the switcher when it closes";
 
 /* No comment provided by engineer. */
 "Failed to import settings" = "Failed to import settings";
@@ -231,9 +237,6 @@
 
 /* No comment provided by engineer. */
 "Focus selected window" = "Focus selected window";
-
-/* No comment provided by engineer. */
-"Fullscreen/Defullscreen window" = "Fullscreen/Defullscreen window";
 
 /* No comment provided by engineer. */
 "General" = "General";
@@ -264,6 +267,9 @@
 "Hide colored circles on mouse hover" = "Hide colored circles on mouse hover";
 
 /* No comment provided by engineer. */
+"Hide or show app" = "Hide or show app";
+
+/* No comment provided by engineer. */
 "Hide Space number labels" = "Hide Space number labels";
 
 /* No comment provided by engineer. */
@@ -271,9 +277,6 @@
 
 /* No comment provided by engineer. */
 "Hide windows" = "Hide windows";
-
-/* No comment provided by engineer. */
-"Hide/Show app" = "Hide/Show app";
 
 /* No comment provided by engineer. */
 "Hold" = "Hold";
@@ -316,6 +319,9 @@
 
 /* No comment provided by engineer. */
 "Kycle couldn’t start." = "Kycle couldn’t start.";
+
+/* Permissions window title, once both permissions are granted */
+"Kycle has the permissions it needs" = "Kycle has the permissions it needs";
 
 /* About window; links to the upstream project */
 "Kycle is a fork of AltTab by Louis Pontoise and contributors" = "Kycle is a fork of AltTab by Louis Pontoise and contributors";
@@ -372,7 +378,7 @@
 "Middle" = "Middle";
 
 /* No comment provided by engineer. */
-"Minimize/Deminimize window" = "Minimize/Deminimize window";
+"Minimize or restore window" = "Minimize or restore window";
 
 /* No comment provided by engineer. */
 "Miscellaneous" = "Miscellaneous";
@@ -473,6 +479,9 @@
 /* No comment provided by engineer. */
 "Report on current version" = "Report on current version";
 
+/* Alert title, above “You can’t undo this action.” */
+"Reset all settings?" = "Reset all settings?";
+
 /* No comment provided by engineer. */
 "Reset settings and restart" = "Reset settings and restart";
 
@@ -515,8 +524,11 @@
 /* No comment provided by engineer. */
 "Select windows using vim keys" = "Select windows using vim keys";
 
-/* Menubar option */
+/* No comment provided by engineer. */
 "Send feedback" = "Send feedback";
+
+/* Menubar option. Title case, as macOS menu items are in English */
+"Send Feedback…" = "Send Feedback…";
 
 /* No comment provided by engineer. */
 "Settings imported" = "Settings imported";
