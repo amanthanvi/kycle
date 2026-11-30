@@ -1,7 +1,7 @@
 import Cocoa
 
-/// Draws the selection and hover rings under the tiles (`TileHighlightStyle`). Each ring is a plain border
-/// on a leaf layer, moved by assigning its frame, so a selection move costs no offscreen pass and no animation.
+/// Draws the selection and hover rings under the tiles (`TileHighlightStyle`). Each ring is a plain layer
+/// border, moved by assigning its frame, so a selection move costs no offscreen pass and no animation.
 class TileUnderLayer: CALayer {
     let focusedLayer = noAnimation { CALayer() }
     let hoveredLayer = noAnimation { CALayer() }

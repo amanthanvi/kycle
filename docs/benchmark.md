@@ -112,3 +112,12 @@ Two suffixes work on any scenario:
   round, so machine load affects both alike. The load average is recorded per run (`loadAverage`).
 - The switcher appears on screen for each summon (about half a second), and its panel takes keyboard focus
   while it is up.
+
+## Photographing the switcher
+
+`--bench-hold` (with `--benchmark suite --bench-windows=N --bench-style=…`, as `bench.py` launches it) sets up
+the synthetic windows and then summons nothing until the run's 3-minute deadline. Opening the switcher over the
+command-line port with `--qa-open=switcher` and asking `--qa-shown` for its window number then gives the same
+picture on any Mac, with no real window titles in it. Launch arguments pick the rest without touching the
+system: `-appearanceTheme 0` or `1` for light or dark, `-AppleAccentColor 1` (orange; `'<integer>-1</integer>'`
+for Graphite) for the accent, and `--qa-increase-contrast` draws the selection as Increase Contrast does.
