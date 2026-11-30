@@ -186,8 +186,13 @@ class TileView: FlippedView {
         applyCurrentStyle()
     }
 
-    private func applyTitleHalo() {
-        let halo = Appearance.titleHaloColor
+    /// The halo is drawn twice on purpose, on the label here and on the text in `baseTitleAttributes`. Either
+    /// one alone left a dark title on dark glass hard to read (compared on screen); and the text's own is
+    /// clipped at the label's edges when a long title fills it, which the label's is not.
+    /// During a search the label's is dropped: it lies under everything the label draws, so it showed through
+    /// the translucent pill behind a match and dimmed it (seen on screen in the dark theme).
+    private func applyTitleHalo(searching: Bool) {
+        let halo = searching ? nil : Appearance.titleHaloColor
         guard halo != titleHalo else { return }
         titleHalo = halo
         label.shadow = halo.map { TileView.makeTitleHalo($0) }
@@ -253,7 +258,6 @@ class TileView: FlippedView {
         let alignment: NSTextAlignment = style == .appIcons ? .center : .natural
         if label.alignment != alignment { label.alignment = alignment }
         label.isHidden = style == .appIcons
-        applyTitleHalo()
         rebuildDockLabelIconIfIconSizeChanged()
     }
 
@@ -392,6 +396,7 @@ class TileView: FlippedView {
     private func applySearchHighlight() {
         let attributes = baseTitleAttributes()
         let query = Search.normalizedQuery(SwitcherSession.current?.searchQuery ?? "")
+        applyTitleHalo(searching: !query.isEmpty)
         let hasAppMatch = window_?.swAppMatchSpan != nil
         appIconHighlight.isHidden = query.isEmpty || !hasAppMatch
         if !appIconHighlight.isHidden {
@@ -432,6 +437,7 @@ class TileView: FlippedView {
         for range in visibleHighlightRanges(truncation.visibleToOriginal, highlightedIndexes, offsets) {
             attributed.addAttribute(TileTitleView.searchHighlightBackgroundKey, value: Appearance.searchMatchHighlightColor, range: range)
             attributed.addAttribute(.foregroundColor, value: Appearance.searchMatchForegroundColor, range: range)
+            attributed.removeAttribute(.shadow, range: range) // a match sits on its own pill; a halo would only smudge it
         }
         let visibleOriginalIndexes = Set(truncation.visibleToOriginal.compactMap { $0 })
         let hasHiddenHighlights = highlightedIndexes.contains { !visibleOriginalIndexes.contains($0) }
@@ -439,6 +445,7 @@ class TileView: FlippedView {
             let range = NSRange(location: offsets[ellipsisIndex], length: offsets[ellipsisIndex + 1] - offsets[ellipsisIndex])
             attributed.addAttribute(TileTitleView.searchHighlightBackgroundKey, value: Appearance.searchMatchHighlightColor, range: range)
             attributed.addAttribute(.foregroundColor, value: Appearance.searchMatchForegroundColor, range: range)
+            attributed.removeAttribute(.shadow, range: range) // a match sits on its own pill; a halo would only smudge it
         }
         label.attributedStringValue = attributed
     }

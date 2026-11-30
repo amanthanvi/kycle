@@ -84,8 +84,9 @@ final class AppearanceTests: XCTestCase {
         XCTAssertFalse(TileHighlightStyle.isGrey(red: 0.65, green: 0.5, blue: 0.35))
     }
 
-    /// The selection ring plus its inner stroke never reaches past the 5pt padding between a tile's edge
-    /// and its thumbnail, so the ring never covers the picture.
+    /// The selection ring plus its inner stroke is never wider than 5pt, the smallest inset any style leaves
+    /// between a tile's edge and its content (`Appearance.edgeInsetsSize`: App Icons before macOS 26), so the
+    /// ring never covers a picture.
     func testSelectionNeverReachesPastTheCellPadding() {
         for isTitles in [false, true] {
             for increaseContrast in [false, true] {

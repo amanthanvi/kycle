@@ -110,7 +110,7 @@ Settings, with no fill:
 |---|---|---|---|
 | Ring frame | the cell's `highlightFrame`, unchanged | `highlightFrame` (icon plus `edgeInsetsSize` above and below), unchanged | the row's `highlightFrame`, unchanged |
 | Ring width | 3 | 3 | 2 |
-| Gap to content | `intraCellPadding` (5) minus the ring width = 2 | the icon's own inset, ≥ 2 | 3 (text inset) |
+| Gap to content | `edgeInsetsSize` (12) minus the ring width = 9 | 5 or 6 minus the ring width = 2 or 3, plus the icon's own transparent margin | 7 minus the ring width = 5 |
 | Corner radius | `cellCornerRadius`, unchanged | `cellCornerRadius`, unchanged | `cellCornerRadius`, unchanged |
 | Fill | none | none | 8% accent, kept: a row of text has no picture to tint, and the fill helps the eye run along the row |
 | Selected title | unchanged (not built) | semibold on macOS 26 and later (already) | unchanged (not built) |
@@ -152,7 +152,8 @@ behind it, while the title takes its colour from the theme. A light theme over a
 title on dark glass, and a dark theme over a white page a white title on pale glass. The title now carries
 a halo in the colour opposite to its own (`Appearance.titleHaloColor`, 2.5pt blur, on the text and on the
 label). Checked on screen in both themes over a white and a black backdrop: readable in all four, and
-the halo does not show where the backdrop matches the theme.
+the halo does not show where the backdrop matches the theme. During a search the label's halo is dropped
+and matched characters carry none, so the yellow pill behind a match stays clean.
 
 ### Behaviour
 
@@ -173,10 +174,14 @@ the halo does not show where the backdrop matches the theme.
 
 ### Cost
 
-One property change per selection change (`borderColor` stays, `backgroundColor` becomes clear,
-`borderWidth` per style), on a layer that is already updated then. No offscreen pass: the ring is a
-plain border on a leaf layer. The summon path resolves four colours once, where every selection move
-used to resolve two.
+A selection move assigns the same properties as before on the two shared layers (frame, corner radius,
+fill, border colour and width); with Increase Contrast it also places the inner stroke, one sublayer of the
+selection layer. The ring itself is a plain layer border, with no offscreen pass. The summon path resolves
+the colours once, where every selection move used to resolve two. Measured against the filled look:
+selection moves and first frame unchanged (the benchmark, 200 windows, each style).
+
+The App Icons title halo is the one new offscreen pass: a layer shadow under the one or two titles that
+style shows at a time, on macOS 26 and later only.
 
 ### Later, each behind its own decision
 

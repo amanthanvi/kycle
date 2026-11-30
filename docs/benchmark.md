@@ -87,6 +87,9 @@ or `large` (200), use a synthetic window set (`BenchmarkFixturePlan`), identical
 - **Not exercised:** ScreenCaptureKit, accessibility discovery, and the post-show reconcile
   (`Applications.manuallyRefreshAllWindows`) and Space sync, which would rightly discard windows the
   WindowServer never issued. No real process enters the model while the fixture is active.
+- **Known gap:** about once in thirty launches a real app still gets into the model (seen twice, cause not
+  found). `windowsInModel` is then one more than the scenario asked for and `sameLayout` is false: discard
+  that run.
 - **Real:** everything else the switcher does: filtering, sorting, selection, layout, tile views, text, icons
   (rendered from /System/Applications), search, CoreAnimation and the panel.
 
@@ -116,7 +119,8 @@ Two suffixes work on any scenario:
 ## Photographing the switcher
 
 `--bench-hold` (with `--benchmark suite --bench-windows=N --bench-style=…`, as `bench.py` launches it) sets up
-the synthetic windows and then summons nothing until the run's 3-minute deadline. Opening the switcher over the
+the synthetic windows and then summons nothing until the run's 3-minute deadline, where it ends like a stalled
+run (`stalledAt.…` in its report). Opening the switcher over the
 command-line port with `--qa-open=switcher` and asking `--qa-shown` for its window number then gives the same
 picture on any Mac, with no real window titles in it. Launch arguments pick the rest without touching the
 system: `-appearanceTheme 0` or `1` for light or dark, `-AppleAccentColor 1` (orange; `'<integer>-1</integer>'`
