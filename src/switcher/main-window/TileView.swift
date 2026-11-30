@@ -10,6 +10,8 @@ class TileView: FlippedView {
     var appIcon = LightImageLayer()
     var appIconHighlight = noAnimation { CALayer() }
     var label = TileTitleView(font: Appearance.font)
+    private var titleHalo: NSColor?
+    private static let titleHaloRadius = CGFloat(2.5)
     var statusIcons = StatusIconsView()
     var dockLabelIcon = TileFontIconView(badgeSize: TileFontIconView.badgeBaseSize(forIconSize: TileView.iconSize().width))
     var windowlessAppIndicator = WindowlessAppIndicator(tooltip: TileView.noOpenWindowToolTip)
@@ -184,6 +186,20 @@ class TileView: FlippedView {
         applyCurrentStyle()
     }
 
+    private func applyTitleHalo() {
+        let halo = Appearance.titleHaloColor
+        guard halo != titleHalo else { return }
+        titleHalo = halo
+        label.shadow = halo.map { TileView.makeTitleHalo($0) }
+    }
+
+    private static func makeTitleHalo(_ color: NSColor) -> NSShadow {
+        let shadow = NSShadow()
+        shadow.shadowColor = color
+        shadow.shadowBlurRadius = titleHaloRadius
+        return shadow
+    }
+
     private func applyShadows() {
         thumbnail.applyShadow(TileView.makeThumbnailShadow(Appearance.imagesShadowColor))
         appIcon.applyShadow(TileView.makeAppIconShadow(Appearance.imagesShadowColor))
@@ -237,6 +253,7 @@ class TileView: FlippedView {
         let alignment: NSTextAlignment = style == .appIcons ? .center : .natural
         if label.alignment != alignment { label.alignment = alignment }
         label.isHidden = style == .appIcons
+        applyTitleHalo()
         rebuildDockLabelIconIfIconSizeChanged()
     }
 
@@ -431,7 +448,9 @@ class TileView: FlippedView {
         paragraphStyle.alignment = label.alignment
         paragraphStyle.baseWritingDirection = .leftToRight
         paragraphStyle.lineBreakMode = forceClipping ? .byClipping : label.lineBreakMode
-        return [.foregroundColor: Appearance.fontColor, .font: Appearance.font, .paragraphStyle: paragraphStyle]
+        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: Appearance.fontColor, .font: Appearance.font, .paragraphStyle: paragraphStyle]
+        if let halo = Appearance.titleHaloColor { attributes[.shadow] = TileView.makeTitleHalo(halo) }
+        return attributes
     }
 
     /// The title the tile draws is built from the app name, the window title, or both joined by " - ",
