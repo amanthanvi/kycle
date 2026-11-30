@@ -30,6 +30,9 @@ enum BenchmarkFixture {
         for (i, spec) in plan.windows.enumerated() {
             makeWindow(i, spec, apps[spec.appIndex])
         }
+        // The synthetic world's inventory has landed and holds no real surface. Left pending, the first summon
+        // would wait out the launch-inventory grace (`App.launchInventoryGraceInMs`) as if launch were unfinished.
+        WindowSurfaceInventory.replace([])
         Logger.info { "benchmark fixture: \(apps.count) apps, \(plan.windows.count) windows" }
     }
 
