@@ -1,6 +1,6 @@
 # Releasing Kycle
 
-Releases are built on the maintainer's Mac by `scripts/release.sh`. The script builds, signs, packages and checks a release. It does not publish, tag, push or upload anything; you do that afterwards with the `gh` command it prints.
+Releases are built on the maintainer's Mac by `scripts/release.sh`. The script builds, signs, notarizes, packages and checks a release. It does not publish, tag, push or upload anything; you do that afterwards with the `gh` command it prints.
 
 ## Prerequisites (one-time)
 
@@ -45,17 +45,23 @@ The script:
 1. checks the version, the tools, that the tree is clean, and that `config/local.xcconfig` sets nothing besides the signing identity (so the release depends only on committed build settings);
 2. does a clean Release build with that version (log in `build/release/xcodebuild.log`);
 3. checks the version keys, that the app records the commit it was built from (`KycleSourceCommit` in its `Info.plist`), that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
-4. zips the app with `ditto`;
-5. if a notary profile is set: submits the zip to Apple's notary service, waits, staples the ticket to the app, checks it with Gatekeeper and zips it again;
-6. signs the zip with `sign_update --account kycle` (or `--ed-key-file` when `KYCLE_SPARKLE_KEY_FILE` is set) and checks the signature against the `SUPublicEDKey` in the built app;
+4. if a notary profile is set: zips the app (a throwaway file, because Apple's notary service doesn't accept tar archives), submits that zip, waits, staples the ticket to the app and checks it with Gatekeeper;
+5. archives the app as `Kycle-<version>.tar.xz` (after stapling, so the ticket is inside), unpacks the archive again and requires the result to be identical to the built app (every file hash, symlink and permission) and to pass `codesign --verify --deep --strict`;
+6. signs the archive with `sign_update --account kycle` (or `--ed-key-file` when `KYCLE_SPARKLE_KEY_FILE` is set) and checks the signature against the `SUPublicEDKey` in the built app;
 7. writes `appcast.xml`, listing just this release: version, minimum macOS (`MACOSX_DEPLOYMENT_TARGET` from `config/base.xcconfig`), download URL, size and EdDSA signature;
 8. writes `release-notes.md`, which names the source commit. Fill in what changed before publishing, after your last run of the script: each run replaces the file.
 
-It leaves `build/release/v<version>/Kycle-<version>.zip`, `appcast.xml` and `release-notes.md` there, plus the app's `.dSYM` for symbolicating crash logs (`build/` is gitignored). Re-running it replaces that release's output. The `gh release create` command is printed only for a notarized build.
+It leaves `build/release/v<version>/Kycle-<version>.tar.xz`, `appcast.xml` and `release-notes.md` there, plus the `.dSYM` of the app and of Sparkle for symbolicating crash logs (`build/` is gitignored). Re-running it replaces that release's output. The `gh release create` command is printed only for a notarized build.
 
 ### How Sparkle's helpers are signed
 
 Sparkle's `Autoupdate` and `Updater.app` are vendored ad-hoc signed. `Autoupdate` is exactly as Sparkle ships it; `Updater.app` has its `Info.plist` localization entries edited by `vendor/scripts/update_sparkle.sh` and is then ad-hoc sealed again. The app's "Copy Sparkle Helpers" build phase (`scripts/copy_sparkle_helpers.sh`) signs each helper, and then `Sparkle.framework`, with the identity the build uses: hardened runtime, a secure timestamp in Release, no `--deep`. This follows Sparkle's [manual re-signing instructions](https://sparkle-project.org/documentation/sandboxing/#code-signing). So a release only contains code signed by you.
+
+### Why a tar.xz
+
+The download is a `.tar.xz`, about a third smaller than the zip it replaced (2.51 MB against 3.68 MB for the same build). Sparkle picks its unarchiver from the downloaded file's name, which it takes from the response's suggested filename, so the asset must keep the `.tar.xz` ending. For that suffix its installer helper (`Autoupdate`) runs `/usr/bin/tar -zxC <directory>` (Sparkle 2.9.1, `Autoupdate/SUPipedUnarchiver.m` lines 26-28 and 39). The `-z` is harmless on an xz file: macOS's `tar` is bsdtar, which recognizes the compression itself. Nothing has to be installed on the user's Mac, and nothing in the app changes. The enclosure's `type` stays `application/octet-stream`, which Sparkle doesn't use to choose an unarchiver.
+
+People who download the release by hand can open it with a double-click: Archive Utility unpacks a `.tar.xz` to an identical app.
 
 ## Publishing
 
@@ -63,7 +69,7 @@ Push the commit you built from, then run the `gh release create` command the scr
 
 ```sh
 gh release create v12.0.0 --repo amanthanvi/kycle --target <commit> --title "Kycle 12.0.0" --notes-file build/release/v12.0.0/release-notes.md \
-  build/release/v12.0.0/Kycle-12.0.0.zip build/release/v12.0.0/appcast.xml
+  build/release/v12.0.0/Kycle-12.0.0.tar.xz build/release/v12.0.0/appcast.xml
 ```
 
 That creates the `v12.0.0` tag on GitHub and uploads both files. Publish it as a normal release, not a draft or pre-release, so it becomes the "latest" one. You can edit the notes on GitHub afterwards, and add the release to `changelog.md`.
@@ -73,10 +79,10 @@ That creates the `v12.0.0` tag on GitHub and uploads both files. Publish it as a
 The app's feed URL is `https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml`, and GitHub redirects it to the `appcast.xml` attached to the latest release. Sparkle then:
 
 1. compares the item's `sparkle:version` with the installed `CFBundleVersion`, and skips the update if the Mac's macOS is older than `sparkle:minimumSystemVersion`;
-2. downloads the zip from the enclosure URL, which points at that same release;
-3. checks the zip's EdDSA signature against the `SUPublicEDKey` built into the installed copy, and the new app's Apple code signature against the installed copy's.
+2. downloads the archive from the enclosure URL, which points at that same release;
+3. checks the archive's EdDSA signature against the `SUPublicEDKey` built into the installed copy, and the new app's Apple code signature against the installed copy's.
 
-So each release must upload its own `appcast.xml`, and the zip name and tag must match what the appcast says. The script makes sure of both.
+So each release must upload its own `appcast.xml`, and the archive name and tag must match what the appcast says. The script makes sure of both.
 
 ## Automating this later
 
