@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Self-test of the benchmark driver's statistics and scenario names. Run by ai/test.sh."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bench  # noqa: E402
+
+
+class BenchTests(unittest.TestCase):
+    def test_percentile_nearest_rank(self):
+        values = list(range(1, 21))
+        self.assertEqual(bench.percentile(values, 95), 19)
+        self.assertEqual(bench.percentile(values, 50), 10)
+        self.assertEqual(bench.percentile([7], 95), 7)
+        self.assertIsNone(bench.percentile([], 95))
+
+    def test_summary(self):
+        s = bench.summarize([4, 1, 3, 2, None])
+        self.assertEqual((s["n"], s["min"], s["median"], s["p95"], s["mean"]), (4, 1, 2.5, 4, 2.5))
+        self.assertIsNone(bench.summarize([]))
+
+    def test_scenarios(self):
+        self.assertEqual(bench.scenario_args("thumbnails-50"), ["--bench-windows=50", "--bench-style=thumbnails"])
+        self.assertEqual(bench.scenario_args("titles-large"), ["--bench-windows=200", "--bench-style=titles"])
+        self.assertEqual(bench.scenario_args("real-appIcons"), ["--bench-windows=0", "--bench-style=appIcons"])
+        self.assertIn("--bench-exit-when-ready", bench.scenario_args("launch"))
+        with self.assertRaises(SystemExit):
+            bench.scenario_args("grid-10")
+
+    def test_aggregate_pools_warm_samples_and_per_run_values(self):
+        runs = [{"samples": {"firstFrame": [1, 2]}, "cold": {"firstFrame": 9}, "values": {"launchToReadyMs": 5},
+                 "timeouts": {"complete": 1}, "load": [3, 4]},
+                {"samples": {"firstFrame": [3]}, "cold": {"firstFrame": 7}, "values": {"launchToReadyMs": 6},
+                 "timeouts": {}, "load": [5, 6]},
+                {"error": "timeout"}]
+        a = bench.aggregate(runs)
+        self.assertEqual(a["metrics"]["firstFrame"]["n"], 3)
+        self.assertEqual(a["metrics"]["cold.firstFrame"]["median"], 8)
+        self.assertEqual(a["metrics"]["launchToReadyMs"]["n"], 2)
+        self.assertEqual(a["timeouts"], {"complete": 1})
+        self.assertEqual(a["errors"], ["timeout"])
+
+    def test_compare_ratio(self):
+        m = lambda med, p95: {"metrics": {"firstFrame": {"median": med, "p95": p95}}}
+        c = bench.compare({"s": {"a": m(10, 20), "b": m(2, 4)}}, ["a", "b"])
+        self.assertEqual(c["s"]["b"]["firstFrame"]["ratioMedian"], 5)
+        self.assertEqual(c["s"]["b"]["firstFrame"]["ratioP95"], 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -9,9 +9,19 @@ final class BenchmarkRunner {
     static let shortcutIndex = 0
     private static var remainingCycles = 0
 
+    static let config = BenchmarkConfig.parse(CommandLine.arguments)
+
+    /// Runs right after `Preferences.initialize`, for the modes that need settings in place before launch reads them.
+    static func prepareIfNeeded() {
+        guard case .suite(let options) = config?.mode else { return }
+        BenchmarkSuite.prepare(options)
+    }
+
     static func startIfNeeded() {
-        guard let config = BenchmarkConfig.parse(CommandLine.arguments) else { return }
+        guard let config else { return }
         switch config.mode {
+        case .suite(let options):
+            BenchmarkSuite.start(options)
         case .launch:
             scheduleTerminate(after: launchDuration)
         case .showUi(let count):
@@ -47,6 +57,7 @@ struct BenchmarkConfig {
     enum Mode {
         case launch
         case showUi(Int)
+        case suite(BenchmarkSuiteOptions)
     }
 
     let mode: Mode
@@ -56,6 +67,7 @@ struct BenchmarkConfig {
         let mode = args[index + 1]
         if mode == "launch" { return BenchmarkConfig(mode: .launch) }
         if mode == "showUi" { return parseShowUi(args, index) }
+        if mode == "suite" { return BenchmarkSuiteOptions.parse(args).map { BenchmarkConfig(mode: .suite($0)) } }
         print("Unsupported benchmark mode: \(mode)")
         return nil
     }

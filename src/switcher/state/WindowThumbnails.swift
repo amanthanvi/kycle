@@ -167,6 +167,9 @@ enum WindowThumbnails {
             }
         }
         guard (!eligibleWindows.isEmpty || windowRemoved) else { return }
+        #if DEBUG
+        if BenchmarkFixture.capture(eligibleWindows, source, prioritizedIds) { return }
+        #endif
         // ScreenCaptureKit's capture path is unreliable before macOS 26: macOS 14 crashes inside Apple's own
         // teardown (-[SCStreamManager serverDidDisconnect], a top crash in 11.3.0) and macOS 15 hits the bugs
         // in #5190 (https://github.com/lwouis/alt-tab-macos/issues/5190). Apple rewrote ScreenCaptureKit's

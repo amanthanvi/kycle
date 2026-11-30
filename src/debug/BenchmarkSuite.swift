@@ -1,0 +1,293 @@
+#if DEBUG
+import Cocoa
+
+/// `--benchmark suite`: summons the switcher `iterations + 1` times and times what the user waits for, from
+/// inside the process. `ai/bench.sh` launches it, collects the JSON it writes, and compares builds.
+///
+/// Every summon goes through `App.showUi`, the function the global shortcut calls, so the time the OS takes
+/// to deliver the shortcut itself is not in these numbers. Each step is timed to the commit that puts its
+/// result on screen (`BenchmarkProbe.afterCommit`).
+final class BenchmarkSuite {
+    private static var current: BenchmarkSuite?
+    private let options: BenchmarkSuiteOptions
+    private var samples = [String: [Double]]()
+    private var cold = [String: Double]()
+    private var values = [String: Any]()
+    private var timeouts = [String: Int]()
+    private var thumbnailsAtSummon = [CGWindowID: ObjectIdentifier]()
+    private var iteration = 0
+    private static let stepTimeout = 5.0
+    private static let gapBetweenSummons = 0.3
+    private static let openIdleWindow = 0.3
+    private static let closedIdleWindow = 5.0
+
+    private init(_ options: BenchmarkSuiteOptions) {
+        self.options = options
+    }
+
+    /// Launch-time half: runs right after `Preferences.initialize`, before anything reads a shortcut or
+    /// draws a menubar item. Expects `--qa-pristine-prefs`, which puts every default in the argument domain;
+    /// these overrides go on top of it there, so nothing is written to the saved settings.
+    static func prepare(_ options: BenchmarkSuiteOptions) {
+        var overrides: [String: Any] = [
+            "appearanceStyle": "\(BenchmarkSuiteOptions.Style.allCases.firstIndex(of: options.style)!)",
+            "menubarIconShown": "false",
+            "settingsWindowShownOnFirstLaunch": "true",
+        ]
+        if let delay = options.displayDelayMs { overrides["windowDisplayDelay"] = "\(delay)" }
+        // A benchmark instance must not answer the owner's own shortcuts, and keys typed while its panel is
+        // key must not close, quit, hide or focus a real window.
+        let disabled = (0..<Preferences.maxShortcutCount).map { Preferences.indexToName("nextWindowShortcut", $0) }
+            + ["focusWindowShortcut", "closeWindowShortcut", "minDeminWindowShortcut", "toggleFullscreenWindowShortcut",
+               "quitAppShortcut", "hideShowAppShortcut"]
+        disabled.forEach { overrides[$0] = Preferences.shortcutStorage(nil, "") }
+        let domain = UserDefaults.argumentDomain
+        let pinned = UserDefaults.standard.volatileDomain(forName: domain)
+        UserDefaults.standard.removeVolatileDomain(forName: domain)
+        UserDefaults.standard.setVolatileDomain(pinned.merging(overrides) { _, override in override }, forName: domain)
+        overrides.keys.forEach { CachedUserDefaults.removeFromCache($0) }
+        Preferences.invalidateAllCache()
+    }
+
+    static func start(_ options: BenchmarkSuiteOptions) {
+        let suite = BenchmarkSuite(options)
+        current = suite
+        suite.recordLaunch()
+    }
+
+    // MARK: launch
+
+    private func recordLaunch() {
+        values["launchToReadyMs"] = BenchmarkProbe.secondsSinceProcessStart().map { $0 * 1000 }
+        values["footprintAtReadyMB"] = BenchmarkProbe.footprintMB().current
+        BenchmarkProbe.install()
+        if options.isSynthetic {
+            let t = BenchmarkProbe.now
+            BenchmarkFixture.install(BenchmarkFixturePlan.make(windowCount: options.windowCount))
+            values["fixtureBuildMs"] = (BenchmarkProbe.now - t) * 1000
+            after(2.0) { self.settled() }
+        } else {
+            waitForInventory(deadline: BenchmarkProbe.now + 15)
+        }
+    }
+
+    /// The launch inventory is asked for 1s after launch and lands a few hundred ms later.
+    private func waitForInventory(deadline: Double) {
+        let landed = !Windows.list.isEmpty && !WindowSurfaceInventory.isDiscoveryPending
+        guard landed || BenchmarkProbe.now > deadline else {
+            after(0.05) { self.waitForInventory(deadline: deadline) }
+            return
+        }
+        values["launchToInventoryMs"] = landed ? BenchmarkProbe.secondsSinceProcessStart().map { $0 * 1000 } : nil
+        after(2.0) { self.settled() }
+    }
+
+    private func settled() {
+        values["footprintAfterSetupMB"] = BenchmarkProbe.footprintMB().current
+        values["windowsInModel"] = Windows.list.count
+        guard !options.exitWhenReady else { finish(); return }
+        let cpu = BenchmarkProbe.cpuSeconds()
+        after(Self.closedIdleWindow) {
+            self.values["closedIdleCpuPercent"] = (BenchmarkProbe.cpuSeconds() - cpu) / Self.closedIdleWindow * 100
+            self.summon()
+        }
+    }
+
+    // MARK: one summon
+
+    private func summon() {
+        guard iteration <= options.iterations else { finish(); return }
+        thumbnailsAtSummon = currentThumbnails()
+        let cpu = BenchmarkProbe.cpuSeconds()
+        let t0 = BenchmarkProbe.now
+        App.showUi(0)
+        waitFor("firstFrame", since: t0, until: { SwitcherSession.current?.panelShownAt != nil }) {
+            self.waitForComplete(t0) {
+                self.measureOpenIdle {
+                    self.navigate(self.options.navigationSteps) {
+                        self.search(Array(self.options.query)) {
+                            self.dismiss(cpu)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func waitForComplete(_ t0: Double, _ then: @escaping () -> Void) {
+        values["visibleTiles"] = viewportTiles().count
+        waitFor("complete", since: t0, until: { self.isComplete(fresh: false) }) {
+            guard self.options.style == .thumbnails else { then(); return }
+            self.waitFor("thumbnailsFresh", since: t0, until: { self.isComplete(fresh: true) }) {
+                self.values["staleTiles"] = self.staleTileCount()
+                then()
+            }
+        }
+    }
+
+    private func measureOpenIdle(_ then: @escaping () -> Void) {
+        let cpu = BenchmarkProbe.cpuSeconds()
+        after(Self.openIdleWindow) {
+            self.record("openIdleCpuPercent", (BenchmarkProbe.cpuSeconds() - cpu) / Self.openIdleWindow * 100)
+            then()
+        }
+    }
+
+    private func navigate(_ remaining: Int, _ then: @escaping () -> Void) {
+        guard remaining > 0, SwitcherSession.isActive else { then(); return }
+        let selected = SwitcherSession.current?.selectedIndex
+        let t = BenchmarkProbe.now
+        App.cycleSelection(.leading)
+        if SwitcherSession.current?.selectedIndex == selected { timeouts["navigationDidNotMove", default: 0] += 1 }
+        waitFor("navigation", since: t, until: { true }) {
+            DispatchQueue.main.async { self.navigate(remaining - 1, then) }
+        }
+    }
+
+    /// Typed through the field editor's `insertText`, the call a keystroke ends in once AppKit has routed it,
+    /// so the text system and the `textDidChange` path run exactly as they do for a key.
+    private func search(_ remaining: [Character], _ then: @escaping () -> Void) {
+        guard !TilesView.isSearchEditing else { type(remaining, then); return }
+        TilesView.enableSearchEditing()
+        after(0.05) { self.type(remaining, then) }
+    }
+
+    private func type(_ remaining: [Character], _ then: @escaping () -> Void) {
+        guard let character = remaining.first, SwitcherSession.isActive else {
+            values["searchResults"] = Windows.list.filter { Windows.shouldDisplay($0) }.count
+            then()
+            return
+        }
+        guard let editor = TilesView.searchField.currentEditor() as? NSTextView else {
+            timeouts["searchFieldNotEditing", default: 0] += 1
+            then()
+            return
+        }
+        let t = BenchmarkProbe.now
+        editor.insertText(String(character), replacementRange: editor.selectedRange())
+        waitFor("searchKeystroke", since: t, until: { true }) {
+            DispatchQueue.main.async { self.type(Array(remaining.dropFirst()), then) }
+        }
+    }
+
+    private func dismiss(_ cpuAtSummon: Double) {
+        App.hideUi()
+        after(Self.gapBetweenSummons) {
+            self.record("cpuMsPerSummon", (BenchmarkProbe.cpuSeconds() - cpuAtSummon) * 1000)
+            self.iteration += 1
+            self.summon()
+        }
+    }
+
+    // MARK: completeness
+
+    private func viewportTiles() -> [TileView] {
+        guard let scrollView = TilesView.scrollView else { return [] }
+        let visible = scrollView.documentVisibleRect
+        let count = min(TilesView.recycledViews.count, Windows.list.count)
+        return TilesView.recycledViews.prefix(count).filter { $0.frame != .zero && $0.window_ != nil && visible.intersects($0.frame) }
+    }
+
+    /// Every tile in the viewport has its title, its icon and, in the Thumbnails style, the window's
+    /// screenshot (not the app-icon placeholder); with `fresh`, a screenshot delivered during this summon.
+    private func isComplete(fresh: Bool) -> Bool {
+        let tiles = viewportTiles()
+        guard TilesPanel.shared.isVisible, !tiles.isEmpty else { return false }
+        return tiles.allSatisfy { tileIsComplete($0, fresh) }
+    }
+
+    private func tileIsComplete(_ tile: TileView, _ fresh: Bool) -> Bool {
+        guard let window = tile.window_ else { return false }
+        if !tile.label.isHidden && tile.label.stringValue.isEmpty { return false }
+        if !tile.appIcon.isHidden && tile.appIcon.contents == nil && window.icon != nil { return false }
+        guard !tile.thumbnail.isHidden, Self.canBeCaptured(window) else { return true }
+        guard let image = Self.image(window.thumbnail), (tile.thumbnail.contents as AnyObject?) === image else { return false }
+        return !fresh || thumbnailsAtSummon[window.cgWindowId!] != ObjectIdentifier(image)
+    }
+
+    private func staleTileCount() -> Int {
+        viewportTiles().filter { !tileIsComplete($0, true) }.count
+    }
+
+    private static func canBeCaptured(_ window: Window) -> Bool {
+        window.cgWindowId != nil && !window.isWindowlessApp && !window.isMinimized && !window.isHidden
+    }
+
+    private static func image(_ contents: CALayerContents?) -> AnyObject? {
+        switch contents {
+            case .cgImage(let image?): return image
+            case .pixelBuffer(let buffer?): return CVPixelBufferGetIOSurface(buffer)?.takeUnretainedValue()
+            default: return nil
+        }
+    }
+
+    private func currentThumbnails() -> [CGWindowID: ObjectIdentifier] {
+        var map = [CGWindowID: ObjectIdentifier]()
+        for window in Windows.list {
+            if let wid = window.cgWindowId, let image = Self.image(window.thumbnail) { map[wid] = ObjectIdentifier(image) }
+        }
+        return map
+    }
+
+    // MARK: plumbing
+
+    private func waitFor(_ metric: String, since t0: Double, until condition: @escaping () -> Bool, _ then: @escaping () -> Void) {
+        var done = false
+        BenchmarkProbe.afterCommit(when: condition) { t in
+            guard !done else { return }
+            done = true
+            self.record(metric, (t - t0) * 1000)
+            then()
+        }
+        after(Self.stepTimeout) {
+            guard !done else { return }
+            done = true
+            BenchmarkProbe.cancelWaiters()
+            self.timeouts[metric, default: 0] += 1
+            then()
+        }
+    }
+
+    /// The first summon after launch is the cold one: no thumbnail captured yet, every tile built for the
+    /// first time. It is reported on its own rather than mixed into the warm samples.
+    private func record(_ metric: String, _ value: Double) {
+        if iteration == 0 {
+            if cold[metric] == nil { cold[metric] = value }
+        } else {
+            samples[metric, default: []].append(value)
+        }
+    }
+
+    private func after(_ seconds: Double, _ block: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: block)
+    }
+
+    private func finish() {
+        let footprint = BenchmarkProbe.footprintMB()
+        values["footprintAtEndMB"] = footprint.current
+        values["footprintPeakMB"] = footprint.peak
+        let report: [String: Any] = [
+            "schema": 1,
+            "scenario": ["windows": options.windowCount, "style": options.style.rawValue, "iterations": options.iterations,
+                         "navigationSteps": options.navigationSteps, "query": options.query,
+                         "mode": options.isSynthetic ? "synthetic" : "real",
+                         "displayDelayMs": Preferences.windowDisplayDelayInMs],
+            "values": values,
+            "cold": cold,
+            "samples": samples,
+            "timeouts": timeouts,
+        ]
+        write(report)
+        App.shared.terminate(nil)
+    }
+
+    private func write(_ report: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]) else { return }
+        if let path = options.outputPath {
+            FileManager.default.createFile(atPath: path, contents: data)
+        } else {
+            FileHandle.standardOutput.write(data)
+        }
+    }
+}
+#endif

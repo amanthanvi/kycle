@@ -105,6 +105,9 @@ class Applications {
 
     /// The four correction passes, fired together behind the fixed throttle.
     static func manuallyRefreshAllWindows() {
+        #if DEBUG
+        guard !BenchmarkFixture.isActive else { return }
+        #endif
         fullRescanThrottler.throttleOrProceed {
             syncSpacesState()
             refreshWindowsViaWindowServer()
@@ -138,6 +141,9 @@ class Applications {
     /// throttled, and first in its pass so its correction lands before the best-effort window passes.
     /// Capture on main → query off-main → apply on main, like the other cross-thread refreshes here.
     static func syncSpacesState() {
+        #if DEBUG
+        guard !BenchmarkFixture.isActive else { return }
+        #endif
         let mainScreenUuid = Spaces.mainScreenUuid()
         let trackedWids = Windows.list.compactMap { $0.cgWindowId }
         let querySequence = Spaces.beginQuery()
@@ -1220,6 +1226,9 @@ class Applications {
     // ran off-main via ProcessCallScheduler. Runs on main; dedups by pid so it can't race a parallel creation.
     private static func createActualApp(_ runningApp: NSRunningApplication, _ pid: pid_t) {
         guard !(list.contains { $0.pid == pid }) else { return }
+        #if DEBUG
+        guard !BenchmarkFixture.refusesRealProcess(pid) else { return }
+        #endif
         list.append(Application(runningApp, pid: pid))
     }
 
@@ -1306,6 +1315,9 @@ class Applications {
     @discardableResult
     static func findOrCreate(_ pid: pid_t, evidence: ApplicationAdmissionEvidence = .discovery) -> Application? {
         if let app = (list.first { $0.pid == pid }) { return app }
+        #if DEBUG
+        guard !BenchmarkFixture.refusesRealProcess(pid) else { return nil }
+        #endif
         // A WindowServer row can name pid 0 (no owner). Asking LaunchServices about it fails 1,078 times a
         // pass and can never do anything else.
         guard pid > 0 else { return nil }
