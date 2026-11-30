@@ -244,7 +244,7 @@ private enum Icons {
 
     private static func landscape(_ p: Pen) {
         p.oval(CGPoint(x: 640, y: 370), 92, 0xFFF1C9)
-        p.polygon([CGPoint(x: 60, y: 800), CGPoint(x: 390, y: 470), CGPoint(x: 690, y: 800)], 0xFFFFFF, 0.6)
+        p.polygon([CGPoint(x: 60, y: 830), CGPoint(x: 390, y: 470), CGPoint(x: 720, y: 830)], 0xFFFFFF, 0.6)
         p.polygon([CGPoint(x: 300, y: 830), CGPoint(x: 630, y: 560), CGPoint(x: 980, y: 830), CGPoint(x: 980, y: 980),
                    CGPoint(x: 60, y: 980), CGPoint(x: 60, y: 830)], 0xFFFFFF, 0.92)
     }
