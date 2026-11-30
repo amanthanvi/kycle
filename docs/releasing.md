@@ -45,7 +45,7 @@ The script:
 1. checks the version, the tools, that the tree is clean, and that `config/local.xcconfig` sets nothing besides the signing identity (so the release depends only on committed build settings);
 2. does a clean Release build with that version (log in `build/release/xcodebuild.log`);
 3. checks the version keys, that the app records the commit it was built from (`KycleSourceCommit` in its `Info.plist`), that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
-4. zips the app with `ditto`;
+4. zips the app with `zip -9`;
 5. if a notary profile is set: submits the zip to Apple's notary service, waits, staples the ticket to the app, checks it with Gatekeeper and zips it again;
 6. signs the zip with `sign_update --account kycle` (or `--ed-key-file` when `KYCLE_SPARKLE_KEY_FILE` is set) and checks the signature against the `SUPublicEDKey` in the built app;
 7. writes `appcast.xml`, listing just this release: version, minimum macOS (`MACOSX_DEPLOYMENT_TARGET` from `config/base.xcconfig`), download URL, size and EdDSA signature.

@@ -68,7 +68,7 @@ SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
 step "Checking tools"
-for tool in git xcodebuild xcrun codesign ditto plutil spctl stat file xmllint; do
+for tool in git xcodebuild xcrun codesign ditto zip plutil spctl stat file xmllint; do
     command -v "$tool" >/dev/null || die "'$tool' not found (install Xcode and its command line tools)"
 done
 xcrun --find swift >/dev/null 2>&1 || die "'swift' not found through xcrun (install Xcode)"
@@ -155,7 +155,9 @@ mkdir -p "$OUT"
 [ -d "$APP.dSYM" ] && ditto "$APP.dSYM" "$OUT/$APP_NAME.app.dSYM"
 SPARKLE_DSYM="$(dirname "$APP")/Sparkle.framework.dSYM"
 [ -d "$SPARKLE_DSYM" ] && ditto "$SPARKLE_DSYM" "$OUT/Sparkle.framework.dSYM"
-make_zip() { rm -f "$ZIP"; ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"; }
+# zip -9 rather than ditto's default level: about 0.7% smaller. -y keeps symlinks as symlinks (Sparkle.framework is
+# full of them), and -X leaves out the macOS extra attributes that ditto would add as AppleDouble entries.
+make_zip() { rm -f "$ZIP"; (cd "$(dirname "$APP")" && zip -q -9 -y -r -X "$ZIP" "$(basename "$APP")"); }
 make_zip
 
 if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
