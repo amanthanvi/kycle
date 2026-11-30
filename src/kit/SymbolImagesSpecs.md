@@ -19,8 +19,8 @@ icon by its system symbol name.
 - Every symbol name exists on macOS 12, the deployment target. Space numbers use `0.circle` to `30.circle`.
 - Symbols draw in monochrome at regular weight: from macOS 13 some symbols (`laptopcomputer`) prefer a
   rendering mode with a translucent second layer.
-- The Appearance › Size icons are the app's own drawing (`MoonPhase`): the system's moon-phase symbols
-  need macOS 13 and swap their filled part between the light and dark appearances.
+- The Appearance › Size icons show fewer, larger tiles as the size grows (`square.grid.3x3`,
+  `square.grid.2x2`, `rectangle.split.2x1`), so the three read apart at 13pt.
 - The "app is hidden" icon is `slash.circle`, a slash inside the ring like the other status icons
   (`circle.slash` crosses the ring on macOS 27). The "on every Space" icon is `asterisk.circle`.
 - An inline symbol's cell is a circled symbol's advance wide (1.1709 × point size) and 0.85 × font height
@@ -41,7 +41,6 @@ Mirrors `SymbolImagesTests.swift` 1:1.
 - **testFromSymbolCropsToTheGlyph** — settings icons keep the sizes the layouts were built around.
 - **testFromSymbolCentresTheGlyphInsideItsMargin** — the margin is added evenly and the glyph stays centred.
 - **testRotatedSymbolPointsTheOtherWay** — `rotated180` turns the glyph upside down.
-- **testMoonPhasesFillMoreOfTheRingAsTheSizeGrows** — crescent, half, gibbous, filled on the left, in either theme.
 - **testInlineLayoutMatchesTypesetCircledGlyphs** — cells and glyph height at each switcher font size.
 - **testFlippedAndUnflippedContextsDrawTheSameGlyph** — upright and identically placed in both.
 - **testInlineGlyphSitsOnTheCellsBaseline** — the glyph is centred in its cell, half a cap height above the baseline.

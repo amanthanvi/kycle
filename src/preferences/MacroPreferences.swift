@@ -339,9 +339,9 @@ enum AppearanceSizePreference: CaseIterable, SfSymbolMacroPreference {
 
     var symbol: Symbols {
         switch self {
-            case .small: return .moonWaningGibbous
-            case .medium: return .moonLastQuarter
-            case .large: return .moonWaningCrescent
+            case .small: return .squareGrid3x3
+            case .medium: return .squareGrid2x2
+            case .large: return .rectangleSplit2x1
             case .auto: return .sparkles
         }
     }

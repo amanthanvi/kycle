@@ -129,6 +129,7 @@ class ExceptionsTab {
         segments.segmentStyle = .rounded
         segments.setWidth(28, forSegment: 0)
         segments.setWidth(28, forSegment: 1)
+        LabelAndControl.nameAddRemoveSegments(segments)
         countButtons = segments
         let row = NSStackView(views: [segments])
         row.orientation = .horizontal

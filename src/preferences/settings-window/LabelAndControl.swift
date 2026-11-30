@@ -114,9 +114,32 @@ class LabelAndControl: NSObject {
         return views
     }
 
+    /// The + and − segments under the shortcut and exception lists are symbols only; these name them
+    /// for VoiceOver and the pointer's tooltip.
+    static func nameAddRemoveSegments(_ segments: NSSegmentedControl) {
+        let names = [NSLocalizedString("Add", comment: "Name of the + button under a list (VoiceOver, tooltip)"),
+                     NSLocalizedString("Remove", comment: "Name of the − button under a list (VoiceOver, tooltip)")]
+        for (segment, name) in names.enumerated() {
+            segments.image(forSegment: segment)?.accessibilityDescription = name
+            segments.setToolTip(name, forSegment: segment)
+        }
+    }
+
     static func makeSwitch(_ rawName: String, extraAction: ActionClosure? = nil) -> Switch {
         let button = Switch(CachedUserDefaults.bool(rawName))
         _ = setupControl(button, rawName, extraAction: extraAction)
+        return button
+    }
+
+    /// A "Show …" switch over a stored `hide…` preference; see `ShowSwitch`.
+    static func makeInvertedSwitch(_ rawName: String, extraAction: ActionClosure? = nil) -> Switch {
+        let button = Switch(ShowSwitch.isOn(storedHide: CachedUserDefaults.bool(rawName)))
+        button.identifier = NSUserInterfaceItemIdentifier(rawName)
+        button.onAction = {
+            guard let control = $0 as? NSButton else { return }
+            Preferences.set(rawName, ShowSwitch.storedValue(isOn: control.state == .on))
+            extraAction?($0)
+        }
         return button
     }
 
@@ -357,7 +380,7 @@ class LabelAndControl: NSObject {
 
     private static func makeSuffix(_ controlName: String, _ text: String) -> NSTextField {
         let suffix = NSTextField(labelWithString: text)
-        suffix.textColor = .gray
+        suffix.textColor = .secondaryLabelColor
         suffix.identifier = NSUserInterfaceItemIdentifier(controlName + ControlIdentifierDiscriminator.SUFFIX.rawValue)
         SettingsSearchIndex.registerString(text)
         SettingsSearchIndex.registerTarget(SettingsSearchHighlight.highlightTarget(suffix))

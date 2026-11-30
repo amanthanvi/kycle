@@ -260,7 +260,7 @@ class TableGroupView: ClickHoverStackView {
         titleStackView.spacing = TableGroupView.rowIntraSpacing
         if let title {
             titleLabel.stringValue = title
-            titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
+            titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
             titleLabel.alignment = .natural
             titleLabel.lineBreakMode = .byWordWrapping
             titleLabel.maximumNumberOfLines = 0
@@ -277,7 +277,7 @@ class TableGroupView: ClickHoverStackView {
         if let subTitle {
             subTitleLabel.stringValue = subTitle
             subTitleLabel.font = NSFont.systemFont(ofSize: 12)
-            subTitleLabel.textColor = .gray
+            subTitleLabel.textColor = .secondaryLabelColor
             subTitleLabel.alignment = .natural
             subTitleLabel.lineBreakMode = .byWordWrapping
             subTitleLabel.maximumNumberOfLines = 0
@@ -410,6 +410,7 @@ class TableGroupView: ClickHoverStackView {
     /// Rows always go to the table opened last: `addNewTable` is what starts a new one.
     private func finalizeRow(rowInfo: RowInfo, rowView: ClickHoverStackView, isAddSeparator: Bool,
                              onClick: EventClosure?, onMouseEntered: EventClosure?, onMouseExited: EventClosure?) {
+        TableGroupView.labelControls(in: rowView, from: rowInfo.leftViews)
         rowInfo.previousSeparator = addSeparatorIfNeeded(isAddSeparator: isAddSeparator)
         tableStackViews.last?.addArrangedSubview(rowView)
         setRowViewEvents(rowView, onClick: onClick, onMouseEntered: onMouseEntered, onMouseExited: onMouseExited)
@@ -506,7 +507,7 @@ class TableGroupView: ClickHoverStackView {
     private func createSubLabel(with text: String) -> NSTextField {
         let subLabel = NSTextField(wrappingLabelWithString: text)
         subLabel.font = NSFont.systemFont(ofSize: 12)
-        subLabel.textColor = .gray
+        subLabel.textColor = .secondaryLabelColor
         subLabel.isSelectable = false
         subLabel.alignment = .left
         subLabel.lineBreakMode = .byWordWrapping
@@ -632,9 +633,36 @@ class TableGroupView: ClickHoverStackView {
         return ceil(boundingRect.height)
     }
 
+    /// The row's title is drawn by a separate label, so without this VoiceOver announces the row's
+    /// switch, menu or shortcut recorder with no name ("switch, off"). Controls that already carry a
+    /// title or a label of their own keep it.
+    static func labelControls(in row: NSView, from leftViews: [NSView]?) {
+        guard let title = leftViews?.compactMap({ ($0 as? LightLabel)?.stringValue }).first(where: { !$0.isEmpty }) else { return }
+        var pending = [row]
+        while let view = pending.popLast() {
+            pending.append(contentsOf: view.subviews)
+            guard let control = view as? NSControl, !(control is NSTextField) else { continue }
+            // A pop-up button's title is its selected item, not a name.
+            let ownTitle = control is NSPopUpButton ? "" : (control as? NSButton)?.title ?? ""
+            guard ownTitle.isEmpty, (control.accessibilityLabel() ?? "").isEmpty else { continue }
+            control.setAccessibilityLabel(title)
+        }
+    }
+
+    /// Hides or shows rows with the separator above each, keeping the rounded corners on the rows
+    /// that remain visible at either end.
+    func setRows(_ rows: [RowInfo], hidden: Bool) {
+        rows.forEach {
+            $0.view.isHidden = hidden
+            $0.previousSeparator?.isHidden = hidden
+        }
+        updateRowCornerRadius()
+    }
+
     private func updateRowCornerRadius() {
         let cornerRadius = TableGroupView.cardCornerRadius
-        rowInfoTables.forEach { table in
+        rowInfoTables.forEach { allRows in
+            let table = allRows.filter { !$0.view.isHidden }
             for (index, rowInfo) in table.enumerated() {
                 if table.count == 1 {
                     rowInfo.view.layer?.cornerRadius = cornerRadius

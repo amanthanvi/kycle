@@ -27,7 +27,7 @@ final class SymbolImagesTests: XCTestCase {
         let table = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         let introducedIn = try XCTUnwrap(table["symbols"] as? [String: String])
         let releases = try XCTUnwrap(table["year_to_release"] as? [String: [String: String]])
-        let names = Symbols.allCases.filter { MoonPhase($0) == nil }.map { $0.rawValue } + (0...30).map { "\($0).circle" }
+        let names = Symbols.allCases.map { $0.rawValue } + (0...30).map { "\($0).circle" }
         for name in names {
             XCTAssertNotNil(NSImage(systemSymbolName: name, accessibilityDescription: nil), name)
             let release = try XCTUnwrap(introducedIn[name], name)
@@ -55,7 +55,7 @@ final class SymbolImagesTests: XCTestCase {
     }
 
     func testFromSymbolCentresTheGlyphInsideItsMargin() {
-        for symbol in [Symbols.plus, .magnifyingglass, .sparkles, .moonWaningCrescent] {
+        for symbol in [Symbols.plus, .magnifyingglass, .sparkles, .squareGrid2x2] {
             let bare = NSImage.fromSymbol(symbol, pointSize: 13)
             let image = NSImage.fromSymbol(symbol, pointSize: 13, margin: 1)
             XCTAssertEqual(image.size.width, bare.size.width + 2, "\(symbol)")
@@ -70,20 +70,6 @@ final class SymbolImagesTests: XCTestCase {
         let rotated = try alpha(NSImage.fromSymbol(.arrowTriangleBranch, pointSize: 28, rotated180: true))
         XCTAssertGreaterThan(upright.top, upright.bottom)
         XCTAssertGreaterThan(rotated.bottom, rotated.top)
-    }
-
-    /// Small, medium and large read as a crescent, a half and a gibbous moon, the same in either theme.
-    func testMoonPhasesFillMoreOfTheRingAsTheSizeGrows() throws {
-        for appearance in [NSAppearance.Name.aqua, .darkAqua] {
-            var images = [NSImage]()
-            NSAppearance(named: appearance)!.performAsCurrentDrawingAppearance {
-                images = [Symbols.moonWaningCrescent, .moonLastQuarter, .moonWaningGibbous].map { $0.image(pointSize: 26) }
-            }
-            let phases = try images.map { try alpha($0) }
-            XCTAssertLessThan(phases[0].total, phases[1].total)
-            XCTAssertLessThan(phases[1].total, phases[2].total)
-            phases.forEach { XCTAssertGreaterThan($0.left, $0.right) }
-        }
     }
 
     // MARK: - Inline symbols

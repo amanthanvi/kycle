@@ -27,9 +27,6 @@ class ControlsTab {
     static var arrowKeysCheckbox: Switch!
     static var vimKeysCheckbox: Switch!
 
-    static var shortcutsWhenActiveSheet: ShortcutsWhenActiveSheet!
-    static var additionalControlsSheet: AdditionalControlsSheet!
-
     /// Map from a tab-segment `NSSegmentedControl` (Filtering / Appearance / Ordering) to the
     /// per-segment list of searchable strings. Consulted by
     /// `SettingsWindow.highlightTarget(_ segmentedControl:)` to bubble a search match into the
@@ -53,8 +50,8 @@ class ControlsTab {
         "closeWindowShortcut", "minDeminWindowShortcut", "toggleFullscreenWindowShortcut", "quitAppShortcut", "hideShowAppShortcut",
     ]
     /// Canonical id → localized label for the always-active ("when active") shortcuts. Single source
-    /// of truth: `ShortcutsWhenActiveSheet` reads its row titles from here, and `conflictLabel(_:)`
-    /// uses it to name a conflicting shortcut without needing its (possibly-unbuilt) sheet control.
+    /// of truth: `ControlsInlineGroups` reads its row titles from here, and `conflictLabel(_:)`
+    /// uses it to name a conflicting shortcut.
     static let staticShortcutLabels = [
         "focusWindowShortcut": NSLocalizedString("Focus selected window", comment: ""),
         "previousWindowShortcut": NSLocalizedString("Select previous window", comment: ""),
@@ -121,14 +118,8 @@ class ControlsTab {
         gestureEditorView = makeGestureEditor()
 
         let shortcutsView = makeShortcutsView()
-        let additionalControlsButton = NSButton(title: NSLocalizedString("Additional controls", comment: "") + "…", target: self, action: #selector(showAdditionalControlsSettings))
-        let shortcutsButton = NSButton(title: NSLocalizedString("Shortcuts when active", comment: "") + "…", target: self, action: #selector(showShortcutsSettings))
-        let tools = StackView([additionalControlsButton, shortcutsButton], .horizontal)
-        let view = TableGroupSetView(originalViews: [shortcutsView], toolsViews: [tools], padding: 0, bottomPadding: 0, othersAlignment: .leading, toolsAlignment: .trailing)
-
-        // Sheets are built lazily on first show. Pre-build search visibility is provided by
-        // their static `searchableStrings`, consulted through `SettingsSearchIndex`.
-
+        let groups = ControlsInlineGroups.makeGroups(width: SettingsWindow.contentWidth)
+        let view = TableGroupSetView(originalViews: [shortcutsView] + groups, padding: 0, bottomPadding: 0, othersAlignment: .leading)
         refreshShortcutUi()
         let initialBindIndex = (selectedShortcutIndex == gestureSelectionIndex) ? 0 : selectedShortcutIndex
         editor.bind(toShortcut: initialBindIndex)
@@ -138,8 +129,7 @@ class ControlsTab {
 
     static func cleanup() {
         NotificationCenter.default.removeObserver(&shortcutRowsScrollObserver)
-        shortcutsWhenActiveSheet = nil
-        additionalControlsSheet = nil
+        ControlsInlineGroups.cleanup()
         arrowKeysCheckbox = nil
         vimKeysCheckbox = nil
         shortcutControls.removeAll()
@@ -300,6 +290,7 @@ class ControlsTab {
         countButtons.segmentStyle = .rounded
         countButtons.setWidth(28, forSegment: 0)
         countButtons.setWidth(28, forSegment: 1)
+        LabelAndControl.nameAddRemoveSegments(countButtons)
         shortcutCountButtons = countButtons
         let buttonsRow = NSStackView(views: [countButtons])
         buttonsRow.orientation = .horizontal
@@ -342,22 +333,17 @@ class ControlsTab {
     /// Appearance / Ordering panes), but with a single dropdown for the gesture trigger and bound
     /// permanently to `Preferences.gestureIndex`. Built once, never rebinds.
     private static func makeGestureEditor() -> NSView {
+        // The advice and the button that acts on it are on screen, not in a hover popover, so the
+        // keyboard and VoiceOver reach them too.
         let message = NSLocalizedString("You may need to disable some conflicting system gestures", comment: "")
         let openTrackpad = NSButton(title: NSLocalizedString("Open Trackpad Settings…", comment: ""), target: self, action: #selector(openSystemGestures(_:)))
-        let infoBtn = LabelAndControl.makeInfoButton(searchableTooltipTexts: [message], onMouseEntered: { _, view in
-            Popover.shared.show(positioningView: view, message: message, extraView: openTrackpad)
-        })
         let gestureDropdown = LabelAndControl.makeDropdown("nextWindowGesture", GesturePreference.allCases)
-        let triggerContent = NSStackView()
-        triggerContent.orientation = .horizontal
-        triggerContent.alignment = .centerY
-        triggerContent.setViews([gestureDropdown], in: .trailing)
-        triggerContent.setViews([infoBtn], in: .leading)
-        triggerContent.heightAnchor.constraint(equalToConstant: ShortcutEditor.triggerRowContentHeight).isActive = true
+        gestureDropdown.heightAnchor.constraint(equalToConstant: ShortcutEditor.triggerRowContentHeight).isActive = true
 
         let width = shortcutEditorContentWidth
         let triggerTable = TableGroupView(width: width)
-        triggerTable.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, rightViews: [triggerContent]))
+        triggerTable.addRow(TableGroupView.Row(leftTitle: ShortcutEditor.triggerLabel, subTitle: message, rightViews: [gestureDropdown]))
+        triggerTable.addRow(rightViews: [openTrackpad])
 
         // Section-level search registration: every pane's static strings go into the active
         // SettingsSearchIndex even though we haven't built the panes yet. This keeps the
@@ -690,16 +676,6 @@ class ControlsTab {
                 }
             }
         }
-    }
-
-    @objc static func showShortcutsSettings() {
-        if shortcutsWhenActiveSheet == nil { shortcutsWhenActiveSheet = ShortcutsWhenActiveSheet() }
-        SettingsWindow.shared.beginSheetWithSearchHighlight(shortcutsWhenActiveSheet)
-    }
-
-    @objc static func showAdditionalControlsSettings() {
-        if additionalControlsSheet == nil { additionalControlsSheet = AdditionalControlsSheet() }
-        SettingsWindow.shared.beginSheetWithSearchHighlight(additionalControlsSheet)
     }
 
     private static func addShortcut(_ triggerPhase: ShortcutTriggerPhase, _ scope: ShortcutScope, _ shortcut: Shortcut, _ controlId: String, _ index: Int?) {
