@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a Kycle release on the maintainer's Mac: Release build signed with their Developer ID,
-# optional notarization, zip, Sparkle EdDSA signature, and a one-item appcast.xml.
+# optional notarization, tar.xz archive, Sparkle EdDSA signature, and a one-item appcast.xml.
 # It publishes nothing: no tag, no push, no upload. It prints the `gh release create` command.
 # See docs/releasing.md for the prerequisites.
 #
@@ -53,13 +53,13 @@ NUMBER='(0|[1-9][0-9]*)'
 version_gt "$VERSION" "$LAST_UPSTREAM_VERSION" || die "version must be above upstream's $LAST_UPSTREAM_VERSION (see docs/releasing.md)"
 
 TAG="v$VERSION"
-ZIP_NAME="$APP_NAME-$VERSION.zip"
-DOWNLOAD_URL="https://github.com/$REPO_SLUG/releases/download/$TAG/$ZIP_NAME"
+ARCHIVE_NAME="$APP_NAME-$VERSION.tar.xz"
+DOWNLOAD_URL="https://github.com/$REPO_SLUG/releases/download/$TAG/$ARCHIVE_NAME"
 RELEASE_DIR="$ROOT/build/release"
 DERIVED_DATA="$RELEASE_DIR/DerivedData"
 OUT="$RELEASE_DIR/$TAG"
 APP="$DERIVED_DATA/Build/Products/Release/$APP_NAME.app"
-ZIP="$OUT/$ZIP_NAME"
+ARCHIVE="$OUT/$ARCHIVE_NAME"
 APPCAST="$OUT/appcast.xml"
 NOTES="$OUT/release-notes.md"
 BUILD_LOG="$RELEASE_DIR/xcodebuild.log"
@@ -68,7 +68,7 @@ SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
 step "Checking tools"
-for tool in git xcodebuild xcrun codesign ditto zip plutil spctl stat file xmllint; do
+for tool in git xcodebuild xcrun codesign ditto zip tar shasum plutil spctl stat file xmllint; do
     command -v "$tool" >/dev/null || die "'$tool' not found (install Xcode and its command line tools)"
 done
 xcrun --find swift >/dev/null 2>&1 || die "'swift' not found through xcrun (install Xcode)"
@@ -148,21 +148,22 @@ while IFS= read -r -d '' file; do
 done < <(find "$APP" -type f -print0)
 echo "codesign --verify --deep --strict: OK; $checked Mach-O files signed by the app's team with timestamp and hardened runtime"
 
-step "Zipping"
+step "Keeping the debug symbols"
 mkdir -p "$OUT"
 # Kept beside the release for symbolicating crash logs; not part of what gets published. Sparkle's is
 # needed too: the embedded Sparkle binary has no symbol names (scripts/copy_sparkle_helpers.sh).
 [ -d "$APP.dSYM" ] && ditto "$APP.dSYM" "$OUT/$APP_NAME.app.dSYM"
 SPARKLE_DSYM="$(dirname "$APP")/Sparkle.framework.dSYM"
 [ -d "$SPARKLE_DSYM" ] && ditto "$SPARKLE_DSYM" "$OUT/Sparkle.framework.dSYM"
-# zip -9 rather than ditto's default level: about 0.7% smaller. -y keeps symlinks as symlinks (Sparkle.framework is
-# full of them), and -X leaves out the macOS extra attributes that ditto would add as AppleDouble entries.
-make_zip() { rm -f "$ZIP"; (cd "$(dirname "$APP")" && zip -q -9 -y -r -X "$ZIP" "$(basename "$APP")"); }
-make_zip
 
 if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
-    step "Notarizing with keychain profile '$KYCLE_NOTARY_PROFILE' (this uploads the zip to Apple)"
-    xcrun notarytool submit "$ZIP" --keychain-profile "$KYCLE_NOTARY_PROFILE" --wait --timeout 30m \
+    # Apple's notary service takes a zip, not a tar. This one is only the submission; it lives in $SCRATCH and
+    # is never published. The published archive is made below from the stapled app.
+    NOTARY_ZIP="$SCRATCH/$APP_NAME-$VERSION-notarization-only.zip"
+    # -y keeps symlinks as symlinks (Sparkle.framework is full of them), -X leaves out the macOS extra attributes.
+    (cd "$(dirname "$APP")" && zip -q -y -r -X "$NOTARY_ZIP" "$(basename "$APP")")
+    step "Notarizing with keychain profile '$KYCLE_NOTARY_PROFILE' (this uploads a zip of the app to Apple)"
+    xcrun notarytool submit "$NOTARY_ZIP" --keychain-profile "$KYCLE_NOTARY_PROFILE" --wait --timeout 30m \
         --output-format json > "$SCRATCH/notary.json" || true
     status="$(plutil -extract status raw -o - "$SCRATCH/notary.json" 2>/dev/null || true)"
     submission="$(plutil -extract id raw -o - "$SCRATCH/notary.json" 2>/dev/null || true)"
@@ -171,10 +172,10 @@ if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
         die "notarization did not succeed (status '${status:-unknown}', submission '${submission:-none}')"
     fi
     echo "Notarization accepted (submission $submission)"
+    rm -f "$NOTARY_ZIP"
     xcrun stapler staple "$APP"
     xcrun stapler validate "$APP"
     spctl --assess --type execute -vv "$APP" || die "Gatekeeper rejected the notarized app"
-    make_zip
     NOTARIZED=yes
 else
     warn "KYCLE_NOTARY_PROFILE is not set: SKIPPING NOTARIZATION." \
@@ -185,18 +186,63 @@ else
     spctl --assess --type execute -vv "$APP" 2>&1 | sed 's/^/  /' || true
 fi
 
+step "Packaging $ARCHIVE_NAME"
+# What the release is made of, for comparing the app with what comes out of the archive: a hash for every file,
+# every symlink's target, and every entry's type and permission bits. Not mtimes or extended attributes,
+# which the code signature does not cover.
+tree_digest() {
+    (cd "$1" && {
+        find . -type f -exec shasum -a 256 {} +
+        find . -type l -exec sh -c 'for link; do printf "link %s -> %s\n" "$link" "$(readlink "$link")"; done' sh {} +
+        find . -exec stat -f 'mode %Lp %HT %N' {} +
+    } | LC_ALL=C sort)
+}
+# The app is archived as a tar.xz, about a third smaller than the zip it replaced; Sparkle's installer
+# unpacks it with /usr/bin/tar (see docs/releasing.md).
+#   --no-xattrs --no-acls     bsdtar otherwise stores the build Mac's extended attributes and ACLs (quarantine and
+#                             provenance marks, say) as pax headers, and tar restores them on the user's Mac.
+#                             Nothing the code signature seals lives in one; the stapled ticket is a plain file.
+#   --no-mac-metadata         no AppleDouble "._name" entries, which Archive Utility and non-macOS tars would
+#                             extract as stray files inside the signed bundle and break its seal.
+#   --uid 0 --gid 0 --uname root --gname wheel
+#                             no build-machine user in the archive, and the owner an app in /Applications has.
+#                             Extraction as a normal user ignores it.
+#   xz:compression-level=6    the default, named so it stays put. Measured on the 8.8 MB tar of a Release build:
+#                             level 0 3.07 MB, 3 2.69 MB, 6 to 9 and "extreme" all 2.51 MB. Levels above 6 only
+#                             enlarge the dictionary past the size of the input, so they gain nothing and make
+#                             unpacking need up to 65 MB of memory instead of 8 MB. One thread (libarchive's
+#                             default), so the same input gives the same bytes.
+# Symlinks (Sparkle.framework's) are archived as symlinks, which is bsdtar's default.
+rm -f "$ARCHIVE"
+tar -c -J --options xz:compression-level=6 --no-mac-metadata --no-xattrs --no-acls \
+    --uid 0 --gid 0 --uname root --gname wheel \
+    -C "$(dirname "$APP")" -f "$ARCHIVE" "$(basename "$APP")"
+# Unpack the archive as a downloader would and require the app back, byte for byte, with a valid signature.
+mkdir "$SCRATCH/unpacked"
+tar -x -f "$ARCHIVE" -C "$SCRATCH/unpacked"
+UNPACKED_APP="$SCRATCH/unpacked/$APP_NAME.app"
+[ -d "$UNPACKED_APP" ] || die "$ARCHIVE_NAME does not unpack to $APP_NAME.app"
+[ "$(ls -A "$SCRATCH/unpacked")" = "$APP_NAME.app" ] || die "$ARCHIVE_NAME unpacks to more than $APP_NAME.app"
+stray="$(find "$SCRATCH/unpacked" \( -name '._*' -o -name '__MACOSX' \) | head -n 1)"
+[ -z "$stray" ] || die "$ARCHIVE_NAME contains macOS metadata files (${stray#"$SCRATCH"/unpacked/}); the tar options did not keep them out"
+tree_digest "$APP" > "$SCRATCH/app.digest"
+tree_digest "$UNPACKED_APP" > "$SCRATCH/unpacked.digest"
+cmp -s "$SCRATCH/app.digest" "$SCRATCH/unpacked.digest" || die "the unpacked $ARCHIVE_NAME differs from the built app (file hashes, links and modes: $(diff "$SCRATCH/app.digest" "$SCRATCH/unpacked.digest" | head -n 5 | tr '\n' ';'))"
+codesign --verify --deep --strict "$UNPACKED_APP" || die "codesign --verify --deep --strict rejected the app unpacked from $ARCHIVE_NAME"
+echo "Unpacked $ARCHIVE_NAME is identical to the built app ($(wc -l < "$SCRATCH/app.digest" | tr -d ' ') entries) and passes codesign --verify --deep --strict"
+
 if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
-    step "Signing the zip for Sparkle (key file from KYCLE_SPARKLE_KEY_FILE)"
+    step "Signing the archive for Sparkle (key file from KYCLE_SPARKLE_KEY_FILE)"
     # On a malformed key, sign_update prints the key file's contents to stdout. Never echo this capture.
-    signature_and_length="$("$SIGN_UPDATE" --ed-key-file "$KYCLE_SPARKLE_KEY_FILE" "$ZIP")" || die "sign_update failed with the key file"
+    signature_and_length="$("$SIGN_UPDATE" --ed-key-file "$KYCLE_SPARKLE_KEY_FILE" "$ARCHIVE")" || die "sign_update failed with the key file"
 else
-    step "Signing the zip for Sparkle (Keychain account '$SPARKLE_KEY_ACCOUNT'; macOS may ask to allow Keychain access)"
-    signature_and_length="$("$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$ZIP")" || die "sign_update failed; is the Sparkle key in this Mac's login Keychain under account '$SPARKLE_KEY_ACCOUNT'?"
+    step "Signing the archive for Sparkle (Keychain account '$SPARKLE_KEY_ACCOUNT'; macOS may ask to allow Keychain access)"
+    signature_and_length="$("$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$ARCHIVE")" || die "sign_update failed; is the Sparkle key in this Mac's login Keychain under account '$SPARKLE_KEY_ACCOUNT'?"
 fi
 ED_SIGNATURE="$(sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p' <<< "$signature_and_length")"
-LENGTH="$(stat -f %z "$ZIP")"
+LENGTH="$(stat -f %z "$ARCHIVE")"
 [ -n "$ED_SIGNATURE" ] || die "could not read the signature from sign_update's output"
-grep -q "length=\"$LENGTH\"" <<< "$signature_and_length" || die "sign_update's length doesn't match the zip's size ($LENGTH)"
+grep -q "length=\"$LENGTH\"" <<< "$signature_and_length" || die "sign_update's length doesn't match the archive's size ($LENGTH)"
 # Installed copies verify updates against their own SUPublicEDKey, so check against the one this
 # build embeds. A mismatch means the signing key (Keychain or file) or the app's key is wrong; publishing would
 # strand every install.
@@ -209,8 +255,8 @@ guard args.count == 4, let keyData = Data(base64Encoded: args[1]), let signature
       let file = FileManager.default.contents(atPath: args[3]) else { exit(2) }
 exit(key.isValidSignature(signature, for: file) ? 0 : 1)
 SWIFT
-xcrun swift "$SCRATCH/verify.swift" "$ED_PUBLIC_KEY" "$ED_SIGNATURE" "$ZIP" \
-    || die "the zip's EdDSA signature does not verify with the app's SUPublicEDKey ($ED_PUBLIC_KEY)"
+xcrun swift "$SCRATCH/verify.swift" "$ED_PUBLIC_KEY" "$ED_SIGNATURE" "$ARCHIVE" \
+    || die "the archive's EdDSA signature does not verify with the app's SUPublicEDKey ($ED_PUBLIC_KEY)"
 echo "EdDSA signature verifies with the app's SUPublicEDKey"
 
 step "Writing appcast.xml"
@@ -250,7 +296,7 @@ EOF
 
 step "Done"
 echo "Output (not published):"
-ls -l "$ZIP" "$APPCAST"
+ls -l "$ARCHIVE" "$APPCAST"
 if [ "$NOTARIZED" = no ]; then
     warn "This build is NOT notarized. Gatekeeper blocks it on other Macs; don't publish it." \
          "Run again with KYCLE_NOTARY_PROFILE set to get a publishable build."
@@ -261,7 +307,7 @@ cat <<EOF
 To publish, push commit ${COMMIT:0:12} to GitHub, then run:
 
   gh release create $TAG --repo $REPO_SLUG --target $COMMIT --title "$APP_NAME $VERSION" --notes-file "${NOTES#"$ROOT"/}" \\
-    "${ZIP#"$ROOT"/}" "${APPCAST#"$ROOT"/}"
+    "${ARCHIVE#"$ROOT"/}" "${APPCAST#"$ROOT"/}"
 
 Edit ${NOTES#"$ROOT"/} first to say what changed; keep its line naming the source commit.
 
