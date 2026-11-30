@@ -7,9 +7,13 @@ class AboutTab {
         let appIconSize = NSSize(width: 128, height: 128)
         appIcon.updateContents(.cgImage(App.appIcon), appIconSize)
         appIcon.fit(128, 128)
+        let name = NSTextField(labelWithString: App.name)
+        name.font = WindowHeader.titleFont
+        let version = NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.version)
+        version.textColor = .secondaryLabelColor
         let appText = StackView([
-            BoldLabel(App.name),
-            NSTextField(labelWithString: NSLocalizedString("Version", comment: "") + " " + App.version),
+            name,
+            version,
             HyperlinkLabel(NSLocalizedString("Source code", comment: ""), Endpoints.repository),
             HyperlinkLabel(NSLocalizedString("View the license", comment: "About window; opens the GNU GPL text bundled with the app"), action: App.showLicenceWindow),
             makeForkAttribution(),
