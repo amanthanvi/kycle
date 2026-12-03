@@ -93,9 +93,10 @@ Web Analytics turned off before a deploy (`site/README.md`).
   "Delay before the switcher appears"; nothing in the app calls it "Show after". Each figure is a ratio of
   medians of the warm opens. On the first open after launch the first frame gained less in all three styles
   (1.3 to 1.4 with no delay and no search, 1.1 to 1.2 at the default delay), while App Icons' search gained
-  more (2.97 against 1.97), so the page says the first frame gained less, not the first open. The page says what
-  was compared under the heading, and under the figures which runs the filter figures come from (the
-  default-delay runs, which typed a search after each open; the zero-delay runs typed none).
+  more (2.97 against 1.97), so the page says the time to the first frame improved less, not the first open. The
+  page says what was compared under the heading, and under the figures which runs the filter figures come from
+  (the default-delay runs, the only runs that typed a search: every `<style>-large` run did, and no
+  `@0/nosearch` run did).
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
   `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
   (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.
