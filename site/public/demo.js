@@ -178,8 +178,14 @@
       placeIconsTitle();
       if (how !== "intro") say(openLine());
     };
-    const hide = () => {
+    // When the switcher closes, the capsule comes back 600 ms later, so a window that came to the front is seen
+    // first (with keyboard focus on it, the capsule shows at once).
+    let pillTimer = 0;
+    const hide = (wait = true) => {
       state = "closed";
+      clearTimeout(pillTimer);
+      hit.classList.toggle("is-waiting", wait);
+      if (wait) pillTimer = setTimeout(() => hit.classList.remove("is-waiting"), 600);
       holding = false;
       clearTimeout(showTimer);
       const listHadFocus = document.activeElement === list;
@@ -369,12 +375,12 @@
       show("pointer");
       say(openLine(), false);
     } else {
-      hide();
+      hide(false);
       say([], false);
     }
 
     // The desktop is shown only once its pictures have decoded (or after 6 s, whatever arrived), and the intro
-    // starts 1.2 s after the plate is 60% in view and ready, once, unless the visitor has already used the demo.
+    // starts 1.2 s after the plate is half in view and ready, once, unless the visitor has already used the demo.
     const pictures = [...plate.querySelectorAll(".dwin img")].map((img) => (img.decode ? img.decode() : Promise.resolve()).catch(() => {}));
     const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     Promise.race([Promise.all([...pictures, fonts]), new Promise((r) => setTimeout(r, 6000))]).then(() => {
@@ -384,14 +390,14 @@
         const e = entries[entries.length - 1];
         clearTimeout(introPlanned);
         if (introDone) { io.disconnect(); return; }
-        if (!e.isIntersecting || e.intersectionRatio < 0.6) return;
+        if (!e.isIntersecting || e.intersectionRatio < 0.5) return;
         introPlanned = setTimeout(() => {
           io.disconnect();
           if (introDone || state !== "closed" || holding || reduceMotion.matches) return;
           introDone = true;
           playIntro();
         }, 1200);
-      }, { threshold: [0, 0.6, 1] });
+      }, { threshold: [0, 0.5, 1] });
       io.observe(plate);
     });
     reduceMotion.addEventListener("change", () => {

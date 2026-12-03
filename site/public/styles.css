@@ -225,7 +225,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .js .plate:not(.is-ready) .stage { opacity: 0; }
 
 /* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
-@supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: 0.0174cqi; height: clamp(27rem, 40cqi, 29rem); } }
+@supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); height: clamp(27rem, 40cqi, 29rem); } }
 
 /* The desktop: the same twelve windows as the switcher, at their own sizes (points × --pt). */
 .desk { position: absolute; inset: 0; }
@@ -234,28 +234,47 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .dwin.is-front { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.35), 0 1.6em 3.4em rgb(8 2 26 / 0.66), 0 0.3em 0.8em rgb(8 2 26 / 0.36); }
 /* Each window's title bar is drawn over the picture's own, with its real title (the pictures have placeholder
    bars). Windows behind the front one have grey traffic lights and a grey title, as macOS draws them. */
-.wbar { position: absolute; inset: 0 0 auto; height: 1.75em; display: flex; align-items: center; justify-content: center; padding: 0 3.9em; background: var(--wb); box-shadow: 0 1px 0 rgb(0 0 0 / 0.07); font: 500 max(12px, calc(var(--em) * 0.9))/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; color: var(--wt); white-space: nowrap; }
+.wbar { position: absolute; inset: 0 0 auto; height: 1.75em; display: flex; align-items: center; justify-content: center; padding: 0 0.6em 0 3.8em; background: var(--wb); box-shadow: 0 1px 0 rgb(0 0 0 / 0.07); font: 500 max(12px, calc(var(--em) * 0.9))/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; color: var(--wt); white-space: nowrap; }
 .wt { overflow: hidden; text-overflow: ellipsis; }
 .lights { position: absolute; left: 0.7em; top: 50%; width: 0.6em; height: 0.6em; margin-top: -0.3em; border-radius: 50%; background: var(--lc); box-shadow: 1em 0 0 var(--lc), 2em 0 0 var(--lc); }
 .dwin.is-front .wbar { color: var(--wt-front); }
 .dwin.is-front .lights { background: #ff5f57; box-shadow: 1em 0 0 #febc2e, 2em 0 0 #28c840; }
 .dwin[data-win="router"], .dwin[data-win="lakeside"], .dwin[data-win="book-club"], .dwin[data-win="zsh"] { --wb: #282a30; --wt: #8e8e93; --wt-front: #ececf0; --lc: #55555b; }
 
+/* Sizes are chosen so that every title fits its window at 0.17px per point; the bottom centre stays clear
+   for the capsule. */
 .dwin[data-win="router"]      { --h: 945;  --x: 5.2%;  --y: 11%; }
-.dwin[data-win="launch-chat"] { --h: 760;  --x: 72.9%; --y: 8.7%; }
+.dwin[data-win="launch-chat"] { --h: 840;  --x: 72.9%; --y: 8.7%; }
 .dwin[data-win="checklist"]   { --h: 900;  --x: 52.1%; --y: 13%; }
 .dwin[data-win="budget"]      { --h: 800;  --x: 38.2%; --y: 30.4%; }
-.dwin[data-win="lakeside"]    { --h: 1060; --x: 80.7%; --y: 36.9%; }
-.dwin[data-win="zsh"]         { --h: 580;  --x: 7.8%;  --y: 60.7%; }
+.dwin[data-win="lakeside"]    { --h: 1190; --x: 80.7%; --y: 33%; }
+.dwin[data-win="zsh"]         { --h: 780;  --x: 6.8%;  --y: 57%; }
 .dwin[data-win="june"]        { --h: 840;  --x: 60.8%; --y: 49.9%; }
 .dwin[data-win="launch-day"]  { --h: 900;  --x: 17.4%; --y: 36.9%; }
-.dwin[data-win="sourdough"]   { --h: 960;  --x: 33%;   --y: 6.5%; }
-.dwin[data-win="readme"]      { --h: 800;  --x: 26%;   --y: 54.2%; }
+.dwin[data-win="sourdough"]   { --h: 1190; --x: 31%;   --y: 4%; }
+.dwin[data-win="readme"]      { --h: 830;  --x: 21.5%; --y: 53%; }
 .dwin[data-win="book-club"]   { --h: 780;  --x: 86.8%; --y: 6.5%; }
 .dwin[data-win="coastline"]   { --h: 860;  --x: 71.2%; --y: 62.9%; }
+/* Plates from 601 to 979px keep the 0.17 floor, so the windows are arranged for that width instead. */
+@container demo (min-width: 601px) and (max-width: 979px) {
+  .dwin[data-win="router"]      { --x: 2%;  --y: 10%; }
+  .dwin[data-win="launch-chat"] { --x: 66%; --y: 30%; }
+  .dwin[data-win="checklist"]   { --x: 57%; --y: 8%; }
+  .dwin[data-win="budget"]      { --x: 33%; --y: 38%; }
+  .dwin[data-win="lakeside"]    { --x: 72%; --y: 45%; }
+  .dwin[data-win="zsh"]         { --x: 1%;  --y: 62%; }
+  .dwin[data-win="june"]        { --x: 63%; --y: 60%; }
+  .dwin[data-win="launch-day"]  { --x: 20%; --y: 34%; }
+  .dwin[data-win="sourdough"]   { --x: 30%; --y: 4%; }
+  .dwin[data-win="readme"]      { --x: 4%;  --y: 40%; }
+  .dwin[data-win="book-club"]   { --x: 78%; --y: 4%; }
+  .dwin[data-win="coastline"]   { --x: 60%; --y: 20%; }
+}
+/* Below 900px wide the windows overlap too much for every title to read: only the front one keeps its title. */
+@media (max-width: 899px) { .dwin:not(.is-front) .wt { visibility: hidden; } }
 
 /* Covers the desktop while the switcher is closed: a click anywhere on it opens the switcher. */
-.desk-hit { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; width: 100%; height: 100%; border: 0; padding: 0; margin: 0; background: transparent; color: #fff; cursor: pointer; border-radius: inherit; }
+.desk-hit { position: absolute; inset: 0; z-index: 30; display: grid; place-items: end center; width: 100%; height: 100%; border: 0; padding: 0 0 1.25rem; margin: 0; background: transparent; color: #fff; cursor: pointer; border-radius: inherit; }
 /* A dark, translucent capsule like a macOS HUD: white text stays above 4.5:1 over the lightest window behind it. */
 .pill { display: inline-flex; align-items: center; gap: 0.7rem; height: 3rem; padding: 0 1.4rem 0 0.8rem; border-radius: 999px; background: rgb(20 11 40 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); font: 500 1rem/1 "Archivo", system-ui, sans-serif; letter-spacing: 0.005em; transition: background-color 150ms ease; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .pill { background: rgb(20 11 40 / 0.7); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); } }
@@ -266,6 +285,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; }
 .desk-hit[hidden] { display: none; }
 .desk-hit:focus-visible { outline: none; }
+.desk-hit.is-waiting .pill { visibility: hidden; }
+.desk-hit.is-waiting:focus-visible .pill { visibility: visible; }
 /* A white ring between two dark bands, so it shows over the capsule and over a white window alike. */
 .desk-hit:focus-visible .pill { outline: 3px solid #fff; outline-offset: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 8px #2a1260; }
 
@@ -341,7 +362,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 
 /* Narrow plates: fewer, larger windows, titles at 12px or more. */
 @container demo (max-width: 600px) {
-  .plate { --em: 12px; --pt: 0.03cqi; height: 27rem; border-radius: 14px; }
+  .plate { --em: 12px; --pt: max(0.135px, 0.03cqi); height: 27rem; border-radius: 14px; }
+  .desk-hit { place-items: start center; padding: 0.5rem 0 0; }
   .demo-status { height: 3.6rem; padding: 0 1rem; font-size: 0.875rem; }
   .switcher { max-width: calc(100% - 1rem); padding: 0.55em; border-radius: 1.4em; }
   .tile:not([data-phone]) { display: none; }
@@ -351,27 +373,27 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   [data-style="app-icons"] .app-icon { width: 4.2em; height: 4.2em; }
   [data-style="titles"] .tiles { width: calc(100cqi - 3rem); }
   [data-style="titles"] .tile { padding: 0.55em 0.65em; }
-  /* Phone windows overlap too much for every title to read: only the front one keeps its title, after the lights. */
-  .dwin:not(.is-front) .wt { visibility: hidden; }
-  .wbar { justify-content: flex-start; padding: 0 0.6em 0 3.9em; }
-  .dwin[data-win="router"]      { --x: -4%;  --y: 3%; }
-  .dwin[data-win="launch-chat"] { --x: 62%;  --y: 2%; }
-  .dwin[data-win="checklist"]   { --x: 36%;  --y: 36%; }
-  .dwin[data-win="budget"]      { --x: 12%;  --y: 52%; }
-  .dwin[data-win="lakeside"]    { --x: 80%;  --y: 26%; }
-  .dwin[data-win="zsh"]         { --x: 2%;   --y: 74%; }
-  .dwin[data-win="june"]        { --x: 52%;  --y: 66%; }
-  .dwin[data-win="launch-day"]  { --x: 4%;   --y: 30%; }
-  .dwin[data-win="sourdough"]   { --x: 40%;  --y: 4%; }
-  .dwin[data-win="readme"]      { --x: 22%;  --y: 20%; }
-  .dwin[data-win="book-club"]   { --x: 78%;  --y: 62%; }
-  .dwin[data-win="coastline"]   { --x: 46%;  --y: 18%; }
+  /* The front title starts after the lights. The four windows a phone can switch to sit below the capsule and
+     inside the plate, at sizes where their titles fit; the rest are background. */
+  .wbar { justify-content: flex-start; }
+  .dwin[data-win="router"]      { --x: 3%;   --y: 19%; }
+  .dwin[data-win="coastline"]   { --x: 31%;  --y: 33%; }
+  .dwin[data-win="budget"]      { --h: 880;  --x: 8%;   --y: 52%; }
+  .dwin[data-win="june"]        { --x: 40%;  --y: 70%; }
+  .dwin[data-win="launch-chat"] { --x: 60%;  --y: 2%; }
+  .dwin[data-win="checklist"]   { --x: 52%;  --y: 14%; }
+  .dwin[data-win="lakeside"]    { --x: 82%;  --y: 24%; }
+  .dwin[data-win="zsh"]         { --x: -30%; --y: 74%; }
+  .dwin[data-win="launch-day"]  { --x: -12%; --y: 36%; }
+  .dwin[data-win="sourdough"]   { --x: 20%;  --y: 1%; }
+  .dwin[data-win="readme"]      { --x: 70%;  --y: 46%; }
+  .dwin[data-win="book-club"]   { --x: 80%;  --y: 70%; }
 }
 
 /* Without container queries, phones get the same four windows by viewport width. */
 @supports not (width: 1cqi) {
   @media (max-width: 640px) {
-    .plate { --pt: 0.1px; height: 27rem; }
+    .plate { --pt: 0.135px; height: 27rem; }
     .tile:not([data-phone]) { display: none; }
     .switcher { --em: 12px; padding: 0.55em; }
     .thumb { --th: 5.2em; }
