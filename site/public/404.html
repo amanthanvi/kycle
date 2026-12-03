@@ -4,23 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found, Kycle</title>
+<meta name="description" content="There is no page at this address on kycle.app.">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fcfbfe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#110d17" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="lost">
 <header class="top">
   <div class="wrap top-row">
-    <a class="brand" href="/"><img src="/img/icon.svg" width="28" height="28" alt=""><span>Kycle</span></a>
+    <a class="brand" href="/" aria-label="Kycle home"><img src="/img/icon.svg" width="28" height="28" alt=""><span>Kycle</span></a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="/#install">Install</a>
+      <a href="https://github.com/amanthanvi/kycle">Source</a>
+    </nav>
   </div>
 </header>
-<main class="hero">
+<main class="lost-main">
   <div class="wrap">
-    <h1 class="h2">There is no page at this address</h1>
-    <p class="lead">It may have moved. The home page has the download and links to the source.</p>
-    <div class="actions"><a class="btn" href="/">Go to the home page</a><a class="btn btn-quiet" href="https://github.com/amanthanvi/kycle/releases/latest">Download Kycle</a></div>
+    <h1 class="lost-title">Nothing at this address.</h1>
+    <p class="lead">The page may have moved, or the link has a typo. The home page has the download, the shortcuts and the source.</p>
+    <div class="actions lost-actions">
+      <a class="btn" href="/">Back to Kycle</a>
+      <a class="btn btn-quiet" href="/download">Download for macOS</a>
+    </div>
   </div>
 </main>
+<footer class="foot">
+  <div class="wrap">
+    <p>Kycle is free software under the <a href="https://github.com/amanthanvi/kycle/blob/main/LICENCE.md">GNU General Public License v3.0</a>.</p>
+  </div>
+</footer>
 </body>
 </html>
