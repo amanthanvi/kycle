@@ -24,16 +24,19 @@ enum LoginItem {
     ]
 
     /// Reconcile the launchd plist on disk with `Preferences.startAtLogin`. Writes the plist when
-    /// enabled; removes it when disabled. Also migrates the legacy `LSSharedFileList` login item.
+    /// enabled; removes it when disabled. Also takes over this app's legacy `LSSharedFileList` login item
+    /// (`LoginItemPolicySpecs.md`).
     static func applyCurrentPreference() {
+        #if DEBUG
+        // A development build must not start itself at every login, whatever the setting says, and leaves the
+        // legacy login items alone: it is named Kycle.app too, so the item it would find is the installed app's.
+        let preferenceEnabled = false
+        #else
         var preferenceEnabled = Preferences.startAtLogin
         if (LoginItem.self as AvoidDeprecationWarnings.Type).removeLoginItemIfPresent() && !preferenceEnabled {
             preferenceEnabled = true
             Preferences.set("startAtLogin", "true", false)
         }
-        #if DEBUG
-        // A development build must not start itself at every login, whatever the setting says.
-        preferenceEnabled = false
         #endif
         do {
             try writePlistToDisk(preferenceEnabled)
@@ -68,11 +71,11 @@ enum LoginItem {
             let appUrl = URL(fileURLWithPath: Bundle.main.bundlePath)
             // resolve without mounting: a login item's bookmark can point to an SMB share, and the
             // default flags (0) mount it synchronously, freezing the main thread on a dead/stale
-            // server (#5773). We only read lastPathComponent below, which needs no mount.
+            // server (#5773). The match below compares paths, which needs no mount.
             let flags = LSSharedFileListResolutionFlags(kLSSharedFileListNoUserInteraction | kLSSharedFileListDoNotMountVolumes)
             for item in loginItemsSnapshot {
                 let itemUrl = LSSharedFileListItemCopyResolvedURL(item, flags, nil)?.takeRetainedValue() as? URL
-                if itemUrl?.lastPathComponent == appUrl.lastPathComponent {
+                if LoginItemPolicy.isThisApp(itemUrl, appUrl: appUrl) {
                     LSSharedFileListItemRemove(loginItems, item)
                     removed = true
                 }
