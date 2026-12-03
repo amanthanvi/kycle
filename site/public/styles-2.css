@@ -957,7 +957,8 @@ html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 
   .key { box-shadow: none; }
   .filters { margin-top: 5mm; grid-template-columns: 1fr; gap: 2mm; }
   .filters .body-2 { margin-top: 1mm; }
-  .filter-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 5mm; }
+  /* Seven entries: columns balanced by height end level, where a three-column grid left the last alone on a row. */
+  .filter-list { display: block; columns: 3; column-gap: 5mm; }
   .filter-list > div { padding: 2mm 0; }
   .filter-list dd { font-size: 9.5pt; }
   .aside { font-size: 9.5pt; }
