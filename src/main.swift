@@ -78,7 +78,7 @@ func printStackTrace() {
 }
 
 /// What must happen however the process ends: the native command+tab comes back, and in-flight captures
-/// finish. `isCrashing`: the process stopped on a fault, where asking another process may hang.
+/// finish. `isCrashing`: the process stopped on a fault, so the wait for a write under way is the shorter one.
 fileprivate func emergencyCleanup(isCrashing: Bool, _ logs: Any?...) {
     // First, before the capture wait below: from here on nothing else in the process writes the setting, so a
     // re-apply during that wait cannot switch command+tab off again (`NativeCommandTabWrites`).

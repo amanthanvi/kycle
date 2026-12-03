@@ -636,8 +636,8 @@ extension App: NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        // the native command+tab setting outlives the process: give it back to macOS, unless this is a development
-        // build leaving it to the installed Kycle
+        // the native command+tab setting outlives the process: give it back to macOS; another Kycle still running
+        // writes its own state again when it sees this one gone
         restoreNativeCommandTabOnExit(isCrashing: false)
         // usage counters are appended in memory and written back on a debounce; land the pending ones
         UsageStats.flushNow()

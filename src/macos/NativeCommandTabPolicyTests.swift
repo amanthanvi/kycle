@@ -92,42 +92,6 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertTrue(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [development, altTab]))
     }
 
-    /// A development build leaves ⌘⇥ to the installed Kycle while that one runs.
-    func testADevelopmentBuildLeavesCommandTabToTheInstalledKycle() {
-        XCTAssertFalse(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: { [100] }))
-        XCTAssertTrue(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: { [] }))
-        XCTAssertTrue(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: { [200] }),
-                      "a development build carrying the release identifier finds only itself")
-    }
-
-    /// A development build whose lookup of the installed Kycle does not answer within the bound turns ⌘⇥ back on, as a
-    /// crash does, without waiting for the lookup any longer; one that answers in time is heard.
-    func testADevelopmentBuildWhoseLookupTimesOutRestores() {
-        let stuck = DispatchSemaphore(value: 0)
-        let start = Date()
-        XCTAssertTrue(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: {
-            NativeCommandTabPolicy.lookUp(within: 0.1) { () -> [Int32] in
-                _ = stuck.wait(timeout: .now() + 3)
-                return [100]
-            }
-        }))
-        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
-        stuck.signal()
-        XCTAssertFalse(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: {
-            NativeCommandTabPolicy.lookUp(within: 2) { [100] }
-        }))
-    }
-
-    /// A crash turns ⌘⇥ back on without asking LaunchServices who else runs.
-    func testACrashRestoresWithoutLookingForTheInstalledKycle() {
-        var asked = false
-        XCTAssertTrue(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: true, ownProcessIdentifier: 200, releaseProcessIdentifiers: {
-            asked = true
-            return [100]
-        }))
-        XCTAssertFalse(asked)
-    }
-
     private final class Writes {
         private let lock = NSLock()
         private var recorded = [String]()
@@ -188,7 +152,43 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["running", "exit"])
     }
 
-    /// A development build that leaves the setting alone at exit makes no write after it either.
+    /// Every order of `a` steps of one process and `b` of another, as the process each step belongs to.
+    private func interleavings(_ a: Int, _ b: Int) -> [[Int]] {
+        if a == 0 { return [Array(repeating: 1, count: b)] }
+        if b == 0 { return [Array(repeating: 0, count: a)] }
+        return interleavings(a - 1, b).map { [0] + $0 } + interleavings(a, b - 1).map { [1] + $0 }
+    }
+
+    /// Two Kycles quitting at once, each with its own gate, in every order of their writes: a write of its own state with
+    /// ⌘⇥ off while it runs, its exit's write with both keys on, then a re-apply after its exit began. However the two
+    /// interleave, each one's last write to land is its exit's, so ⌘⇥ ends on. The order a reviewer described is among
+    /// them: the installed copy restores and waits for captures, the development build writes ⌘⇥ off, then quits.
+    func testTwoKyclesQuittingAtOnceEndWithCommandTabOnInEveryOrder() {
+        let orders = interleavings(3, 3)
+        XCTAssertEqual(orders.count, 20)
+        for order in orders {
+            let gates = [NativeCommandTabWrites(), NativeCommandTabWrites()]
+            var setting = "on"
+            var steps = [0, 0]
+            for kycle in order {
+                let gate = gates[kycle]
+                switch steps[kycle] {
+                case 0:
+                    gate.whileRunning { setting = "off" }
+                case 1:
+                    gate.close()
+                    gate.writeAtExit(waitingAtMost: 0.1) { setting = "on" }
+                default:
+                    gate.whileRunning { setting = "off" }
+                }
+                steps[kycle] += 1
+            }
+            XCTAssertEqual(setting, "on", "steps in the order \(order)")
+        }
+    }
+
+    /// Closing alone drops every later write, before the exit has written: a re-apply that comes while the exit waits
+    /// for a write under way never lands.
     func testAnExitThatWritesNothingStillEndsTheWrites() {
         let gate = NativeCommandTabWrites()
         let writes = Writes()

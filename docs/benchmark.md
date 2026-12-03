@@ -23,7 +23,7 @@ grants) with `--qa-pristine-prefs --qa-no-menu --benchmark suite`. Every prefere
 menubar icon, no first-launch Settings window, and no next-window or window-action shortcuts, so the instance
 never answers the shortcuts of the Kycle you are using and keys typed while its panel is up cannot close, quit,
 hide or focus a window. It also leaves the system's own ⌘⇥ switched as it found it, where another instance
-turns it back on when it quits (a development build only while no installed Kycle runs). It writes nothing to Kycle's saved settings, and the driver deletes the
+turns it back on when it quits. It writes nothing to Kycle's saved settings, and the driver deletes the
 benchmark build's own settings domains (its settings and its usage counters) before and after every run.
 
 The terminal needs the Screen Recording grant even for the synthetic scenarios: without it the switcher asks

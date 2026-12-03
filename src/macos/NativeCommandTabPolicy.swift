@@ -2,8 +2,8 @@ import Foundation
 
 /// The native ⌘⇥ and ⌘⇧⇥ (`CGSSymbolicHotKey`) are one setting for the whole login session, not one per app: the
 /// last process to write it wins, and it outlives that process. Kycle writes it from its shortcuts
-/// (`ControlsTab.toggleNativeCommandTabIfNeeded`) and turns it back on when it exits; these decide what happens
-/// around the other processes that write it too.
+/// (`ControlsTab.toggleNativeCommandTabIfNeeded`), and every Kycle, development or installed, turns it back on on every
+/// exit it handles; these decide what happens around the other processes that write it too.
 enum NativeCommandTabPolicy {
     /// `PRODUCT_BUNDLE_IDENTIFIER` of the Release and Debug configurations, read back from `config/` by
     /// `testTheIdentifiersMatchTheBuildConfigurations`.
@@ -19,8 +19,9 @@ enum NativeCommandTabPolicy {
     ///   keys on, writing it again only matters for an AltTab killed with a key off, and only when no other Kycle
     ///   runs: beside one, the write would race that one's.
     /// - Another Kycle (the installed app and a development build, whichever quits first) wrote the setting for its
-    ///   own shortcuts, which this one cannot see, and may turn it back on as it quits. This process is never among
-    ///   the apps that quit, so a Kycle identifier there is always another instance.
+    ///   own shortcuts, which this one cannot see, and turns it back on as it quits, or leaves it as it was if it is
+    ///   killed. This process is never among the apps that quit, so a Kycle identifier there is always another
+    ///   instance.
     static func reapplyCauses(amongQuit bundleIdentifiers: [String?], ownBundleIdentifier: String, ownStateTurnsAKeyOff: Bool,
                               anotherKycleRuns: Bool) -> [String] {
         let altTabIsACause = ownStateTurnsAKeyOff || !anotherKycleRuns
@@ -44,37 +45,6 @@ enum NativeCommandTabPolicy {
     /// terminated does not count, nor does this one.
     static func anotherKycleRuns(_ kycles: [(processIdentifier: Int32, isRunning: Bool)], ownProcessIdentifier: Int32) -> Bool {
         kycles.contains { $0.isRunning && $0.processIdentifier != ownProcessIdentifier }
-    }
-
-    /// A development build that exits while the installed Kycle runs leaves the setting alone. It cannot see the
-    /// installed Kycle's shortcuts: leaving it is right when those claim ⌘⇥, and when they do not, the installed
-    /// Kycle writes its own state again once it sees this build gone (`reapplyCauses`). A process carrying
-    /// the release identifier is the installed Kycle unless it is this one.
-    ///
-    /// A crash turns ⌘⇥ back on without asking who else runs: the crash may have stopped a thread inside
-    /// LaunchServices, so the lookup could hang instead of crashing. On is the safer default: a ⌘⇥ left off with
-    /// nothing bound to it stays dead, while an installed Kycle that claims it writes it again.
-    ///
-    /// `releaseProcessIdentifiers` is nil when the lookup did not answer within its bound (`lookUp(within:)`): the
-    /// development build then restores, as on a crash.
-    static func developmentBuildRestoresOnExit(isCrashing: Bool, ownProcessIdentifier: Int32,
-                                               releaseProcessIdentifiers: () -> [Int32]?) -> Bool {
-        guard !isCrashing, let releaseProcessIdentifiers = releaseProcessIdentifiers() else { return true }
-        return releaseProcessIdentifiers.allSatisfy { $0 == ownProcessIdentifier }
-    }
-
-    /// `lookup`'s answer, made on another thread and waited for at most `bound`; nil when it has not answered by then. An
-    /// exit path asks LaunchServices this way, so a lookup that hangs costs it the bound and no more. The lookup is left
-    /// to finish or not on its own thread.
-    static func lookUp<Answer>(within bound: TimeInterval, _ lookup: @escaping () -> Answer) -> Answer? {
-        let box = LookUpAnswer<Answer>()
-        let answered = DispatchSemaphore(value: 0)
-        DispatchQueue.global(qos: .userInitiated).async {
-            box.answer = lookup()
-            answered.signal()
-        }
-        guard answered.wait(timeout: .now() + bound) == .success else { return nil }
-        return box.answer
     }
 }
 
@@ -106,11 +76,6 @@ struct NativeCommandTabQuitIdentifiers<App> {
             recorded.firstIndex { isSameApp($0.app, app) }.map { recorded.remove(at: $0).bundleIdentifier }
         }
     }
-}
-
-/// Hands `NativeCommandTabPolicy.lookUp`'s answer from the lookup's thread to the waiting one, after its semaphore.
-private final class LookUpAnswer<Answer> {
-    var answer: Answer?
 }
 
 /// Makes an exit path's write to the setting the last one, without letting an exit path wait on a write that does not
