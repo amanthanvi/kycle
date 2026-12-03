@@ -38,6 +38,7 @@ Mirrors `NativeCommandTabPolicyTests.swift` 1:1.
 - **testOnlyAnAltTabQuitAsksWhetherAnotherKycleRuns** — Kycle quits alone → no lookup of the other Kycles; an AltTab among the candidates → the lookup.
 - **testWritesWhileRunningLandInOrderOffTheMainThread** — writes asked for from the main thread land off it, in the order asked.
 - **testAWriteStartsOnlyOnceTheOneBeforeItEnded** — a write asked for second does not start while the first runs.
+- **testAQueuedWriteNotStartedWhenTheExitBeginsIsDropped** — a write queued behind one under way, and one queued after the exit began, are dropped: the write under way lands, then the exit's.
 - **testTheExitWriteIsTheLastOne** — a write before the exit lands; after the exit's write, a write from the running app is dropped.
 - **testTwoKyclesQuittingAtOnceEndWithCommandTabOnInEveryOrder** — two gates, in all 20 orders of a write with ⌘⇥ off, the exit's write and a late re-apply each: the last write to land is an exit's, both keys on.
 - **testAnExitThatWritesNothingStillEndsTheWrites** — closing alone, before the exit has written, drops every later write.

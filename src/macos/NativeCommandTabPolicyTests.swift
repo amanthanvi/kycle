@@ -139,6 +139,33 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["first", "second"])
     }
 
+    /// The writes queued while the app runs go through the gate too: one queued behind a write under way, and one queued
+    /// after the exit began, never land once an exit path closed it. A last, empty write marks the queue drained: the
+    /// queue is serial, so it registers only once the one before it has returned.
+    func testAQueuedWriteNotStartedWhenTheExitBeginsIsDropped() {
+        let registered = DispatchSemaphore(value: 0)
+        let gate = NativeCommandTabWrites(afterRegistering: { registered.signal() })
+        let writes = Writes()
+        let entered = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+        gate.enqueue {
+            entered.signal()
+            _ = release.wait(timeout: .now() + 5)
+            writes.record("under way")
+        }
+        gate.enqueue { writes.record("queued before the exit") }
+        XCTAssertEqual(entered.wait(timeout: .now() + 2), .success)
+        gate.close()
+        gate.enqueue { writes.record("queued after the exit") }
+        gate.enqueue {}
+        release.signal()
+        gate.writeAtExit(waitingAtMost: 2) { writes.record("exit") }
+        for write in ["under way", "queued before the exit", "queued after the exit", "the last, empty one"] {
+            XCTAssertEqual(registered.wait(timeout: .now() + 2), .success, "\(write) went through the gate")
+        }
+        XCTAssertEqual(writes.all, ["under way", "exit"])
+    }
+
     /// Once an exit path began, a write from the running app is dropped: the exit's write is the last one.
     func testTheExitWriteIsTheLastOne() {
         let gate = NativeCommandTabWrites()
