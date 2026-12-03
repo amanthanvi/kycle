@@ -18,15 +18,18 @@ class RunningApplicationsEvents {
 
     /// From launch, before the "Move to Applications" alert and the permission gate, unlike `observe`: a Kycle still on
     /// either has no shortcut registered, so writing its own state turns the native ⌘⇥ on, which another Kycle or an
-    /// AltTab killed without its cleanup may have left off. The apps running when it starts (`.initial`) and each one
-    /// that launches are recorded while they run, since an app that has quit no longer reports its identifier.
+    /// AltTab killed without its cleanup may have left off. The apps running when it starts and each one that launches
+    /// are recorded while they run, since an app that has quit no longer reports its identifier. Registered, and the
+    /// apps running read, on the watcher's own queue (`startQuitWatcherForNativeCommandTab`), not the main thread.
     static func observeQuitsForNativeCommandTab() {
-        quitObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.initial, .old, .new]) { _, change in
-            if let running = change.newValue {
-                recordAppsForNativeCommandTab(running)
-            }
-            if let quit = change.oldValue {
-                reapplyNativeCommandTab(afterQuitOf: quit)
+        startQuitWatcherForNativeCommandTab {
+            quitObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.old, .new]) { _, change in
+                if let launched = change.newValue {
+                    recordAppsForNativeCommandTab(launched)
+                }
+                if let quit = change.oldValue {
+                    reapplyNativeCommandTab(afterQuitOf: quit)
+                }
             }
         }
     }

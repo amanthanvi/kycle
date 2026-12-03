@@ -153,14 +153,27 @@ func prepareNativeCommandTabRestore() {
 private var quitIdentifiers = NativeCommandTabQuitIdentifiers<NSRunningApplication> { $0.isEqual($1) }
 private let quitIdentifiersQueue = DispatchQueue(label: "native-command-tab-quits", qos: .userInitiated)
 
-/// For the running-applications observer, with the apps running when it starts and each one that launches: their
-/// identifiers are read now, while they run. A LaunchServices read, thread safe per `NSWorkspace.h`
-/// (`src/main-thread-ipc.md`), so off the main thread.
-func recordAppsForNativeCommandTab(_ running: [NSRunningApplication]) {
+/// Starts the quit watcher on `quitIdentifiersQueue`: `observe` registers its observer, then the apps running are read
+/// and recorded, so that neither is done on the main thread at launch. The changes the observer reports arrive on the
+/// main thread, where NSWorkspace makes them (`NSRunningApplication.h`), and are queued here behind this, so one made
+/// after the read is recorded after it.
+func startQuitWatcherForNativeCommandTab(_ observe: @escaping () -> Void) {
     quitIdentifiersQueue.async {
-        let others = running.filter { $0.processIdentifier != getpid() }
-        quitIdentifiers.record(others.map { ($0, $0.bundleIdentifier) }, ownBundleIdentifier: App.bundleIdentifier)
+        observe()
+        recordRunningApps(NSWorkspace.shared.runningApplications)
     }
+}
+
+/// For the running-applications observer, with each app that launches: its identifier is read now, while it runs.
+func recordAppsForNativeCommandTab(_ running: [NSRunningApplication]) {
+    quitIdentifiersQueue.async { recordRunningApps(running) }
+}
+
+/// On `quitIdentifiersQueue`. A LaunchServices read, thread safe per `NSWorkspace.h` (`src/main-thread-ipc.md`), so off
+/// the main thread.
+private func recordRunningApps(_ running: [NSRunningApplication]) {
+    let others = running.filter { $0.processIdentifier != getpid() }
+    quitIdentifiers.record(others.map { ($0, $0.bundleIdentifier) }, ownBundleIdentifier: App.bundleIdentifier)
 }
 
 /// For the running-applications observer, with the apps that quit: AltTab or another Kycle may have left the setting
