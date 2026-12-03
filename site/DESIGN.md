@@ -184,8 +184,11 @@ as a continuation, 2.5 to 3rem below them with no rule. The first
 screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
 whole plate; the style and accent controls start just below it. On desktop screens under 900px tall (what
 most Macs give a browser window) the hero's top padding and the space above the demo shrink and the plate gives
-up height, down to 23.5rem, with the switcher sizing itself from it: the whole plate shows with 9 to 10px to spare at
-1512 × 870, 1470 × 840, 1440 × 800 and 1280 × 800, and at 1366 × 768 its bottom 11px fall below the fold. Each section has its own anatomy: a split heading over a wide capture (search), a split
+up height, with the switcher sizing itself from it, down to what twelve Titles rows of at least 24px need (about
+24.6rem with a mouse or trackpad, 25.4rem on touch screens, whose status line is taller): with a mouse or
+trackpad the whole plate shows with 9px to spare at 1512 × 870 and 1470 × 840 and 2 to 4px at 1440 × 800 and
+1280 × 800, and at 1366 × 768 its bottom 30px fall below the fold (on touch screens 8 to 10px at 1440 × 800 and
+1280 × 800, and 42px at 1366 × 768). Each section has its own anatomy: a split heading over a wide capture (search), a split
 heading over two captures side by side, App Icons and Titles at 7:5 and the same height with one caption (styles), text with a side note whose top lines up with the heading (free), steps beside a table
 (install, the two tables' first hairlines level), a ruled card and a two-column list with its side note
 under a hairline below the list's intro on wide screens (shortcuts), figures with their conditions under them at
@@ -267,7 +270,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   stylesheet as the first paint does, so it has run before anything is drawn.
 - The open switcher always sits inside the stage under the status line with at least 8px to spare, at every
   width from 320 to 2560px and in every style: thumbnails are sized by the height left as well as the width,
-  Titles rows give up padding before the panel grows, and plates from 601 to 720px list the four windows a
+  Titles rows give up padding before the panel grows (under 900px tall, the icon gives up size first, so each
+  row is at least 24px and the ring stays 0.25em clear of the icon), and plates from 601 to 720px list the four windows a
   phone lists, two by two, with thumbnails sized by the narrower of the height and width budgets, so they
   fit with text at 200% too. Browsers without container queries get the same from 641 to 819px.
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn

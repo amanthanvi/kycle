@@ -287,13 +287,14 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 /* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
 @supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); --plate-h: clamp(27rem, 40cqi, 29rem); } }
 /* Screens under 900px tall (what most Macs give a browser window): less room above the demo, and the plate gives
-   up height, down to 23.5rem, so the whole of it shows on the first screen. The switcher sizes itself from the
-   plate's height, so it keeps its room above and below. 25.75rem is the header and hero above the plate, and 8px below it. */
+   up height so the whole of it shows on the first screen, down to what twelve Titles rows of at least 24px need
+   (below). The switcher sizes itself from the plate's height, so it keeps its room above and below. 25.75rem is the
+   header and hero above the plate, and 8px below it. */
 @media (min-width: 901px) and (max-height: 899px) {
   .hero { padding-top: 1.25rem; }
   .demo { margin-top: 1rem; }
-  .plate { --plate-h: clamp(23.5rem, calc(100vh - 25.75rem), 28rem); }
-  @supports (width: 1cqi) and (height: 1svh) { .plate { --plate-h: clamp(23.5rem, min(40cqi, calc(100svh - 25.75rem)), 29rem); } }
+  .plate { --plate-min: calc(12 * max(24.25px, 1.93 * var(--em)) + 1.2 * var(--em) + 1.25rem + var(--bar)); --plate-h: clamp(var(--plate-min), calc(100vh - 25.75rem), 28rem); }
+  @supports (width: 1cqi) and (height: 1svh) { .plate { --plate-h: clamp(var(--plate-min), min(40cqi, calc(100svh - 25.75rem)), 29rem); } }
 }
 
 /* The desktop: the same twelve windows as the switcher, at their own sizes (points × --pt). */
@@ -461,6 +462,14 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 [data-style="titles"] .tile-title { font-size: 1.05em; overflow: hidden; text-overflow: ellipsis; }
 [data-style="titles"] .tile.is-selected { --ring: 0.14em; background: rgb(0 122 255 / 0.08); }
 @supports (color: color-mix(in srgb, red, blue)) { [data-style="titles"] .tile.is-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); } }
+/* Under 900px tall the rows share what the shorter plate leaves (its floor, above, keeps them at 24px or more): the
+   icon gives up size first, so the ring always keeps 0.25em clear of it (the padding is the ring and that room),
+   the title is set at 1em on a 1.15 line, and the panel's padding is 0.6em. */
+@media (min-width: 901px) and (max-height: 899px) {
+  .switcher[data-style="titles"] { padding: 0.6em; }
+  [data-style="titles"] .tile { --row: calc((var(--plate-h) - var(--bar) - 1.25rem - 1.2em) / 12); --icon: clamp(1.15em, calc(var(--row) - 0.78em), 1.7em); padding: calc((var(--row) - max(var(--icon), 1.15em)) / 2) 0.6em; }
+  [data-style="titles"] .app-icon { width: var(--icon); height: var(--icon); }
+  [data-style="titles"] .tile-title { font-size: 1em; line-height: 1.15; }
 
 /* Plates from 601 to 720px: twelve thumbnails would need four rows, so the switcher lists the four windows a
    phone lists, two by two, as large as the stage allows. */
