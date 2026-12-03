@@ -1,2 +1,14 @@
 /* Loaded only without JavaScript: the demo shows the switcher open, as a still picture. */
 .plate .switcher { visibility: visible !important; }
+
+/* Phones show four of the twelve tiles, and the selected one is not among them, so the ring moves to the
+   second tile shown: Kycle opens on the window after the front one. */
+@container demo (max-width: 600px) {
+  .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
+  @media (forced-colors: active) { .plate #t-budget { outline-color: Highlight; box-shadow: none; } }
+}
+@supports not (width: 1cqi) {
+  @media (max-width: 640px) {
+    .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
+  }
+}

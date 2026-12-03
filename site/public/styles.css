@@ -486,7 +486,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .note { max-width: 36rem; border: 1px solid var(--rule-2); border-radius: 14px; padding: var(--s5); background: var(--paper-2); }
 .note p { margin-top: var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
 .ticks { list-style: none; margin: var(--s5) 0 0; padding: 0; max-width: 40rem; }
-@media (min-width: 1040px) { .ticks { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); } .ticks li:nth-last-child(2):nth-child(even) { border-bottom: 1px solid var(--rule); } }
+/* Two columns only once every item fits on one line in its column. */
+@media (min-width: 1160px) { .ticks { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); } .ticks li:nth-last-child(2):nth-child(even) { border-bottom: 1px solid var(--rule); } }
 .ticks li { display: flex; gap: var(--s3); align-items: baseline; padding: 0.6rem 0; border-top: 1px solid var(--rule); font-weight: 500; }
 .ticks li:last-child { border-bottom: 1px solid var(--rule); }
 .ticks li::before { content: ""; width: 0.8rem; height: 0.45rem; flex: none; border-left: 2px solid var(--spot); border-bottom: 2px solid var(--spot); transform: translateY(-0.22rem) rotate(-45deg); }
@@ -533,6 +534,13 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .arrows > .key-arrow { height: 1.45em; }
 .card-note { margin-top: var(--s3); max-width: 40rem; font-size: 0.875rem; color: var(--ink-2); }
 .card-note .key-in { font-size: 0.86em; }
+/* Side by side, both columns share the card's six rows, so a taller row (the arrows) keeps the hairlines in line. */
+@media (min-width: 821px) {
+  @supports (grid-template-rows: subgrid) {
+    .card { grid-template-rows: repeat(6, auto); }
+    .keys-col { display: grid; grid-row: 1 / span 6; grid-template-rows: subgrid; }
+  }
+}
 @media (max-width: 820px) {
   .card { grid-template-columns: 1fr; }
   .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
