@@ -436,6 +436,46 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         # Empty attribute files and a filter that no attribute names are fine (git-lfs sets filter.lfs.* globally).
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
+    def test_head_replaced_by_another_commit(self):
+        # git replace can make HEAD read as a commit holding the edit, so the edited tree reads as clean.
+        with (self.repo / '.gitignore').open('a') as rules:
+            rules.write('# edited\n')
+        self.git('add', '.gitignore')
+        replacement = self.git('commit-tree', self.git('write-tree').stdout.strip(), '-m', 'Replacement').stdout.strip()
+        self.git('replace', 'HEAD', replacement)
+        self.assertEqual(self.git('status', '--porcelain').stdout, '')
+        self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
+
+    def test_attributes_from_a_tree(self):
+        # attr.tree and GIT_ATTR_SOURCE make git read attributes from a tree instead of the checkout.
+        source = self.repo / 'src/App.swift'
+        source.parent.mkdir()
+        source.write_text('let edited = 0\n')
+        self.git('add', 'src/App.swift')
+        self.git('commit', '--quiet', '-m', 'Source')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
+        blob = subprocess.run(['git', 'hash-object', '-w', '--stdin'], cwd=self.repo, env=self.env, input='*.swift filter=committed\n',
+                              check=True, capture_output=True, text=True).stdout.strip()
+        tree = subprocess.run(['git', 'mktree'], cwd=self.repo, env=self.env, input=f'100644 blob {blob}\t.gitattributes\n',
+                              check=True, capture_output=True, text=True).stdout.strip()
+        source.write_text('let edited = 1\n')
+        for where in ('attr.tree', 'GIT_ATTR_SOURCE'):
+            with self.subTest(where=where):
+                if where == 'attr.tree':
+                    self.git('config', 'attr.tree', tree)
+                else:
+                    self.env['GIT_ATTR_SOURCE'] = tree
+                try:
+                    self.assertEqual(self.git('status', '--porcelain').stdout, '')
+                    self.assert_refused(self.release(), f'{where} is set, so git reads attributes from a tree instead of the '
+                                        'checkout, and they could set a filter that makes an edited file read as unchanged')
+                finally:
+                    if where == 'attr.tree':
+                        self.git('config', '--unset', 'attr.tree')
+                    else:
+                        del self.env['GIT_ATTR_SOURCE']
+
     def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):
         # Far enough into a build to read the xcconfigs, with an xcodebuild that always fails.
         sign_update = self.repo / 'vendor/Sparkle/bin/sign_update'

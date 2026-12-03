@@ -12,6 +12,10 @@
 #   KYCLE_SPARKLE_KEY_FILE  file holding the Sparkle EdDSA private key (for CI). Unset: the key is read
 #                         from the login Keychain, account "kycle".
 set -euo pipefail
+# git replace can make HEAD read as another commit, and so an edited tree as clean. A build from git archive
+# or a fresh worktree, the planned follow-up, must keep this or pass --no-replace-objects: git archive
+# honours replace refs.
+export GIT_NO_REPLACE_OBJECTS=1
 
 # Before the cd below, so a relative path is relative to the caller's directory.
 case "${KYCLE_SPARKLE_KEY_FILE:-}" in
@@ -144,6 +148,10 @@ require_no_hidden_build_inputs() {
         [ ! -s "$attributes" ] || die "git reads attributes from $attributes, which is not part of the commit, and they" \
             "could set a filter that makes an edited file read as unchanged; empty it (or unset core.attributesFile) to release"
     done
+    local from_tree="git reads attributes from a tree instead of the checkout, and they could set a filter that makes"
+    from_tree="$from_tree an edited file read as unchanged; unset it to release"
+    [ -z "$(git config attr.tree || true)" ] || die "attr.tree is set, so $from_tree"
+    [ -z "${GIT_ATTR_SOURCE+set}" ] || die "GIT_ATTR_SOURCE is set, so $from_tree"
     # Even with core.quotePath=false, git quotes a path holding a double quote, a backslash or a control
     # character, so the paths are listed with -z, compared as they are and quoted only for the message. They are
     # read with read -d '', since BSD awk can't split records on NUL.
