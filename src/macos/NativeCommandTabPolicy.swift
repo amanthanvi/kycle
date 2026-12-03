@@ -40,34 +40,52 @@ enum NativeCommandTabPolicy {
     }
 }
 
-/// Makes an exit path's write to the setting the last one. On TERM, INT or HUP, `emergencyCleanup` writes it from the
-/// signal queue and then waits up to five seconds for screen captures while the main thread runs on, so a re-apply
-/// after a quit (`reapplyCauses`) could switch ⌘⇥ off again just before the process ends.
+/// Makes an exit path's write to the setting the last one, without letting an exit path wait on a write that does not
+/// end. On TERM, INT or HUP, `emergencyCleanup` writes it from the signal queue and then waits up to five seconds for
+/// screen captures while the main thread runs on, so a re-apply after a quit (`reapplyCauses`) could otherwise switch ⌘⇥
+/// off again just before the process ends.
 final class NativeCommandTabWrites {
-    /// Recursive: the crash paths run on the crashing thread, which may be inside a write.
-    private let lock = NSRecursiveLock()
+    /// How long an exit path waits for a write under way. A write is one or two WindowServer calls: a read of this
+    /// setting took 34µs at the median and 55ms at worst over 2,000 calls (2026-12-03), so a write still running after
+    /// these is stuck. A crash must not linger; a quit has the five-second capture drain after it.
+    static let quitWait: TimeInterval = 1
+    static let crashWait: TimeInterval = 0.25
+    /// Guards the flag and the enter into `underWay`, never a write, so it is only ever held for a few instructions.
+    private let state = NSLock()
     private var exitBegan = false
+    private let underWay = DispatchGroup()
 
     var hasExitBegun: Bool {
-        lock.lock()
-        defer { lock.unlock() }
+        state.lock()
+        defer { state.unlock() }
         return exitBegan
     }
 
     /// A write while the process runs; dropped once an exit path began.
     func whileRunning(_ write: () -> Void) {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !exitBegan else { return }
+        state.lock()
+        guard !exitBegan else {
+            state.unlock()
+            return
+        }
+        underWay.enter()
+        state.unlock()
+        defer { underWay.leave() }
         write()
     }
 
-    /// Ends `whileRunning` writes, then runs `write`, which may decide to write nothing. A write already under way on
-    /// another thread finishes first.
-    func atExit(_ write: () -> Void) {
-        lock.lock()
-        defer { lock.unlock() }
+    /// Drops every `whileRunning` write from here on, without waiting for one under way. The crash paths run this in a
+    /// signal handler, possibly on a thread stopped anywhere, so even the lock is waited for no longer than `bound`.
+    func close(waitingAtMost bound: TimeInterval) {
+        let locked = state.lock(before: Date(timeIntervalSinceNow: bound))
         exitBegan = true
+        if locked { state.unlock() }
+    }
+
+    /// Waits up to `bound` for writes under way, then runs `write`. A write still under way after the bound may land
+    /// before or after this one. Every exit path that writes calls this, a second one included.
+    func writeAtExit(waitingAtMost bound: TimeInterval, _ write: () -> Void) {
+        _ = underWay.wait(timeout: .now() + bound)
         write()
     }
 }
