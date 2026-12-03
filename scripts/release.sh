@@ -296,9 +296,10 @@ LOCKED=no
 FAILURE_NOTE=""
 cleanup() {
     local status=$?
-    [ "$status" -eq 0 ] || [ -z "$FAILURE_NOTE" ] || printf '%s\n' "$FAILURE_NOTE" >&2
     [ -z "$SCRATCH" ] || rm -rf "$SCRATCH"
     [ "$LOCKED" = no ] || rm -rf "$LOCK"
+    # Last, and unable to end the trap: after a hangup, stderr may be gone.
+    if [ "$status" -ne 0 ] && [ -n "$FAILURE_NOTE" ]; then printf '%s\n' "$FAILURE_NOTE" >&2 || true; fi
 }
 trap cleanup EXIT
 # Bash runs the EXIT trap on these with a status of 0, which would hide the note.

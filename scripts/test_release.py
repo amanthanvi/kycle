@@ -226,9 +226,11 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                                '-c', 'commit.gpgsign=false', *args], cwd=self.repo, env=self.env,
                               check=True, capture_output=True, text=True)
 
-    def release(self, *args, version='1.1.0'):
-        return subprocess.run(['bash', 'scripts/release.sh', version, *args], cwd=self.repo,
-                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    def release(self, *args, version='1.1.0', stderr_closed=False):
+        command = ['bash', 'scripts/release.sh', version, *args]
+        if stderr_closed:
+            command = ['bash', '-c', 'exec 2>&-; exec "$@"', 'release', *command]
+        return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
 
     def simulate_verified_build(self):
         manifest = [f'commit {self.commit}']
@@ -400,6 +402,15 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         result = self.release('--publish')
         self.assert_refused(result, 'HTTP 502: Bad Gateway')
         self.assertIn(f'gh may have left a draft for {TAG} on GitHub; it is not public.', result.stderr)
+
+    def test_cleans_up_when_the_note_cannot_be_printed(self):
+        # After a hangup the terminal, and with it stderr, may be gone.
+        self.simulate_verified_build()
+        (self.root / 'corrupt').touch()
+        result = self.release('--publish', stderr_closed=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.repo / 'build/release/lock').exists())
+        self.assertEqual(list((self.repo / 'build/release').glob('scratch.*')), [])
 
     def test_terminated_while_checking_the_draft(self):
         self.simulate_verified_build()
