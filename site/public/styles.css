@@ -220,21 +220,26 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .demo-status { position: relative; z-index: 50; flex: none; display: flex; align-items: center; text-wrap: pretty; height: 2.75rem; padding: 0 1.25rem; font-size: 0.9375rem; line-height: 1.4; color: rgb(255 255 255 / 0.94); pointer-events: none; }
 .demo-status[hidden] { display: none; }
 .demo-status .key { font-size: 0.78em; color: #fff; background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.42); box-shadow: none; }
-.stage { position: relative; flex: 1; min-height: 0; }
+.stage { position: relative; flex: 1; min-height: 0; transition: opacity 200ms ease-out; }
+/* With the script, the desktop appears only once its pictures have decoded, never as empty frames. */
+.js .plate:not(.is-ready) .stage { opacity: 0; }
 
 /* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
 @supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: 0.0174cqi; height: clamp(27rem, 40cqi, 29rem); } }
 
 /* The desktop: the same twelve windows as the switcher, at their own sizes (points × --pt). */
 .desk { position: absolute; inset: 0; }
-.dwin { position: absolute; left: var(--x); top: var(--y); height: calc(var(--h) * var(--pt)); border-radius: calc(16 * var(--pt)); overflow: hidden; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 0.5em 1.4em rgb(8 2 26 / 0.34); }
+.dwin { --wb: #f2f2f4; --wt: #86868b; --wt-front: #2c2c30; --lc: #d1d1d6; position: absolute; left: var(--x); top: var(--y); height: calc(var(--h) * var(--pt)); border-radius: calc(16 * var(--pt)); overflow: hidden; background: var(--wb); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 0.3em 0.9em rgb(8 2 26 / 0.26); }
 .dwin img { height: 100%; width: auto; max-width: none; }
-.dwin.is-front { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.32), 0 1.3em 3em rgb(8 2 26 / 0.55), 0 0.2em 0.6em rgb(8 2 26 / 0.3); }
-/* Windows behind the front one have grey traffic lights, as macOS draws them. */
-.lights { position: absolute; left: calc(15.5 * var(--pt)); top: calc((var(--ly, 26) - 6.5) * var(--pt)); width: calc(13 * var(--pt)); height: calc(13 * var(--pt)); border-radius: 50%; background: var(--lc, #d6d6da); box-shadow: calc(20 * var(--pt)) 0 0 var(--lc, #d6d6da), calc(40 * var(--pt)) 0 0 var(--lc, #d6d6da); }
-.dwin.is-front .lights { display: none; }
-.dwin[data-win="router"], .dwin[data-win="lakeside"], .dwin[data-win="book-club"], .dwin[data-win="zsh"] { --lc: #55555b; }
-.dwin[data-win="zsh"] { --ly: 20; }
+.dwin.is-front { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.35), 0 1.6em 3.4em rgb(8 2 26 / 0.66), 0 0.3em 0.8em rgb(8 2 26 / 0.36); }
+/* Each window's title bar is drawn over the picture's own, with its real title (the pictures have placeholder
+   bars). Windows behind the front one have grey traffic lights and a grey title, as macOS draws them. */
+.wbar { position: absolute; inset: 0 0 auto; height: 1.75em; display: flex; align-items: center; justify-content: center; padding: 0 3.9em; background: var(--wb); box-shadow: 0 1px 0 rgb(0 0 0 / 0.07); font: 500 max(12px, calc(var(--em) * 0.9))/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; color: var(--wt); white-space: nowrap; }
+.wt { overflow: hidden; text-overflow: ellipsis; }
+.lights { position: absolute; left: 0.7em; top: 50%; width: 0.6em; height: 0.6em; margin-top: -0.3em; border-radius: 50%; background: var(--lc); box-shadow: 1em 0 0 var(--lc), 2em 0 0 var(--lc); }
+.dwin.is-front .wbar { color: var(--wt-front); }
+.dwin.is-front .lights { background: #ff5f57; box-shadow: 1em 0 0 #febc2e, 2em 0 0 #28c840; }
+.dwin[data-win="router"], .dwin[data-win="lakeside"], .dwin[data-win="book-club"], .dwin[data-win="zsh"] { --wb: #282a30; --wt: #8e8e93; --wt-front: #ececf0; --lc: #55555b; }
 
 .dwin[data-win="router"]      { --h: 945;  --x: 5.2%;  --y: 11%; }
 .dwin[data-win="launch-chat"] { --h: 760;  --x: 72.9%; --y: 8.7%; }
@@ -250,9 +255,19 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .dwin[data-win="coastline"]   { --h: 860;  --x: 71.2%; --y: 62.9%; }
 
 /* Covers the desktop while the switcher is closed: a click anywhere on it opens the switcher. */
-.desk-hit { position: absolute; inset: 0; z-index: 30; width: 100%; height: 100%; border: 0; padding: 0; margin: 0; background: transparent; color: transparent; font-size: 0; cursor: pointer; border-radius: inherit; }
+.desk-hit { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; width: 100%; height: 100%; border: 0; padding: 0; margin: 0; background: transparent; color: #fff; cursor: pointer; border-radius: inherit; }
+/* A dark, translucent capsule like a macOS HUD: white text stays above 4.5:1 over the lightest window behind it. */
+.pill { display: inline-flex; align-items: center; gap: 0.7rem; height: 3rem; padding: 0 1.4rem 0 0.8rem; border-radius: 999px; background: rgb(20 11 40 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); font: 500 1rem/1 "Archivo", system-ui, sans-serif; letter-spacing: 0.005em; transition: background-color 150ms ease; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .pill { background: rgb(20 11 40 / 0.7); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); } }
+.pill-keys { display: inline-flex; gap: 0.25rem; }
+.pill-keys[hidden] { display: none; }
+.pill .key { font-size: 0.92rem; color: #fff; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.5); box-shadow: none; }
+@media (hover: hover) { .desk-hit:hover .pill { background: rgb(20 11 40 / 0.86); } }
+.pill-keys[hidden] + .pill-text { margin-left: 0.6rem; }
 .desk-hit[hidden] { display: none; }
-.desk-hit:focus-visible { outline: 3px solid #fff; outline-offset: -6px; box-shadow: inset 0 0 0 7px #4b1fb0; border-radius: 18px; }
+.desk-hit:focus-visible { outline: none; }
+/* A white ring between two dark bands, so it shows over the capsule and over a white window alike. */
+.desk-hit:focus-visible .pill { outline: 3px solid #fff; outline-offset: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 8px #2a1260; }
 
 /* ===== The switcher, matched to the app (docs/design-direction.md and the press-kit captures) ===== */
 .switcher {
@@ -336,6 +351,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   [data-style="app-icons"] .app-icon { width: 4.2em; height: 4.2em; }
   [data-style="titles"] .tiles { width: calc(100cqi - 3rem); }
   [data-style="titles"] .tile { padding: 0.55em 0.65em; }
+  /* Phone windows overlap too much for every title to read: only the front one keeps its title, after the lights. */
+  .dwin:not(.is-front) .wt { visibility: hidden; }
+  .wbar { justify-content: flex-start; padding: 0 0.6em 0 3.9em; }
   .dwin[data-win="router"]      { --x: -4%;  --y: 3%; }
   .dwin[data-win="launch-chat"] { --x: 62%;  --y: 2%; }
   .dwin[data-win="checklist"]   { --x: 36%;  --y: 36%; }
@@ -586,7 +604,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .swatches button { width: auto; height: auto; min-height: 2rem; padding: 0 0.5rem; border-radius: 0.4rem; border: 1px solid ButtonText; }
   .swatches button::before { display: none; }
   .swatches button[aria-checked="true"] { outline: 2px solid Highlight; }
-  .desk-hit:focus-visible { outline-color: Highlight; }
+  .desk-hit:focus-visible .pill { outline-color: Highlight; }
+  .pill { border: 1px solid ButtonText; }
   .krow.is-lit { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 

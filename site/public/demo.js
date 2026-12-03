@@ -152,17 +152,23 @@
       line.append(...parts.map((p) => (typeof p === "function" ? p() : p)));
       status.replaceChildren(line);
     };
-    const idleLine = () => (touch.matches
-      ? ["Tap the desktop to open the switcher."]
-      : ["Hold ", OPT, " and press ", TAB, " to open the switcher, or click the desktop."]);
     const openLine = () => {
       if (touch.matches) return ["Tap a window to switch to it."];
       if (mode === "chord") return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
       return ["Click a window, or use the arrow keys and ", RET, ". ", ESC, " closes it."];
     };
-    const frontLine = (title, yourTurn) => [`“${title}” is in front. `, ...(touch.matches
-      ? ["Tap to switch again."]
-      : yourTurn ? ["Your turn: hold ", OPT, " and press ", TAB, "."] : ["Hold ", OPT, " and press ", TAB, " to switch again."])];
+    const frontLine = (title) => [`“${title}” is in front.`];
+
+    // While the switcher is closed, a capsule over the desktop invites a try: the chord on a keyboard, a tap on touch.
+    const pillKeys = hit.querySelector(".pill-keys");
+    const pillText = hit.querySelector(".pill-text");
+    const applyPill = () => {
+      pillKeys.hidden = touch.matches;
+      pillText.textContent = touch.matches ? "Tap to open the switcher" : "Try it";
+      if (touch.matches) hit.removeAttribute("aria-label");
+      else hit.setAttribute("aria-label", "Try it: open the switcher");
+    };
+    applyPill();
 
     const show = (how) => {
       mode = how;
@@ -181,16 +187,16 @@
       hit.hidden = false;
       if (listHadFocus) (returnFocus && returnFocus.isConnected && returnFocus.offsetParent !== null ? returnFocus : hit).focus({ preventScroll: true });
     };
-    const switchTo = (tile, yourTurn = false) => {
+    const switchTo = (tile, quiet = false) => {
       const id = tile.dataset.win;
       order = [id, ...order.filter((x) => x !== id)];
       applyOrder();
       hide();
-      say(frontLine(titleOf(tile), yourTurn), !yourTurn);
+      say(frontLine(titleOf(tile)), !quiet);
     };
     const cancel = () => {
       hide();
-      say(["Closed without switching. ", ...idleLine()]);
+      say(["Closed without switching."]);
     };
     // Opening selects the window behind the front one, as ⌥⇥ does.
     const selectSecond = () => { const v = visible(); select(v[1] || v[0]); };
@@ -226,7 +232,11 @@
     };
 
     // One authored moment: the headline's keys press themselves and the switch completes, once, on load.
+    let introPlanned = 0;
+    let introDone = false;
     const stopIntro = () => {
+      introDone = true;
+      clearTimeout(introPlanned);
       if (!intro.length) return;
       intro.forEach(clearTimeout);
       intro = [];
@@ -238,12 +248,12 @@
       const at = (ms, fn) => intro.push(setTimeout(fn, ms));
       at(0, () => { press("Alt", true); press("Tab", true); selectSecond(); mode = "chord"; say(openLine(), false); });
       at(100, () => show("intro"));
-      at(140, () => press("Tab", false));
-      at(560, () => { press("Tab", true); step(1); });
-      at(700, () => press("Tab", false));
-      at(1000, () => { press("Tab", true); step(1); });
-      at(1140, () => press("Tab", false));
-      at(1700, () => { intro = []; press("Alt", false); switchTo(selected, true); });
+      at(160, () => press("Tab", false));
+      at(800, () => { press("Tab", true); step(1); });
+      at(960, () => press("Tab", false));
+      at(1500, () => { press("Tab", true); step(1); });
+      at(1660, () => press("Tab", false));
+      at(2400, () => { intro = []; introDone = true; press("Alt", false); switchTo(selected, true); });
     };
 
     // The real chord: ⌥ held and ⇥ pressed, only while the demo is on screen and focus is not somewhere
@@ -300,7 +310,7 @@
 
     // Pointer and touch act on click, so a swipe that starts on a window scrolls the page instead.
     plate.addEventListener("click", (e) => {
-      if (e.target === hit) {
+      if (e.target.closest(".desk-hit")) {
         stopIntro();
         returnFocus = hit;
         selectSecond();
@@ -349,7 +359,7 @@
       placeIconsTitle();
     }).observe(plate);
 
-    const refreshLine = () => { if (!holding && !intro.length) say(state === "open" ? openLine() : idleLine(), false); };
+    const refreshLine = () => { applyPill(); if (!holding && !intro.length && state === "open") say(openLine(), false); };
     touch.addEventListener("change", refreshLine);
 
     bar.hidden = false;
@@ -360,19 +370,30 @@
       say(openLine(), false);
     } else {
       hide();
-      say(idleLine(), false);
-      let decided = false;
-      const io = new IntersectionObserver((entries) => {
-        if (decided) return;
-        decided = true;
-        io.disconnect();
-        const e = entries[0];
-        if (!e.isIntersecting || e.intersectionRatio < 0.5) return;
-        const go = () => setTimeout(() => { if (state === "closed" && !holding && !reduceMotion.matches) playIntro(); }, 350);
-        document.fonts && document.fonts.ready ? document.fonts.ready.then(go) : go();
-      }, { threshold: [0, 0.5, 1] });
-      io.observe(plate);
+      say([], false);
     }
+
+    // The desktop is shown only once its pictures have decoded (or after 6 s, whatever arrived), and the intro
+    // starts 1.2 s after the plate is 60% in view and ready, once, unless the visitor has already used the demo.
+    const pictures = [...plate.querySelectorAll(".dwin img")].map((img) => (img.decode ? img.decode() : Promise.resolve()).catch(() => {}));
+    const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    Promise.race([Promise.all([...pictures, fonts]), new Promise((r) => setTimeout(r, 6000))]).then(() => {
+      plate.classList.add("is-ready");
+      if (introDone || reduceMotion.matches) return;
+      const io = new IntersectionObserver((entries) => {
+        const e = entries[entries.length - 1];
+        clearTimeout(introPlanned);
+        if (introDone) { io.disconnect(); return; }
+        if (!e.isIntersecting || e.intersectionRatio < 0.6) return;
+        introPlanned = setTimeout(() => {
+          io.disconnect();
+          if (introDone || state !== "closed" || holding || reduceMotion.matches) return;
+          introDone = true;
+          playIntro();
+        }, 1200);
+      }, { threshold: [0, 0.6, 1] });
+      io.observe(plate);
+    });
     reduceMotion.addEventListener("change", () => {
       stopIntro();
       if (reduceMotion.matches && state === "closed") { show("pointer"); say(openLine(), false); }
