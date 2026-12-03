@@ -34,6 +34,12 @@ enum NativeCommandTabPolicy {
         kycleBundleIdentifiers.contains(bundleIdentifier) || AltTabRunningNoticePolicy.isAltTab(bundleIdentifier, ownBundleIdentifier: ownBundleIdentifier)
     }
 
+    /// Whether `reapplyCauses` needs to know if another Kycle runs, given the candidates it picked as if it did: only for
+    /// an AltTab among them, since another Kycle quitting is a cause whatever the answer.
+    static func needsToKnowWhetherAnotherKycleRuns(amongCandidates candidates: [String]) -> Bool {
+        candidates.contains { !kycleBundleIdentifiers.contains($0) }
+    }
+
     /// Whether a Kycle other than this process runs, from the processes carrying a Kycle identifier: one that has
     /// terminated does not count, nor does this one.
     static func anotherKycleRuns(_ kycles: [(processIdentifier: Int32, isRunning: Bool)], ownProcessIdentifier: Int32) -> Bool {

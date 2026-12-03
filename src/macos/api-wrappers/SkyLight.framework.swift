@@ -149,17 +149,21 @@ func recordAppsForNativeCommandTab(_ running: [NSRunningApplication]) {
 
 /// For the running-applications observer, with the apps that quit: AltTab or another Kycle may have left the setting
 /// wrong for this instance's shortcuts (`NativeCommandTabPolicy.reapplyCauses`). Their identifiers are the ones
-/// recorded while they ran. Whether other Kycles run is a LaunchServices read, made off the main thread. The candidates are picked as if this instance's state turned a key off, so a quit
+/// recorded while they ran. Whether other Kycles run is a LaunchServices read, made off the main thread, and only when
+/// an AltTab is among the candidates. The candidates are picked as if this instance's state turned a key off, so a quit
 /// batch with none never reaches the main thread; its shortcuts are main-thread state, so the causes are decided on it.
 func reapplyNativeCommandTab(afterQuitOf apps: [NSRunningApplication]) {
     quitIdentifiersQueue.async {
         let candidates = NativeCommandTabPolicy.reapplyCauses(amongQuit: quitIdentifiers.identifiers(ofQuit: apps), ownBundleIdentifier: App.bundleIdentifier,
                                                               ownStateTurnsAKeyOff: true, anotherKycleRuns: true)
         guard !candidates.isEmpty else { return }
-        let kycles = NativeCommandTabPolicy.kycleBundleIdentifiers.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
-            .map { (processIdentifier: $0.processIdentifier, isRunning: !$0.isTerminated && $0.processIdentifier.isAlive()) }
-        let anotherKycleRuns = NativeCommandTabPolicy.anotherKycleRuns(kycles, ownProcessIdentifier: getpid())
-        DispatchQueue.main.async {
+        var anotherKycleRuns = true
+        if NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: candidates) {
+            let kycles = NativeCommandTabPolicy.kycleBundleIdentifiers.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
+                .map { (processIdentifier: $0.processIdentifier, isRunning: !$0.isTerminated && $0.processIdentifier.isAlive()) }
+            anotherKycleRuns = NativeCommandTabPolicy.anotherKycleRuns(kycles, ownProcessIdentifier: getpid())
+        }
+        DispatchQueue.main.async { [anotherKycleRuns] in
             guard !nativeCommandTabWrites.hasExitBegun else { return }
             let causes = NativeCommandTabPolicy.reapplyCauses(amongQuit: candidates, ownBundleIdentifier: App.bundleIdentifier,
                                                               ownStateTurnsAKeyOff: !ControlsTab.nativeHotkeyResolution().disable.isEmpty,

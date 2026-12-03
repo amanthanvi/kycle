@@ -83,6 +83,15 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(identifiers.identifiers(ofQuit: [developmentBuild]), [nil])
     }
 
+    /// Whether another Kycle runs is asked only for an AltTab among the candidates: another Kycle quitting is a cause
+    /// whatever the answer.
+    func testOnlyAnAltTabQuitAsksWhetherAnotherKycleRuns() {
+        XCTAssertFalse(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [development]))
+        XCTAssertFalse(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [kycle, development]))
+        XCTAssertTrue(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [altTab]))
+        XCTAssertTrue(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [development, altTab]))
+    }
+
     /// A development build leaves ⌘⇥ to the installed Kycle while that one runs.
     func testADevelopmentBuildLeavesCommandTabToTheInstalledKycle() {
         XCTAssertFalse(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: { [100] }))
