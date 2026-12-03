@@ -72,14 +72,18 @@ enum ControlsInlineGroups {
         }, onMouseEntered: { _, _ in })
     }
 
-    /// A query that matches a collapsed action opens the disclosure, so its row (highlighted like any
-    /// other) is on screen. Clearing the query leaves it open.
+    /// A query that matches a collapsed action opens the disclosure, and Settings scrolls the first
+    /// matching row (highlighted like any other) into view. Clearing the query leaves it open.
     private static func registerSearchExpansion() {
-        let labels = moreActions.compactMap { ControlsTab.staticShortcutLabels[$0] }
+        let labels = moreActions.map { ControlsTab.staticShortcutLabels[$0]! }
+        var firstMatch: Int?
         SettingsSearchIndex.registerTarget(SettingsSearchHighlightTarget({ query in
-            labels.contains { SettingsSearch.match(query, in: $0) != nil }
+            firstMatch = labels.firstIndex { SettingsSearch.match(query, in: $0) != nil }
+            return firstMatch != nil
         }, {
             setMoreActionsShown(true)
+            guard let firstMatch, moreActionsRows.indices.contains(firstMatch) else { return }
+            SettingsWindow.shared?.revealAfterSearch(moreActionsRows[firstMatch].view)
         }, {}))
     }
 

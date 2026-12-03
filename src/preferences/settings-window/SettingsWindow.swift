@@ -215,6 +215,7 @@ class SettingsWindow: NSWindow {
     private var sectionSelectionTriggerRatio = SettingsWindow.sectionSelectionTriggerRatioWhenScrollingDown
     private var lastContentScrollY: CGFloat?
     private var isProgrammaticScrollInProgress = false
+    private weak var searchMatchToReveal: NSView?
 
     convenience init() {
         // Leading pad is the title-to-divider gap; trailing pad is the card-outer-edge-to-window
@@ -1000,6 +1001,21 @@ class SettingsWindow: NSWindow {
         next.scrollToVisible(next.bounds)
     }
 
+    /// For a search target that shows a row the query matched, which was out of sight until then (an action behind
+    /// "More actions"). `applySearch` scrolls to the section's heading, which can leave that row below the fold in a
+    /// short window, so the first row asked for is scrolled into view after that, once the section is laid out.
+    func revealAfterSearch(_ row: NSView) {
+        if searchMatchToReveal == nil { searchMatchToReveal = row }
+    }
+
+    private func scrollSearchMatchIntoView(in section: SettingsSection) {
+        defer { searchMatchToReveal = nil }
+        guard isVisible, let row = searchMatchToReveal, row.isDescendant(of: section.container), !row.isHiddenOrHasHiddenAncestor else { return }
+        isProgrammaticScrollInProgress = true
+        defer { isProgrammaticScrollInProgress = false }
+        row.scrollToVisible(row.bounds)
+    }
+
     /// Run `changes` while preserving the user's scroll position. If the change in document height
     /// pushes the scroll origin, we compensate so the visible region stays put. Used by
     /// `AppearanceTab.refreshAllOverrideInfoLabels` when toggling override-info rows so the user's
@@ -1039,6 +1055,7 @@ class SettingsWindow: NSWindow {
     }
 
     private func applySearch(_ query: String) {
+        searchMatchToReveal = nil
         Popover.shared.updateSearchContext(query) { query, text in
             SettingsSearch.match(query, in: text)?.ranges ?? []
         }
@@ -1063,11 +1080,9 @@ class SettingsWindow: NSWindow {
             sidebarTableView.deselectAll(nil)
             return
         }
-        if let selectedSectionId, let row = visibleSections.firstIndex(where: { $0.id == selectedSectionId }) {
-            selectSection(visibleSections[row], scroll: true)
-            return
-        }
-        selectSection(visibleSections[0], scroll: true)
+        let section = visibleSections.first { $0.id == selectedSectionId } ?? visibleSections[0]
+        selectSection(section, scroll: true)
+        scrollSearchMatchIntoView(in: section)
     }
 
     override func close() {
