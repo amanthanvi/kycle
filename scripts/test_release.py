@@ -71,7 +71,7 @@ class ReleaseTests(unittest.TestCase):
         shutil.copy(RELEASE_SCRIPT, self.repo / 'scripts')
         self.out = self.repo / 'build/release' / TAG
         self.out.mkdir(parents=True)
-        (self.repo / '.gitignore').write_text('/build/\n')
+        (self.repo / '.gitignore').write_text('/build/\n', encoding='utf-8')
         tools = self.root / 'bin'
         tools.mkdir()
         self.env = os.environ | {
@@ -263,31 +263,31 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 ''')
         # A release for another tag, alone on the listing's first page.
         self.releases_json = self.root / 'releases.json'
-        self.releases_json.write_text(json.dumps([{'id': 500, 'tag_name': 'v1.0.0', 'draft': False}]))
+        self.releases_json.write_text(json.dumps([{'id': 500, 'tag_name': 'v1.0.0', 'draft': False}]), encoding='utf-8')
         self.git('init', '--quiet', '--initial-branch=main')
         self.git('remote', 'add', 'origin', 'https://github.com/amanthanvi/kycle')
         self.git('add', '.')
         self.git('commit', '--quiet', '-m', 'Release fixture')
         self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
         self.refs = self.root / 'remote-refs'
-        self.refs.write_text(f'{self.commit}\trefs/heads/main\n')
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
 
     def write_tool(self, name, script):
         executable = self.root / 'bin' / name
-        executable.write_text('#!/bin/bash\nset -eu\n' + script)
+        executable.write_text('#!/bin/bash\nset -eu\n' + script, encoding='utf-8')
         executable.chmod(0o755)
 
     def git(self, *args):
         return subprocess.run(['git', '-c', 'user.name=Release Test', '-c', 'user.email=release@example.invalid',
                                '-c', 'commit.gpgsign=false', *args], cwd=self.repo, env=self.env,
-                              check=True, capture_output=True, text=True)
+                              check=True, capture_output=True, text=True, encoding='utf-8')
 
     def release(self, *args, version='1.1.0', stderr_closed=False):
         command = ['bash', 'scripts/release.sh', version, *args]
         if stderr_closed:
             command = ['bash', '-c', 'exec 2>&-; exec "$@"', 'release', *command]
         return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                              preexec_fn=default_signals)
+                              encoding='utf-8', preexec_fn=default_signals)
 
     def simulate_verified_build(self):
         manifest = [f'commit {self.commit}']
@@ -295,19 +295,20 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
             content = filename.encode()
             (self.out / filename).write_bytes(content)
             manifest.append(f'{hashlib.sha256(content).hexdigest()}  {filename}')
-        (self.out / 'publish.sha256').write_text('\n'.join(manifest) + '\n')
-        (self.out / 'release-notes.md').write_text('Release notes\n')
+        (self.out / 'publish.sha256').write_text('\n'.join(manifest) + '\n', encoding='utf-8')
+        (self.out / 'release-notes.md').write_text('Release notes\n', encoding='utf-8')
 
     def add_release(self, release_id, draft, tag=TAG):
-        releases = json.loads(self.releases_json.read_text())
-        self.releases_json.write_text(json.dumps(releases + [{'id': release_id, 'tag_name': tag, 'draft': draft}]))
+        releases = json.loads(self.releases_json.read_text(encoding='utf-8'))
+        self.releases_json.write_text(json.dumps(releases + [{'id': release_id, 'tag_name': tag, 'draft': draft}]),
+                                      encoding='utf-8')
 
     def signal_at(self, point, signal):
-        (self.root / 'signal').write_text(f'{point} {signal}\n')
+        (self.root / 'signal').write_text(f'{point} {signal}\n', encoding='utf-8')
 
     def github_calls(self):
         calls = self.root / 'gh-calls'
-        return calls.read_text().splitlines() if calls.exists() else []
+        return calls.read_text(encoding='utf-8').splitlines() if calls.exists() else []
 
     def assert_note(self, result, note):
         # The note is the last thing a stopped run prints.
@@ -344,7 +345,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         for flag in ('--assume-unchanged', '--skip-worktree'):
             with self.subTest(flag=flag):
                 self.git('update-index', flag, '.gitignore')
-                with (self.repo / '.gitignore').open('a') as rules:
+                with (self.repo / '.gitignore').open('a', encoding='utf-8') as rules:
                     rules.write('# edited\n')
                 self.assert_refused(self.release(), 'git is set to ignore changes to these tracked files (assume-unchanged or '
                                     "skip-worktree), so the clean-tree check can't see them: .gitignore (1 in all)")
@@ -383,10 +384,10 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
             with self.subTest(path=path, rules=rules):
                 hidden = self.repo / path
                 hidden.parent.mkdir(parents=True, exist_ok=True)
-                hidden.write_text('extra\n')
+                hidden.write_text('extra\n', encoding='utf-8')
                 rules_file = excludes if rules == 'core.excludesFile' else self.repo / rules
                 # A rule can't hold a newline, and a backslash in one escapes the next character.
-                rules_file.write_text('Extra.h\n' if any(c in path for c in '\\\n"') else f'/{path}\n')
+                rules_file.write_text('Extra.h\n' if any(c in path for c in '\\\n"') else f'/{path}\n', encoding='utf-8')
                 shown = path
                 if any(c in path for c in '\\\n"'):
                     shown = '"' + path.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"'
@@ -395,11 +396,11 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                                         f'sources, so a release could include them: {shown} (1 in all)')
                 finally:
                     hidden.unlink()
-                    rules_file.write_text('')
+                    rules_file.write_text('', encoding='utf-8')
 
     def test_ignored_files_the_build_does_not_read(self):
         (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n/DerivedData/\n__pycache__/\n.DS_Store\n'
-                                                     'codesign.*\nxcuserdata/\nIDEWorkspaceChecks.plist\n')
+                                                     'codesign.*\nxcuserdata/\nIDEWorkspaceChecks.plist\n', encoding='utf-8')
         for path in ('config/local.xcconfig', 'DerivedData/Build/x.o', 'scripts/__pycache__/x.pyc', 'build/other/x',
                      '.DS_Store', 'src/.DS_Store', 'resources/native-illustrations/.DS_Store', 'src/Ünïcode/.DS_Store',
                      # Paths git quotes even with core.quotePath=false.
@@ -411,7 +412,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                      'alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata/me.xcuserdatad/UserInterfaceState.xcuserstate',
                      'alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist'):
             (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.repo / path).write_text('extra\n')
+            (self.repo / path).write_text('extra\n', encoding='utf-8')
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
     def test_attributes_from_outside_the_commit(self):
@@ -419,10 +420,10 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         # as its size stays the same (git takes a new size as a change without filtering).
         source = self.repo / 'src/App.swift'
         source.parent.mkdir()
-        source.write_text('let edited = 0\n')
+        source.write_text('let edited = 0\n', encoding='utf-8')
         self.git('add', 'src/App.swift')
         self.git('commit', '--quiet', '-m', 'Source')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
         self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
         for where, attributes in (('.git/info/attributes', self.repo / '.git/info/attributes'),
                                   ('core.attributesFile', self.root / 'attributes'),
@@ -431,15 +432,15 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                 if where == 'core.attributesFile':
                     self.git('config', 'core.attributesFile', str(attributes))
                 attributes.parent.mkdir(parents=True, exist_ok=True)
-                attributes.write_text('*.swift filter=committed\n')
-                source.write_text('let edited = 1\n')
+                attributes.write_text('*.swift filter=committed\n', encoding='utf-8')
+                source.write_text('let edited = 1\n', encoding='utf-8')
                 try:
                     self.assertEqual(self.git('status', '--porcelain').stdout, '')
                     shown = '.git/info/attributes' if where == '.git/info/attributes' else str(attributes)
                     self.assert_refused(self.release(), f'git reads attributes from {shown}, which is not part of the commit')
                 finally:
-                    attributes.write_text('')
-                    source.write_text('let edited = 0\n')
+                    attributes.write_text('', encoding='utf-8')
+                    source.write_text('let edited = 0\n', encoding='utf-8')
                     if where == 'core.attributesFile':
                         self.git('config', '--unset', 'core.attributesFile')
         # Empty attribute files and a filter that no attribute names are fine (git-lfs sets filter.lfs.* globally).
@@ -447,7 +448,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_head_replaced_by_another_commit(self):
         # git replace can make HEAD read as a commit holding the edit, so the edited tree reads as clean.
-        with (self.repo / '.gitignore').open('a') as rules:
+        with (self.repo / '.gitignore').open('a', encoding='utf-8') as rules:
             rules.write('# edited\n')
         self.git('add', '.gitignore')
         replacement = self.git('commit-tree', self.git('write-tree').stdout.strip(), '-m', 'Replacement').stdout.strip()
@@ -459,16 +460,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         # attr.tree and GIT_ATTR_SOURCE make git read attributes from a tree instead of the checkout.
         source = self.repo / 'src/App.swift'
         source.parent.mkdir()
-        source.write_text('let edited = 0\n')
+        source.write_text('let edited = 0\n', encoding='utf-8')
         self.git('add', 'src/App.swift')
         self.git('commit', '--quiet', '-m', 'Source')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
         self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
         blob = subprocess.run(['git', 'hash-object', '-w', '--stdin'], cwd=self.repo, env=self.env, input='*.swift filter=committed\n',
-                              check=True, capture_output=True, text=True).stdout.strip()
+                              check=True, capture_output=True, text=True, encoding='utf-8').stdout.strip()
         tree = subprocess.run(['git', 'mktree'], cwd=self.repo, env=self.env, input=f'100644 blob {blob}\t.gitattributes\n',
-                              check=True, capture_output=True, text=True).stdout.strip()
-        source.write_text('let edited = 1\n')
+                              check=True, capture_output=True, text=True, encoding='utf-8').stdout.strip()
+        source.write_text('let edited = 1\n', encoding='utf-8')
         for where in ('attr.tree', 'GIT_ATTR_SOURCE'):
             with self.subTest(where=where):
                 if where == 'attr.tree':
@@ -490,52 +491,52 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         # time reads as clean. Only whole seconds are compared, so the edit comes more than a second after the add.
         source = self.repo / 'src/App.swift'
         source.parent.mkdir()
-        source.write_text('let edited = 0\n')
+        source.write_text('let edited = 0\n', encoding='utf-8')
         os.utime(source, (1_700_000_000, 1_700_000_000))
         self.git('add', 'src/App.swift')
         self.git('commit', '--quiet', '-m', 'Source')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
         self.git('config', 'core.checkStat', 'minimal')
         self.git('config', 'core.trustctime', 'false')
         time.sleep(1.2)
-        source.write_text('let edited = 1\n')
+        source.write_text('let edited = 1\n', encoding='utf-8')
         os.utime(source, (1_700_000_000, 1_700_000_000))
         self.assertEqual(self.git('status', '--porcelain').stdout, '')
         self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
 
     def test_fsmonitor_hook_that_reports_nothing(self):
         hook = self.repo.parent / 'fsmonitor-nothing'
-        hook.write_text("#!/bin/sh\nprintf 'token\\0'\n")
+        hook.write_text("#!/bin/sh\nprintf 'token\\0'\n", encoding='utf-8')
         hook.chmod(0o755)
         source = self.repo / 'src/App.swift'
         source.parent.mkdir()
-        source.write_text('let edited = 0\n')
+        source.write_text('let edited = 0\n', encoding='utf-8')
         self.git('add', 'src/App.swift')
         self.git('commit', '--quiet', '-m', 'Source')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
         self.git('config', 'core.fsmonitor', str(hook))
         self.git('config', 'core.fsmonitorHookVersion', '2')
         # Twice: the first status with the hook reads every file and marks it as watched.
         self.git('status', '--porcelain')
         self.git('status', '--porcelain')
-        source.write_text('let edited = 2\n')
+        source.write_text('let edited = 2\n', encoding='utf-8')
         self.assertEqual(self.git('status', '--porcelain').stdout, '')
         self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
 
     def test_ignored_attributes_files(self):
         # An ignored .gitattributes applies to the tracked files beside and below it.
-        (self.repo / '.git/info/exclude').write_text('.gitattributes\n/node_modules/\n')
+        (self.repo / '.git/info/exclude').write_text('.gitattributes\n/node_modules/\n', encoding='utf-8')
         for path in ('.gitattributes', 'scripts/.gitattributes', 'scripts/Bob"s folder/.gitattributes'):
             with self.subTest(path=path):
                 attributes = self.repo / path
                 attributes.parent.mkdir(parents=True, exist_ok=True)
-                attributes.write_text('* filter=committed\n')
+                attributes.write_text('* filter=committed\n', encoding='utf-8')
                 if '"' in path:
                     tracked = attributes.parent / 'tool.sh'
-                    tracked.write_text('true\n')
+                    tracked.write_text('true\n', encoding='utf-8')
                     self.git('add', str(tracked.relative_to(self.repo)))
                     self.git('commit', '--quiet', '-m', 'Tool')
-                    self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+                    self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
                 shown = '"scripts/Bob\\"s folder/.gitattributes"' if '"' in path else path
                 try:
                     self.assert_refused(self.release(), f'these ignored .gitattributes files apply to tracked files, and could '
@@ -545,7 +546,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         # Not one below which nothing is tracked, as in npm packages.
         packaged = self.repo / 'node_modules/package/.gitattributes'
         packaged.parent.mkdir(parents=True)
-        packaged.write_text('* filter=committed\n')
+        packaged.write_text('* filter=committed\n', encoding='utf-8')
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
     def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):
@@ -553,17 +554,17 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         sign_update = self.repo / 'vendor/Sparkle/bin/sign_update'
         if not sign_update.exists():
             sign_update.parent.mkdir(parents=True)
-            sign_update.write_text('#!/bin/sh\nexit 1\n')
+            sign_update.write_text('#!/bin/sh\nexit 1\n', encoding='utf-8')
             sign_update.chmod(0o755)
             self.write_tool('xcodebuild', 'exit 1\n')
             for name in ('XCODE_XCCONFIG_FILE', 'KYCLE_NOTARY_PROFILE', 'KYCLE_SPARKLE_KEY_FILE'):
                 self.env.pop(name, None)
             (self.repo / 'config').mkdir()
-            (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n')
-        (self.repo / 'config/base.xcconfig').write_text(base_xcconfig)
+            (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n', encoding='utf-8')
+        (self.repo / 'config/base.xcconfig').write_text(base_xcconfig, encoding='utf-8')
         self.git('add', '--all')
         self.git('commit', '--quiet', '--allow-empty', '-m', 'Build settings')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
 
     def test_committed_update_key_is_read_as_xcconfig_reads_it(self):
         # Starts with /$()/ so that removing the comment before expanding $() would leave nothing.
@@ -586,7 +587,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                                    'config/local.xcconfig sets more than CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM '
                                    '(PRODUCT_BUNDLE_IDENTIFIER); a release must not depend on uncommitted build settings')):
             with self.subTest(contents=contents):
-                local.write_text(contents)
+                local.write_text(contents, encoding='utf-8')
                 self.assert_refused(self.release(), outcome)
 
     def test_deployment_target_must_be_a_plain_version(self):
@@ -606,18 +607,18 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assert_refused(self.release(), 'not on origin/main')
 
     def test_conflicting_remote_tag(self):
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.write(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
         self.assert_refused(self.release('--publish'), f'remote tag {TAG} points to {OTHER_COMMIT}')
 
     def test_remote_tag_uses_peeled_commit(self):
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.write(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n{self.commit}\trefs/tags/{TAG}^{{}}\n')
         self.assert_refused(self.release('--publish'), 'no notarized build')
 
     def test_newer_remote_release(self):
         # Sorted as text, v1.2.0 would come after v1.10.0 and let 1.3.0 through.
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.write(f'{self.commit}\trefs/tags/v1.2.0\n{self.commit}\trefs/tags/v1.10.0\n')
         self.assert_refused(self.release(version='1.3.0'), 'version must be above the latest release tag v1.10.0')
 
@@ -628,25 +629,25 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
     def test_tag_with_a_part_too_long_to_compare_is_ignored(self):
         # 18446744073709551617 is 2**64 + 1, which bash arithmetic reads as 1: compared, this tag would pass for
         # v1.1.0 and refuse the release.
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.write(f'{self.commit}\trefs/tags/v1.18446744073709551617.0\n')
         self.assert_refused(self.release('--publish'), 'no notarized build')
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.write(f'{self.commit}\trefs/tags/v1.999999999.0\n')
         self.assert_refused(self.release('--publish'), 'version must be above the latest release tag v1.999999999.0')
 
     def test_tags_that_are_not_versions_are_ignored(self):
         junk = ('v2026-12-3', 'v1X2Y0', 'v12345')
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.writelines(f'{self.commit}\trefs/tags/{tag}\n' for tag in junk)
         self.assert_refused(self.release('--publish'), 'no notarized build')
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.write(f'{self.commit}\trefs/tags/v1.2.0\n')
         self.assert_refused(self.release('--publish'), 'version must be above the latest release tag v1.2.0')
 
     def test_modified_local_asset(self):
         self.simulate_verified_build()
-        (self.out / 'appcast.xml').write_text('modified locally')
+        (self.out / 'appcast.xml').write_text('modified locally', encoding='utf-8')
         self.assert_refused(self.release('--publish'), 'assets differ from the notarized build')
         self.assertEqual(self.github_calls(), [])
 
@@ -789,7 +790,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_draft_asset_cannot_be_downloaded(self):
         self.simulate_verified_build()
-        (self.root / 'download-fails').write_text('draft')
+        (self.root / 'download-fails').write_text('draft', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, f'could not download {ASSETS[0]} from the draft for {TAG}')
         self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
@@ -807,7 +808,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_published_asset_cannot_be_downloaded(self):
         self.simulate_verified_build()
-        (self.root / 'download-fails').write_text('published')
+        (self.root / 'download-fails').write_text('published', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, f'could not download {ASSETS[0]} from the published release {TAG}')
         self.assertIn(PUBLIC, result.stderr)
@@ -855,7 +856,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
     def test_head_moved_since_the_build(self):
         self.simulate_verified_build()
         self.git('commit', '--allow-empty', '-m', 'Later commit')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
         self.assert_refused(self.release('--publish'), 'current commit or assets differ from the notarized build')
         self.assertEqual(self.github_calls(), [])
 
@@ -917,7 +918,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         # Origin's fourth read is the first after the release went public. The order of versions is checked
         # before publishing only; afterwards the public release is still checked in full.
         self.simulate_verified_build()
-        (self.root / 'later-refs').write_text(f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n')
+        (self.root / 'later-refs').write_text(f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, f"{TAG} is public and tagged at {self.commit}, its assets are the notarized build's and "
                             f'{LATEST_APPCAST} serves its appcast.xml, but origin now also has the tag v1.2.0, above {TAG}: '
@@ -927,8 +928,8 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_higher_version_tagged_and_the_feed_serves_another_appcast(self):
         self.simulate_verified_build()
-        (self.root / 'later-refs').write_text(f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n')
-        (self.root / 'latest-lag').write_text('3\n')
+        (self.root / 'later-refs').write_text(f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', encoding='utf-8')
+        (self.root / 'latest-lag').write_text('3\n', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, f'{LATEST_APPCAST} served another appcast.xml; installed copies are offered {TAG} only '
                             f'once it serves the appcast.xml just published. Origin now also has the tag v1.2.0, above {TAG}, '
@@ -936,7 +937,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_latest_release_serves_another_appcast(self):
         self.simulate_verified_build()
-        (self.root / 'latest-lag').write_text('3\n')
+        (self.root / 'latest-lag').write_text('3\n', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, f'on the last of 3 tries, 5 seconds apart, {LATEST_APPCAST} served another appcast.xml; '
                             f'installed copies are offered {TAG} only once it serves the appcast.xml just published')
@@ -947,7 +948,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_latest_release_catches_up_on_the_last_try(self):
         self.simulate_verified_build()
-        (self.root / 'latest-lag').write_text('2\n')
+        (self.root / 'latest-lag').write_text('2\n', encoding='utf-8')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.github_calls()[-5:], [f'curl {LATEST_APPCAST}', 'sleep 5', f'curl {LATEST_APPCAST}',
@@ -963,8 +964,8 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_latest_release_message_is_about_the_last_try(self):
         self.simulate_verified_build()
-        (self.root / 'latest-lag').write_text('2\n')
-        (self.root / 'latest-unreachable').write_text('3\n')
+        (self.root / 'latest-lag').write_text('2\n', encoding='utf-8')
+        (self.root / 'latest-unreachable').write_text('3\n', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, f'on the last of 3 tries, 5 seconds apart, {LATEST_APPCAST} could not be downloaded;')
 
@@ -981,7 +982,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.simulate_verified_build()
         lock = self.repo / 'build/release/lock'
         lock.mkdir()
-        (lock / 'owner').write_text('pid 4242, started 2026-01-01 00:00:00 UTC\n')
+        (lock / 'owner').write_text('pid 4242, started 2026-01-01 00:00:00 UTC\n', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, 'another run of scripts/release.sh is using this checkout (pid 4242')
         self.assertIn('remove the lock with rm -r build/release/lock', result.stderr)
@@ -1003,7 +1004,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_conflicting_tag_that_appeared_during_upload(self):
         self.simulate_verified_build()
-        (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
+        (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, f'remote tag {TAG} points to {OTHER_COMMIT}')
         self.assert_note(result, pending_note(1001))
@@ -1013,9 +1014,9 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         # Origin is read at the start, after the draft check and right before publishing: v1.2.0 appears on the
         # third read, after this run's tag check, as if published from another checkout.
         self.simulate_verified_build()
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.write(f'{self.commit}\trefs/tags/{TAG}\n')
-        (self.root / 'later-refs').write_text(f'3\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n')
+        (self.root / 'later-refs').write_text(f'3\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, 'version must be above the latest release tag v1.2.0')
         # The tag was there before the run, so the note doesn't mention it.
@@ -1024,7 +1025,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_verified_draft_can_use_existing_matching_tag(self):
         self.simulate_verified_build()
-        with self.refs.open('a') as refs:
+        with self.refs.open('a', encoding='utf-8') as refs:
             refs.write(f'{self.commit}\trefs/tags/{TAG}\n')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
