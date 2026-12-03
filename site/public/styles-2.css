@@ -266,13 +266,16 @@ html:not(.js):has(body > footer) .plate .stage { animation: still-in 200ms ease-
 html:not(.js):has(body > footer) .demo-bar { animation: still-gone 0s 1.5s forwards; }
 html:not(.js):has(body > footer) .caption .js-only, html:not(.js):has(body > footer) .kbd-only { animation: still-gone 0s 1.5s forwards; }
 html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.5s forwards; }
+html:not(.js):has(body > footer) .demo-bar + .caption { animation: flush 0s 1.5s forwards; } /* as without JavaScript */
 @supports not selector(:has(*)) {
   html:not(.js) .plate .stage { animation: still-in 200ms ease-out 4s forwards; }
   html:not(.js) .demo-bar, html:not(.js) .caption .js-only, html:not(.js) .kbd-only { animation: still-gone 0s 4s forwards; }
   html:not(.js) .caption .nojs-only { animation: still-in 0s 4s forwards; }
+  html:not(.js) .demo-bar + .caption { animation: flush 0s 4s forwards; }
 }
 @keyframes still-in { to { opacity: 1; visibility: visible; font-size: 1em; } }
 @keyframes still-gone { to { visibility: hidden; font-size: 0; height: 0; margin-top: 0; } }
+@keyframes flush { to { padding-top: 0; } }
 /* On a touch screen the hero keeps one place first, before Download, for sending the page to a Mac, in every state
    and at a fixed width, so nothing in the hero or below it moves as the page loads. The script puts its button
    there ("Send to your Mac", or "Copy link for your Mac"). Until it does, the place holds the sentence the page
