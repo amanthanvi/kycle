@@ -330,23 +330,55 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
             (self.repo / path).write_text('extra\n')
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
-    def test_committed_update_key_is_read_as_xcconfig_reads_it(self):
-        # Far enough into the build to read config/base.xcconfig, with an xcodebuild that always fails.
+    def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):
+        # Far enough into a build to read the xcconfigs, with an xcodebuild that always fails.
         sign_update = self.repo / 'vendor/Sparkle/bin/sign_update'
-        sign_update.parent.mkdir(parents=True)
-        sign_update.write_text('#!/bin/sh\nexit 1\n')
-        sign_update.chmod(0o755)
-        self.write_tool('xcodebuild', 'exit 1\n')
-        for name in ('XCODE_XCCONFIG_FILE', 'KYCLE_NOTARY_PROFILE', 'KYCLE_SPARKLE_KEY_FILE'):
-            self.env.pop(name, None)
-        (self.repo / 'config').mkdir()
-        for value, outcome in (('ab/$()/cd== // a // inside the key is written /$()/', 'the Release build failed'),
+        if not sign_update.exists():
+            sign_update.parent.mkdir(parents=True)
+            sign_update.write_text('#!/bin/sh\nexit 1\n')
+            sign_update.chmod(0o755)
+            self.write_tool('xcodebuild', 'exit 1\n')
+            for name in ('XCODE_XCCONFIG_FILE', 'KYCLE_NOTARY_PROFILE', 'KYCLE_SPARKLE_KEY_FILE'):
+                self.env.pop(name, None)
+            (self.repo / 'config').mkdir()
+            (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n')
+        (self.repo / 'config/base.xcconfig').write_text(base_xcconfig)
+        self.git('add', '--all')
+        self.git('commit', '--quiet', '--allow-empty', '-m', 'Build settings')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+
+    def test_committed_update_key_is_read_as_xcconfig_reads_it(self):
+        # Starts with /$()/ so that removing the comment before expanding $() would leave nothing.
+        for value, outcome in (('/$()/ab/$()/cd== // a // inside the key is written /$()/', 'the Release build failed'),
                                ('ab$(OTHER)cd==', 'SPARKLE_PUBLIC_ED_KEY in config/base.xcconfig is not a plain base64 key')):
             with self.subTest(value=value):
-                (self.repo / 'config/base.xcconfig').write_text(f'SPARKLE_PUBLIC_ED_KEY = {value}\nMACOSX_DEPLOYMENT_TARGET = 12.0\n')
-                self.git('add', '--all')
-                self.git('commit', '--quiet', '-m', 'Update key')
-                self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+                self.prepare_build(f'SPARKLE_PUBLIC_ED_KEY = {value}\nMACOSX_DEPLOYMENT_TARGET = 12.0\n')
+                self.assert_refused(self.release(), outcome)
+
+    def test_build_settings_from_outside_the_commit(self):
+        self.prepare_build()
+        self.env['XCODE_XCCONFIG_FILE'] = str(self.root / 'extra.xcconfig')
+        self.assert_refused(self.release(), 'XCODE_XCCONFIG_FILE is set; a release must not depend on uncommitted build settings')
+        del self.env['XCODE_XCCONFIG_FILE']
+        local = self.repo / 'config/local.xcconfig'
+        signing = ('CODE_SIGN_IDENTITY = Developer ID Application: Test (TEAMID)\n// a comment\n'
+                   'DEVELOPMENT_TEAM = TEAMID\nCODE_SIGN_IDENTITY[config=Release] = Developer ID Application\n')
+        for contents, outcome in ((signing, 'the Release build failed'),
+                                  (signing + 'PRODUCT_BUNDLE_IDENTIFIER = com.example.other // why\n',
+                                   'config/local.xcconfig sets more than CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM '
+                                   '(PRODUCT_BUNDLE_IDENTIFIER); a release must not depend on uncommitted build settings')):
+            with self.subTest(contents=contents):
+                local.write_text(contents)
+                self.assert_refused(self.release(), outcome)
+
+    def test_deployment_target_must_be_a_plain_version(self):
+        for base, outcome in (('SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n', 'the Release build failed'),
+                              ('SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = $(inherited)\n',
+                               "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '$(inherited)')"),
+                              ('SPARKLE_PUBLIC_ED_KEY = ab==\n',
+                               "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '')")):
+            with self.subTest(base=base):
+                self.prepare_build(base)
                 self.assert_refused(self.release(), outcome)
 
     def test_off_main_even_with_stale_tracking_ref(self):
