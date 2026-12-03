@@ -90,7 +90,14 @@ func CGSCopySpacesForWindows(_ cid: CGSConnectionID, _ mask: CGSSpaceMask.RawVal
 @_silgen_name("CGSSetSymbolicHotKeyEnabled") @discardableResult
 func CGSSetSymbolicHotKeyEnabled(_ hotKey: CGSSymbolicHotKey.RawValue, _ isEnabled: Bool) -> CGError
 
+/// Every write of the setting from this process, so that an exit path's write is the last one.
+private let nativeCommandTabWrites = NativeCommandTabWrites()
+
 func setNativeCommandTabEnabled(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey] = CGSSymbolicHotKey.allCases) {
+    nativeCommandTabWrites.whileRunning { writeNativeCommandTab(isEnabled, hotkeys) }
+}
+
+private func writeNativeCommandTab(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey]) {
     #if DEBUG
     // A benchmark instance binds no shortcut, and this setting is shared by the whole login session: turning it
     // back on at each quit would hand command+tab to the Dock while the Kycle being used still claims it.
@@ -103,16 +110,18 @@ func setNativeCommandTabEnabled(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey
 
 /// For the exit paths (`applicationWillTerminate`, main.swift's `emergencyCleanup`): the setting outlives the process,
 /// so quitting gives command+tab back to macOS, except from a development build while the installed Kycle runs
-/// (`NativeCommandTabPolicy`).
+/// (`NativeCommandTabPolicy`). Nothing this process writes after it goes through (`NativeCommandTabWrites`).
 func restoreNativeCommandTabOnExit(isCrashing: Bool) {
-    #if DEBUG
-    let installed = {
-        NSRunningApplication.runningApplications(withBundleIdentifier: NativeCommandTabPolicy.releaseBundleIdentifier).map(\.processIdentifier)
+    nativeCommandTabWrites.atExit {
+        #if DEBUG
+        let installed = {
+            NSRunningApplication.runningApplications(withBundleIdentifier: NativeCommandTabPolicy.releaseBundleIdentifier).map(\.processIdentifier)
+        }
+        guard NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: isCrashing, ownProcessIdentifier: getpid(),
+            releaseProcessIdentifiers: installed) else { return }
+        #endif
+        writeNativeCommandTab(true, CGSSymbolicHotKey.allCases)
     }
-    guard NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: isCrashing, ownProcessIdentifier: getpid(),
-        releaseProcessIdentifiers: installed) else { return }
-    #endif
-    setNativeCommandTabEnabled(true)
 }
 
 /// For the running-applications observer, with the apps that quit: AltTab or another Kycle may have left the setting
@@ -120,9 +129,11 @@ func restoreNativeCommandTabOnExit(isCrashing: Bool) {
 /// LaunchServices reads, thread safe per `NSWorkspace.h` (`src/main-thread-ipc.md`), so they are read off the main thread.
 func reapplyNativeCommandTab(afterQuitOf apps: [NSRunningApplication]) {
     DispatchQueue.global(qos: .userInitiated).async {
-        guard NativeCommandTabPolicy.reappliesAfterQuitOf(apps.map(\.bundleIdentifier), ownBundleIdentifier: App.bundleIdentifier) else { return }
+        let bundleIdentifiers = apps.map(\.bundleIdentifier)
+        guard NativeCommandTabPolicy.reappliesAfterQuitOf(bundleIdentifiers, ownBundleIdentifier: App.bundleIdentifier) else { return }
         DispatchQueue.main.async {
-            Logger.info { "\(apps.compactMap(\.bundleIdentifier)) quit; applying Kycle's command+tab state again" }
+            guard !nativeCommandTabWrites.hasExitBegun else { return }
+            Logger.info { "\(bundleIdentifiers.compactMap { $0 }) quit; applying Kycle's command+tab state again" }
             ControlsTab.toggleNativeCommandTabIfNeeded()
         }
     }

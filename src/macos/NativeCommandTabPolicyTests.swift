@@ -41,6 +41,85 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertFalse(asked)
     }
 
+    private final class Writes {
+        private let lock = NSLock()
+        private var recorded = [String]()
+
+        var all: [String] {
+            lock.lock()
+            defer { lock.unlock() }
+            return recorded
+        }
+
+        func record(_ write: String) {
+            lock.lock()
+            defer { lock.unlock() }
+            recorded.append(write)
+        }
+    }
+
+    /// Once an exit path began, a write from the running app is dropped: the exit's write is the last one.
+    func testTheExitWriteIsTheLastOne() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        gate.whileRunning { writes.record("running") }
+        XCTAssertFalse(gate.hasExitBegun)
+        gate.atExit { writes.record("exit") }
+        gate.whileRunning { writes.record("re-apply after the exit began") }
+        XCTAssertTrue(gate.hasExitBegun)
+        XCTAssertEqual(writes.all, ["running", "exit"])
+    }
+
+    /// A development build that leaves the setting alone at exit makes no write after it either.
+    func testAnExitThatWritesNothingStillEndsTheWrites() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        gate.atExit {}
+        gate.whileRunning { writes.record("re-apply after the exit began") }
+        XCTAssertEqual(writes.all, [])
+    }
+
+    /// The signal queue's exit path meets a re-apply under way on the main thread: that write lands first.
+    func testAWriteUnderWayLandsBeforeTheExitWrite() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let entered = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+        let done = [expectation(description: "running write"), expectation(description: "exit write")]
+        DispatchQueue.global().async {
+            gate.whileRunning {
+                entered.signal()
+                release.wait()
+                writes.record("running")
+            }
+            done[0].fulfill()
+        }
+        entered.wait()
+        DispatchQueue.global().async {
+            gate.atExit { writes.record("exit") }
+            done[1].fulfill()
+        }
+        // Gives the exit path time to reach the gate while the write is under way; were it slower, this would pass
+        // without testing anything, never fail.
+        Thread.sleep(forTimeInterval: 0.05)
+        release.signal()
+        wait(for: done, timeout: 2)
+        XCTAssertEqual(writes.all, ["running", "exit"])
+    }
+
+    /// A crash on the thread inside a write (the SIGTRAP handler runs on the crashing thread) still writes at exit.
+    func testACrashInsideAWriteStillWritesAtExit() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let done = expectation(description: "exit write")
+        DispatchQueue.global().async {
+            gate.whileRunning { gate.atExit { writes.record("exit") } }
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 2)
+        XCTAssertEqual(writes.all, ["exit"])
+    }
+
     /// The identifiers are copies of the build settings; this fails if the two drift apart.
     func testTheIdentifiersMatchTheBuildConfigurations() throws {
         let config = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

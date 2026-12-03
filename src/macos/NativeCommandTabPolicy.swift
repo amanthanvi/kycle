@@ -37,3 +37,35 @@ enum NativeCommandTabPolicy {
         isCrashing || releaseProcessIdentifiers().allSatisfy { $0 == ownProcessIdentifier }
     }
 }
+
+/// Makes an exit path's write to the setting the last one. On TERM, INT or HUP, `emergencyCleanup` writes it from the
+/// signal queue and then waits up to five seconds for screen captures while the main thread runs on, so a re-apply
+/// after a quit (`reappliesAfterQuitOf`) could switch ⌘⇥ off again just before the process ends.
+final class NativeCommandTabWrites {
+    /// Recursive: the crash paths run on the crashing thread, which may be inside a write.
+    private let lock = NSRecursiveLock()
+    private var exitBegan = false
+
+    var hasExitBegun: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return exitBegan
+    }
+
+    /// A write while the process runs; dropped once an exit path began.
+    func whileRunning(_ write: () -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !exitBegan else { return }
+        write()
+    }
+
+    /// Ends `whileRunning` writes, then runs `write`, which may decide to write nothing. A write already under way on
+    /// another thread finishes first.
+    func atExit(_ write: () -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        exitBegan = true
+        write()
+    }
+}
