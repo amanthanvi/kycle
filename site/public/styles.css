@@ -461,6 +461,15 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
     [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
     [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
+  /* Up to 819px wide, twelve thumbnails would need four rows, so these widths list the four windows a phone
+     lists too, two by two and as large as the stage allows (the plate is the page width less its gutters). */
+  @media (min-width: 641px) and (max-width: 819px) {
+    .tile:not([data-phone]) { display: none; }
+    [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; }
+    .thumb { --th: min(calc((var(--plate-h) - var(--bar) - 1.25rem - 7.16em) / 2), calc((100vw - 2 * var(--gutter) - 1.5rem - 3.7em) / 3.24)); }
+    [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+    [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  }
 }
 
 /* Under the plate: the label, and the app's own choices. */
