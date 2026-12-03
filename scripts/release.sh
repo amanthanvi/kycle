@@ -73,6 +73,7 @@ APPCAST="$OUT/appcast.xml"
 NOTES="$OUT/release-notes.md"
 PUBLISH_MANIFEST="$OUT/publish.sha256"
 BUILD_LOG="$RELEASE_DIR/xcodebuild.log"
+LOCK="$RELEASE_DIR/lock"
 SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
 
 require_clean_tree() {
@@ -179,14 +180,29 @@ publish_release() {
     echo "$TAG is published, tagged at $COMMIT, and its appcast.xml is the one releases/latest serves"
 }
 
+SCRATCH=""
+LOCKED=no
+cleanup() {
+    [ -z "$SCRATCH" ] || rm -rf "$SCRATCH"
+    [ "$LOCKED" = no ] || rm -rf "$LOCK"
+}
+trap cleanup EXIT
+# One run at a time per checkout, building or publishing: builds share $DERIVED_DATA and the app's path,
+# so two at once could package one run's app under the other's version. mkdir is atomic.
+mkdir -p "$RELEASE_DIR"
+if ! mkdir "$LOCK" 2>/dev/null; then
+    die "another run of scripts/release.sh is using this checkout ($(cat "$LOCK/owner" 2>/dev/null || echo 'owner not recorded'))." \
+        "If no run is going on, one was stopped before it could clean up: remove the lock with rm -r ${LOCK#"$ROOT"/} and try again"
+fi
+LOCKED=yes
+echo "pid $$, started $(date -u '+%Y-%m-%d %H:%M:%S UTC')" > "$LOCK/owner"
+
 step "Checking the working tree and origin/main"
 COMMIT="$(git rev-parse HEAD)"
 check_release_source
 echo "Releasing $TAG from commit $COMMIT"
 
-mkdir -p "$RELEASE_DIR"
 SCRATCH="$(mktemp -d "$RELEASE_DIR/scratch.XXXXXXXX")"
-trap 'rm -rf "$SCRATCH"' EXIT
 if [ "$PUBLISH" = yes ]; then
     publish_release
     exit 0

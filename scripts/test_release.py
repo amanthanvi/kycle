@@ -189,6 +189,7 @@ esac
         self.simulate_verified_build()
         (self.root / 'corrupt').touch()
         self.assert_refused(self.release('--publish'), 'uploaded assets differ from the verified build')
+        self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
                          ['release view', 'release create', 'release view', 'release download'])
 
@@ -247,6 +248,17 @@ esac
         (self.root / 'stale-latest').touch()
         self.assert_refused(self.release('--publish'), 'appcast.xml is not the one just published')
 
+    def test_second_run_is_refused_while_another_holds_the_lock(self):
+        self.simulate_verified_build()
+        lock = self.repo / 'build/release/lock'
+        lock.mkdir()
+        (lock / 'owner').write_text('pid 4242, started 2026-01-01 00:00:00 UTC\n')
+        result = self.release('--publish')
+        self.assert_refused(result, 'another run of scripts/release.sh is using this checkout (pid 4242')
+        self.assertIn('remove the lock with rm -r build/release/lock', result.stderr)
+        self.assertTrue((lock / 'owner').exists())
+        self.assertFalse((self.root / 'gh-calls').exists())
+
     def test_conflicting_local_tag(self):
         self.git('commit', '--allow-empty', '-m', 'Later commit')
         self.git('tag', TAG)
@@ -257,6 +269,7 @@ esac
         self.simulate_verified_build()
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
                          ['release view', 'release create', 'release view', 'release download', 'api --hostname',
                           'release edit', 'release view', 'release download'])
