@@ -106,7 +106,7 @@
     const chordLive = document.createElement("p");
     chordLive.className = "sr-only";
     chordLive.setAttribute("aria-live", "polite");
-    demo.append(chordLive);
+    status.after(chordLive); // inside the plate: the figure's caption stays its last child
     let intro = [];
 
     list.tabIndex = 0;
