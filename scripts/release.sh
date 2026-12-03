@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Builds a Kycle release on the maintainer's Mac: Release build signed with their Developer ID,
-# optional notarization, tar.xz archive, Sparkle EdDSA signature, and a one-item appcast.xml.
-# It publishes nothing: no tag, no push, no upload. It prints the `gh release create` command.
+# optional notarization, tar.xz archive and a signed one-item appcast.xml.
+# A separate --publish invocation uploads and verifies a draft before making it public.
 # See docs/releasing.md for the prerequisites.
 #
 # Usage: scripts/release.sh <version>         e.g. scripts/release.sh 1.0.0
+#        scripts/release.sh <version> --publish
 # Environment:
 #   KYCLE_NOTARY_PROFILE  notarytool keychain profile (`xcrun notarytool store-credentials`).
 #                         Unset: notarization is skipped with a warning.
@@ -47,7 +48,12 @@ version_gt() {
     return 1
 }
 
-[ $# -eq 1 ] || die "usage: scripts/release.sh <version>   (e.g. 1.0.0)"
+PUBLISH=no
+if [ $# -eq 2 ] && [ "$2" = --publish ]; then
+    PUBLISH=yes
+    set -- "$1"
+fi
+[ $# -eq 1 ] || die "usage: scripts/release.sh <version> [--publish]   (e.g. 1.0.0)"
 VERSION="$1"
 # No leading zeros: bash arithmetic reads 08 as a malformed octal number.
 NUMBER='(0|[1-9][0-9]*)'
@@ -65,10 +71,101 @@ APP="$DERIVED_DATA/Build/Products/Release/$APP_NAME.app"
 ARCHIVE="$OUT/$ARCHIVE_NAME"
 APPCAST="$OUT/appcast.xml"
 NOTES="$OUT/release-notes.md"
+PUBLISH_MANIFEST="$OUT/publish.sha256"
 BUILD_LOG="$RELEASE_DIR/xcodebuild.log"
 SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
-SCRATCH="$(mktemp -d)"
+
+require_clean_tree() {
+    local status
+    status="$(git status --porcelain)" || die "could not check the working tree"
+    [ -z "$status" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
+}
+
+read_remote_refs() {
+    local refs newest
+    refs="$(git ls-remote origin refs/heads/main 'refs/tags/v*')" || die "could not read refs from origin"
+    ORIGIN_MAIN="$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")"
+    [ -n "$ORIGIN_MAIN" ] || die "origin has no main branch"
+    REMOTE_TAG_COMMIT="$(awk -v ref="refs/tags/$TAG" '$2 == ref { direct = $1 } $2 == ref "^{}" { peeled = $1 } END { print (peeled ? peeled : direct) }' <<< "$refs")"
+    if [ -n "$REMOTE_TAG_COMMIT" ] && [ "$REMOTE_TAG_COMMIT" != "$COMMIT" ]; then
+        die "remote tag $TAG points to $REMOTE_TAG_COMMIT, expected $COMMIT"
+    fi
+    newest="$( { git tag --list 'v*' && awk '$2 ~ /^refs\/tags\// { sub(/^refs\/tags\//, "", $2); print $2 }' <<< "$refs"; } \
+        | awk -v target="$TAG" -v pattern="^v$NUMBER\.$NUMBER\.$NUMBER\$" '$0 != target && $0 ~ pattern' \
+        | LC_ALL=C sort -Vr | sed -n '1p')"
+    if [ -n "$newest" ]; then
+        version_gt "$VERSION" "${newest#v}" || die "version must be above the latest release tag $newest"
+    fi
+}
+
+check_release_source() {
+    require_clean_tree
+    local origin local_tag
+    origin="$(git config --get remote.origin.url)" || die "origin is not configured"
+    case "$origin" in
+        "https://github.com/$REPO_SLUG"|"https://github.com/$REPO_SLUG.git"|"git@github.com:$REPO_SLUG"|"git@github.com:$REPO_SLUG.git"|"ssh://git@github.com/$REPO_SLUG"|"ssh://git@github.com/$REPO_SLUG.git") ;;
+        *) die "origin must be the GitHub repository $REPO_SLUG" ;;
+    esac
+    local_tag="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" || true)"
+    [ -z "$local_tag" ] || [ "$local_tag" = "$COMMIT" ] || die "local tag $TAG points to $local_tag, expected $COMMIT"
+    read_remote_refs
+    if ! git cat-file -e "$ORIGIN_MAIN^{commit}" 2>/dev/null; then
+        git fetch --quiet --no-tags --no-write-fetch-head origin "$ORIGIN_MAIN" || die "could not fetch the current origin/main"
+    fi
+    git merge-base --is-ancestor "$COMMIT" "$ORIGIN_MAIN" || die "commit $COMMIT is not on origin/main"
+}
+
+artifact_manifest() {
+    printf 'commit %s\n' "$COMMIT"
+    (cd "$1" && shasum -a 256 "$ARCHIVE_NAME" appcast.xml)
+}
+
+publish_release() {
+    command -v gh >/dev/null || die "'gh' is required for publishing"
+    [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" downloaded="$SCRATCH/download" assets
+    mkdir "$snapshot" "$downloaded"
+    cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
+    artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
+    cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
+
+    step "Creating draft and uploading both assets"
+    gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
+        --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml"
+
+    step "Verifying uploaded draft assets"
+    assets="$(gh release view "$TAG" --repo "$repo" --json isDraft,assets \
+        --jq 'select(.isDraft) | [.assets[].name] | sort | .[]')"
+    [ "$assets" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] || die "the release is not a draft with the expected assets"
+    gh release download "$TAG" --repo "$repo" --pattern "$ARCHIVE_NAME" --pattern appcast.xml --dir "$downloaded"
+    artifact_manifest "$downloaded" > "$SCRATCH/download.sha256"
+    cmp -s "$SCRATCH/publish.sha256" "$SCRATCH/download.sha256" || die "the uploaded assets differ from the verified build"
+
+    # GitHub ignores the draft's target if a tag appears before publish. Create the exact ref
+    # when absent, failing if someone else created it first, then check both forms of tag again.
+    check_release_source
+    if [ -z "$REMOTE_TAG_COMMIT" ]; then
+        gh api --hostname github.com --method POST "repos/$REPO_SLUG/git/refs" \
+            -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null
+        read_remote_refs
+        [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "could not verify the newly created tag $TAG"
+    fi
+    step "Publishing $TAG as the latest release"
+    gh release edit "$TAG" --repo "$repo" --draft=false --latest
+}
+
+step "Checking the working tree and origin/main"
+COMMIT="$(git rev-parse HEAD)"
+check_release_source
+echo "Releasing $TAG from commit $COMMIT"
+
+mkdir -p "$RELEASE_DIR"
+SCRATCH="$(mktemp -d "$RELEASE_DIR/scratch.XXXXXXXX")"
 trap 'rm -rf "$SCRATCH"' EXIT
+if [ "$PUBLISH" = yes ]; then
+    publish_release
+    exit 0
+fi
 
 step "Checking tools"
 for tool in git xcodebuild xcrun codesign ditto zip tar shasum plutil spctl stat file xmllint; do
@@ -84,11 +181,6 @@ if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
     { [ -f "$KYCLE_SPARKLE_KEY_FILE" ] && [ -r "$KYCLE_SPARKLE_KEY_FILE" ]; } || die "KYCLE_SPARKLE_KEY_FILE is set but '$KYCLE_SPARKLE_KEY_FILE' is not a readable file"
 fi
 
-step "Checking the working tree"
-[ -z "$(git status --porcelain)" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
-COMMIT="$(git rev-parse HEAD)"
-echo "Releasing $TAG from commit $COMMIT"
-
 # The release must be buildable from its tagged source alone, so the gitignored local file may only
 # choose who signs it.
 [ -z "${XCODE_XCCONFIG_FILE:-}" ] || die "XCODE_XCCONFIG_FILE is set; a release must not depend on uncommitted build settings"
@@ -97,12 +189,6 @@ if [ -f config/local.xcconfig ]; then
         | awk -F= '{ n = $1; gsub(/[[:space:]]/, "", n); sub(/\[.*/, "", n) } n != "" && n != "CODE_SIGN_IDENTITY" && n != "DEVELOPMENT_TEAM" { print n }' \
         | sort -u | tr '\n' ' ')"
     [ -z "$extra_settings" ] || die "config/local.xcconfig sets more than the signing identity (${extra_settings% }); a release must not depend on uncommitted build settings"
-fi
-
-# Installed copies only accept a higher version, so a release at or below an earlier one would never be offered.
-LATEST_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
-if [ -n "$LATEST_TAG" ]; then
-    version_gt "$VERSION" "${LATEST_TAG#v}" || die "version must be above the latest release tag $LATEST_TAG"
 fi
 
 # The key every installed copy trusts. A build that embeds another one (a stray override in the
@@ -114,7 +200,6 @@ MIN_SYSTEM_VERSION="$(awk -F ' *= *' '$1 == "MACOSX_DEPLOYMENT_TARGET" { print $
 [[ "$MIN_SYSTEM_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '$MIN_SYSTEM_VERSION')"
 
 step "Building $APP_NAME $VERSION (build $BUILD_VERSION, Release); log: ${BUILD_LOG#"$ROOT"/}"
-mkdir -p "$RELEASE_DIR"
 rm -rf "$DERIVED_DATA" "$OUT"
 if ! xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
         -derivedDataPath "$DERIVED_DATA" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_VERSION" KYCLE_SOURCE_COMMIT="$COMMIT" build >"$BUILD_LOG" 2>&1; then
@@ -122,6 +207,8 @@ if ! xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration 
     die "the Release build failed; full log in $BUILD_LOG"
 fi
 [ -d "$APP" ] || die "build succeeded but $APP is missing"
+require_clean_tree
+[ "$(git rev-parse HEAD)" = "$COMMIT" ] || die "HEAD changed during the build"
 
 step "Checking the app's version and code signatures"
 info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
@@ -130,6 +217,9 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info LSMinimumSystemVersion)" = "$MIN_SYSTEM_VERSION" ] || die "LSMinimumSystemVersion is '$(info LSMinimumSystemVersion)', expected $MIN_SYSTEM_VERSION"
 [ "$(info CFBundleIdentifier)" = "$BUNDLE_ID" ] || die "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
 [ "$(info KycleSourceCommit)" = "$COMMIT" ] || die "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
+[ "$(info SURequireSignedFeed)" = true ] || die "Sparkle must require a signed feed"
+[ "$(info SUVerifyUpdateBeforeExtraction)" = true ] || die "Sparkle must verify updates before extraction"
+[ "$(info SUSignedFeedFailureExpirationInterval)" = 0 ] || die "Sparkle must continue to require signed feeds after validation failures"
 # Paths baked into the binary would publish the builder's user name and folder layout.
 ! grep -rqF -- "$ROOT" "$APP" || die "the built app contains this checkout's path ($ROOT); look for #file or #filePath in the sources"
 ! grep -rqF -- "$HOME/" "$APP" || die "the built app contains a path under your home folder"
@@ -242,35 +332,22 @@ cmp -s "$SCRATCH/app.digest" "$SCRATCH/unpacked.digest" || die "the unpacked $AR
 codesign --verify --deep --strict "$UNPACKED_APP" || die "codesign --verify --deep --strict rejected the app unpacked from $ARCHIVE_NAME"
 echo "Unpacked $ARCHIVE_NAME is identical to the built app ($(wc -l < "$SCRATCH/app.digest" | tr -d ' ') entries) and passes codesign --verify --deep --strict"
 
-if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
-    step "Signing the archive for Sparkle (key file from KYCLE_SPARKLE_KEY_FILE)"
-    # On a malformed key, sign_update prints the key file's contents to stdout. Never echo this capture.
-    signature_and_length="$("$SIGN_UPDATE" --ed-key-file "$KYCLE_SPARKLE_KEY_FILE" "$ARCHIVE")" || die "sign_update failed with the key file"
-else
-    step "Signing the archive for Sparkle (Keychain account '$SPARKLE_KEY_ACCOUNT'; macOS may ask to allow Keychain access)"
-    signature_and_length="$("$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$ARCHIVE")" || die "sign_update failed; is the Sparkle key in this Mac's login Keychain under account '$SPARKLE_KEY_ACCOUNT'?"
-fi
+sign_update() {
+    if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
+        "$SIGN_UPDATE" --ed-key-file "$KYCLE_SPARKLE_KEY_FILE" "$@"
+    else
+        "$SIGN_UPDATE" --account "$SPARKLE_KEY_ACCOUNT" "$@"
+    fi
+}
+
+step "Signing the archive for Sparkle"
+# On a malformed key, sign_update prints the key file's contents to stdout.
+signature_and_length="$(sign_update "$ARCHIVE")" || die "sign_update failed with the configured Sparkle key"
 ED_SIGNATURE="$(sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p' <<< "$signature_and_length")"
 LENGTH="$(stat -f %z "$ARCHIVE")"
 [ -n "$ED_SIGNATURE" ] || die "could not read the signature from sign_update's output"
 grep -q "length=\"$LENGTH\"" <<< "$signature_and_length" || die "sign_update's length doesn't match the archive's size ($LENGTH)"
-# Installed copies verify updates against their own SUPublicEDKey, so check against the one this
-# build embeds. A mismatch means the signing key (Keychain or file) or the app's key is wrong; publishing would
-# strand every install.
-cat > "$SCRATCH/verify.swift" <<'SWIFT'
-import CryptoKit
-import Foundation
-let args = CommandLine.arguments
-guard args.count == 4, let keyData = Data(base64Encoded: args[1]), let signature = Data(base64Encoded: args[2]),
-      let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
-      let file = FileManager.default.contents(atPath: args[3]) else { exit(2) }
-exit(key.isValidSignature(signature, for: file) ? 0 : 1)
-SWIFT
-xcrun swift "$SCRATCH/verify.swift" "$ED_PUBLIC_KEY" "$ED_SIGNATURE" "$ARCHIVE" \
-    || die "the archive's EdDSA signature does not verify with the app's SUPublicEDKey ($ED_PUBLIC_KEY)"
-echo "EdDSA signature verifies with the app's SUPublicEDKey"
-
-step "Writing appcast.xml"
+step "Writing and signing appcast.xml"
 PUB_DATE="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
 cat > "$APPCAST" <<XML
 <?xml version="1.0" encoding="utf-8"?>
@@ -292,7 +369,41 @@ cat > "$APPCAST" <<XML
   </channel>
 </rss>
 XML
+sign_update "$APPCAST" >/dev/null || die "sign_update failed to sign the appcast"
 xmllint --noout "$APPCAST" || die "the generated appcast.xml is not well-formed XML"
+
+# Verify both signatures with the installed app's key, independently of the signer's key source.
+cat > "$SCRATCH/verify.swift" <<'SWIFT'
+import CryptoKit
+import Foundation
+
+func verifyFeed(_ feed: Data, with key: Curve25519.Signing.PublicKey) -> Bool {
+    // Sparkle's sign_update appends this comment after the exact XML bytes it signed.
+    let comment = Data("<!-- sparkle-signatures:\nedSignature: ".utf8)
+    guard let range = feed.range(of: comment, options: .backwards),
+          let trailer = String(data: feed.suffix(from: range.upperBound), encoding: .utf8) else { return false }
+    let lines = trailer.split(separator: "\n")
+    guard lines.count == 3, lines[1] == "length: \(range.lowerBound)", lines[2] == "-->",
+          let signature = Data(base64Encoded: String(lines[0])) else { return false }
+    return key.isValidSignature(signature, for: feed.prefix(upTo: range.lowerBound))
+}
+
+let args = CommandLine.arguments
+guard args.count == 5, let keyData = Data(base64Encoded: args[1]), let signature = Data(base64Encoded: args[2]),
+      let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
+      let archive = FileManager.default.contents(atPath: args[3]),
+      let feed = FileManager.default.contents(atPath: args[4]) else { exit(2) }
+guard key.isValidSignature(signature, for: archive) else { exit(3) }
+guard verifyFeed(feed, with: key) else { exit(4) }
+SWIFT
+verification_status=0
+xcrun swift "$SCRATCH/verify.swift" "$ED_PUBLIC_KEY" "$ED_SIGNATURE" "$ARCHIVE" "$APPCAST" || verification_status=$?
+case "$verification_status" in
+    0) echo "Archive and appcast EdDSA signatures verify with the app's SUPublicEDKey" ;;
+    3) die "the archive's EdDSA signature does not verify with the app's SUPublicEDKey" ;;
+    4) die "the appcast's EdDSA signature does not verify with the app's SUPublicEDKey" ;;
+    *) die "could not run EdDSA verification for the archive and appcast" ;;
+esac
 
 # GPL-3.0 section 6: whoever gets the binary must be able to find the exact source it was built from.
 cat > "$NOTES" <<EOF
@@ -313,16 +424,14 @@ if [ "$NOTARIZED" = no ]; then
          "Run again with KYCLE_NOTARY_PROFILE set to get a publishable build."
     exit 0
 fi
+artifact_manifest "$OUT" > "$SCRATCH/publish.sha256"
+mv "$SCRATCH/publish.sha256" "$PUBLISH_MANIFEST"
 cat <<EOF
-
-To publish, push commit ${COMMIT:0:12} to GitHub, then run:
-
-  gh release create $TAG --repo $REPO_SLUG --target $COMMIT --title "$APP_NAME $VERSION" --notes-file "${NOTES#"$ROOT"/}" \\
-    "${ARCHIVE#"$ROOT"/}" "${APPCAST#"$ROOT"/}"
 
 Edit ${NOTES#"$ROOT"/} first to say what changed; keep its line naming the source commit.
 Running this script again replaces that file.
 
-Installed copies poll https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml,
-so this release must be published as the latest one (not a draft or pre-release).
+To upload, verify and publish as the latest release, run:
+
+  scripts/release.sh $VERSION --publish
 EOF

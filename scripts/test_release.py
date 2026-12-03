@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Exercise release source and draft guards with local Git and a simulated GitHub."""
+
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+RELEASE_SCRIPT = Path(__file__).with_name('release.sh')
+TAG = 'v1.1.0'
+ASSETS = ('Kycle-1.1.0.tar.xz', 'appcast.xml')
+OTHER_COMMIT = 'a' * 40
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='kycle-release-test-')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.repo = self.root / 'repo'
+        self.repo.mkdir()
+        (self.repo / 'scripts').mkdir()
+        shutil.copy(RELEASE_SCRIPT, self.repo / 'scripts')
+        self.out = self.repo / 'build/release' / TAG
+        self.out.mkdir(parents=True)
+        (self.repo / '.gitignore').write_text('/build/\n')
+        tools = self.root / 'bin'
+        tools.mkdir()
+        self.env = os.environ | {
+            'PATH': f'{tools}:{os.environ["PATH"]}',
+            'FIXTURE': str(self.root),
+            'GIT_CONFIG_GLOBAL': '/dev/null',
+            'GIT_CONFIG_NOSYSTEM': '1',
+            'REAL_GIT': shutil.which('git'),
+        }
+        self.write_tool('git', '''
+if [ "$1" = ls-remote ]; then
+    cat "$FIXTURE/remote-refs"
+else
+    exec "$REAL_GIT" "$@"
+fi
+''')
+        self.write_tool('gh', '''
+printf '%s\n' "$1 $2" >> "$FIXTURE/gh-calls"
+case "$1 $2" in
+    'release create')
+        [[ " $* " == *' --draft '* ]] || exit 1
+        mkdir "$FIXTURE/uploaded"
+        while [ "$#" -gt 2 ]; do shift; done
+        cp "$@" "$FIXTURE/uploaded/"
+        ;;
+    'release view') ls "$FIXTURE/uploaded" ;;
+    'release download')
+        while [ "$1" != --dir ]; do shift; done
+        cp "$FIXTURE/uploaded/"* "$2/"
+        if [ -f "$FIXTURE/corrupt" ]; then printf x >> "$2/appcast.xml"; fi
+        if [ -f "$FIXTURE/racing-tag" ]; then cat "$FIXTURE/racing-tag" >> "$FIXTURE/remote-refs"; fi
+        ;;
+    'api --hostname')
+        while [ "$#" -gt 3 ]; do shift; done
+        printf '%s\\t%s\\n' "${3#sha=}" "${1#ref=}" >> "$FIXTURE/remote-refs"
+        ;;
+    'release edit') [[ " $* " == *' --draft=false --latest '* ]] ;;
+    *) exit 1 ;;
+esac
+''')
+        self.git('init', '--quiet', '--initial-branch=main')
+        self.git('remote', 'add', 'origin', 'https://github.com/amanthanvi/kycle')
+        self.git('add', '.')
+        self.git('commit', '--quiet', '-m', 'Release fixture')
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs = self.root / 'remote-refs'
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n')
+
+    def write_tool(self, name, script):
+        executable = self.root / 'bin' / name
+        executable.write_text('#!/bin/bash\nset -eu\n' + script)
+        executable.chmod(0o755)
+
+    def git(self, *args):
+        return subprocess.run(['git', '-c', 'user.name=Release Test', '-c', 'user.email=release@example.invalid',
+                               '-c', 'commit.gpgsign=false', *args], cwd=self.repo, env=self.env,
+                              check=True, capture_output=True, text=True)
+
+    def release(self, *args, version='1.1.0'):
+        return subprocess.run(['bash', 'scripts/release.sh', version, *args], cwd=self.repo,
+                              env=self.env, capture_output=True, text=True)
+
+    def simulate_verified_build(self):
+        manifest = [f'commit {self.commit}']
+        for filename in ASSETS:
+            content = filename.encode()
+            (self.out / filename).write_bytes(content)
+            manifest.append(f'{hashlib.sha256(content).hexdigest()}  {filename}')
+        (self.out / 'publish.sha256').write_text('\n'.join(manifest) + '\n')
+        (self.out / 'release-notes.md').write_text('Release notes\n')
+
+    def assert_refused(self, result, reason):
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn(reason, result.stderr)
+
+    def test_dirty_tree(self):
+        (self.repo / 'untracked').touch()
+        self.assert_refused(self.release(), 'working tree has uncommitted or untracked changes')
+
+    def test_off_main_even_with_stale_tracking_ref(self):
+        self.git('switch', '-c', 'feature')
+        self.git('commit', '--allow-empty', '-m', 'Local feature')
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        self.assert_refused(self.release(), 'not on origin/main')
+
+    def test_conflicting_remote_tag(self):
+        with self.refs.open('a') as refs:
+            refs.write(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
+        self.assert_refused(self.release('--publish'), f'remote tag {TAG} points to {OTHER_COMMIT}')
+
+    def test_remote_tag_uses_peeled_commit(self):
+        with self.refs.open('a') as refs:
+            refs.write(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n{self.commit}\trefs/tags/{TAG}^{{}}\n')
+        self.assert_refused(self.release('--publish'), 'no notarized build')
+
+    def test_newer_remote_release(self):
+        with self.refs.open('a') as refs:
+            refs.write(f'{self.commit}\trefs/tags/v1.10.0\n')
+        self.assert_refused(self.release(), 'version must be above the latest release tag v1.10.0')
+
+    def test_modified_local_asset(self):
+        self.simulate_verified_build()
+        (self.out / 'appcast.xml').write_text('modified locally')
+        self.assert_refused(self.release('--publish'), 'assets differ from the notarized build')
+        self.assertFalse((self.root / 'gh-calls').exists())
+
+    def test_modified_uploaded_asset(self):
+        self.simulate_verified_build()
+        (self.root / 'corrupt').touch()
+        self.assert_refused(self.release('--publish'), 'uploaded assets differ from the verified build')
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
+                         ['release create', 'release view', 'release download'])
+
+    def test_verified_draft_is_published_after_tag_creation(self):
+        self.simulate_verified_build()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
+                         ['release create', 'release view', 'release download', 'api --hostname', 'release edit'])
+
+    def test_conflicting_tag_that_appeared_during_upload(self):
+        self.simulate_verified_build()
+        (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
+        self.assert_refused(self.release('--publish'), f'remote tag {TAG} points to {OTHER_COMMIT}')
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
+                         ['release create', 'release view', 'release download'])
+
+    def test_verified_draft_can_use_existing_matching_tag(self):
+        self.simulate_verified_build()
+        with self.refs.open('a') as refs:
+            refs.write(f'{self.commit}\trefs/tags/{TAG}\n')
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
+                         ['release create', 'release view', 'release download', 'release edit'])
+
+
+if __name__ == '__main__':
+    unittest.main()
