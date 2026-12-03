@@ -17,11 +17,11 @@ if let command = CliClient.detectCommand() {
 // for the first time, not only what it reads, runs here once, before any handler is installed.
 prepareNativeCommandTabRestore()
 
-// - SIGTRAP, SIGILL: if the app crashes in swift code (e.g. unexpected nil object), the runtime traps: `brk` on
-//   arm64 raises SIGTRAP, `ud2` on x86_64 raises SIGILL
+// - SIGTRAP, SIGILL: if the app crashes in swift code (an unexpected nil, an index out of range, an overflow,
+//   `fatalError`), the runtime traps: `brk` on arm64 raises SIGTRAP, `ud2` on x86_64 raises SIGILL
 // - SIGKILL: if we stop the app using SIGKILL (e.g. stopping from IntelliJ, or from the terminal), there is no chance to intercept it
-// - SIGSEGV, SIGBUS, SIGABRT (a bad memory access, `abort()`) have no handler: they end the process without the
-//   cleanup below
+// - SIGSEGV, SIGBUS, SIGABRT (a bad memory access; `abort()`, which is also how a failed forced cast `as!` ends, not
+//   with a trap) have no handler: they end the process without the cleanup below
 //
 // SIGTRAP and SIGILL are handled in the handler itself because they are SYNCHRONOUS: the thread is stopped ON the
 // trapping instruction, so a queued handler would never get a turn. The process is going down either way there, so
