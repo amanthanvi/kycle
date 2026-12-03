@@ -10,7 +10,8 @@ The order Tab and Shift-Tab follow in the Settings window. `SettingsWindow` over
 - **Which section.** The one holding the focused view; otherwise the one selected in the sidebar. Switching sections in the sidebar (click, arrow keys, or scrolling) changes where the next Tab from the sidebar goes. A search that matched nothing leaves the search field and the sidebar alone in the loop.
 - **Stops** are the views AppKit's `canBecomeKeyView` accepts. That already refuses hidden views and disabled controls, and, while keyboard navigation is off in System Settings, buttons, switches, menus and shortcut recorders, as everywhere in macOS. Hidden subtrees are skipped, so the rows behind a closed "More actions" disclosure are not stops, and become stops as soon as it opens. A control that is a stop is not entered (the field editor of a text field is part of it); a stop that is not a control, like the Exceptions list that takes the arrow keys, is entered. `TableGroupSetView` accepts first responder but shows no focus, so it is never a stop.
 - **Focus inside a stop** (a text field being edited) counts as that stop; with stops nested, the innermost one holding the focus counts.
-- **Outside the loop.** With no focused view, or one outside the loop, Tab goes to the search field and Shift-Tab to the section's last stop.
+- **A section's background.** A click on a section's background focuses its `TableGroupSetView`, which is in the section but in none of its stops. That position sits just before the section's first stop: Tab goes to the first stop (or on to the search field when the section has none), Shift-Tab to the sidebar.
+- **Outside the loop.** With no focused view, or one outside the loop and every section, Tab goes to the search field and Shift-Tab to the section's last stop.
 - **Scrolling.** A stop that receives focus is scrolled into view, and that scroll does not change the sidebar's selection.
 - **Not in the loop:** the "Quit" button under the sidebar, and controls in sheets and popovers, which are separate windows with their own loops.
 
@@ -23,4 +24,5 @@ Mirrors `SettingsKeyViewLoopTests.swift` 1:1.
 - **testWithoutASectionTabStaysInTheSidebar** — with no section, Tab and Shift-Tab move between the search field and the sidebar.
 - **testAControlIsOneStopAndWhatIsInsideItCountsAsIt** — a view inside a text field is not a stop, and Tab from it goes to the stop after the text field.
 - **testAContainerStopIsEnteredAndTheInnermostStopCounts** — a non-control stop is followed by the controls inside it; Shift-Tab from an inner control goes to the container.
+- **testFocusOnASectionsBackgroundSitsBeforeItsFirstStop** — from the section's `TableGroupSetView`, Tab goes to its first control and Shift-Tab to the sidebar; with no stops in the section, Tab goes to the search field.
 - **testFromOutsideTheLoopTabStartsAtAnEnd** — from a view outside the loop Tab goes to the first stop; with no view Shift-Tab goes to the last; a lone stop or an empty loop has nowhere to go.

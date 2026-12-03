@@ -78,6 +78,24 @@ final class SettingsKeyViewLoopTests: XCTestCase {
         XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: inner, in: stops, forward: false), container)
     }
 
+    /// A click on a section's background focuses its `TableGroupSetView`, which is in the section but in no stop:
+    /// Tab goes to the section's first control and Shift-Tab to the sidebar, not to either end of the loop.
+    func testFocusOnASectionsBackgroundSitsBeforeItsFirstStop() {
+        let (background, _, controls, _) = makeSection()
+        let section = NSView()
+        section.addSubview(background)
+        let loop = loop(section)
+        XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: background, in: loop, section: section, forward: true), controls[0])
+        XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: background, in: loop, section: section, forward: false), sidebar)
+        let emptyBackground = TableGroupSetView(originalViews: [TableGroupView(width: 300)])
+        let emptySection = NSView()
+        emptySection.addSubview(emptyBackground)
+        let emptyLoop = self.loop(emptySection)
+        XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: emptyBackground, in: emptyLoop, section: emptySection, forward: true), searchField,
+                           "a section with no stops: on to the search field")
+        XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: emptyBackground, in: emptyLoop, section: emptySection, forward: false), sidebar)
+    }
+
     /// From a view outside the loop, or with no first responder, Tab starts at the first stop and Shift-Tab at the
     /// last. A lone stop has nowhere to go.
     func testFromOutsideTheLoopTabStartsAtAnEnd() {

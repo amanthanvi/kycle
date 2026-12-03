@@ -988,7 +988,7 @@ class SettingsWindow: NSWindow {
         let section = view.flatMap { view in sections.first { view.isDescendant(of: $0.container) } }
             ?? visibleSections.first { $0.id == selectedSectionId }
         let loop = SettingsKeyViewLoop.loop(searchField: searchField, sidebar: sidebarTableView, section: section?.container) { $0.canBecomeKeyView }
-        return SettingsKeyViewLoop.neighbour(of: view, in: loop, forward: forward)
+        return SettingsKeyViewLoop.neighbour(of: view, in: loop, section: section?.container, forward: forward)
     }
 
     /// The scroll that brings a control into view is marked programmatic, so it does not move the sidebar's selection
