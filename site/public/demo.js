@@ -102,6 +102,11 @@
     let showTimer = 0;
     let returnFocus = null;
     let plainTabSeen = false;
+    // During ⌥⇥ focus stays where it was, outside the window list, so the selected window is read out from here.
+    const chordLive = document.createElement("p");
+    chordLive.className = "sr-only";
+    chordLive.setAttribute("aria-live", "polite");
+    demo.append(chordLive);
     let intro = [];
 
     list.tabIndex = 0;
@@ -149,6 +154,7 @@
       tile.classList.add("is-selected");
       tile.setAttribute("aria-selected", "true");
       list.setAttribute("aria-activedescendant", tile.id);
+      if (holding) chordLive.textContent = titleOf(tile);
       placeIconsTitle();
     };
     tiles.forEach((t) => t.setAttribute("aria-selected", String(t === selected)));
@@ -234,6 +240,7 @@
       holding = false;
       clearTimeout(showTimer);
       const listHadFocus = document.activeElement === list;
+      chordLive.textContent = "";
       plate.dataset.state = "closed";
       hit.hidden = false;
       markCovered();
