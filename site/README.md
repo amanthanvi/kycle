@@ -11,7 +11,7 @@ The marketing site for Kycle: one static page, with no build step and no server 
   All of them are cut from the press kit's stills of Kycle 1.0.0 (the fictional demo scene of
   `src/debug/DemoScene.swift`); no other screen captures are used. The demo's app icons are drawn in
   `index.html` from the same geometry as `src/debug/DemoSceneArt.swift`.
-- `og/og.html` is the source of the social card, `public/img/og.jpg` (1200 × 630).
+- `og/og.html` is the source of the social card, `public/img/og-2.jpg` (1200 × 630).
 - `PRODUCT.md`, `DESIGN.md` and `.impeccable/` record the product facts and design decisions the page
   is held to. They are not deployed.
 
@@ -64,6 +64,8 @@ release archive on GitHub. When a release ships, in the same change:
 
 `styles.css`, `nojs.css` and `demo.js` keep their names and are served with `max-age=0, must-revalidate`,
 so a deploy reaches returning visitors at once; images are cached for a week and the font for a year.
+So a changed image gets a new file name (`og-2.jpg` becomes `og-3.jpg`), or returning visitors and link
+previews can keep the old picture for a week or more.
 
 The live site should also have Cloudflare's Web Analytics (automatic setup) turned off for the zone:
 when it is on, Cloudflare injects a script into the HTML. The page's CSP blocks it, but the page says it
