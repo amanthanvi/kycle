@@ -634,7 +634,7 @@ extension App: NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         // symbolic hotkeys state persist after the app is quit; we restore this shortcut before quitting
-        restoreNativeCommandTabOnExit()
+        restoreNativeCommandTabOnExit(isCrashing: false)
         // usage counters are appended in memory and written back on a debounce; land the pending ones
         UsageStats.flushNow()
     }

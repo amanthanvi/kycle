@@ -25,7 +25,7 @@ class RunningApplicationsEvents {
         if let quit {
             Logger.debug { "quit:\(quit.map { $0.debugId() })" }
             Applications.removeRunningApplications(quit)
-            AltTabRunningNotice.appsQuit(quit)
+            reapplyNativeCommandTab(afterQuitOf: quit)
         }
     }
 

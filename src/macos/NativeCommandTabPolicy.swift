@@ -5,20 +5,35 @@ import Foundation
 /// (`ControlsTab.toggleNativeCommandTabIfNeeded`) and turns it back on when it exits; these decide what happens
 /// around the other processes that write it too.
 enum NativeCommandTabPolicy {
-    /// The Release configuration's `PRODUCT_BUNDLE_IDENTIFIER` (`config/base.xcconfig`).
+    /// `PRODUCT_BUNDLE_IDENTIFIER` of the Release and Debug configurations, read back from `config/` by
+    /// `testTheIdentifiersMatchTheBuildConfigurations`.
     static let releaseBundleIdentifier = "com.amanthanvi.kycle"
+    static let developmentBundleIdentifier = "com.amanthanvi.kycle.dev"
+    private static let kycleBundleIdentifiers: Set<String?> = [releaseBundleIdentifier, developmentBundleIdentifier]
 
-    /// AltTab turns both back on whenever it quits (`setNativeCommandTabEnabled(true)` in its
-    /// `applicationWillTerminate`, AltTab 11.10.2 `src/App.swift`), including when Kycle asked it to. Kycle's
-    /// shortcuts still claim them, so an AltTab among the apps that quit means Kycle writes its own state again.
+    /// Whether an app that just quit may have left the setting wrong for this instance's shortcuts, so this instance
+    /// writes its own state again:
+    /// - AltTab turns both keys back on whenever it quits (`setNativeCommandTabEnabled(true)` in its
+    ///   `applicationWillTerminate`, AltTab 11.10.2 `src/App.swift`), including when Kycle asked it to.
+    /// - Another Kycle (the installed app and a development build, whichever quits first) wrote the setting for its
+    ///   own shortcuts, which this one cannot see, and may turn it back on as it quits. This process is never among
+    ///   the apps that quit, so a Kycle identifier there is always another instance.
     static func reappliesAfterQuitOf(_ bundleIdentifiers: [String?], ownBundleIdentifier: String) -> Bool {
-        bundleIdentifiers.contains { AltTabRunningNoticePolicy.isAltTab($0, ownBundleIdentifier: ownBundleIdentifier) }
+        bundleIdentifiers.contains {
+            kycleBundleIdentifiers.contains($0) || AltTabRunningNoticePolicy.isAltTab($0, ownBundleIdentifier: ownBundleIdentifier)
+        }
     }
 
-    /// A development build that exits while the installed Kycle runs leaves the setting alone: turning it back on
-    /// would give ⌘⇥ to macOS under the installed Kycle, which still claims it and has no reason to write it again.
-    /// A process carrying the release identifier is the installed Kycle unless it is this one.
-    static func developmentBuildRestoresOnExit(ownProcessIdentifier: Int32, releaseProcessIdentifiers: [Int32]) -> Bool {
-        releaseProcessIdentifiers.allSatisfy { $0 == ownProcessIdentifier }
+    /// A development build that exits while the installed Kycle runs leaves the setting alone. It cannot see the
+    /// installed Kycle's shortcuts: leaving it is right when those claim ⌘⇥, and when they do not, the installed
+    /// Kycle writes its own state again once it sees this build gone (`reappliesAfterQuitOf`). A process carrying
+    /// the release identifier is the installed Kycle unless it is this one.
+    ///
+    /// A crash turns ⌘⇥ back on without asking who else runs: the crash may have stopped a thread inside
+    /// LaunchServices, so the lookup could hang instead of crashing. On is the safer default: a ⌘⇥ left off with
+    /// nothing bound to it stays dead, while an installed Kycle that claims it writes it again.
+    static func developmentBuildRestoresOnExit(isCrashing: Bool, ownProcessIdentifier: Int32,
+                                               releaseProcessIdentifiers: () -> [Int32]) -> Bool {
+        isCrashing || releaseProcessIdentifiers().allSatisfy { $0 == ownProcessIdentifier }
     }
 }

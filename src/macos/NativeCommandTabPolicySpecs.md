@@ -7,12 +7,25 @@ Kycle answers ⌘⇥ by turning off macOS's own ⌘⇥ and ⌘⇧⇥ (`CGSSymbol
 ## Behavior & edge cases
 
 - **AltTab quitting.** AltTab turns both keys back on whenever it quits (its `applicationWillTerminate`, and its crash path), including when Kycle's notice asked it to (`AltTabRunningNoticeSpecs.md`). When the running-applications observer sees an AltTab among the apps that quit, Kycle writes its own state again from its current shortcuts, so ⌘⇥ stays Kycle's. Any AltTab exit counts, not only the one Kycle asked for. The identifiers are read off the main thread, like the launch check.
-- **A development build exiting.** A DEBUG build that exits while a process carrying the release identifier (`com.amanthanvi.kycle`) runs leaves the setting as it is, on every exit path (quit, the queued TERM/INT/HUP, a crash): turning it back on would give ⌘⇥ to macOS under the installed Kycle, which still claims it. A development build that carries the release identifier itself does not count itself. With no installed Kycle running, it turns both keys back on as before. A benchmark instance never writes the setting at all (`setNativeCommandTabEnabled`).
-- A Release build always turns both keys back on when it exits.
+- **Another Kycle quitting.** The installed app (`com.amanthanvi.kycle`) and a development build (`com.amanthanvi.kycle.dev`) each write the setting for their own shortcuts, which the other cannot see. When either sees another Kycle quit, it writes its own state again, whichever of the two quit first and however it quit (a crash or a forced quit included). A benchmark build (`.dev.perf`) never writes the setting, so its quitting is ignored.
+- **A development build exiting.** A DEBUG build that exits while a process carrying the release identifier runs leaves the setting as it is, on the quit and the queued TERM/INT/HUP paths: that is right when the installed Kycle claims ⌘⇥, and when it does not, the installed Kycle corrects it as it sees the build gone. A development build that carries the release identifier itself does not count itself. With no installed Kycle running, it turns both keys back on as before. A benchmark instance never writes the setting at all (`setNativeCommandTabEnabled`).
+- **A development build crashing** (a trap, an uncaught exception) turns both keys back on without asking who else runs: the crash may have stopped a thread inside LaunchServices, so the lookup could hang instead of crashing. On is the safer default: ⌘⇥ left off with nothing bound to it would stay dead, while an installed Kycle that claims it writes it again.
+- A Release build always turns both keys back on when it exits; a development build left running writes its own state again.
+- **The identifiers** are copies of `PRODUCT_BUNDLE_IDENTIFIER` in `config/base.xcconfig` and `config/debug.xcconfig`; a test reads both files.
+
+## Two Kycles at once
+
+With the installed app R and a development build D both running, and either of them binding ⌘⇥:
+
+- **After one quits**, in either order and for every combination of which one binds ⌘⇥, the one left writes its own state, so the setting ends right. Between the quit and that write there is a moment where it is wrong: ⌘⇥ is dead after D quits when only D bound it, and goes to macOS after R quits when D binds it. An installed app from before this rule does not write again when D quits: ⌘⇥ then stays as D left it until the installed app relaunches or its shortcuts change, which is dead when only D bound it.
+- **While both run**, the setting is whatever the last writer needs. It is wrong when the last one to write (by launching, changing its shortcuts, or reapplying after AltTab quit) does not bind ⌘⇥ and the other does: ⌘⇥ then goes to macOS until the other writes again. It cannot be made right without the two sharing their shortcuts: each only sees its own preferences domain, and the setting keeps only the last value written.
 
 ## Test scenarios
 
 Mirrors `NativeCommandTabPolicyTests.swift` 1:1.
 
 - **testAltTabQuittingMakesKycleReapplyItsState** — an AltTab among the quit apps → reapply; other apps, no app, or a build carrying AltTab's identifier seeing itself → nothing.
+- **testAnotherKycleQuittingMakesTheOneLeftReapplyItsState** — a development build quitting makes the installed app reapply, and the other way round, and another development build counts too; a benchmark build does not.
 - **testADevelopmentBuildLeavesCommandTabToTheInstalledKycle** — another process with the release identifier → leave it; none, or only this process → turn it back on.
+- **testACrashRestoresWithoutLookingForTheInstalledKycle** — a crash turns it back on and never asks who else runs.
+- **testTheIdentifiersMatchTheBuildConfigurations** — the release and development identifiers equal `PRODUCT_BUNDLE_IDENTIFIER` in `config/base.xcconfig` and `config/debug.xcconfig`.

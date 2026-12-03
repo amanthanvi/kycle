@@ -24,7 +24,7 @@ if let command = CliClient.detectCommand() {
 // diagnose. An uncaught NSException arrives this way too: `NSApplicationCrashOnExceptions` (App.init) makes
 // AppKit trap on it.
 signal(SIGTRAP) { s in
-    emergencyCleanup("Crashing after receiving signal", s)
+    emergencyCleanup(isCrashing: true, "Crashing after receiving signal", s)
     signal(SIGTRAP, SIG_DFL)
 }
 // - SIGTERM: if the app is quit/force-quit from Activity Monitor, it will receive SIGTERM and applicationWillTerminate won't be called
@@ -65,7 +65,7 @@ pthread_sigmask(SIG_UNBLOCK, &handledMask, nil)
 // We clean up and return: the runtime then aborts, which macOS records as a crash with the exception's
 // backtrace.
 NSSetUncaughtExceptionHandler { (exception) in
-    emergencyCleanup("Crashing after uncaught NSException", exception)
+    emergencyCleanup(isCrashing: true, "Crashing after uncaught NSException", exception)
 }
 
 App.shared.run()
@@ -78,9 +78,9 @@ func printStackTrace() {
 }
 
 /// What must happen however the process ends: the native command+tab comes back, and in-flight captures
-/// finish.
-fileprivate func emergencyCleanup(_ logs: Any?...) {
-    restoreNativeCommandTabOnExit()
+/// finish. `isCrashing`: the process stopped on a fault, where asking another process may hang.
+fileprivate func emergencyCleanup(isCrashing: Bool, _ logs: Any?...) {
+    restoreNativeCommandTabOnExit(isCrashing: isCrashing)
     print(logs)
     printStackTrace()
     makeSureAllCapturesAreFinished()
@@ -94,7 +94,7 @@ fileprivate func emergencyCleanup(_ logs: Any?...) {
 // framework state (e.g. mutexes) while other threads are still running. AppKit's event thread
 // then crashes with 'mutex lock failed: Invalid argument'
 fileprivate func emergencyExit(_ logs: Any?...) {
-    emergencyCleanup(logs)
+    emergencyCleanup(isCrashing: false, logs)
     _exit(0)
 }
 

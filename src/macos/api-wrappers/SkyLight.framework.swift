@@ -104,13 +104,28 @@ func setNativeCommandTabEnabled(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey
 /// For the exit paths (`applicationWillTerminate`, main.swift's `emergencyCleanup`): the setting outlives the process,
 /// so quitting gives command+tab back to macOS, except from a development build while the installed Kycle runs
 /// (`NativeCommandTabPolicy`).
-func restoreNativeCommandTabOnExit() {
+func restoreNativeCommandTabOnExit(isCrashing: Bool) {
     #if DEBUG
-    let installed = NSRunningApplication.runningApplications(withBundleIdentifier: NativeCommandTabPolicy.releaseBundleIdentifier)
-    guard NativeCommandTabPolicy.developmentBuildRestoresOnExit(ownProcessIdentifier: getpid(),
-        releaseProcessIdentifiers: installed.map(\.processIdentifier)) else { return }
+    let installed = {
+        NSRunningApplication.runningApplications(withBundleIdentifier: NativeCommandTabPolicy.releaseBundleIdentifier).map(\.processIdentifier)
+    }
+    guard NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: isCrashing, ownProcessIdentifier: getpid(),
+        releaseProcessIdentifiers: installed) else { return }
     #endif
     setNativeCommandTabEnabled(true)
+}
+
+/// For the running-applications observer, with the apps that quit: AltTab or another Kycle may have left the setting
+/// wrong for this instance's shortcuts (`NativeCommandTabPolicy.reappliesAfterQuitOf`). The identifiers are
+/// LaunchServices reads, thread safe per `NSWorkspace.h` (`src/main-thread-ipc.md`), so they are read off the main thread.
+func reapplyNativeCommandTab(afterQuitOf apps: [NSRunningApplication]) {
+    DispatchQueue.global(qos: .userInitiated).async {
+        guard NativeCommandTabPolicy.reappliesAfterQuitOf(apps.map(\.bundleIdentifier), ownBundleIdentifier: App.bundleIdentifier) else { return }
+        DispatchQueue.main.async {
+            Logger.info { "\(apps.compactMap(\.bundleIdentifier)) quit; applying Kycle's command+tab state again" }
+            ControlsTab.toggleNativeCommandTabIfNeeded()
+        }
+    }
 }
 
 /// get the display UUID with the active menubar (other menubar are dimmed)
