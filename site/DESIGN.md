@@ -367,7 +367,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   14px frames: Search and Titles start at the panel's real top-left corner, 14px in, and run off the right
   and bottom; App Icons starts at the panel's real top edge, 14px down, and runs off both sides and the
   bottom (a corner would shrink the selected title past reading). The phone Search crop moves the search
-  field to the middle on its own outline, so no seam shows. A changed image gets a new file name, because
+  field to the middle on its own outline, so no seam shows, and carries on up to 768px at the styles
+  captures' 34rem, where the whole panel would be about 520px wide. A changed image gets a new file name, because
   images are cached for a week.
 
 ## Do's and Don'ts

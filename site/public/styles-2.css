@@ -692,10 +692,15 @@ html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 
 @media (max-width: 899px) { .shot-titles, .shot-obj { max-width: 34rem; } }
 .styles-caption { margin-top: var(--s4); max-width: 34rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
 .styles-caption strong { color: var(--ink); font-weight: 650; }
-/* On phones the search and Titles captures are crops that run off the frame's right and bottom edges. */
+/* On phones the search and Titles captures are crops that run off the frame's right and bottom edges. The search
+   crop carries on to 768px, at the styles captures' width (the whole panel there would be about 520px wide). */
 @media (max-width: 600px) {
   .shot-bleed { padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
   .shot-bleed img.capture { filter: none; width: 100%; }
+}
+@media (min-width: 601px) and (max-width: 768px) {
+  .shot-search { max-width: 34rem; padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
+  .shot-search img.capture { filter: none; width: 100%; }
 }
 
 /* Free and open source */
