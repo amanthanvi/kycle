@@ -460,6 +460,9 @@
 		0AAB04718DF35F7794E2D2AC /* SettingsKeyViewLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF638356F5B6C8988E1A9B1E /* SettingsKeyViewLoop.swift */; };
 		EBA9209E7E1BBEED7F6AB984 /* SettingsKeyViewLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF638356F5B6C8988E1A9B1E /* SettingsKeyViewLoop.swift */; };
 		A99B1629C6C4815C38AD0455 /* SettingsKeyViewLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C22B251AA15E23CEC98A12AC /* SettingsKeyViewLoopTests.swift */; };
+		0BED84F0FD3D7CD411E01FE1 /* SparkleUpdatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7D8E4466B873C8D76AC5B87 /* SparkleUpdatePolicy.swift */; };
+		492B84B1570D3AE72241DE09 /* SparkleUpdatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7D8E4466B873C8D76AC5B87 /* SparkleUpdatePolicy.swift */; };
+		2F9A9595315826F1B755AF55 /* SparkleUpdatePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A8022EE2746323D3A67E702 /* SparkleUpdatePolicyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -898,6 +901,9 @@
 		CF638356F5B6C8988E1A9B1E /* SettingsKeyViewLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsKeyViewLoop.swift; sourceTree = "<group>"; };
 		32B5E013B2B0A0E9172A25E9 /* SettingsKeyViewLoopSpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SettingsKeyViewLoopSpecs.md; sourceTree = "<group>"; };
 		C22B251AA15E23CEC98A12AC /* SettingsKeyViewLoopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsKeyViewLoopTests.swift; sourceTree = "<group>"; };
+		E7D8E4466B873C8D76AC5B87 /* SparkleUpdatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleUpdatePolicy.swift; sourceTree = "<group>"; };
+		19380C0F799C3A6A3EE3F6D8 /* SparkleUpdatePolicySpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SparkleUpdatePolicySpecs.md; sourceTree = "<group>"; };
+		1A8022EE2746323D3A67E702 /* SparkleUpdatePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleUpdatePolicyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1011,6 +1017,9 @@
 				BF0C822D3BEDAB1F1C9F775E /* ScreensEvents.swift */,
 				5FA1E0B12F50000100A1A1A1 /* PreferencesEvents.swift */,
 				D04BA5D9B4EBEB9E4333AE39 /* UserDefaultsEvents.swift */,
+				E7D8E4466B873C8D76AC5B87 /* SparkleUpdatePolicy.swift */,
+				19380C0F799C3A6A3EE3F6D8 /* SparkleUpdatePolicySpecs.md */,
+				1A8022EE2746323D3A67E702 /* SparkleUpdatePolicyTests.swift */,
 				D04BB102A1B2C3D4E5F60011 /* InputSourceEvents.swift */,
 			);
 			path = events;
@@ -2045,6 +2054,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2F9A9595315826F1B755AF55 /* SparkleUpdatePolicyTests.swift in Sources */,
+				492B84B1570D3AE72241DE09 /* SparkleUpdatePolicy.swift in Sources */,
 				A99B1629C6C4815C38AD0455 /* SettingsKeyViewLoopTests.swift in Sources */,
 				EBA9209E7E1BBEED7F6AB984 /* SettingsKeyViewLoop.swift in Sources */,
 				F0719CFD2445BCF0C0A2467F /* NativeCommandTabPolicyTests.swift in Sources */,
@@ -2225,6 +2236,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0BED84F0FD3D7CD411E01FE1 /* SparkleUpdatePolicy.swift in Sources */,
 				0AAB04718DF35F7794E2D2AC /* SettingsKeyViewLoop.swift in Sources */,
 				C790458BE67769887A91C058 /* NativeCommandTabPolicy.swift in Sources */,
 				CB4B59CD0342F202C9012ABC /* LoginItemPolicy.swift in Sources */,
