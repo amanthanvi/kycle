@@ -25,13 +25,21 @@ LATEST_APPCAST = 'https://github.com/amanthanvi/kycle/releases/latest/download/a
 DRAFT_CALLS = ['api GET immutable-releases', 'api GET releases', 'release create', 'api GET releases', 'api GET releases/1001',
                'api GET releases/assets/11', 'api GET releases/assets/12']
 LOOKUP_CALLS = DRAFT_CALLS[:2]
-# What the script says is left on GitHub when it stops.
-DRAFT_LEFT = f'A draft for {TAG} is left on GitHub; it is not public. Inspect it at https://github.com/amanthanvi/kycle/releases and delete it before running --publish again.'
+# What the script says is left on GitHub when it stops once the release is public.
 PUBLIC = f'{TAG} is public. Leave it in place and do not run --publish again'
-UNSURE = (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is a draft there, it is not public: '
-          'delete it and run --publish again. If it is published, leave it in place')
 PUBLISHED_CALLS = ['api PATCH releases/1001', 'api GET releases/1001',
                    'api GET releases/assets/11', 'api GET releases/assets/12', f'curl {LATEST_APPCAST}']
+
+
+def pending_note(release_id=None, tag_commit=None):
+    """What the script says is left on GitHub when it stops before it has seen the release public."""
+    draft = f' (release id {release_id})' if release_id else ''
+    note = (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is published there, leave it in place and check '
+            f'it as docs/releasing.md, "Publishing", describes. If there is only a draft{draft}, it is not public: delete '
+            'that draft and run --publish again.')
+    if tag_commit:
+        note += f' The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {tag_commit}.'
+    return note
 
 
 def default_signals():
@@ -192,6 +200,7 @@ case "$call" in
         if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ]; then http_error 502 'Bad Gateway'; fi
         if [ -f "$FIXTURE/tag-vanishes" ]; then grep -v refs/tags/ "$FIXTURE/remote-refs" > "$FIXTURE/refs" && mv "$FIXTURE/refs" "$FIXTURE/remote-refs"; fi
         [ -f "$FIXTURE/unpublished" ] || update_releases 'map(if .id == 1001 then .draft = false else . end)'
+        if [ -f "$FIXTURE/renamed-on-publish" ]; then update_releases 'map(if .id == 1001 then .tag_name = "v1.1.1" else . end)'; fi
         signal_at publish
         # The change went through, but gh never saw the answer.
         if [ -f "$FIXTURE/publish-response-lost" ]; then echo 'net/http: timeout awaiting response headers' >&2; exit 1; fi
@@ -264,6 +273,10 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
     def github_calls(self):
         calls = self.root / 'gh-calls'
         return calls.read_text().splitlines() if calls.exists() else []
+
+    def assert_note(self, result, note):
+        # The note is the last thing a stopped run prints.
+        self.assertTrue(result.stderr.endswith(f'{note}\n'), f'{note!r} does not end {result.stderr!r}')
 
     def assert_refused(self, result, reason):
         self.assertNotEqual(result.returncode, 0, result.stdout)
@@ -437,7 +450,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'corrupt').touch()
         result = self.release('--publish')
         self.assert_refused(result, 'uploaded assets differ from the verified build')
-        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001))
         self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
@@ -446,7 +459,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'create-fails').touch()
         result = self.release('--publish')
         self.assert_refused(result, 'HTTP 502: Bad Gateway')
-        self.assertIn(f'gh may have left a draft for {TAG} on GitHub; it is not public.', result.stderr)
+        self.assert_note(result, pending_note())
 
     def test_cleans_up_when_the_note_cannot_be_printed(self):
         # After a hangup the terminal, and with it stderr, may be gone.
@@ -462,7 +475,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.signal_at('draft-assets', 'TERM')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 143, result.stderr)
-        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001))
         self.assertFalse((self.repo / 'build/release/lock').exists())
 
     def test_interrupted_while_checking_the_draft(self):
@@ -470,7 +483,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.signal_at('draft-assets', 'INT')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 130, result.stderr)
-        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_hung_up_while_checking_the_draft(self):
@@ -478,7 +491,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.signal_at('draft-assets', 'HUP')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 129, result.stderr)
-        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def assert_stopped_while_maybe_public(self, point, signal, status):
@@ -486,8 +499,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.signal_at(point, signal)
         result = self.release('--publish')
         self.assertEqual(result.returncode, status, result.stderr)
-        self.assertIn(UNSURE, result.stderr)
-        self.assertNotIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001, self.commit))
         self.assertFalse((self.repo / 'build/release/lock').exists())
 
     def test_terminated_while_publishing(self):
@@ -514,8 +526,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'published-twin').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 false')
-        self.assertIn(UNSURE, result.stderr)
-        self.assertNotIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note())
 
     def test_leftover_draft(self):
         self.simulate_verified_build()
@@ -535,8 +546,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'not-a-draft').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'GitHub does not show release 1001 as a draft for {TAG}')
-        self.assertIn(UNSURE, result.stderr)
-        self.assertNotIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001))
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_shows_another_tag(self):
@@ -544,7 +554,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'wrong-tag').touch()
         result = self.release('--publish')
         self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'true v9.9.9')")
-        self.assertIn(UNSURE, result.stderr)
+        self.assert_note(result, pending_note(1001))
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_has_an_extra_asset(self):
@@ -552,7 +562,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'extra-asset').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets')
-        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001))
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_new_tag_did_not_appear(self):
@@ -560,8 +570,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'tag-not-created').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'could not verify the newly created tag {TAG}')
-        self.assertIn(f'{DRAFT_LEFT} The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {self.commit}.',
-                      result.stderr)
+        self.assert_note(result, pending_note(1001, self.commit))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_tag_gone_after_publishing(self):
@@ -607,16 +616,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'unpublished').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'GitHub accepted the request to publish {TAG} but still shows it as a draft')
-        self.assertIn(UNSURE, result.stderr)
-        self.assertNotIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001, self.commit))
 
     def test_publishing_fails_and_the_release_is_still_a_draft(self):
+        # GitHub may still be applying a request gh reported as failed, so the note can't say it isn't public.
         self.simulate_verified_build()
         (self.root / 'publish-refused').touch()
         result = self.release('--publish')
-        self.assert_refused(result, f'GitHub still shows {TAG} as a draft, so nothing was published')
+        self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
         self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
-        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001, self.commit))
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
 
     def test_publishing_loses_its_answer_but_the_release_is_public(self):
@@ -632,9 +641,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'offline-after-publishing').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'could not tell whether {TAG} is now public')
-        self.assertIn(f'If {TAG} is a draft there, it is not public: delete it and run --publish again. '
-                      'If it is published, leave it in place', result.stderr)
-        self.assertNotIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001, self.commit))
+
+    def test_published_under_another_tag(self):
+        self.simulate_verified_build()
+        (self.root / 'renamed-on-publish').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f"after the request to publish {TAG}, GitHub shows release 1001 as 'false v1.1.1', "
+                            f'not as published for {TAG}')
+        self.assert_note(result, pending_note(1001, self.commit))
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
 
     def test_latest_release_serves_another_appcast(self):
         self.simulate_verified_build()
@@ -701,7 +717,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
         result = self.release('--publish')
         self.assert_refused(result, f'remote tag {TAG} points to {OTHER_COMMIT}')
-        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assert_note(result, pending_note(1001))
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_verified_draft_can_use_existing_matching_tag(self):

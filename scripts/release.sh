@@ -174,6 +174,14 @@ read_release() {
     RELEASE_ASSETS="$(sed 1d <<< "$details")"
 }
 
+# The note for a run that stops between creating the draft and seeing the release public. It can't say the
+# release isn't public: GitHub may still apply a publish request gh reported as failed, and anyone with write
+# access can publish the draft. Names the draft once its id is known, and adds TAG_NOTE once the run may
+# have created the tag.
+pending_note() {
+    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If there is only a draft${RELEASE_ID:+ (release id $RELEASE_ID)}, it is not public: delete that draft and run --publish again.$TAG_NOTE"
+}
+
 # Downloads RELEASE_ASSETS into the new folder $1 if they are exactly the archive and appcast.xml.
 download_release_assets() {
     local id name
@@ -189,12 +197,8 @@ publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed tag_note="" try latest_seen immutable
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable
     local id_pattern='^[0-9]+ true$' latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
-    # What a stopped run tells the maintainer. The draft note only right after GitHub has shown the release
-    # as a draft; whenever it might be public, the note that covers both.
-    local draft_note="A draft for $TAG is left on GitHub; it is not public. Inspect it at $RELEASES_PAGE and delete it before running --publish again."
-    local unsure_note="Look at $RELEASES_PAGE. If $TAG is a draft there, it is not public: delete it and run --publish again. If it is published, leave it in place and check it as docs/releasing.md, \"Publishing\", describes."
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
@@ -219,10 +223,9 @@ publish_release() {
     esac
 
     step "Creating draft and uploading both assets"
-    FAILURE_NOTE="gh may have left a draft for $TAG on GitHub; it is not public. Look at $RELEASES_PAGE and delete it before running --publish again."
+    pending_note
     gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml"
-    FAILURE_NOTE="$unsure_note"
     # From here on the draft is addressed by its id, so no other release or draft for the tag can stand in for
     # it. gh release create prints only an address, so the id comes from this listing, which must hold nothing
     # but one draft for the tag. Another draft swapped in before the listing would still have to pass the hash
@@ -230,11 +233,11 @@ publish_release() {
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
     [[ "$releases" =~ $id_pattern ]] || die "GitHub should list only the draft just created for $TAG, but lists: $(paste -s -d ';' - <<< "$releases")"
     RELEASE_ID="${releases% true}"
+    pending_note
 
     step "Verifying uploaded draft assets"
     read_release || die "could not read the draft just created for $TAG"
     [ "$RELEASE_STATE" = "true $TAG" ] || die "GitHub does not show release $RELEASE_ID as a draft for $TAG (it shows '$RELEASE_STATE')"
-    FAILURE_NOTE="$draft_note"
     download_release_assets "$SCRATCH/draft" || die "the draft for $TAG does not have exactly the expected assets"
     artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
 
@@ -242,16 +245,15 @@ publish_release() {
     # when absent, failing if someone else created it first, then check both forms of tag again.
     check_release_source
     if [ -z "$REMOTE_TAG_COMMIT" ]; then
-        tag_note=" The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
-        FAILURE_NOTE="$draft_note$tag_note"
+        TAG_NOTE=" The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
+        pending_note
         gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null
         read_remote_refs
         [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "could not verify the newly created tag $TAG"
     fi
     step "Publishing $TAG as the latest release"
-    # From the request on, the release may be public, whatever stops the run. A request gh reports as failed
-    # may still have reached GitHub, so what GitHub shows afterwards decides what comes next.
-    FAILURE_NOTE="$unsure_note$tag_note"
+    # A request gh reports as failed may still have reached GitHub, so what GitHub shows afterwards decides
+    # what comes next.
     publish_failed=no
     # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
     gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null \
@@ -261,10 +263,10 @@ publish_release() {
         "false $TAG") [ "$publish_failed" = no ] || echo "gh reported an error, but GitHub shows $TAG as published; checking it as usual" ;;
         "true $TAG")
             [ "$publish_failed" = yes ] || die "GitHub accepted the request to publish $TAG but still shows it as a draft"
-            FAILURE_NOTE="$draft_note$tag_note"
-            die "GitHub still shows $TAG as a draft, so nothing was published"
+            die "the request to publish $TAG failed, and GitHub still shows it as a draft"
             ;;
-        *) die "could not tell whether $TAG is now public" ;;
+        unknown) die "could not tell whether $TAG is now public" ;;
+        *) die "after the request to publish $TAG, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as published for $TAG" ;;
     esac
     FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
 
@@ -292,6 +294,8 @@ publish_release() {
 
 SCRATCH=""
 LOCKED=no
+RELEASE_ID=""
+TAG_NOTE=""
 # What a failure leaves on GitHub and what to do about it, printed when the run ends with an error.
 FAILURE_NOTE=""
 cleanup() {
