@@ -135,7 +135,6 @@
 "No Window" = "ウインドウなし";
 "Non-active apps" = "非アクティブな App";
 "Non-visible Spaces" = "表示されていない Space";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub で「Submit」を押すまで、何も送信されません。デバッグプロファイル（バージョン、設定、ハードウェア）がクリップボードにコピーされます。共有してもよい場合は、Issue に貼り付けてください。";
 "OK" = "OK";
 "Only on different screen" = "別の画面のときのみ";
 "Open Trackpad Settings…" = "トラックパッド設定を開く…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "競合するシステムのジェスチャを一部無効にする必要があるかもしれません";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "現在のバージョンは v%1$@ です。v%2$@ が利用可能です。発生している不具合はすでに修正されている可能性があります — 報告前にまずアップデートしてご確認ください。";
 "Your browser will open a prefilled GitHub issue." = "ブラウザで、入力済みの GitHub Issue が開きます。";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "レポートが長すぎてリンクに収まらないため、リンクでは途中までになります。GitHub で「Submit」を押すまで、何も送信されません。レポート全文とデバッグプロファイル（バージョン、設定、ハードウェア）がクリップボードにコピーされます。共有してもよい場合は、必要な部分を Issue に貼り付けてください。";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "下書きはページが開いた時点で GitHub に送られます。公開されるのは、そこで送信したときだけです。デバッグプロファイル（バージョン、設定、ハードウェア）がクリップボードにコピーされます。共有してもよい場合は、Issue に貼り付けてください。";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "レポートが長すぎてリンクに収まらないため、リンクでは途中までになります。下書きはページが開いた時点で GitHub に送られます。公開されるのは、そこで送信したときだけです。レポート全文とデバッグプロファイル（バージョン、設定、ハードウェア）がクリップボードにコピーされます。共有してもよい場合は、必要な部分を Issue に貼り付けてください。";
 "Your settings reset every time Kycle restarts." = "Kycle を再起動するたびに設定がリセットされます。";

@@ -135,7 +135,6 @@
 "No Window" = "ไม่มีหน้าต่าง";
 "Non-active apps" = "แอปที่ไม่ได้ทำงานอยู่";
 "Non-visible Spaces" = "พื้นที่ทำงานที่ไม่ได้แสดง";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "ระบบจะไม่ส่งอะไรจนกว่าคุณจะกด “Submit” บน GitHub โปรไฟล์ดีบัก (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) จะถูกคัดลอกไปยังคลิปบอร์ด วางลงในปัญหาได้หากคุณสะดวกที่จะแชร์";
 "OK" = "ตกลง";
 "Only on different screen" = "เฉพาะบนหน้าจอที่ต่างกัน";
 "Open Trackpad Settings…" = "เปิดการตั้งค่าแทร็คแพด…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "คุณอาจต้องปิดท่าทางของระบบบางอย่างที่ขัดแย้งกัน";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "คุณใช้งานเวอร์ชัน %1$@ อยู่ มีเวอร์ชัน %2$@ ให้ใช้งาน ข้อบกพร่องที่คุณเห็นอาจได้รับการแก้ไขแล้ว — โปรดอัปเดตก่อนและตรวจสอบก่อนรายงาน";
 "Your browser will open a prefilled GitHub issue." = "เบราว์เซอร์จะเปิดปัญหา GitHub ที่กรอกข้อมูลไว้ล่วงหน้า";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "รายงานของคุณยาวเกินกว่าจะใส่ในลิงก์ได้ จึงจะถูกตัดในลิงก์ ระบบจะไม่ส่งอะไรจนกว่าคุณจะกด “Submit” บน GitHub รายงานฉบับเต็มและโปรไฟล์ดีบัก (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) จะถูกคัดลอกไปยังคลิปบอร์ด วางส่วนที่ต้องการลงในปัญหาได้หากคุณสะดวกที่จะแชร์";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "ร่างของคุณจะถูกส่งไปยัง GitHub เมื่อหน้าเว็บเปิดขึ้น และจะเผยแพร่ก็ต่อเมื่อคุณส่งที่นั่นเท่านั้น โปรไฟล์ดีบัก (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) จะถูกคัดลอกไปยังคลิปบอร์ด วางลงในปัญหาได้หากคุณสะดวกที่จะแชร์";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "รายงานของคุณยาวเกินกว่าจะใส่ในลิงก์ได้ จึงจะถูกตัดในลิงก์ ร่างของคุณจะถูกส่งไปยัง GitHub เมื่อหน้าเว็บเปิดขึ้น และจะเผยแพร่ก็ต่อเมื่อคุณส่งที่นั่นเท่านั้น รายงานฉบับเต็มและโปรไฟล์ดีบัก (เวอร์ชัน การตั้งค่า ฮาร์ดแวร์) จะถูกคัดลอกไปยังคลิปบอร์ด วางส่วนที่ต้องการลงในปัญหาได้หากคุณสะดวกที่จะแชร์";
 "Your settings reset every time Kycle restarts." = "การตั้งค่าของคุณจะถูกรีเซ็ตทุกครั้งที่ Kycle เริ่มทำงานใหม่";

@@ -339,8 +339,8 @@ class FeedbackWindow: NSWindow {
         alert.alertStyle = .informational
         alert.messageText = NSLocalizedString("Your browser will open a prefilled GitHub issue.", comment: "")
         alert.informativeText = issue.bodyWasCut
-            ? NSLocalizedString("Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.", comment: "")
-            : NSLocalizedString("Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.", comment: "")
+            ? NSLocalizedString("Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.", comment: "")
+            : NSLocalizedString("Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.", comment: "")
         alert.addButton(withTitle: NSLocalizedString("Create GitHub issue", comment: ""))
         let cancelButton = alert.addButton(withTitle: NSLocalizedString("Cancel", comment: ""))
         cancelButton.keyEquivalent = "\u{1b}" // Escape
