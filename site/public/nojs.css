@@ -1,5 +1,7 @@
 /* Loaded only without JavaScript: the demo shows the switcher open, as a still picture. */
 .plate .switcher { visibility: visible !important; }
+/* There is no status line without the script, so the stage takes the whole plate. */
+.plate .stage { height: var(--plate-h); }
 /* No promises the page cannot keep: the caption describes a picture, and no row lights up on a key. */
 .js-only, .kbd-only { display: none !important; }
 .nojs-only { display: inline; }

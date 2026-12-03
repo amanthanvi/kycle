@@ -199,6 +199,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .meta-list { overflow: hidden; padding: 6px 6px 0.9rem; margin: -6px -6px -0.9rem; font-size: 0.875rem; line-height: 1.65; color: var(--ink-2); }
 .meta-list p { margin-left: calc(-0.75em - 3px); }
 .meta-list .file { color: var(--ink); }
+/* Each item moves to a new line whole; only an item wider than a line (enlarged text) wraps inside itself,
+   and its later lines hang clear of the clipped separator. */
+.meta-list .nw { display: inline-block; max-width: 100%; white-space: normal; padding-left: calc(0.75em + 3px); text-indent: calc(-0.75em - 3px); }
 .dot { display: inline-block; width: 3px; height: 3px; margin: 0 0.55em 0 0.2em; border-radius: 50%; background: currentColor; opacity: 0.75; vertical-align: 0.22em; }
 /* Says how "Send to your Mac" went. It stays in the accessibility tree while empty, so screen readers read
    it out when it fills, but takes no room in the layout until then. */
@@ -214,7 +217,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   --pt: 0.19px;
   --bar: 3.75rem; /* the status line, with the capsule at its right end 10px from the edges */
   --plate-h: 28rem;
-  position: relative; height: var(--plate-h);
+  /* The stage keeps its height; the status line above it grows if its text needs more lines (enlarged
+     text), and the plate grows with it, so nothing in the line is ever cut off. */
+  position: relative;
   display: flex; flex-direction: column;
   border-radius: 18px; overflow: hidden; isolation: isolate;
   background:
@@ -228,10 +233,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 }
 
 /* What to do, and what just happened: a line across the top of the desktop, where a menu bar would be. */
-.demo-status { position: relative; z-index: 50; flex: none; display: flex; align-items: center; text-wrap: pretty; height: var(--bar); padding: 0 1.25rem; font-size: 0.9375rem; line-height: 1.4; color: rgb(255 255 255 / 0.94); pointer-events: none; }
+.demo-status { position: relative; z-index: 50; flex: none; display: flex; align-items: center; text-wrap: pretty; min-height: var(--bar); padding: 0.4rem 1.25rem; font-size: 0.9375rem; line-height: 1.4; color: rgb(255 255 255 / 0.94); pointer-events: none; }
 .demo-status[hidden] { display: none; }
 .demo-status .key { font-size: 0.78em; color: #fff; background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.42); box-shadow: none; }
-.stage { position: relative; flex: 1; min-height: 0; transition: opacity 200ms ease-out, visibility 0s; }
+.stage { position: relative; flex: none; height: calc(var(--plate-h) - var(--bar)); transition: opacity 200ms ease-out, visibility 0s; }
 /* With the script, the desktop appears only once its pictures have decoded, never as empty frames. */
 .js .plate:not(.is-ready) .stage { opacity: 0; visibility: hidden; } /* hidden, so nothing in it takes focus */
 
@@ -415,7 +420,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   /* The capsule centred just under the status line, above the windows a phone can switch to. */
   .plate { --bar: 3.6rem; }
   .desk-hit { inset: 0; place-items: start center; padding: 0.5rem 0 0; }
-  .demo-status, .plate[data-state="closed"] .demo-status { padding: 0 1rem; font-size: 0.875rem; }
+  .demo-status, .plate[data-state="closed"] .demo-status { padding: 0.4rem 1rem; font-size: 0.875rem; }
   .switcher { max-width: calc(100% - 1rem); padding: 0.55em; border-radius: 1.4em; }
   .tile:not([data-phone]) { display: none; }
   [data-style="thumbnails"] .tiles { max-width: none; width: calc(100cqi - 2.1rem); }
@@ -449,7 +454,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   @media (max-width: 640px) {
     .plate { --pt: 0.135px; --bar: 3.6rem; --plate-h: 27rem; }
     .desk-hit { inset: 0; place-items: start center; padding: 0.5rem 0 0; }
-    .demo-status, .plate[data-state="closed"] .demo-status { padding: 0 1rem; font-size: 0.875rem; }
+    .demo-status, .plate[data-state="closed"] .demo-status { padding: 0.4rem 1rem; font-size: 0.875rem; }
     .tile:not([data-phone]) { display: none; }
     .switcher { --em: 12px; padding: 0.55em; }
     .thumb { --th: 5.2em; }
