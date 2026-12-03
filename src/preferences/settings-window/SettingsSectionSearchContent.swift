@@ -83,8 +83,9 @@ final class SettingsSectionSearchContent {
     /// The index of the position a reader reaches first (`readingPosition`): of the topmost frame's row, the leading frame,
     /// which is the right one in a right-to-left language. The row is measured from the topmost frame alone, since
     /// "within the tolerance" chains: with frames 4 points apart in turn, the first and the third are not on one row.
-    /// Positions are compared level by level: matches whose frames are the same at one level, the rows of one list, are
-    /// told apart at the next. On a full tie, the earlier.
+    /// Frames level on both counts go to the shorter, then the narrower, so the answer does not depend on the order the
+    /// positions come in, unless two frames are the same. Positions are compared level by level: matches whose frames
+    /// are the same at one level, the rows of one list, are told apart at the next. On a full tie, the earlier.
     static func firstInReadingOrder(_ positions: [[CGRect]], rightToLeft: Bool) -> Int? {
         firstOnTopRow(among: Array(positions.indices), positions, level: 0, rightToLeft: rightToLeft)
     }
@@ -93,11 +94,14 @@ final class SettingsSectionSearchContent {
         if let container = candidates.first(where: { positions[$0].count <= level }) { return container }
         func frame(_ index: Int) -> CGRect { positions[index][level] }
         func leading(_ index: Int) -> CGFloat { rightToLeft ? -frame(index).maxX : frame(index).minX }
-        guard let topmost = candidates.min(by: { (frame($0).minY, leading($0)) < (frame($1).minY, leading($1)) }) else { return nil }
+        func size(_ index: Int) -> (CGFloat, CGFloat) { (frame(index).height, frame(index).width) }
+        guard let topmost = candidates.min(by: { (frame($0).minY, leading($0), size($0).0, size($0).1) < (frame($1).minY, leading($1), size($1).0, size($1).1) })
+        else { return nil }
         let row = candidates.filter {
             abs(frame($0).minY - frame(topmost).minY) <= rowTolerance || abs(frame($0).midY - frame(topmost).midY) <= rowTolerance
         }
-        guard let first = row.min(by: { (leading($0), frame($0).minY) < (leading($1), frame($1).minY) }) else { return nil }
+        guard let first = row.min(by: { (leading($0), frame($0).minY, size($0).0, size($0).1) < (leading($1), frame($1).minY, size($1).0, size($1).1) })
+        else { return nil }
         let sameFrame = row.filter { frame($0) == frame(first) }
         return sameFrame.count > 1 ? firstOnTopRow(among: sameFrame, positions, level: level + 1, rightToLeft: rightToLeft) : first
     }
