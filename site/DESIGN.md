@@ -256,7 +256,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   shadow, the others grey lights, a grey title and a light shadow. The title bar leaves room for the
   lights on the left only. On phones only the front window's title shows, because the windows overlap
   too much for the rest to read; wider, a title is hidden while anything covers or cuts part of it: a window
-  above, the open switcher or the edge of the desktop. Without JavaScript the switcher is
+  above, the open switcher, the capsule (where it sits on the desktop, as on narrow plates) or the edge of the
+  desktop. Without JavaScript the switcher is
   always open and names every window, so the windows behind it show no titles. Every window that can come to the front sits where its whole title
   shows, from 320px up; on phones that is the four windows the switcher lists there. Windows are drawn
   at 0.0174 of the plate's width per point (never under 0.17px), 0.03 on phones (never under 0.135px).
@@ -292,8 +293,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   the chord, so the selected window's title is read out from a polite live region as it changes.
 - In App Icons the selected window's title has its own lane under its row of icons, as in the app, on a
   chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it. In
-  Thumbnails, where a phone under 390px cuts the selected title short, the same chip shows it whole over
-  the tile's icon and title.
+  Thumbnails, where a phone under 390px (or larger text) cuts the selected title short, the same chip shows it
+  whole along the bottom edge of the selected window's picture, where it covers no other window's title.
 - The hover ring is drawn 0.15em inside its tile, so it never touches the selection ring beside it. Focus
   rings are drawn on :focus and removed after a click only where :focus-visible is known; the list opened by
   a click or a tap shows no ring until a key is pressed. In App Icons,

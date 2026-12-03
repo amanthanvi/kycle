@@ -131,8 +131,8 @@
 
     const visible = () => [...list.children].filter((t) => t.offsetParent !== null);
 
-    // The selected window's title, whole: under its icon in App Icons, and in Thumbnails over its own icon and
-    // title where a narrow panel cuts the title short.
+    // The selected window's title, whole: under its icon in App Icons, and in Thumbnails, where a narrow panel cuts
+    // the title short, along the bottom edge of the selected window's picture, where it covers no other title.
     const placeIconsTitle = () => {
       if (state !== "open") return;
       const own = selected.querySelector(".tile-title");
@@ -145,9 +145,9 @@
       const pad = parseFloat(getComputedStyle(panel).fontSize) * 0.9;
       const fit = (x) => Math.min(Math.max(x, pad), p.width - pad - w);
       if (cut) {
-        const t = own.parentElement.getBoundingClientRect();
-        iconsTitle.style.left = `${fit(t.left - p.left)}px`;
-        iconsTitle.style.top = `${t.top - p.top + (t.height - iconsTitle.offsetHeight) / 2}px`;
+        const r = selected.getBoundingClientRect(), t = selected.querySelector(".thumb").getBoundingClientRect();
+        iconsTitle.style.left = `${fit(r.left - p.left + r.width / 2 - w / 2)}px`;
+        iconsTitle.style.top = `${t.bottom - p.top - iconsTitle.offsetHeight - pad / 3}px`;
         return;
       }
       const r = selected.getBoundingClientRect();
@@ -171,21 +171,23 @@
     tiles.forEach((t) => t.setAttribute("aria-selected", String(t === selected)));
     select(selected);
 
-    // A window's title is hidden where a window above it, the open panel or the edge of the desktop covers any
-    // of it, so the desktop never shows a title cut mid-word. Nothing is above the front window.
+    // A window's title is hidden where a window above it, the open panel, the capsule or the edge of the desktop
+    // covers any of it, so the desktop never shows a title cut mid-word. Nothing is above the front window.
     const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     const within = (a, b) => b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5;
     const stage = plate.querySelector(".stage");
     const markCovered = () => {
       const wins = [...desk.values()];
       const open = plate.dataset.state === "open" ? panel.getBoundingClientRect() : null;
+      const capsule = !open && !hit.hidden ? pill.getBoundingClientRect() : null;
       const edge = stage.getBoundingClientRect();
       for (const w of wins) {
         const t = w.querySelector(".wt");
         const r = t.getBoundingClientRect();
         const z = +w.style.zIndex || 0;
-        const above = !w.classList.contains("is-front") && wins.some((o) => o !== w && (+o.style.zIndex || 0) > z && meets(o.getBoundingClientRect(), r));
-        t.classList.toggle("is-covered", (open && meets(open, r)) || !within(edge, r) || above);
+        const behind = !w.classList.contains("is-front");
+        const above = behind && wins.some((o) => o !== w && (+o.style.zIndex || 0) > z && meets(o.getBoundingClientRect(), r));
+        t.classList.toggle("is-covered", (open && meets(open, r)) || (behind && capsule && meets(capsule, r)) || !within(edge, r) || above);
       }
     };
 
