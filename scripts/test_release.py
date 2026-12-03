@@ -18,6 +18,9 @@ LATEST_APPCAST = 'https://github.com/amanthanvi/kycle/releases/latest/download/a
 # GitHub calls up to the draft's verification, and from publishing to the end.
 DRAFT_CALLS = ['api GET releases', 'release create', 'api GET releases', 'api GET releases/1001',
                'api GET releases/assets/11', 'api GET releases/assets/12']
+# What the script says is left on GitHub when it stops.
+DRAFT_LEFT = f'A draft for {TAG} is left on GitHub; it is not public. Inspect it at https://github.com/amanthanvi/kycle/releases and delete it before running --publish again.'
+PUBLIC = f'{TAG} is public. Leave it in place and do not run --publish again'
 PUBLISHED_CALLS = ['api PATCH releases/1001', 'api GET releases/1001', 'api GET releases/1001',
                    'api GET releases/assets/11', 'api GET releases/assets/12', f'curl {LATEST_APPCAST}']
 
@@ -84,6 +87,7 @@ if [ -f "$FIXTURE/signed-out" ] && [ "${call%% *}" = api ]; then http_error 401 
 case "$call" in
     'release create')
         [[ " $* " == *' --draft '* ]] || exit 1
+        if [ -f "$FIXTURE/create-fails" ]; then echo 'HTTP 502: Bad Gateway' >&2; exit 1; fi
         mkdir "$FIXTURE/uploaded"
         echo '1001 true' >> "$FIXTURE/releases"
         if [ -f "$FIXTURE/second-draft" ]; then echo '1002 true' >> "$FIXTURE/releases"; fi
@@ -109,6 +113,7 @@ case "$call" in
         if [ -f "$FIXTURE/corrupt" ] && [ "$name" = appcast.xml ]; then printf x; fi
         if [ -f "$FIXTURE/replaced-after-publishing" ] && [ "$name" != appcast.xml ] && grep -q '^1001 false' "$FIXTURE/releases"; then printf x; fi
         if [ -f "$FIXTURE/racing-tag" ]; then cat "$FIXTURE/racing-tag" >> "$FIXTURE/remote-refs"; fi
+        if [ -f "$FIXTURE/terminated" ]; then kill -TERM "$PPID"; fi
         ;;
     'api POST git/refs')
         field() { sed -n "s/^-f $1=//p" <<< "$fields"; }
@@ -235,9 +240,26 @@ fi
     def test_modified_uploaded_asset(self):
         self.simulate_verified_build()
         (self.root / 'corrupt').touch()
-        self.assert_refused(self.release('--publish'), 'uploaded assets differ from the verified build')
+        result = self.release('--publish')
+        self.assert_refused(result, 'uploaded assets differ from the verified build')
+        self.assertIn(DRAFT_LEFT, result.stderr)
         self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
+
+    def test_draft_creation_fails(self):
+        self.simulate_verified_build()
+        (self.root / 'create-fails').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, 'HTTP 502: Bad Gateway')
+        self.assertIn(f'gh may have left a draft for {TAG} on GitHub; it is not public.', result.stderr)
+
+    def test_terminated_while_checking_the_draft(self):
+        self.simulate_verified_build()
+        (self.root / 'terminated').touch()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 143, result.stderr)
+        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assertFalse((self.repo / 'build/release/lock').exists())
 
     def test_another_draft_for_the_tag_appears(self):
         self.simulate_verified_build()
@@ -273,7 +295,10 @@ fi
     def test_new_tag_did_not_appear(self):
         self.simulate_verified_build()
         (self.root / 'tag-not-created').touch()
-        self.assert_refused(self.release('--publish'), f'could not verify the newly created tag {TAG}')
+        result = self.release('--publish')
+        self.assert_refused(result, f'could not verify the newly created tag {TAG}')
+        self.assertIn(f'{DRAFT_LEFT} The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {self.commit}.',
+                      result.stderr)
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_tag_gone_after_publishing(self):
@@ -281,7 +306,8 @@ fi
         (self.root / 'tag-vanishes').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'tag {TAG} is not at {self.commit} after publishing')
-        self.assertIn('is now public', result.stdout)
+        self.assertIn(PUBLIC, result.stderr)
+        self.assertNotIn('delete', result.stderr)
 
     def test_failed_release_lookup(self):
         self.simulate_verified_build()
@@ -300,18 +326,26 @@ fi
     def test_release_still_a_draft_after_publishing(self):
         self.simulate_verified_build()
         (self.root / 'unpublished').touch()
-        self.assert_refused(self.release('--publish'), f'GitHub does not show {TAG} as published')
+        result = self.release('--publish')
+        self.assert_refused(result, f'GitHub still shows {TAG} as a draft, so nothing was published')
+        self.assertIn(DRAFT_LEFT, result.stderr)
 
     def test_latest_release_serves_another_appcast(self):
         self.simulate_verified_build()
         (self.root / 'stale-latest').touch()
-        self.assert_refused(self.release('--publish'), f'{LATEST_APPCAST} is not the appcast.xml just published')
+        result = self.release('--publish')
+        self.assert_refused(result, f'{LATEST_APPCAST} is not the appcast.xml just published')
+        self.assertIn(PUBLIC, result.stderr)
+        self.assertNotIn('delete', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_published_archive_differs_from_the_verified_one(self):
         self.simulate_verified_build()
         (self.root / 'replaced-after-publishing').touch()
-        self.assert_refused(self.release('--publish'), 'the published assets differ from the verified build')
+        result = self.release('--publish')
+        self.assert_refused(result, 'the published assets differ from the verified build')
+        self.assertIn(PUBLIC, result.stderr)
+        self.assertNotIn('delete', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:-1])
 
     def test_second_run_is_refused_while_another_holds_the_lock(self):
@@ -341,7 +375,9 @@ fi
     def test_conflicting_tag_that_appeared_during_upload(self):
         self.simulate_verified_build()
         (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
-        self.assert_refused(self.release('--publish'), f'remote tag {TAG} points to {OTHER_COMMIT}')
+        result = self.release('--publish')
+        self.assert_refused(result, f'remote tag {TAG} points to {OTHER_COMMIT}')
+        self.assertIn(DRAFT_LEFT, result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_verified_draft_can_use_existing_matching_tag(self):

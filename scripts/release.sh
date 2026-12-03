@@ -64,6 +64,7 @@ BUILD_VERSION="$((BASH_REMATCH[1] + BUILD_MAJOR_OFFSET)).${BASH_REMATCH[2]}.${BA
 TAG="v$VERSION"
 ARCHIVE_NAME="$APP_NAME-$VERSION.tar.xz"
 DOWNLOAD_URL="https://github.com/$REPO_SLUG/releases/download/$TAG/$ARCHIVE_NAME"
+RELEASES_PAGE="https://github.com/$REPO_SLUG/releases"
 RELEASE_DIR="$ROOT/build/release"
 DERIVED_DATA="$RELEASE_DIR/DerivedData"
 OUT="$RELEASE_DIR/$TAG"
@@ -173,8 +174,10 @@ publish_release() {
     esac
 
     step "Creating draft and uploading both assets"
+    FAILURE_NOTE="gh may have left a draft for $TAG on GitHub; it is not public. Look at $RELEASES_PAGE and delete it before running --publish again."
     gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml"
+    FAILURE_NOTE="A draft for $TAG is left on GitHub; it is not public. Inspect it at $RELEASES_PAGE and delete it before running --publish again."
     # From here on the draft is addressed by its id, so no other release or draft for the tag can stand in for it.
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
     [[ "$releases" =~ $id_pattern ]] || die "GitHub should list only the draft just created for $TAG, but lists: $(paste -s -d ';' - <<< "$releases")"
@@ -188,6 +191,7 @@ publish_release() {
     # when absent, failing if someone else created it first, then check both forms of tag again.
     check_release_source
     if [ -z "$REMOTE_TAG_COMMIT" ]; then
+        FAILURE_NOTE="$FAILURE_NOTE The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
         gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null
         read_remote_refs
         [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "could not verify the newly created tag $TAG"
@@ -196,12 +200,12 @@ publish_release() {
     # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
     gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null
 
+    state="$(release_details | sed -n 1p)"
+    [ "$state" = "false $TAG" ] || die "GitHub still shows $TAG as a draft, so nothing was published"
+    FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
+
     # Something with write access could have changed the draft since it was checked, so check what is public now.
     step "Checking the published release"
-    echo "$TAG is now public. If a check below fails, leave the release in place and do not run --publish again;" \
-         "look at https://github.com/$REPO_SLUG/releases/tag/$TAG and fix what the message names."
-    state="$(release_details | sed -n 1p)"
-    [ "$state" = "false $TAG" ] || die "GitHub does not show $TAG as published; check the release page"
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
     download_release_assets "$SCRATCH/published" false || die "the published release does not have exactly the expected assets"
@@ -217,11 +221,18 @@ publish_release() {
 
 SCRATCH=""
 LOCKED=no
+# What a failure leaves on GitHub and what to do about it, printed when the run ends with an error.
+FAILURE_NOTE=""
 cleanup() {
+    local status=$?
+    [ "$status" -eq 0 ] || [ -z "$FAILURE_NOTE" ] || printf '%s\n' "$FAILURE_NOTE" >&2
     [ -z "$SCRATCH" ] || rm -rf "$SCRATCH"
     [ "$LOCKED" = no ] || rm -rf "$LOCK"
 }
 trap cleanup EXIT
+# Bash runs the EXIT trap on these with a status of 0, which would hide the note.
+trap 'exit 130' INT
+trap 'exit 143' TERM
 # One run at a time per checkout, building or publishing: builds share $DERIVED_DATA and the app's path,
 # so two at once could package one run's app under the other's version. mkdir is atomic.
 mkdir -p "$RELEASE_DIR"
