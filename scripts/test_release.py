@@ -42,6 +42,17 @@ def pending_note(release_id=None, tag_commit=None):
     return note
 
 
+def sent_note(tag_commit=None):
+    """What the script says when it stops after sending the publish request without seeing the release public."""
+    note = (f'A request to publish release 1001 as {TAG} was sent, and GitHub may still apply it. Look at '
+            'https://github.com/amanthanvi/kycle/releases again in a few minutes: if the release is published then, leave it '
+            'in place and check it as docs/releasing.md, "Publishing", describes; only if it is still a draft then, delete it '
+            'and run --publish again.')
+    if tag_commit:
+        note += f' The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {tag_commit}.'
+    return note
+
+
 def default_signals():
     # bash can't trap a signal that was ignored when it started, as SIGHUP is under nohup.
     for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
@@ -571,7 +582,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.signal_at(point, signal)
         result = self.release('--publish')
         self.assertEqual(result.returncode, status, result.stderr)
-        self.assert_note(result, pending_note(1001, self.commit))
+        self.assert_note(result, sent_note(self.commit))
         self.assertFalse((self.repo / 'build/release/lock').exists())
 
     def test_terminated_while_publishing(self):
@@ -715,16 +726,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'unpublished').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'GitHub accepted the request to publish {TAG} but still shows it as a draft')
-        self.assert_note(result, pending_note(1001, self.commit))
+        self.assert_note(result, sent_note(self.commit))
 
     def test_publishing_fails_and_the_release_is_still_a_draft(self):
-        # GitHub may still be applying a request gh reported as failed, so the note can't say it isn't public.
+        # GitHub may still be applying a request gh reported as failed, so deleting the draft can't be the next step.
         self.simulate_verified_build()
         (self.root / 'publish-refused').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
         self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
-        self.assert_note(result, pending_note(1001, self.commit))
+        self.assert_note(result, sent_note(self.commit))
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
 
     def test_publishing_loses_its_answer_but_the_release_is_public(self):
@@ -740,7 +751,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'offline-after-publishing').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'could not tell whether {TAG} is now public')
-        self.assert_note(result, pending_note(1001, self.commit))
+        self.assert_note(result, sent_note(self.commit))
 
     def test_published_under_another_tag(self):
         self.simulate_verified_build()
@@ -748,8 +759,21 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         result = self.release('--publish')
         self.assert_refused(result, f"after the request to publish {TAG}, GitHub shows release 1001 as 'false v1.1.1', "
                             f'not as published for {TAG}')
-        self.assert_note(result, pending_note(1001, self.commit))
+        # Published under any tag, it is public.
+        self.assert_note(result, 'GitHub shows release 1001 as published, under the tag v1.1.1, so it is public. Leave it in '
+                                 'place and do not run --publish again; look at https://github.com/amanthanvi/kycle/releases '
+                                 'and see docs/releasing.md, "Publishing".')
+        self.assertNotIn('delete', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
+
+    def test_still_a_draft_under_another_tag_after_publishing(self):
+        self.simulate_verified_build()
+        (self.root / 'renamed-on-publish').touch()
+        (self.root / 'unpublished').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f"after the request to publish {TAG}, GitHub shows release 1001 as 'true v1.1.1', "
+                            f'not as published for {TAG}')
+        self.assert_note(result, sent_note(self.commit))
 
     def test_latest_release_serves_another_appcast(self):
         self.simulate_verified_build()

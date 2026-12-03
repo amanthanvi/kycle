@@ -284,7 +284,9 @@ publish_release() {
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "origin has no tag $TAG at $COMMIT just before publishing"
     # A request gh reports as failed may still have reached GitHub, so what GitHub shows afterwards decides
-    # what comes next.
+    # what comes next. From the request on, GitHub may still apply it whatever it shows, so deleting the draft
+    # can't be the next step.
+    FAILURE_NOTE="A request to publish release $RELEASE_ID as $TAG was sent, and GitHub may still apply it. Look at $RELEASES_PAGE again in a few minutes: if the release is published then, leave it in place and check it as docs/releasing.md, \"Publishing\", describes; only if it is still a draft then, delete it and run --publish again.$TAG_NOTE"
     publish_failed=no
     # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
     gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null \
@@ -297,7 +299,12 @@ publish_release() {
             die "the request to publish $TAG failed, and GitHub still shows it as a draft"
             ;;
         unknown) die "could not tell whether $TAG is now public" ;;
-        *) die "after the request to publish $TAG, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as published for $TAG" ;;
+        *)
+            # Not a draft, under whatever tag, is public.
+            [[ "$RELEASE_STATE" != "false "* ]] \
+                || FAILURE_NOTE="GitHub shows release $RELEASE_ID as published, under the tag ${RELEASE_STATE#false }, so it is public. Leave it in place and do not run --publish again; look at $RELEASES_PAGE and see docs/releasing.md, \"Publishing\"."
+            die "after the request to publish $TAG, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as published for $TAG"
+            ;;
     esac
     FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
 
