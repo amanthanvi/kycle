@@ -756,6 +756,89 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         self.assert_refused(self.release(), f'the export of commit {self.commit} differs from it: vendor/Module (a submodule, '
                             "which a release can't hold) (1 in all)")
 
+    def tamper_with_the_export(self, commands, status=None):
+        """Puts a git in front of the fixture's that runs the shell commands in the export's folder as soon as git
+        checkout-index has written it, as if something changed it as it was written; with status, the git exits with
+        that rather than with checkout-index's status."""
+        fixture = self.root / 'bin/git-fixture'
+        if not fixture.exists():
+            (self.root / 'bin/git').rename(fixture)
+        (self.root / 'tamper').write_text(commands, encoding='utf-8')
+        self.write_tool('git', f'''
+case " $* " in
+    *" checkout-index "*)
+        for arg; do case "$arg" in --work-tree=*) tree="${{arg#--work-tree=}}" ;; esac; done
+        status=0; '{fixture}' "$@" || status=$?
+        (cd "$tree" && bash -e '{self.root / 'tamper'}')
+        exit {'"$status"' if status is None else status} ;;
+esac
+exec '{fixture}' "$@"
+''')
+
+    def test_export_changed_as_it_was_written(self):
+        # The check right after the export, before anything reads it.
+        self.commit_sources()
+        self.record_builds()
+        for commands, found in (
+                ('printf x >> src/App.swift', "differs from it: src/App.swift (content) (1 in all). It is compared byte for "
+                                              "byte, with each file's kind and executable bit."),
+                ('printf x > src/Extra.h', "holds paths that the commit doesn't: src/Extra.h (1 in all).")):
+            with self.subTest(commands=commands):
+                self.tamper_with_the_export(commands)
+                self.assert_refused(self.release(), f'the export of commit {self.commit} {found} Something changed it as it '
+                                    "was written, or this volume can't hold those names or kinds of file")
+                self.assertFalse((self.root / 'build-folder').exists())
+
+    def test_export_where_two_names_are_one(self):
+        # On a volume that takes notes/README and notes/Readme for one name, git checkout-index writes one file and
+        # reports the other as there already. Were git not to report it, the list of paths found would still differ.
+        probe = self.root / 'Case-Probe'
+        probe.touch()
+        if not (self.root / 'case-probe').exists():
+            self.skipTest('this volume tells names apart by case')
+        self.commit_sources()
+        (self.repo / 'notes/README').write_text('same\n', encoding='utf-8')
+        blob = self.git('hash-object', '-w', 'notes/README').stdout.strip()
+        self.git('update-index', '--add', '--cacheinfo', f'100644,{blob},notes/README', '--cacheinfo', f'100644,{blob},notes/Readme')
+        self.git('commit', '--quiet', '-m', 'Two names')
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.record_builds()
+        self.assert_refused(self.release(), f'could not export commit {self.commit}')
+        self.tamper_with_the_export(':', status=0)
+        self.assert_refused(self.release(), f"the export of commit {self.commit} doesn't hold the same paths as the commit, "
+                            'though none is extra by name (two names that this volume takes for one?). Something changed '
+                            "it as it was written, or this volume can't hold those names or kinds of file")
+        self.assertFalse((self.root / 'build-folder').exists())
+
+    def test_export_ignores_git_settings_from_the_environment(self):
+        # Settings handed to git through the environment, as git -c does, would reach a git that isn't isolated: with
+        # core.symlinks=false it checks a link out as a file.
+        self.commit_sources()
+        self.record_builds()
+        env = self.env
+        for settings in ({'GIT_CONFIG_PARAMETERS': "'core.symlinks'='false'"},
+                         {'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'core.symlinks', 'GIT_CONFIG_VALUE_0': 'false'}):
+            with self.subTest(settings=settings):
+                self.env = {**env, **settings}
+                try:
+                    result = self.release()
+                finally:
+                    self.env = env
+                self.assert_built_from_the_commit(result)
+
+    def test_tools_and_settings_are_read_from_the_export(self):
+        # The checkout's sign_update and base.xcconfig, changed where git status doesn't look, are not what is used.
+        self.commit_sources()
+        self.git('update-index', '--skip-worktree', 'config/base.xcconfig', 'vendor/Sparkle/bin/sign_update')
+        (self.repo / 'config/base.xcconfig').write_text('SPARKLE_PUBLIC_ED_KEY = not a key\nMACOSX_DEPLOYMENT_TARGET = $(OTHER)\n',
+                                                        encoding='utf-8')
+        (self.repo / 'vendor/Sparkle/bin/sign_update').chmod(0o644)
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
+
     def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):
         # Far enough into a build to read the xcconfigs, with an xcodebuild that always fails.
         sign_update = self.repo / 'vendor/Sparkle/bin/sign_update'
