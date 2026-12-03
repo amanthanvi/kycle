@@ -145,9 +145,16 @@ final class NativeCommandTabWrites {
     /// ⌘⇥ back. It is registered while it runs, for an exit that writes nothing to wait for, and dropped if such an
     /// exit began first, which may already be ending the process.
     func writeAtExit(waitingAtMost bound: TimeInterval, _ write: () -> Void) {
+        writeAtExit(waitingAtMost: bound, afterRegistering: {}, write)
+    }
+
+    /// `afterRegistering` runs between counting the write under way and reading the flag, where a test pauses it. A
+    /// parameter, not a stored closure like `whileRunning`'s, so that the crash path calls it without retaining anything.
+    func writeAtExit(waitingAtMost bound: TimeInterval, afterRegistering: () -> Void, _ write: () -> Void) {
         waitForWritesUnderWay(atMost: bound, includingExitWrites: false)
         _ = AtomicWordAdd(exitWritesUnderWay, 1)
         defer { _ = AtomicWordAdd(exitWritesUnderWay, -1) }
+        afterRegistering()
         guard AtomicWordLoad(exitWithoutWritingBegan) == 0 else { return }
         write()
     }

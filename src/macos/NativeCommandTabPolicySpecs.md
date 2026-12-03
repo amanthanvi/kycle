@@ -56,5 +56,6 @@ Mirrors `NativeCommandTabPolicyTests.swift` 1:1.
 - **testAnExitThatLeavesTheSettingAloneWaitsForARestoreUnderWay** — with a restore stopped between its two keys on another thread, the exit that gives nothing back returns only once the restore has finished.
 - **testAnExitThatLeavesTheSettingAloneWaitsForARestoreOnlyUpToTheBound** — with a restore that never finishes, it returns once its bound has passed.
 - **testARestoreThatBeginsOnceAnExitThatLeavesTheSettingAloneBeganWritesNothing** — a restore begun while that exit waits, and one begun after it returned, write nothing.
+- **testARestoreThatCountedItselfBeforeAnExitThatLeavesTheSettingAloneBeganWritesNothing** — a restore paused after it counted itself under way and before it read the flag, while that exit runs: the exit waits for it, and the restore writes nothing.
 - **testARestoringExitWaitsForNoRestore** — a second exit writes at once beside a restore stopped between its keys on another thread, and so does one that starts inside its own restore.
 - **testTheIdentifiersMatchTheBuildConfigurations** — the release and development identifiers equal `PRODUCT_BUNDLE_IDENTIFIER` in `config/base.xcconfig` and `config/debug.xcconfig`, and `config/release.xcconfig` sets none.

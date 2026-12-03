@@ -477,6 +477,37 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["⌘⇥ on", "⌘⇧⇥ on"])
     }
 
+    /// A restore paused after it counted itself under way and before it read whether an exit that gives nothing back
+    /// began, while that exit runs: the exit waits for it, and the restore, which then finds the exit begun, writes
+    /// nothing.
+    func testARestoreThatCountedItselfBeforeAnExitThatLeavesTheSettingAloneBeganWritesNothing() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let paused = DispatchSemaphore(value: 0)
+        let resume = DispatchSemaphore(value: 0)
+        let restored = expectation(description: "the restore returned")
+        DispatchQueue.global().async {
+            gate.close()
+            gate.writeAtExit(waitingAtMost: 1, afterRegistering: {
+                paused.signal()
+                _ = resume.wait(timeout: .now() + 5)
+            }) { writes.record("restore") }
+            restored.fulfill()
+        }
+        XCTAssertEqual(paused.wait(timeout: .now() + 2), .success)
+        let returned = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            gate.closeWithoutWriting(waitingAtMost: 10)
+            writes.record("exit returned")
+            returned.signal()
+        }
+        XCTAssertNotEqual(returned.wait(timeout: .now() + 0.2), .success, "the exit returned while a restore was counted")
+        resume.signal()
+        XCTAssertEqual(returned.wait(timeout: .now() + 2), .success)
+        wait(for: [restored], timeout: 2)
+        XCTAssertEqual(writes.all, ["exit returned"])
+    }
+
     /// A restoring exit waits for no restore: not for one stopped between its two keys on another thread, and not for its
     /// own, when it starts inside it (a crash on the thread making it). Each writes again at once.
     func testARestoringExitWaitsForNoRestore() {
