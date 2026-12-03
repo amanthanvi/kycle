@@ -182,14 +182,17 @@ pending_note() {
     FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If there is only a draft${RELEASE_ID:+ (release id $RELEASE_ID)}, it is not public: delete that draft and run --publish again.$TAG_NOTE"
 }
 
-# Downloads RELEASE_ASSETS into the new folder $1 if they are exactly the archive and appcast.xml.
+# Downloads RELEASE_ASSETS, those of $2, into the new folder $1; they must be exactly the archive and appcast.xml.
 download_release_assets() {
-    local id name
-    [ "$(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | LC_ALL=C sort)" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] || return 1
-    mkdir "$1" || return 1
+    local id name names
+    names="$(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | LC_ALL=C sort | paste -s -d ' ' -)"
+    [ "$names" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort | paste -s -d ' ' -)" ] \
+        || die "$2 does not have exactly the expected assets, $ARCHIVE_NAME and appcast.xml (GitHub lists: ${names:-none})"
+    mkdir "$1"
     # </dev/null: the loop reads its lines from stdin, and gh must not take them.
     while read -r id name; do
-        gh_api -H 'Accept: application/octet-stream' "repos/$REPO_SLUG/releases/assets/$id" < /dev/null > "$1/$name" || return 1
+        gh_api -H 'Accept: application/octet-stream' "repos/$REPO_SLUG/releases/assets/$id" < /dev/null > "$1/$name" \
+            || die "could not download $name from $2"
     done <<< "$RELEASE_ASSETS"
 }
 
@@ -238,7 +241,7 @@ publish_release() {
     step "Verifying uploaded draft assets"
     read_release || die "could not read the draft just created for $TAG"
     [ "$RELEASE_STATE" = "true $TAG" ] || die "GitHub does not show release $RELEASE_ID as a draft for $TAG (it shows '$RELEASE_STATE')"
-    download_release_assets "$SCRATCH/draft" || die "the draft for $TAG does not have exactly the expected assets"
+    download_release_assets "$SCRATCH/draft" "the draft for $TAG"
     artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
 
     # GitHub ignores the draft's target if a tag appears before publish. Create the exact ref
@@ -277,7 +280,7 @@ publish_release() {
     step "Checking the published release"
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
-    download_release_assets "$SCRATCH/published" || die "the published release does not have exactly the expected assets"
+    download_release_assets "$SCRATCH/published" "the published release $TAG"
     artifact_manifest "$SCRATCH/published" | cmp -s "$SCRATCH/publish.sha256" - || die "the published assets differ from the verified build"
     # Installed copies fetch the feed from this fixed address (src/api/Endpoints.swift) without signing in.
     # -q first: no ~/.curlrc, so nothing adds credentials or headers. GitHub may take a moment to serve a

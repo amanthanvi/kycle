@@ -190,6 +190,10 @@ case "$call" in
         [ "$header" = 'Accept: application/octet-stream' ] || exit 1
         # Reads stdin, as a gh that prompted or took input would.
         cat > /dev/null
+        # Fails while the release is in the state named in the file, draft or published.
+        if [ -f "$FIXTURE/download-fails" ] && [ "$(cat "$FIXTURE/download-fails")" = "$(if published; then echo published; else echo draft; fi)" ]; then
+            http_error 502 'Bad Gateway'
+        fi
         name="$(LC_ALL=C ls "$FIXTURE/uploaded" | sed -n "$((${endpoint##*/} - 10))p")"
         cat "$FIXTURE/uploaded/$name"
         if [ -f "$FIXTURE/corrupt" ] && [ "$name" = appcast.xml ]; then printf x; fi
@@ -207,6 +211,7 @@ case "$call" in
         if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ]; then http_error 502 'Bad Gateway'; fi
         if [ -f "$FIXTURE/tag-vanishes" ]; then grep -v refs/tags/ "$FIXTURE/remote-refs" > "$FIXTURE/refs" && mv "$FIXTURE/refs" "$FIXTURE/remote-refs"; fi
         [ -f "$FIXTURE/unpublished" ] || update_releases 'map(if .id == 1001 then .draft = false else . end)'
+        if [ -f "$FIXTURE/extra-asset-after-publishing" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
         if [ -f "$FIXTURE/renamed-on-publish" ]; then update_releases 'map(if .id == 1001 then .tag_name = "v1.1.1" else . end)'; fi
         signal_at publish
         # The change went through, but gh never saw the answer.
@@ -568,9 +573,36 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.simulate_verified_build()
         (self.root / 'extra-asset').touch()
         result = self.release('--publish')
-        self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets')
+        self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets, {ASSETS[0]} and '
+                            f'appcast.xml (GitHub lists: {ASSETS[0]} appcast.xml extra.txt)')
         self.assert_note(result, pending_note(1001))
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
+
+    def test_draft_asset_cannot_be_downloaded(self):
+        self.simulate_verified_build()
+        (self.root / 'download-fails').write_text('draft')
+        result = self.release('--publish')
+        self.assert_refused(result, f'could not download {ASSETS[0]} from the draft for {TAG}')
+        self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
+        self.assert_note(result, pending_note(1001))
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:6])
+
+    def test_published_release_has_an_extra_asset(self):
+        self.simulate_verified_build()
+        (self.root / 'extra-asset-after-publishing').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'the published release {TAG} does not have exactly the expected assets, {ASSETS[0]} '
+                            f'and appcast.xml (GitHub lists: {ASSETS[0]} appcast.xml extra.txt)')
+        self.assertIn(PUBLIC, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
+
+    def test_published_asset_cannot_be_downloaded(self):
+        self.simulate_verified_build()
+        (self.root / 'download-fails').write_text('published')
+        result = self.release('--publish')
+        self.assert_refused(result, f'could not download {ASSETS[0]} from the published release {TAG}')
+        self.assertIn(PUBLIC, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3])
 
     def test_new_tag_did_not_appear(self):
         self.simulate_verified_build()
