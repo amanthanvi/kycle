@@ -645,6 +645,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .filter-list dt { font-weight: 600; }
 .filter-list dd { margin: 0.15rem 0 0; color: var(--ink-2); font-size: 0.9375rem; }
 @media (max-width: 900px) { .filters { grid-template-columns: 1fr; } }
+/* Side by side, the note goes under the intro and the list takes both rows, so no corner is left empty. */
+.filters > .aside { margin-top: var(--s2); }
+@media screen and (min-width: 901px) { .filters { grid-template-rows: auto 1fr; } .filters .filter-list { grid-column: 2; grid-row: 1 / span 2; } .filters > .aside { grid-column: 1; grid-row: 2; } }
 @media (max-width: 560px) { .filter-list { grid-template-columns: 1fr; } }
 
 /* Speed */
