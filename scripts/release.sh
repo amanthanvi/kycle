@@ -12,15 +12,13 @@
 #   KYCLE_SPARKLE_KEY_FILE  file holding the Sparkle EdDSA private key (for CI). Unset: the key is read
 #                         from the login Keychain, account "kycle".
 set -euo pipefail
-# git replace can make HEAD read as another commit, and so an edited tree as clean. A build from git archive
-# or a fresh worktree, the planned follow-up, must keep this or pass --no-replace-objects: git archive
-# honours replace refs.
+# git replace can give a commit other parents, so that it reads as on origin/main, or another tree. The export is
+# made in a repository with no replace refs (export_commit); this makes every other read of the commit here see
+# the objects it is made from.
 export GIT_NO_REPLACE_OBJECTS=1
 # .git/info/grafts can give a commit parents it doesn't have, so that it reads as on origin/main. A path that
 # can't exist: with /dev/null, git prints its grafts deprecation hint on every walk of the history.
 export GIT_GRAFT_FILE=/dev/null/none
-# So that the pathspec magic below, :(literal) and :(glob,icase), means what it says.
-unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
 
 # Before the cd below, so a relative path is relative to the caller's directory.
 case "${KYCLE_SPARKLE_KEY_FILE:-}" in
