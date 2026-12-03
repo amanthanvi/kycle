@@ -86,99 +86,138 @@ NOTES="$OUT/release-notes.md"
 PUBLISH_MANIFEST="$OUT/publish.sha256"
 BUILD_LOG="$RELEASE_DIR/xcodebuild.log"
 LOCK="$RELEASE_DIR/lock"
-SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
 
 require_clean_tree() {
-    local head status hidden path
-    # First: once a pull, a reset or a checkout has moved HEAD, the tree differs from $COMMIT for that reason
-    # alone, and the checks below would blame the files.
+    local head status
+    # First, so that a pull, a reset or a checkout during the run is named as such, not taken for uncommitted
+    # changes, and the checks of origin below are about the commit the run started from.
     head="$(git rev-parse --verify --quiet HEAD)" || head=""
     [ "$head" = "$COMMIT" ] || die "HEAD changed during the run, from $COMMIT to ${head:-nothing git can read}: the checkout" \
         "was switched, pulled or reset while scripts/release.sh was building or publishing. Leave the checkout alone" \
         "while it runs, and put HEAD back at $COMMIT to release that commit"
-    # Against the checkout's own index, which shows staged changes too. --untracked-files=all:
-    # status.showUntrackedFiles=no would otherwise hide untracked files.
+    # A courtesy, which nothing depends on: the build reads an export of $COMMIT (export_commit), objects named by
+    # a hash that origin/main vouches for, never the checkout, so uncommitted work would only be left out of the
+    # release, and the maintainer should know that. git status can miss a change (stat data, an fsmonitor hook,
+    # a forged index, git's settings); that is why the checkout is not a build input.
+    # --untracked-files=all: status.showUntrackedFiles=no would hide untracked files.
     status="$(git status --porcelain --untracked-files=all)" || die "could not check the working tree"
-    [ -z "$status" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
-    # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S. The
-    # comparison with the commit below makes these flags moot; this check stays for its clearer message.
-    hidden="$(git -c core.quotePath=false ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" \
-        || die "could not list the tracked files"
-    [ -z "$hidden" ] || die "git is set to ignore changes to these tracked files (assume-unchanged or skip-worktree)," \
-        "so the clean-tree check can't see them: $(first_few "$hidden"). Clear that with" \
-        "git update-index --no-assume-unchanged --no-skip-worktree <file>"
-    # git status takes untracked files from the untracked cache when status.showUntrackedFiles=all, and an
-    # fsmonitor hook that reports nothing keeps the cache from being refreshed. git ls-files uses neither.
-    git ls-files -z --others --exclude-standard > "$SCRATCH/untracked" || die "could not list the untracked files"
-    hidden=""
-    while IFS= read -r -d '' path; do
-        hidden="$hidden$(shown_path "$path")"$'\n'
-    done < "$SCRATCH/untracked"
-    hidden="${hidden%$'\n'}"
-    [ -z "$hidden" ] || die "these files are untracked, though git status doesn't list them: $(first_few "$hidden")." \
-        "An fsmonitor hook with the untracked cache can hide them; commit or remove them"
-    compare_with_commit
+    [ -z "$status" ] || die "the working tree has uncommitted or untracked changes, which the release would leave out:" \
+        "it is built from commit $COMMIT alone. Commit or remove them first (git status)"
 }
 
-# Compares the working tree with commit $COMMIT as the file system holds it. Every folder, file and symbolic link
-# in the commit must be there as that kind of thing, a file with the commit's executable bit as test -x sees it,
-# and a file's bytes or a link's target must hash to the commit's blob with git hash-object --no-filters. git
-# status can't serve here, even against an index read from the commit: it takes a file whose stat data matches
-# the index as unchanged (an edit in the same second, core.checkStat, core.trustctime, an fsmonitor hook, an
-# index edited by hand), and it reads files through settings that can make an edit read as unchanged:
-# core.fileMode=false (the executable bit), core.autocrlf and the text, eol and working-tree-encoding attributes,
-# core.symlinks=false (a link replaced by a file holding its target) and clean filters, none of which
-# --no-filters applies. So attributes can't hide an edit from this; the checks on them in
-# require_no_hidden_build_inputs are a second line.
+# git with nothing from this checkout or this user: env -i drops git's environment variables (GIT_DIR,
+# GIT_INDEX_FILE, GIT_CONFIG_PARAMETERS and the rest), and the user's and the system's settings are off.
+isolated_git() { env -i PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 git "$@"; }
+
+# Writes commit $COMMIT into the new folder $EXPORT, which the build reads in place of the checkout, and checks
+# that it holds the commit and nothing else. git checkout-index writes it from an index read from the commit, in
+# a repository of its own that borrows this one's objects: none of the checkout's config, attributes, hooks or
+# index applies, and its info/attributes, which outranks every other source of attributes, turns off line-ending
+# conversion, filters, ident and working-tree encodings. Whatever those did, the checks below see the result.
+export_commit() {
+    local objects
+    objects="$(cd "$(git rev-parse --git-path objects)" && pwd -P)" || die "could not find this repository's objects"
+    mkdir "$EXPORT" || die "could not create $EXPORT"
+    isolated_git init --quiet --bare --template= "$SCRATCH/export.git" || die "could not create a repository to export from"
+    mkdir -p "$SCRATCH/export.git/objects/info" "$SCRATCH/export.git/info"
+    printf '%s\n' "$objects" > "$SCRATCH/export.git/objects/info/alternates"
+    printf '* -text -filter -ident -working-tree-encoding\n' > "$SCRATCH/export.git/info/attributes"
+    { isolated_git --git-dir="$SCRATCH/export.git" read-tree "$COMMIT" \
+        && isolated_git --git-dir="$SCRATCH/export.git" --work-tree="$EXPORT" checkout-index --all; } \
+        || die "could not export commit $COMMIT"
+    check_export "Something changed it as it was written, or this volume can't hold those names or kinds of file"
+}
+
+# The export as the commit has it: compare_with_commit, then require_only_commit_paths. $1 says how a difference
+# could have come about; the rest are paths below the export that may be there besides the commit's (./path).
+check_export() {
+    compare_with_commit "$EXPORT" "$1"
+    require_only_commit_paths "$EXPORT" "$@"
+}
+
+# Compares the folder $1 with commit $COMMIT as the file system holds it. Every folder, file and symbolic link in
+# the commit must be there as that kind of thing, a file with the commit's executable bit as test -x sees it, and
+# a file's bytes or a link's target must hash to the commit's blob with git hash-object --no-filters, which applies
+# no attribute, filter or line-ending setting. Lists the commit's paths, as ./path, in $SCRATCH/tree-paths for
+# require_only_commit_paths. $2 is for the message.
 compare_with_commit() {
-    local entry path expected actual target differ=""
+    local root="$1" entry path expected actual differ=""
     git ls-tree -r -t -z --full-tree "$COMMIT" > "$SCRATCH/tree" || die "could not list the files of commit $COMMIT"
-    # Files are hashed in one process, one path per line; paths it would misread (--stdin-paths unquotes a leading
-    # double quote and drops a trailing CR, and a newline ends a path) are hashed one at a time.
+    # Files are hashed in one process, one absolute path per line; a path holding a newline or a CR, which
+    # --stdin-paths would split or cut short, is hashed alone.
     while IFS= read -r -d '' entry; do
         path="${entry#*$'\t'}"
         expected="${entry%%$'\t'*}"
         expected="${expected##* }"
+        printf './%s\0' "$path" >&5
         case "$entry" in
             "040000 tree "*)
-                [ -d "$path" ] && [ ! -L "$path" ] && continue
-                differ="$differ$(shown_path "$path") ($(kind_at "$path"), not a folder)"$'\n' ;;
+                [ -d "$root/$path" ] && [ ! -L "$root/$path" ] && continue
+                differ="$differ$(shown_path "$path") ($(kind_at "$root/$path"), not a folder)"$'\n' ;;
             "120000 blob "*)
-                if [ -L "$path" ]; then
-                    target="$(readlink -- "$path")" || die "could not read the symbolic link $path"
-                    actual="$(printf '%s' "$target" | git hash-object --no-filters --stdin)" || die "could not hash $path"
+                if [ -L "$root/$path" ]; then
+                    # Straight into git: a command substitution would drop a newline that ends the target.
+                    actual="$(readlink -n -- "$root/$path" | git hash-object --no-filters --stdin)" \
+                        || die "could not read the symbolic link $(shown_path "$path")"
                     [ "$actual" = "$expected" ] || differ="$differ$(shown_path "$path") (target)"$'\n'
                     continue
                 fi
-                differ="$differ$(shown_path "$path") ($(kind_at "$path"), not a symbolic link)"$'\n' ;;
+                differ="$differ$(shown_path "$path") ($(kind_at "$root/$path"), not a symbolic link)"$'\n' ;;
             "100644 blob "* | "100755 blob "*)
-                if [ -L "$path" ] || [ ! -f "$path" ]; then
-                    differ="$differ$(shown_path "$path") ($(kind_at "$path"), not a file)"$'\n'
-                elif [ -x "$path" ] && [ "${entry%% *}" = 100644 ]; then
+                if [ -L "$root/$path" ] || [ ! -f "$root/$path" ]; then
+                    differ="$differ$(shown_path "$path") ($(kind_at "$root/$path"), not a file)"$'\n'
+                elif [ -x "$root/$path" ] && [ "${entry%% *}" = 100644 ]; then
                     differ="$differ$(shown_path "$path") (mode 100755, not 100644)"$'\n'
-                elif [ ! -x "$path" ] && [ "${entry%% *}" = 100755 ]; then
+                elif [ ! -x "$root/$path" ] && [ "${entry%% *}" = 100755 ]; then
                     differ="$differ$(shown_path "$path") (mode 100644, not 100755)"$'\n'
                 else
-                    case "$path" in
-                        \"* | *[[:cntrl:]]*)
-                            actual="$(git hash-object --no-filters -- "$path")" || die "could not hash $path"
+                    case "$root/$path" in
+                        *[[:cntrl:]]*)
+                            actual="$(git hash-object --no-filters -- "$root/$path")" || die "could not hash $(shown_path "$path")"
                             [ "$actual" = "$expected" ] || differ="$differ$(shown_path "$path") (content)"$'\n' ;;
-                        *) printf '%s\n' "$path" >&3; printf '%s %s\n' "$expected" "$path" >&4 ;;
+                        *) printf '%s\n' "$root/$path" >&3; printf '%s %s\n' "$expected" "$path" >&4 ;;
                     esac
                 fi ;;
             *) differ="$differ$(shown_path "$path") (a submodule, which a release can't hold)"$'\n' ;;
         esac
-    done < "$SCRATCH/tree" 3> "$SCRATCH/hash-paths" 4> "$SCRATCH/hash-expected"
+    done < "$SCRATCH/tree" 3> "$SCRATCH/hash-paths" 4> "$SCRATCH/hash-expected" 5> "$SCRATCH/tree-paths"
     git hash-object --no-filters --stdin-paths < "$SCRATCH/hash-paths" > "$SCRATCH/hash-actual" \
-        || die "could not read the files of commit $COMMIT in the working tree"
+        || die "could not read the files of $root"
     while IFS= read -r entry; do
         IFS= read -r actual <&3 || actual=""
         [ "$actual" = "${entry%% *}" ] || differ="$differ$(shown_path "${entry#* }") (content)"$'\n'
     done < "$SCRATCH/hash-expected" 3< "$SCRATCH/hash-actual"
     differ="${differ%$'\n'}"
-    [ -z "$differ" ] || die "these files differ from commit $COMMIT as the file system holds them, which git status can" \
-        "miss: $(first_few "$differ"). They are compared byte for byte, with their kind and executable bit, whatever" \
-        "git's settings say; restore the committed bytes or commit the change"
+    [ -z "$differ" ] || die "the export of commit $COMMIT differs from it: $(first_few "$differ"). It is compared byte for" \
+        "byte, with each file's kind and executable bit. $2"
+}
+
+# Requires the folder $1 to hold no path that commit $COMMIT doesn't, from the list compare_with_commit made, apart
+# from the paths after $2 (./path, with all below them). $2 is for the message.
+require_only_commit_paths() {
+    local root="$1" reason="$2" allowed extra
+    local -a skip=()
+    shift 2
+    for allowed in "$@"; do skip=(${skip[@]+"${skip[@]}"} -path "$allowed" -prune -o); done
+    LC_ALL=C sort -z "$SCRATCH/tree-paths" > "$SCRATCH/tree-paths.sorted" || die "could not sort the files of commit $COMMIT"
+    { (cd "$root" && find . -mindepth 1 ${skip[@]+"${skip[@]}"} -print0) | LC_ALL=C sort -z > "$SCRATCH/found-paths"; } \
+        || die "could not list the files of $root"
+    cmp -s "$SCRATCH/tree-paths.sorted" "$SCRATCH/found-paths" && return 0
+    # Both lists are sorted byte by byte, so one pass over them in step names what only the folder holds.
+    extra="$(
+        LC_ALL=C
+        exec 3< "$SCRATCH/tree-paths.sorted"
+        more=yes
+        IFS= read -r -d '' listed <&3 || more=no
+        while IFS= read -r -d '' found; do
+            while [ "$more" = yes ] && [[ "$listed" < "$found" ]]; do IFS= read -r -d '' listed <&3 || more=no; done
+            [ "$more" = yes ] && [ "$listed" = "$found" ] && continue
+            shown_path "${found#./}"
+        done < "$SCRATCH/found-paths"
+    )"
+    [ -n "$extra" ] || die "the export of commit $COMMIT doesn't hold the same paths as the commit, though none is extra" \
+        "by name (two names that this volume takes for one?). $reason"
+    die "the export of commit $COMMIT holds paths that the commit doesn't: $(first_few "$extra"). $reason"
 }
 
 # What is at $1, for a message.
@@ -211,91 +250,6 @@ shown_path() {
 
 # Names the first few lines of $1 and how many there are.
 first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' -)" "$(wc -l <<< "$1" | tr -d ' ')"; }
-
-# Build inputs that the clean-tree check doesn't see: ignored files, which the build can still read where it
-# takes whatever a folder holds. And, as a second line behind its byte comparison, attributes from outside the
-# commit, which can set up a clean filter that makes an edited file read as unchanged to git status.
-# The folders read whole:
-# - vendor/: SwiftPM compiles every source under vendor/Sparkle and vendor/ShortcutRecorder, and
-#   copy_sparkle_helpers.sh copies vendor/Sparkle/Helpers/Updater.app whole with cp -R;
-# - resources/ has a folder reference and asset catalogs, src/ headers (one beside an importing file shadows
-#   one elsewhere), config/ the xcconfigs;
-# - the top level holds alt-tab-macos-Bridging-Header.h, so a header there shadows the ObjCExceptionCatcher.h
-#   it imports and can include anything else. Headers, module maps and API notes are refused there, and C,
-#   Objective-C and Swift sources in case the tracked project names one; nothing else there is read by the
-#   build, such as the codesign.* files scripts/codesign/setup_local.sh leaves;
-# - in alt-tab-macos.xcodeproj, a scheme in the ignored xcuserdata/ can stand in for the shared Release
-#   scheme. The rest of what Xcode writes there (scheme order and visibility, window state,
-#   IDEWorkspaceChecks.plist) holds no build settings.
-# Not scanned: build/ and DerivedData/, which hold outputs, and scripts/, of which the build runs only the
-# tracked copy_sparkle_helpers.sh. config/local.xcconfig is allowed: the check before the build lets it
-# set only CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM. So are the .DS_Store files Finder leaves in any folder
-# it shows, except under vendor/: nothing compiles them and Xcode's copy of a folder reference leaves them
-# out, but cp -R doesn't.
-# Not covered: environment variables that point git at another repository or work tree, and what the build
-# reads from outside the checkout.
-require_no_hidden_build_inputs() {
-    local hidden attributes path tracked
-    # Not filter.* settings alone: they do nothing until an attribute names them, and git-lfs sets them globally.
-    for attributes in "$(git rev-parse --git-path info/attributes)" \
-        "$(git config --path core.attributesFile || echo "${XDG_CONFIG_HOME:-$HOME/.config}/git/attributes")"; do
-        [ ! -s "$attributes" ] || die "git reads attributes from $attributes, which is not part of the commit, and they" \
-            "could set a filter that makes an edited file read as unchanged; empty it (or unset core.attributesFile) to release"
-    done
-    local from_tree="git reads attributes from a tree instead of the checkout, and they could set a filter that makes"
-    from_tree="$from_tree an edited file read as unchanged; unset it to release"
-    [ -z "$(git config attr.tree || true)" ] || die "attr.tree is set, so $from_tree"
-    [ -z "${GIT_ATTR_SOURCE+set}" ] || die "GIT_ATTR_SOURCE is set, so $from_tree"
-    # An ignored .gitattributes applies to the tracked files beside and below it; one with none there (in an
-    # npm package, say) changes nothing git status checks. icase: git reads .GitAttributes on a volume that
-    # ignores case, as macOS's usually do.
-    git ls-files -z --others --ignored --exclude-standard -- ':(glob,icase)**/.gitattributes' > "$SCRATCH/ignored-attributes" \
-        || die "could not list the ignored .gitattributes files"
-    hidden=""
-    while IFS= read -r -d '' path; do
-        case "$path" in
-            */*) tracked="$(git ls-files -- ":(literal)${path%/*}/" | sed -n 1p)" ;;
-            *) tracked="$(git ls-files | sed -n 1p)" ;;
-        esac
-        [ -z "$tracked" ] || hidden="$hidden$(shown_path "$path")"$'\n'
-    done < "$SCRATCH/ignored-attributes"
-    hidden="${hidden%$'\n'}"
-    [ -z "$hidden" ] || die "these ignored .gitattributes files apply to tracked files, and could set a filter that makes" \
-        "an edited file read as unchanged: $(first_few "$hidden"). Delete them or move them out of the checkout"
-    # Even with core.quotePath=false, git quotes a path holding a double quote, a backslash or a control
-    # character, so the paths are listed with -z, compared as they are and quoted only for the message. They are
-    # read with read -d '', since BSD awk can't split records on NUL.
-    { git ls-files -z --others --ignored --exclude-standard -- config resources src vendor > "$SCRATCH/ignored-folders" \
-        && git ls-files -z --others --ignored --exclude-standard -- alt-tab-macos.xcodeproj > "$SCRATCH/ignored-project" \
-        && git ls-files -z --others --ignored --exclude-standard --directory > "$SCRATCH/ignored-top"; } \
-        || die "could not list the ignored files"
-    hidden=""
-    while IFS= read -r -d '' path; do
-        case "$path" in
-            config/local.xcconfig) continue ;;
-            vendor/*) ;;
-            .DS_Store | */.DS_Store) continue ;;
-        esac
-        hidden="$hidden$(shown_path "$path")"$'\n'
-    done < "$SCRATCH/ignored-folders"
-    # Whatever the case of the name, as macOS file systems usually ignore it.
-    shopt -s nocasematch
-    while IFS= read -r -d '' path; do
-        case "$path" in *.xcscheme) hidden="$hidden$(shown_path "$path")"$'\n' ;; esac
-    done < "$SCRATCH/ignored-project"
-    # Directories end with a slash.
-    while IFS= read -r -d '' path; do
-        case "$path" in
-            */*) ;;
-            *.h | *.hh | *.hpp | *.hxx | *.inc | *.modulemap | *.apinotes | *.c | *.cc | *.cpp | *.cxx | *.m | *.mm | *.swift | module.map)
-                hidden="$hidden$(shown_path "$path")"$'\n' ;;
-        esac
-    done < "$SCRATCH/ignored-top"
-    shopt -u nocasematch
-    hidden="${hidden%$'\n'}"
-    [ -z "$hidden" ] || die "these files are ignored by git but sit where the build reads its sources, so a release could" \
-        "include them: $(first_few "$hidden"). Move or delete them; only config/local.xcconfig and .DS_Store files outside vendor/ may stay"
-}
 
 # The highest version tag other than $TAG among the tag names on stdin.
 newest_version_tag() {
@@ -561,7 +515,8 @@ fi
 LOCKED=yes
 echo "pid $$, started $(date -u '+%Y-%m-%d %H:%M:%S UTC')" > "$LOCK/owner"
 
-# Before the first clean-tree check, which keeps its lists of files here.
+# Before the first check. The export the build reads is made here too: inside the checkout, under the ignored
+# build/, so the check for this checkout's path in the built app covers it.
 SCRATCH="$(mktemp -d "$RELEASE_DIR/scratch.XXXXXXXX")"
 
 step "Checking the working tree and origin/main"
@@ -574,8 +529,11 @@ if [ "$PUBLISH" = yes ]; then
     exit 0
 fi
 
-step "Checking for build inputs that git status doesn't show"
-require_no_hidden_build_inputs
+step "Exporting commit $COMMIT to build from"
+EXPORT="$SCRATCH/export"
+export_commit
+echo "The export holds commit $COMMIT and nothing else"
+SIGN_UPDATE="$EXPORT/vendor/Sparkle/bin/sign_update"
 
 step "Checking tools"
 for tool in git xcodebuild xcrun codesign ditto zip tar shasum plutil spctl stat file xmllint; do
@@ -591,11 +549,13 @@ if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
     { [ -f "$KYCLE_SPARKLE_KEY_FILE" ] && [ -r "$KYCLE_SPARKLE_KEY_FILE" ]; } || die "KYCLE_SPARKLE_KEY_FILE is set but '$KYCLE_SPARKLE_KEY_FILE' is not a readable file"
 fi
 
-# The release must be buildable from its tagged source alone, so the gitignored local file may only
-# choose who signs it.
+# The release must be buildable from its tagged source alone, so the gitignored local file, the one input from
+# outside the commit, may only choose who signs it. It is copied into the export first, and the copy, which is
+# what the build reads, is checked.
 [ -z "${XCODE_XCCONFIG_FILE:-}" ] || die "XCODE_XCCONFIG_FILE is set; a release must not depend on uncommitted build settings"
 if [ -f config/local.xcconfig ]; then
-    extra_settings="$(sed -E 's://.*$::' config/local.xcconfig | tr -d '\r' \
+    cp config/local.xcconfig "$EXPORT/config/local.xcconfig" || die "could not copy config/local.xcconfig into the export"
+    extra_settings="$(sed -E 's://.*$::' "$EXPORT/config/local.xcconfig" | tr -d '\r' \
         | awk -F= '{ n = $1; gsub(/[[:space:]]/, "", n); sub(/\[.*/, "", n) } n != "" && n != "CODE_SIGN_IDENTITY" && n != "DEVELOPMENT_TEAM" { print n }' \
         | sort -u | tr '\n' ' ')"
     [ -z "$extra_settings" ] || die "config/local.xcconfig sets more than CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM (${extra_settings% }); a release must not depend on uncommitted build settings"
@@ -605,22 +565,25 @@ fi
 # gitignored config/local.xcconfig) would verify against itself and still strand those installs.
 # Read as xcconfig reads it: `//` starts a comment, and `$()`, an empty setting, is how base.xcconfig writes
 # a `//` inside the key. Any other `$(...)` would need Xcode to expand, so it is refused.
-COMMITTED_ED_PUBLIC_KEY="$(awk '/^SPARKLE_PUBLIC_ED_KEY *=/ { sub(/^[^=]*= */, ""); sub(/[[:space:]]*\/\/.*$/, ""); gsub(/[$][(][)]/, ""); sub(/[[:space:]]+$/, ""); print; exit }' config/base.xcconfig)"
+COMMITTED_ED_PUBLIC_KEY="$(awk '/^SPARKLE_PUBLIC_ED_KEY *=/ { sub(/^[^=]*= */, ""); sub(/[[:space:]]*\/\/.*$/, ""); gsub(/[$][(][)]/, ""); sub(/[[:space:]]+$/, ""); print; exit }' "$EXPORT/config/base.xcconfig")"
 [[ "$COMMITTED_ED_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]+=*$ ]] \
     || die "SPARKLE_PUBLIC_ED_KEY in config/base.xcconfig is not a plain base64 key once comments and \$() are removed"
 
-MIN_SYSTEM_VERSION="$(awk -F ' *= *' '$1 == "MACOSX_DEPLOYMENT_TARGET" { print $2 }' config/base.xcconfig)"
+MIN_SYSTEM_VERSION="$(awk -F ' *= *' '$1 == "MACOSX_DEPLOYMENT_TARGET" { print $2 }' "$EXPORT/config/base.xcconfig")"
 [[ "$MIN_SYSTEM_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '$MIN_SYSTEM_VERSION')"
 
 step "Building $APP_NAME $VERSION (build $BUILD_VERSION, Release); log: ${BUILD_LOG#"$ROOT"/}"
 rm -rf "$DERIVED_DATA" "$OUT"
-if ! xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
-        -derivedDataPath "$DERIVED_DATA" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_VERSION" KYCLE_SOURCE_COMMIT="$COMMIT" build >"$BUILD_LOG" 2>&1; then
+if ! (cd "$EXPORT" && xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
+        -derivedDataPath "$DERIVED_DATA" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_VERSION" KYCLE_SOURCE_COMMIT="$COMMIT" build) >"$BUILD_LOG" 2>&1; then
     tail -n 40 "$BUILD_LOG" >&2
     die "the Release build failed; full log in $BUILD_LOG"
 fi
 [ -d "$APP" ] || die "build succeeded but $APP is missing"
-require_clean_tree
+# The export again, as the build left it: besides config/local.xcconfig, only what Xcode writes into a project
+# folder as it builds may have been added.
+check_export "Something changed the export during the build, and the build may have read the change" \
+    ./config/local.xcconfig ./alt-tab-macos.xcodeproj/xcuserdata ./alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata
 
 step "Checking the app's version and code signatures"
 info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
@@ -632,7 +595,8 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info SURequireSignedFeed)" = true ] || die "Sparkle must require a signed feed"
 [ "$(info SUVerifyUpdateBeforeExtraction)" = true ] || die "Sparkle must verify updates before extraction"
 # Paths baked into the binary would publish the builder's user name and folder layout.
-! grep -rqF -- "$ROOT" "$APP" || die "the built app contains this checkout's path ($ROOT); look for #file or #filePath in the sources"
+# $ROOT covers the export's path, which is below it.
+! grep -rqF -- "$ROOT" "$APP" || die "the built app contains this checkout's path ($ROOT), which the export's starts with; look for #file or #filePath in the sources"
 ! grep -rqF -- "$HOME/" "$APP" || die "the built app contains a path under your home folder"
 ED_PUBLIC_KEY="$(info SUPublicEDKey)" || die "the app's Info.plist has no SUPublicEDKey"
 [ "$ED_PUBLIC_KEY" = "$COMMITTED_ED_PUBLIC_KEY" ] || die "the app embeds SUPublicEDKey '$ED_PUBLIC_KEY', not the committed one in config/base.xcconfig; remove the override from config/local.xcconfig"

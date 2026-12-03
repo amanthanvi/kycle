@@ -111,8 +111,9 @@ class ReleaseTests(unittest.TestCase):
         # a pattern matches the end of a ref name, with shell wildcards. From the call number on the first line of
         # $FIXTURE/later-refs, the refs on its other lines are there too; from the one on the first line of
         # $FIXTURE/later-local-tag, this clone has the tag on its second line.
-        self.write_tool('git', r'''
-[ "$1" = ls-remote ] || exec "$REAL_GIT" "$@"
+        # The real git's path is written in: the script runs some git commands under env -i.
+        self.write_tool('git', f'''
+[ "$1" = ls-remote ] || exec '{self.env["REAL_GIT"]}' "$@"''' + r'''
 [ "$2" = origin ] && [ "$#" -gt 2 ] || { echo "unexpected git $*" >&2; exit 1; }
 shift 2
 echo >> "$FIXTURE/ls-remote-calls"
@@ -374,119 +375,29 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
 
     def test_dirty_tree(self):
         (self.repo / 'untracked').touch()
-        self.assert_refused(self.release(), 'working tree has uncommitted or untracked changes')
+        self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes, which the release would '
+                            f'leave out: it is built from commit {self.commit} alone. Commit or remove them first (git status)')
 
     def test_untracked_file_hidden_by_git_config(self):
         self.git('config', 'status.showUntrackedFiles', 'no')
         (self.repo / 'untracked').touch()
         self.assert_refused(self.release(), 'working tree has uncommitted or untracked changes')
 
-    def test_tracked_file_whose_changes_git_ignores(self):
-        for flag in ('--assume-unchanged', '--skip-worktree'):
-            with self.subTest(flag=flag):
-                self.git('update-index', flag, '.gitignore')
-                with (self.repo / '.gitignore').open('a', encoding='utf-8') as rules:
-                    rules.write('# edited\n')
-                self.assert_refused(self.release(), 'git is set to ignore changes to these tracked files (assume-unchanged or '
-                                    "skip-worktree), so the clean-tree check can't see them: .gitignore (1 in all)")
-                self.git('update-index', flag.replace('--', '--no-'), '.gitignore')
-                self.git('checkout', '--', '.gitignore')
-
-    def test_ignored_files_where_the_build_reads_sources(self):
-        excludes = self.root / 'excludes'
-        self.git('config', 'core.excludesFile', str(excludes))
-        for path, rules in (('vendor/Sparkle/Sources/Sparkle/Extra.m', '.git/info/exclude'),
-                            ('src/Extra.h', 'core.excludesFile'),
-                            ('ObjCExceptionCatcher.h', '.git/info/exclude'),
-                            ('module.modulemap', 'core.excludesFile'),
-                            ('Extra.swift', '.git/info/exclude'),
-                            # Named as written, not quoted.
-                            ('Ünïcode.h', 'core.excludesFile'),
-                            ('resources/native-illustrations/extra.svg', 'core.excludesFile'),
-                            ('config/extra.xcconfig', '.git/info/exclude'),
-                            ('alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/Release.xcscheme', '.git/info/exclude'),
-                            # copy_sparkle_helpers.sh copies Updater.app whole, Finder files and all.
-                            ('vendor/Sparkle/Helpers/Updater.app/Contents/.DS_Store', '.git/info/exclude'),
-                            # Only the exact names that may stay do.
-                            ('src/notes.DS_Store', 'core.excludesFile'),
-                            ('src/local.xcconfig', '.git/info/exclude'),
-                            ('config/old/local.xcconfig', 'core.excludesFile'),
-                            # The top-level filter's other kinds of file, and its case folding.
-                            ('Extra.m', '.git/info/exclude'),
-                            ('Extra.apinotes', 'core.excludesFile'),
-                            ('module.map', '.git/info/exclude'),
-                            ('ObjCExceptionCatcher.H', 'core.excludesFile'),
-                            ('alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/Release.XCSCHEME', '.git/info/exclude'),
-                            # Paths git quotes even with core.quotePath=false, shown quoted.
-                            ('src/Bob"s folder/Extra.h', '.git/info/exclude'),
-                            ('src/back\\slash/Extra.h', 'core.excludesFile'),
-                            ('src/new\nline/Extra.h', '.git/info/exclude')):
-            with self.subTest(path=path, rules=rules):
-                hidden = self.repo / path
-                hidden.parent.mkdir(parents=True, exist_ok=True)
-                hidden.write_text('extra\n', encoding='utf-8')
-                rules_file = excludes if rules == 'core.excludesFile' else self.repo / rules
-                # A rule can't hold a newline, and a backslash in one escapes the next character.
-                rules_file.write_text('Extra.h\n' if any(c in path for c in '\\\n"') else f'/{path}\n', encoding='utf-8')
-                shown = path
-                if any(c in path for c in '\\\n"'):
-                    shown = '"' + path.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"'
-                try:
-                    self.assert_refused(self.release(), f'these files are ignored by git but sit where the build reads its '
-                                        f'sources, so a release could include them: {shown} (1 in all)')
-                finally:
-                    hidden.unlink()
-                    rules_file.write_text('', encoding='utf-8')
-
-    def test_ignored_files_the_build_does_not_read(self):
-        (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n/DerivedData/\n__pycache__/\n.DS_Store\n'
-                                                     'codesign.*\nxcuserdata/\nIDEWorkspaceChecks.plist\n', encoding='utf-8')
-        for path in ('config/local.xcconfig', 'DerivedData/Build/x.o', 'scripts/__pycache__/x.pyc', 'build/other/x',
-                     '.DS_Store', 'src/.DS_Store', 'resources/native-illustrations/.DS_Store', 'src/Ünïcode/.DS_Store',
-                     # Paths git quotes even with core.quotePath=false.
-                     'src/Bob"s folder/.DS_Store', 'src/back\\slash/.DS_Store', 'src/new\nline/.DS_Store',
-                     # What scripts/codesign/setup_local.sh leaves.
-                     'codesign.conf', 'codesign.crt', 'codesign.key', 'codesign.p12',
-                     # What Xcode writes when the project is opened.
-                     'alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/xcschememanagement.plist',
-                     'alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata/me.xcuserdatad/UserInterfaceState.xcuserstate',
-                     'alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist'):
-            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.repo / path).write_text('extra\n', encoding='utf-8')
-        self.assert_refused(self.release(), 'sign_update is missing or not executable')
-
-    def test_attributes_from_outside_the_commit(self):
-        # They could set a clean filter that makes an edited file read as unchanged to git status. The comparison
-        # with the commit finds such an edit first (test_edit_hidden_by_a_clean_filter); these files are refused
-        # even with no edit, as a second line.
-        self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
-        for where, attributes in (('.git/info/attributes', self.repo / '.git/info/attributes'),
-                                  ('core.attributesFile', self.root / 'attributes'),
-                                  ('default', self.root / 'xdg/git/attributes')):
-            with self.subTest(where=where):
-                if where == 'core.attributesFile':
-                    self.git('config', 'core.attributesFile', str(attributes))
-                attributes.parent.mkdir(parents=True, exist_ok=True)
-                attributes.write_text('*.swift filter=committed\n', encoding='utf-8')
-                try:
-                    shown = '.git/info/attributes' if where == '.git/info/attributes' else str(attributes)
-                    self.assert_refused(self.release(), f'git reads attributes from {shown}, which is not part of the commit')
-                finally:
-                    attributes.write_text('', encoding='utf-8')
-                    if where == 'core.attributesFile':
-                        self.git('config', '--unset', 'core.attributesFile')
-        # Empty attribute files and a filter that no attribute names are fine (git-lfs sets filter.lfs.* globally).
-        self.assert_refused(self.release(), 'sign_update is missing or not executable')
-
-    def test_head_replaced_by_another_commit(self):
-        # git replace can make HEAD read as a commit holding the edit, so the edited tree reads as clean.
-        with (self.repo / '.gitignore').open('a', encoding='utf-8') as rules:
-            rules.write('# edited\n')
-        self.git('add', '.gitignore')
-        replacement = self.git('commit-tree', self.git('write-tree').stdout.strip(), '-m', 'Replacement').stdout.strip()
-        self.git('replace', 'HEAD', replacement)
-        self.assertEqual(self.git('status', '--porcelain').stdout, '')
-        self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
+    def test_commit_put_on_origin_main_by_a_replace_ref(self):
+        # git replace can give origin's main a parent it doesn't have, so that any commit reads as on it.
+        self.git('checkout', '--quiet', '-b', 'other')
+        self.git('commit', '--quiet', '--allow-empty', '-m', 'On origin')
+        origin_main = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.git('checkout', '--quiet', 'main')
+        self.git('commit', '--quiet', '--allow-empty', '-m', 'Not on origin')
+        head = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{origin_main}\trefs/heads/main\n', encoding='utf-8')
+        replacement = self.git('commit-tree', f'{origin_main}^{{tree}}', '-p', head, '-m', 'On origin').stdout.strip()
+        self.git('replace', origin_main, replacement)
+        replaced = subprocess.run(['git', 'merge-base', '--is-ancestor', head, origin_main], cwd=self.repo, env=self.env,
+                                  capture_output=True)
+        self.assertEqual(replaced.returncode, 0)
+        self.assert_refused(self.release(), f'commit {head} is not on origin/main')
 
     def test_commit_grafted_onto_origin_main(self):
         # .git/info/grafts can give origin's main a parent it doesn't have, so that any commit reads as on it.
@@ -512,321 +423,295 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assert_refused(self.release(version='1.1.0'), 'version must be above the latest release tag v1.1.1')
         self.assert_refused(self.release(version='1.1.2'), 'sign_update is missing or not executable')
 
-    def test_attributes_from_a_tree(self):
-        # attr.tree and GIT_ATTR_SOURCE make git read attributes from a tree instead of the checkout; refused even
-        # with no edit, as in test_attributes_from_outside_the_commit.
-        self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
-        blob = subprocess.run(['git', 'hash-object', '-w', '--stdin'], cwd=self.repo, env=self.env, input='*.swift filter=committed\n',
-                              check=True, capture_output=True, text=True, encoding='utf-8').stdout.strip()
-        tree = subprocess.run(['git', 'mktree'], cwd=self.repo, env=self.env, input=f'100644 blob {blob}\t.gitattributes\n',
-                              check=True, capture_output=True, text=True, encoding='utf-8').stdout.strip()
-        for where in ('attr.tree', 'GIT_ATTR_SOURCE'):
-            with self.subTest(where=where):
-                if where == 'attr.tree':
-                    self.git('config', 'attr.tree', tree)
-                else:
-                    self.env['GIT_ATTR_SOURCE'] = tree
-                try:
-                    self.assert_refused(self.release(), f'{where} is set, so git reads attributes from a tree instead of the '
-                                        'checkout, and they could set a filter that makes an edited file read as unchanged')
-                finally:
-                    if where == 'attr.tree':
-                        self.git('config', '--unset', 'attr.tree')
-                    else:
-                        del self.env['GIT_ATTR_SOURCE']
-
-    def commit_source(self):
-        # A tracked file whose modification time is well before the index's, so git doesn't take it as racy.
-        source = self.repo / 'src/App.swift'
-        source.parent.mkdir()
-        source.write_text('let edited = 0\n', encoding='utf-8')
-        os.utime(source, (1_700_000_000, 1_700_000_000))
-        self.git('add', 'src/App.swift')
-        self.git('commit', '--quiet', '-m', 'Source')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        return source
-
-    def assert_edit_found_against_the_commit(self, shown='src/App.swift (content)'):
-        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
-        self.assert_refused(self.release(), f'these files differ from commit {self.git("rev-parse", "HEAD").stdout.strip()} '
-                            f'as the file system holds them, which git status can miss: {shown} (1 in all). They are '
-                            'compared byte for byte, with their kind and executable bit, whatever git\'s settings say; '
-                            'restore the committed bytes or commit the change')
-
-    def test_executable_bit_changed_where_git_ignores_it(self):
-        # core.fileMode=false: git takes a file's executable bit from the index, whatever the file system says.
-        helper = self.repo / 'scripts/helper.sh'
-        helper.write_text('#!/bin/sh\n', encoding='utf-8')
-        helper.chmod(0o755)
-        self.git('add', 'scripts/helper.sh')
-        self.git('commit', '--quiet', '-m', 'Helper')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        self.git('config', 'core.fileMode', 'false')
-        helper.chmod(0o644)
-        self.assert_edit_found_against_the_commit('scripts/helper.sh (mode 100644, not 100755)')
-        helper.chmod(0o755)
-        self.git('update-index', '--chmod=-x', 'scripts/helper.sh')
-        self.git('commit', '--quiet', '-m', 'Not executable')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        self.assert_edit_found_against_the_commit('scripts/helper.sh (mode 100755, not 100644)')
-
-    def test_edit_hidden_by_a_clean_filter(self):
-        # A clean filter that answers with the committed copy makes an edit read as unchanged, as long as the size
-        # stays the same. Here the tracked .gitattributes names it, so no attribute check applies; from outside the
-        # commit it is found before those checks run.
-        source = self.commit_source()
-        self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
-        for where in ('.gitattributes', '.git/info/attributes'):
-            with self.subTest(where=where):
-                (self.repo / where).write_text('*.swift filter=committed\n', encoding='utf-8')
-                if where == '.gitattributes':
-                    self.git('add', '.gitattributes')
-                    self.git('commit', '--quiet', '-m', 'Filter')
-                    self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n',
-                                         encoding='utf-8')
-                source.write_text('let edited = 1\n', encoding='utf-8')
-                try:
-                    self.assert_edit_found_against_the_commit()
-                finally:
-                    source.write_text('let edited = 0\n', encoding='utf-8')
-                    if where == '.gitattributes':
-                        self.git('rm', '--quiet', '.gitattributes')
-                        self.git('commit', '--quiet', '-m', 'No filter')
-                        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n',
-                                             encoding='utf-8')
-                    else:
-                        (self.repo / where).write_text('', encoding='utf-8')
-
-    def test_line_endings_converted_by_git(self):
-        # core.autocrlf true or input: git reads CRLF as LF, so new line endings read as unchanged once git has
-        # refreshed the index (git add, here).
-        source = self.commit_source()
-        for value in ('true', 'input'):
-            with self.subTest(value=value):
-                self.git('config', 'core.autocrlf', value)
-                source.write_bytes(b'let edited = 0\r\n')
-                self.git('add', 'src/App.swift')
-                try:
-                    self.assert_edit_found_against_the_commit()
-                finally:
-                    self.git('config', '--unset', 'core.autocrlf')
-                    source.write_bytes(b'let edited = 0\n')
-                    self.git('add', 'src/App.swift')
-
-    def test_symbolic_link_replaced_where_git_ignores_links(self):
-        # core.symlinks=false: git takes a file holding a link's target for the link.
+    def commit_sources(self):
+        """Commits, ready to build, a source whose attributes name a filter, an executable script, a link, files with
+        export attributes, paths that git hash-object --stdin-paths would misread, and a project folder."""
+        self.prepare_build()
+        files = {'src/App.swift': 'let edited = 0\n', 'scripts/helper.sh': '#!/bin/sh\n', 'notes/subst.txt': '$Format:%H$\n',
+                 'notes/ignored.txt': 'kept\n', 'notes/line\nbreak.txt': 'original\n', 'notes/carriage\r': 'original\n',
+                 '.gitattributes': '*.swift filter=hiding\nnotes/subst.txt export-subst\nnotes/ignored.txt export-ignore\n',
+                 'alt-tab-macos.xcodeproj/project.pbxproj': '// !$*UTF8*$!\n',
+                 'alt-tab-macos.xcodeproj/project.xcworkspace/contents.xcworkspacedata': '<Workspace/>\n'}
+        for name, text in files.items():
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding='utf-8')
+            # Well before the index's modification time, so git doesn't take the file as racy.
+            os.utime(path, (1_700_000_000, 1_700_000_000))
+        (self.repo / 'scripts/helper.sh').chmod(0o755)
         (self.repo / 'resources').mkdir()
         (self.repo / 'resources/current').symlink_to('v1')
-        self.git('add', 'resources/current')
-        self.git('commit', '--quiet', '-m', 'Link')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        self.git('config', 'core.symlinks', 'false')
-        (self.repo / 'resources/current').unlink()
-        (self.repo / 'resources/current').write_text('v1', encoding='utf-8')
-        self.assert_edit_found_against_the_commit('resources/current (a file, not a symbolic link)')
-        # Pointed elsewhere, it reads as changed whatever the setting.
-        (self.repo / 'resources/current').unlink()
-        (self.repo / 'resources/current').symlink_to('v2')
-        self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
+        self.git('add', '--all')
+        self.git('commit', '--quiet', '-m', 'Sources')
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
 
-    def test_untracked_file_hidden_by_an_fsmonitor_hook(self):
-        # With the untracked cache and status.showUntrackedFiles=all, git status lists untracked files from the
-        # cache, which a hook that reports nothing keeps from being refreshed.
-        hook = self.repo.parent / 'fsmonitor-nothing'
-        hook.write_text("#!/bin/sh\nprintf 'token\\0'\n", encoding='utf-8')
-        hook.chmod(0o755)
-        self.commit_source()
-        for name, value in (('core.fsmonitor', str(hook)), ('core.fsmonitorHookVersion', '2'),
-                            ('core.untrackedCache', 'true'), ('status.showUntrackedFiles', 'all')):
-            self.git('config', name, value)
-        self.git('update-index', '--untracked-cache', '--fsmonitor')
-        for _ in range(3):
-            self.git('status', '--porcelain')
-        (self.repo / 'src/Extra.swift').write_text('let extra = 1\n', encoding='utf-8')
+    def record_builds(self, during_build=None):
+        """An xcodebuild that keeps a copy of the folder it builds in, as $FIXTURE/seen, runs the shell commands
+        during_build there, and leaves an app with no Info.plist: a run that gets past the checks of the export after
+        the build stops at the version check."""
+        if during_build is not None:
+            (self.root / 'during-build').write_text(during_build, encoding='utf-8')
+        self.write_tool('xcodebuild', r'''
+pwd -P > "$FIXTURE/build-folder"
+rm -rf "$FIXTURE/seen"
+cp -R . "$FIXTURE/seen"
+[ ! -f "$FIXTURE/during-build" ] || bash -e "$FIXTURE/during-build"
+while [ "$1" != -derivedDataPath ]; do shift; done
+mkdir -p "$2/Build/Products/Release/Kycle.app"
+''')
+
+    def assert_built_from_the_commit(self, result, extra=()):
+        """The run got past the checks of the export after the build, and the build saw commit self.commit: its paths,
+        and only those and extra, each the same kind of thing, with the same bytes, link target and executable bit."""
+        self.assertIn("==> Checking the app's version and code signatures", result.stdout, result.stderr)
+        seen = self.root / 'seen'
+        listing = subprocess.run(['git', 'ls-tree', '-r', '-t', '-z', '--full-tree', self.commit], cwd=self.repo,
+                                 env=self.env, check=True, capture_output=True).stdout
+        expected = set()
+        for entry in listing.split(b'\0')[:-1]:
+            meta, name = entry.split(b'\t', 1)
+            mode, kind, oid = meta.split()
+            name = os.fsdecode(name)
+            expected.add(name)
+            path = seen / name
+            if kind == b'tree':
+                self.assertTrue(path.is_dir() and not path.is_symlink(), name)
+                continue
+            blob = subprocess.run(['git', 'cat-file', 'blob', oid.decode()], cwd=self.repo, env=self.env, check=True,
+                                  capture_output=True).stdout
+            if mode == b'120000':
+                self.assertEqual(os.readlink(path), os.fsdecode(blob), name)
+            else:
+                self.assertFalse(path.is_symlink(), name)
+                self.assertEqual(path.read_bytes(), blob, name)
+                self.assertEqual(bool(path.stat().st_mode & 0o100), mode == b'100755', name)
+        found = set()
+        for folder, folders, files in os.walk(seen):
+            found.update(os.path.relpath(os.path.join(folder, name), seen) for name in folders + files)
+        self.assertEqual(found, expected | set(extra))
+
+    def assert_export_changed(self, result, shown):
+        self.assert_refused(result, f'the export of commit {self.commit} differs from it: {shown} (1 in all). It is compared '
+                            'byte for byte, with each file\'s kind and executable bit. Something changed the export during '
+                            'the build, and the build may have read the change')
+
+    def test_built_from_an_export_of_the_commit(self):
+        # Files with export-ignore and export-subst included as they are, and config/local.xcconfig, which may
+        # choose who signs the release, copied in.
+        self.commit_sources()
+        (self.repo / 'config/local.xcconfig').write_text('CODE_SIGN_IDENTITY = Developer ID Application\n', encoding='utf-8')
+        self.record_builds()
+        result = self.release()
+        self.assert_built_from_the_commit(result, extra=['config/local.xcconfig'])
+        self.assertEqual((self.root / 'seen/config/local.xcconfig').read_text(encoding='utf-8'),
+                         'CODE_SIGN_IDENTITY = Developer ID Application\n')
+        folder = Path((self.root / 'build-folder').read_text(encoding='utf-8').strip())
+        self.assertEqual(folder.name, 'export')
+        self.assertEqual(folder.parent.parent, (self.repo / 'build/release').resolve())
+        self.assertFalse(folder.exists())
+
+    def test_export_is_the_commit_whatever_a_filter_does(self):
+        # A clean filter that answers with the committed copy hides an edit from git status; the smudge filter would
+        # change what git checks out in this repository. Named by the tracked .gitattributes or by .git/info/attributes.
+        self.commit_sources()
+        self.git('config', 'filter.hiding.clean', 'git show HEAD:%f')
+        self.git('config', 'filter.hiding.smudge', 'sed s/edited/smudged/')
+        self.record_builds()
+        for where in ('.gitattributes', '.git/info/attributes'):
+            with self.subTest(where=where):
+                if where == '.git/info/attributes':
+                    (self.repo / where).write_text('src/App.swift filter=hiding\n', encoding='utf-8')
+                source = self.repo / 'src/App.swift'
+                source.write_text('let edited = 1\n', encoding='utf-8')
+                self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+                self.assert_built_from_the_commit(self.release())
+                source.write_text('let edited = 0\n', encoding='utf-8')
+
+    def test_export_is_the_commit_whatever_line_ending_settings_say(self):
+        self.commit_sources()
+        self.git('config', 'core.autocrlf', 'true')
+        (self.repo / 'src/App.swift').write_bytes(b'let edited = 0\r\n')
+        self.git('add', 'src/App.swift')
         self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
-        self.assert_refused(self.release(), 'these files are untracked, though git status doesn\'t list them: '
-                            'src/Extra.swift (1 in all). An fsmonitor hook with the untracked cache can hide them; '
-                            'commit or remove them')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
 
-    def test_status_set_to_look_at_less(self):
-        # With core.checkStat=minimal and core.trustctime=false, an edit that keeps a file's size and modification
-        # time reads as clean in the checkout's index.
-        source = self.commit_source()
-        self.git('config', 'core.checkStat', 'minimal')
-        self.git('config', 'core.trustctime', 'false')
-        source.write_text('let edited = 1\n', encoding='utf-8')
-        os.utime(source, (1_700_000_000, 1_700_000_000))
-        self.assert_edit_found_against_the_commit()
+    def test_export_keeps_the_executable_bit_git_ignores(self):
+        self.commit_sources()
+        self.git('config', 'core.fileMode', 'false')
+        (self.repo / 'scripts/helper.sh').chmod(0o644)
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
 
-    def test_index_whose_stat_data_matches_an_edited_file(self):
-        # What an edit in the same second as the index's last update, keeping the file's size, leaves behind, and
-        # what an index edited by hand can hold: stat data that matches the edited file.
-        source = self.commit_source()
-        source.write_text('let edited = 1\n', encoding='utf-8')
-        os.utime(source, (1_700_000_000, 1_700_000_000))
+    def test_export_keeps_a_link_git_ignores(self):
+        # core.symlinks=false: git takes a file holding a link's target for the link.
+        self.commit_sources()
+        self.git('config', 'core.symlinks', 'false')
+        link = self.repo / 'resources/current'
+        link.unlink()
+        link.write_text('v1', encoding='utf-8')
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
+
+    def test_export_is_the_commit_when_git_looks_at_another_work_tree(self):
+        # core.worktree: git status reads a clean copy elsewhere, while this folder holds an edit.
+        self.commit_sources()
+        elsewhere = self.root / 'elsewhere'
+        elsewhere.mkdir()
+        self.git(f'--work-tree={elsewhere}', 'checkout-index', '--all')
+        self.git('config', 'core.worktree', str(elsewhere))
+        (self.repo / 'src/App.swift').write_text('let edited = 1\n', encoding='utf-8')
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
+
+    def test_export_is_the_commit_when_a_folder_is_renamed_in_case(self):
+        self.commit_sources()
+        probe = self.root / 'Case-Probe'
+        probe.touch()
+        if not (self.root / 'case-probe').exists():
+            self.skipTest('this volume tells names apart by case')
+        (self.repo / 'vendor').rename(self.repo / 'vendor-renaming')
+        (self.repo / 'vendor-renaming').rename(self.repo / 'Vendor')
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
+        self.assertIn('vendor', os.listdir(self.root / 'seen'))
+
+    def test_ignored_files_are_not_built(self):
+        # The build reads whatever some folders hold: these were refused by name while it read the checkout.
+        self.commit_sources()
+        (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\nExtra.*\n', encoding='utf-8')
+        for name in ('vendor/Sparkle/Sources/Sparkle/Extra.m', 'Extra.h', 'src/Extra.h'):
+            (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / name).write_text('#define EXTRA 1\n', encoding='utf-8')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
+
+    def forge_cache_tree(self):
+        """Gives the index's cache-tree the oids of the commit's trees, so that git status takes what is staged for
+        the commit. Index version 2, SHA-1."""
+        trees = {'': self.git('rev-parse', 'HEAD^{tree}').stdout.strip(), 'src': self.git('rev-parse', 'HEAD:src').stdout.strip()}
         index = self.repo / '.git/index'
         data = bytearray(index.read_bytes())
         self.assertEqual((data[:4], int.from_bytes(data[4:8], 'big')), (b'DIRC', 2))
-        offset, stat = 12, source.stat()
+        offset = 12
         for _ in range(int.from_bytes(data[8:12], 'big')):
-            name_end = data.index(b'\0', offset + 62)
-            if data[offset + 62:name_end] == b'src/App.swift':
-                fields = (stat.st_ctime_ns // 10**9, stat.st_ctime_ns % 10**9, stat.st_mtime_ns // 10**9,
-                          stat.st_mtime_ns % 10**9, stat.st_dev, stat.st_ino)
-                for number, value in enumerate(fields):
-                    data[offset + 4 * number:offset + 4 * number + 4] = (value & 0xFFFFFFFF).to_bytes(4, 'big')
-                data[offset + 36:offset + 40] = stat.st_size.to_bytes(4, 'big')
-            # Entries are padded with NULs to a multiple of 8 bytes, with at least one.
-            offset += (name_end - offset + 8) & ~7
+            offset += (data.index(b'\0', offset + 62) - offset + 8) & ~7
+        while offset < len(data) - 20:
+            signature, size = bytes(data[offset:offset + 4]), int.from_bytes(data[offset + 4:offset + 8], 'big')
+            if signature == b'TREE':
+                def walk(at, prefix):
+                    name_end = data.index(b'\0', at)
+                    name = data[at:name_end].decode()
+                    path = f'{prefix}/{name}'.strip('/') if name else prefix
+                    line_end = data.index(b'\n', name_end)
+                    entries, subtrees = (int(n) for n in data[name_end + 1:line_end].split())
+                    at = line_end + 1
+                    if entries >= 0:
+                        if path in trees:
+                            data[at:at + 20] = bytes.fromhex(trees[path])
+                        at += 20
+                    for _ in range(subtrees):
+                        at = walk(at, path)
+                    return at
+                walk(offset + 8, '')
+            offset += 8 + size
         data[-20:] = hashlib.sha1(data[:-20]).digest()
         index.write_bytes(data)
-        self.assert_edit_found_against_the_commit()
 
-    def watch_with_a_hook_that_reports_nothing(self):
-        hook = self.repo.parent / 'fsmonitor-nothing'
-        hook.write_text("#!/bin/sh\nprintf 'token\\0'\n", encoding='utf-8')
-        hook.chmod(0o755)
-        self.git('config', 'core.fsmonitor', str(hook))
-        self.git('config', 'core.fsmonitorHookVersion', '2')
-        # Twice: the first status with the hook reads every file and marks it as watched.
-        self.git('status', '--porcelain')
-        self.git('status', '--porcelain')
+    def test_staged_file_hidden_by_a_forged_cache_tree(self):
+        # git status takes the index for the commit, so the courtesy check lets the run go on; nothing depends on it,
+        # since the build reads the export, which doesn't have the staged file.
+        self.commit_sources()
+        (self.repo / 'src/Extra.h').write_text('#define EXTRA 1\n', encoding='utf-8')
+        self.git('add', 'src/Extra.h')
+        self.git('write-tree')
+        self.forge_cache_tree()
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
 
-    def test_fsmonitor_hook_that_reports_nothing(self):
-        source = self.commit_source()
-        self.watch_with_a_hook_that_reports_nothing()
-        source.write_text('let edited = 2\n', encoding='utf-8')
-        self.assert_edit_found_against_the_commit()
+    def test_export_changed_during_the_build(self):
+        self.commit_sources()
+        for during_build, shown in (
+                ("printf 'let edited = 1\\n' > src/App.swift", 'src/App.swift (content)'),
+                ('chmod -x scripts/helper.sh', 'scripts/helper.sh (mode 100644, not 100755)'),
+                ('chmod +x src/App.swift', 'src/App.swift (mode 100755, not 100644)'),
+                ('cp src/App.swift ../copy.swift && rm src/App.swift && ln -s ../../copy.swift src/App.swift',
+                 'src/App.swift (a symbolic link, not a file)'),
+                ('rm src/App.swift', 'src/App.swift (missing, not a file)'),
+                ('rm src/App.swift && mkdir src/App.swift', 'src/App.swift (a folder, not a file)'),
+                ('ln -sfh v2 resources/current', 'resources/current (target)'),
+                ("rm resources/current && printf v1 > resources/current", 'resources/current (a file, not a symbolic link)'),
+                ('mv resources ../resources-copy && ln -s ../resources-copy resources',
+                 'resources (a symbolic link, not a folder)'),
+                ("mv resources ../resources-copy && printf x > resources", 'resources (a file, not a folder)'),
+                ("printf 'replaced\\n' > \"$(printf 'notes/line\\nbreak.txt')\"", '"notes/line\\nbreak.txt" (content)'),
+                ("printf 'replaced\\n' > \"$(printf 'notes/carriage\\r')\"", '"notes/carriage?" (content)')):
+            with self.subTest(shown=shown):
+                self.record_builds(during_build)
+                result = self.release()
+                if shown.startswith('resources (a file'):
+                    # The link inside the folder is gone too.
+                    self.assert_refused(result, f'the export of commit {self.commit} differs from it: resources (a file, '
+                                        'not a folder) resources/current (missing, not a symbolic link) (2 in all)')
+                else:
+                    self.assert_export_changed(result, shown)
 
-    def test_kinds_changed_behind_an_fsmonitor_hook(self):
-        # With a hook that reports nothing, git status takes every tracked path as unchanged, whatever is there.
-        source = self.commit_source()
-        link = self.repo / 'resources/current'
-        link.parent.mkdir()
-        link.symlink_to('v1')
-        self.git('add', 'resources/current')
+    def test_export_changed_where_git_would_convert_line_endings(self):
+        # With core.autocrlf=true here, git hash-object would read CRLF as LF unless told not to filter.
+        self.commit_sources()
+        self.git('config', 'core.autocrlf', 'true')
+        for during_build, shown in (("printf 'let edited = 0\\r\\n' > src/App.swift", 'src/App.swift'),
+                                    ("printf 'original\\r\\n' > \"$(printf 'notes/line\\nbreak.txt')\"",
+                                     '"notes/line\\nbreak.txt"')):
+            with self.subTest(shown=shown):
+                self.record_builds(during_build)
+                self.assert_export_changed(self.release(), f'{shown} (content)')
+
+    def test_paths_added_to_the_export_during_the_build(self):
+        self.commit_sources()
+        for during_build, shown in (('printf x > src/Extra.swift', 'src/Extra.swift'), ('mkdir src/Extra', 'src/Extra'),
+                                    ("printf x > \"$(printf 'src/new\\nline.h')\"", '"src/new\\nline.h"')):
+            with self.subTest(shown=shown):
+                self.record_builds(during_build)
+                self.assert_refused(self.release(), f'the export of commit {self.commit} holds paths that the commit '
+                                    f"doesn't: {shown} (1 in all). Something changed the export during the build, and "
+                                    'the build may have read the change')
+
+    def test_what_xcode_writes_into_the_project_folder_is_allowed(self):
+        self.commit_sources()
+        (self.repo / 'config/local.xcconfig').write_text('DEVELOPMENT_TEAM = TEAMID\n', encoding='utf-8')
+        self.record_builds('mkdir -p alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad '
+                           'alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata/me.xcuserdatad\n'
+                           'printf x > alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata/me.xcuserdatad/State\n')
+        self.assert_built_from_the_commit(self.release(), extra=['config/local.xcconfig'])
+
+    def test_link_target_ending_in_a_newline(self):
+        self.commit_sources()
+        (self.repo / 'resources/newline').symlink_to('v1\n')
+        self.git('add', 'resources/newline')
         self.git('commit', '--quiet', '-m', 'Link')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        self.watch_with_a_hook_that_reports_nothing()
-        source.unlink()
-        self.assert_edit_found_against_the_commit('src/App.swift (missing, not a file)')
-        source.write_text('let edited = 0\n', encoding='utf-8')
-        link.unlink()
-        link.symlink_to('v2')
-        self.assert_edit_found_against_the_commit('resources/current (target)')
-        link.unlink()
-        link.symlink_to('v1')
-        # A folder replaced by a link to a copy that holds one more source, the link itself ignored: the files the
-        # commit has read the same through it.
-        copy = self.root / 'copy'
-        shutil.copytree(self.repo / 'src', copy)
-        (copy / 'Extra.swift').write_text('let extra = 1\n', encoding='utf-8')
-        shutil.rmtree(self.repo / 'src')
-        (self.repo / 'src').symlink_to(copy)
-        (self.repo / '.git/info/exclude').write_text('/src\n', encoding='utf-8')
-        self.assert_edit_found_against_the_commit('src (a symbolic link, not a folder)')
-
-    def test_paths_hashed_one_at_a_time(self):
-        # git hash-object --stdin-paths unquotes a path that starts with a double quote and drops a trailing CR, and
-        # a newline ends a path there.
-        names = {'"quoted".txt': '"\\"quoted\\".txt"', 'notes/line\nbreak.txt': '"notes/line\\nbreak.txt"',
-                 'notes/carriage\r': '"notes/carriage?"'}
-        for name in names:
-            path = self.repo / name
-            path.parent.mkdir(exist_ok=True)
-            path.write_text('original\n', encoding='utf-8')
-            os.utime(path, (1_700_000_000, 1_700_000_000))
-            self.git('add', '--', f':(literal){name}')
-        self.git('commit', '--quiet', '-m', 'Odd names')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        self.assert_refused(self.release(), 'sign_update is missing or not executable')
-        self.git('config', 'core.checkStat', 'minimal')
-        self.git('config', 'core.trustctime', 'false')
-        for name, shown in names.items():
-            with self.subTest(name=name):
-                path = self.repo / name
-                path.write_text('replaced\n', encoding='utf-8')
-                os.utime(path, (1_700_000_000, 1_700_000_000))
-                try:
-                    self.assert_edit_found_against_the_commit(f'{shown} (content)')
-                finally:
-                    path.write_text('original\n', encoding='utf-8')
-                    os.utime(path, (1_700_000_000, 1_700_000_000))
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
 
     def test_submodule_in_the_commit(self):
+        self.commit_sources()
         self.git('update-index', '--add', '--cacheinfo', f'160000,{OTHER_COMMIT},vendor/Module')
         self.git('commit', '--quiet', '-m', 'Submodule')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
         # As git leaves a submodule that isn't set up.
-        (self.repo / 'vendor/Module').mkdir(parents=True)
-        self.assert_edit_found_against_the_commit("vendor/Module (a submodule, which a release can't hold)")
-
-    def test_ignored_attributes_files(self):
-        # An ignored .gitattributes applies to the tracked files beside and below it.
-        (self.repo / '.git/info/exclude').write_text('.gitattributes\n/node_modules/\n', encoding='utf-8')
-        for path in ('.gitattributes', 'scripts/.gitattributes', 'scripts/Bob"s folder/.gitattributes'):
-            with self.subTest(path=path):
-                attributes = self.repo / path
-                attributes.parent.mkdir(parents=True, exist_ok=True)
-                attributes.write_text('* filter=committed\n', encoding='utf-8')
-                if '"' in path:
-                    tracked = attributes.parent / 'tool.sh'
-                    tracked.write_text('true\n', encoding='utf-8')
-                    self.git('add', str(tracked.relative_to(self.repo)))
-                    self.git('commit', '--quiet', '-m', 'Tool')
-                    self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-                shown = '"scripts/Bob\\"s folder/.gitattributes"' if '"' in path else path
-                try:
-                    self.assert_refused(self.release(), f'these ignored .gitattributes files apply to tracked files, and could '
-                                        f'set a filter that makes an edited file read as unchanged: {shown} (1 in all)')
-                finally:
-                    attributes.unlink()
-        # Whatever the case of its name, which a case-insensitive volume ignores, and whatever git's pathspec
-        # settings in the environment say.
-        attributes = self.repo / 'scripts/.GitAttributes'
-        attributes.write_text('* filter=committed\n', encoding='utf-8')
-        self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and could set a '
-                            'filter that makes an edited file read as unchanged: scripts/.GitAttributes (1 in all)')
-        attributes.unlink()
-        attributes = self.repo / 'scripts/.gitattributes'
-        attributes.write_text('* filter=committed\n', encoding='utf-8')
-        for setting in ('GIT_LITERAL_PATHSPECS', 'GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS', 'GIT_ICASE_PATHSPECS'):
-            with self.subTest(setting=setting):
-                self.env[setting] = '1'
-                try:
-                    self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and '
-                                        'could set a filter that makes an edited file read as unchanged: '
-                                        'scripts/.gitattributes (1 in all)')
-                finally:
-                    del self.env[setting]
-        attributes.unlink()
-        # One in a folder whose name holds pattern characters, read as the name it is.
-        folder = self.repo / 'tools/a*?[X]b'
-        folder.mkdir(parents=True)
-        (folder / 'tool.sh').write_text('true\n', encoding='utf-8')
-        self.git('add', '--', ':(literal)tools/a*?[X]b/tool.sh')
-        self.git('commit', '--quiet', '-m', 'Tool')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        (folder / '.gitattributes').write_text('* filter=committed\n', encoding='utf-8')
-        self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and could set a '
-                            'filter that makes an edited file read as unchanged: tools/a*?[X]b/.gitattributes (1 in all)')
-        (folder / '.gitattributes').unlink()
-        # One in a folder whose name starts with a colon, which git would otherwise read as pathspec magic.
-        folder = self.repo / ':colon'
-        folder.mkdir()
-        (folder / 'tool.sh').write_text('true\n', encoding='utf-8')
-        self.git('add', '--', ':(literal):colon/tool.sh')
-        self.git('commit', '--quiet', '-m', 'Tool')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        (folder / '.gitattributes').write_text('* filter=committed\n', encoding='utf-8')
-        self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and could set a '
-                            'filter that makes an edited file read as unchanged: :colon/.gitattributes (1 in all)')
-        (folder / '.gitattributes').unlink()
-        # Not one below which nothing is tracked, as in npm packages.
-        packaged = self.repo / 'node_modules/package/.gitattributes'
-        packaged.parent.mkdir(parents=True)
-        packaged.write_text('* filter=committed\n', encoding='utf-8')
-        self.assert_refused(self.release(), 'sign_update is missing or not executable')
+        (self.repo / 'vendor/Module').mkdir()
+        self.record_builds()
+        self.assert_refused(self.release(), f'the export of commit {self.commit} differs from it: vendor/Module (a submodule, '
+                            "which a release can't hold) (1 in all)")
 
     def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):
         # Far enough into a build to read the xcconfigs, with an xcodebuild that always fails.
@@ -868,14 +753,11 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assertNotIn('differ', result.stderr)
 
     def test_head_moves_during_the_build(self):
+        # The build reads the export, so a pull in the checkout meanwhile changes nothing it reads.
         self.prepare_build()
-        later = self.later_commit_with_a_rename()
-        self.write_tool('xcodebuild', r'''
-while [ "$1" != -derivedDataPath ]; do shift; done
-mkdir -p "$2/Build/Products/Release/Kycle.app"
-"$REAL_GIT" -C "$FIXTURE/repo" reset --quiet --hard "$(cat "$FIXTURE/head-moves-to")"
-''')
-        self.assert_head_moved(self.release(), later)
+        self.later_commit_with_a_rename()
+        self.record_builds('git -C "$FIXTURE/repo" reset --quiet --hard "$(cat "$FIXTURE/head-moves-to")"\n')
+        self.assert_built_from_the_commit(self.release())
 
     def test_head_moves_during_the_upload(self):
         later = self.later_commit_with_a_rename()
