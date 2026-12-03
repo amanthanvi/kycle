@@ -241,12 +241,15 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .stage { position: relative; flex: none; height: calc(var(--plate-h) - var(--bar)); transition: opacity 200ms ease-out, visibility 0s; }
 /* With the script, the desktop appears only once its pictures have decoded, never as empty frames. */
 .js .plate:not(.is-ready) .stage { opacity: 0; visibility: hidden; } /* hidden, so nothing in it takes focus */
+/* A style or accent chosen before then shows its switcher at once, over the bare dusk; the windows follow. */
+.js .plate.is-chosen:not(.is-ready) .stage { opacity: 1; visibility: visible; }
+.js .plate.is-chosen:not(.is-ready) .desk { opacity: 0; visibility: hidden; }
 
 /* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
 @supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); --plate-h: clamp(27rem, 40cqi, 29rem); } }
 
 /* The desktop: the same twelve windows as the switcher, at their own sizes (points × --pt). */
-.desk { position: absolute; inset: 0; }
+.desk { position: absolute; inset: 0; transition: opacity 200ms ease-out; }
 .dwin { --wb: #f2f2f4; --wt: #86868b; --wt-front: #2c2c30; --lc: #d1d1d6; position: absolute; left: var(--x); top: var(--y); height: calc(var(--h) * var(--pt)); border-radius: calc(16 * var(--pt)); overflow: hidden; background: var(--wb); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 0.3em 0.9em rgb(8 2 26 / 0.26); }
 .dwin img { height: 100%; width: auto; max-width: none; }
 .dwin.is-front { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.35), 0 1.6em 3.4em rgb(8 2 26 / 0.66), 0 0.3em 0.8em rgb(8 2 26 / 0.36); }

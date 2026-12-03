@@ -402,6 +402,7 @@
         buttons.forEach((x) => { x.setAttribute("aria-checked", String(x === b)); x.tabIndex = x === b ? 0 : -1; });
         apply(b.dataset[attr]);
         stopIntro();
+        plate.classList.add("is-chosen"); // shown even if the desktop's pictures are still on their way
         if (state !== "open") { returnFocus = b; selectSecond(); show("pointer"); }
         if (selected.offsetParent === null) selectSecond();
         placeIconsTitle();
