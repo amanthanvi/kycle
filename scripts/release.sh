@@ -284,7 +284,7 @@ if [ -f config/local.xcconfig ]; then
     extra_settings="$(sed -E 's://.*$::' config/local.xcconfig | tr -d '\r' \
         | awk -F= '{ n = $1; gsub(/[[:space:]]/, "", n); sub(/\[.*/, "", n) } n != "" && n != "CODE_SIGN_IDENTITY" && n != "DEVELOPMENT_TEAM" { print n }' \
         | sort -u | tr '\n' ' ')"
-    [ -z "$extra_settings" ] || die "config/local.xcconfig sets more than the signing identity (${extra_settings% }); a release must not depend on uncommitted build settings"
+    [ -z "$extra_settings" ] || die "config/local.xcconfig sets more than CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM (${extra_settings% }); a release must not depend on uncommitted build settings"
 fi
 
 # The key every installed copy trusts. A build that embeds another one (a stray override in the
