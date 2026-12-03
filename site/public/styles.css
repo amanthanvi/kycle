@@ -522,7 +522,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 @media (max-width: 600px) { .shot-obj { padding: 0.875rem 0 0; overflow: hidden; border-radius: 14px; place-items: start; } .shot-obj img.capture { filter: none; } }
 .shot-titles { padding: clamp(0.875rem, 2vw, 1.5rem) 0 0 clamp(0.875rem, 2vw, 1.5rem); overflow: hidden; place-items: start; }
 .shot-titles img.capture { filter: none; }
-@media (max-width: 899px) { .shot-titles { max-width: 34rem; } }
+/* Stacked, both cards keep the caption's width, so their edges line up. */
+@media (max-width: 899px) { .shot-titles, .shot-obj { max-width: 34rem; } }
 .styles-caption { margin-top: var(--s4); max-width: 34rem; font-size: 0.9375rem; color: var(--ink-2); }
 .styles-caption strong { color: var(--ink); font-weight: 650; }
 /* On phones the search and Titles captures are crops that run off the frame's right and bottom edges. */
