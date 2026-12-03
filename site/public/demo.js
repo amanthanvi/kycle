@@ -64,7 +64,7 @@
       }
       try {
         await navigator.clipboard.writeText(shareUrl);
-        status.textContent = (shareFailed ? "Sharing didn’t work, so the link is copied instead." : "Link copied.") + " Open it on your Mac to download Kycle.";
+        status.textContent = (shareFailed ? "Sharing didn’t work, so the link was copied instead." : "Link copied.") + " Open it on your Mac to download Kycle.";
       } catch (e) {
         status.textContent = "Couldn’t share or copy the link. On your Mac, go to kycle.app.";
       }
@@ -174,9 +174,10 @@
       status.replaceChildren(line);
     };
     const openLine = () => {
+      // During the intro the page holds the keys, so the line describes rather than instructs; on a touch
+      // screen, where nobody is holding keys, it says where the keys would be held.
+      if (mode === "intro") return touch.matches ? ["On a Mac, ", OPT, " is held and each ", TAB, " selects the next window."] : [OPT, " is held. Each ", TAB, " selects the next window; letting go switches to it."];
       if (touch.matches) return ["Tap a window to switch to it."];
-      // During the intro the page holds the keys, so the line describes rather than instructs.
-      if (mode === "intro") return [OPT, " is held. Each ", TAB, " moves the ring; letting go switches."];
       if (mode === "chord") return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
       // The keys work only while the window list has focus, so they are offered only then.
       if (document.activeElement === list) return ["Use the arrow keys to choose a window. ", RET, " switches, ", ESC, " closes."];

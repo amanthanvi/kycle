@@ -154,7 +154,7 @@
             </div>
           </div>
         </div>
-        <figcaption class="caption" id="demo-caption"><span class="js-only">Try the switcher on made-up windows. It is built from screenshots of the app.</span><span class="nojs-only">A picture of the switcher with made-up windows.</span><span class="caption-keys"> <a href="#shortcuts">All the shortcuts</a></span></figcaption>
+        <figcaption class="caption" id="demo-caption"><span class="js-only">Try the switcher on made-up windows. It is drawn to match the app’s own screenshots.</span><span class="nojs-only">A picture of the switcher with made-up windows.</span><span class="caption-keys"> <a href="#shortcuts">All the shortcuts</a></span></figcaption>
       </figure>
     </div>
   </section>
@@ -163,14 +163,14 @@
     <div class="wrap">
       <div class="head-split">
         <h2 id="search-title" class="h2">Type to find a window</h2>
-        <p class="lead">With the switcher open, press <kbd class="key">S</kbd> and type part of a window’s title or its app’s name. Here “launch” narrows twelve windows to the four that match.</p>
+        <p class="lead">With the switcher open, press <kbd class="key">S</kbd> and type part of a window’s title or its app’s name. Here “launch” narrows twelve windows to four, among them Launch day and Launch budget&nbsp;2027.</p>
       </div>
       <figure class="shot shot-search shot-bleed">
         <picture>
           <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="/img/shots/search-phone-dark-2.webp" width="960" height="720">
           <source media="(max-width: 600px)" srcset="/img/shots/search-phone-light-2.webp" width="960" height="720">
           <source media="(prefers-color-scheme: dark)" srcset="/img/shots/search-dark.webp">
-          <img class="capture" src="/img/shots/search-light.webp" width="2304" height="642" alt="The switcher with “launch” typed in its search field: four windows remain, Launch day, Launch budget 2027, Launch checklist and #launch, with the matching letters highlighted." loading="lazy" decoding="async">
+          <img class="capture" src="/img/shots/search-light.webp" width="2304" height="642" alt="The switcher with “launch” typed in its search field: four windows remain, among them Launch day and Launch budget 2027, with the matching letters highlighted." loading="lazy" decoding="async">
         </picture>
       </figure>
     </div>
@@ -180,7 +180,7 @@
     <div class="wrap">
       <div class="head-split">
         <h2 id="styles-title" class="h2">Pictures, icons or just titles</h2>
-        <p class="lead">Thumbnails shows a picture of each window once you grant the Screen Recording permission, and each window’s app icon until you do. App Icons and Titles don’t need it, and take less room. Each comes in small, medium, large or auto size.</p>
+        <p class="lead">Thumbnails shows a picture of each window. It needs the Screen Recording permission, and shows each window’s app icon until you grant it. App Icons and Titles don’t need it, and take less room. Each comes in small, medium, large or auto size.</p>
       </div>
       <figure class="styles-pair">
         <div class="styles-grid">
@@ -220,7 +220,7 @@
       </div>
       <aside class="note" aria-labelledby="altab-title">
         <h3 class="h3" id="altab-title">Coming from AltTab</h3>
-        <p>On first launch, Kycle imports the AltTab settings it supports. If AltTab’s trial switched a feature off and you left that setting alone, Kycle restores your earlier choice. It only reads AltTab’s settings; AltTab’s own settings stay as they were. If both apps are running, Kycle offers to quit AltTab so they don’t both answer the same shortcut.</p>
+        <p>On first launch, Kycle imports the AltTab settings it supports. If AltTab’s trial switched a feature off and you left that setting alone, Kycle restores your earlier choice. It only reads them, and leaves AltTab’s own settings as they were. If both apps are running, Kycle offers to quit AltTab so they don’t both answer the same shortcut.</p>
       </aside>
     </div>
   </section>
@@ -230,7 +230,7 @@
       <div class="install-main">
         <h2 id="install-title" class="h2">Install</h2>
         <ol class="steps" role="list">
-          <li><p>Download <span class="file">Kycle-1.0.0.tar.xz</span> (2.5&nbsp;MB) and double-click it to unpack&nbsp;it.</p></li>
+          <li><p>Download <span class="file">Kycle-1.0.0.tar.xz</span> (2.5&nbsp;MB) and double-click to unpack&nbsp;it.</p></li>
           <li><p>Move Kycle to your Applications folder and open&nbsp;it.</p></li>
           <li><p>Allow Accessibility when it asks, and Screen Recording if you want pictures of&nbsp;windows.</p></li>
         </ol>
@@ -241,7 +241,7 @@
             <a class="btn btn-quiet btn-source" href="https://github.com/amanthanvi/kycle#build-from-source">Build it from source<svg class="btn-icon btn-icon-end" aria-hidden="true"><use href="#i-external"/></svg></a>
           </div>
           <p class="share-status" role="status" data-share-status></p>
-          <p class="meta">Tested on macOS 27. It is built for macOS 12 and later; the older versions have not been tested yet, so <a href="https://github.com/amanthanvi/kycle/issues">reports are welcome</a>.</p>
+          <p class="meta">Tested on macOS 27. It is built for macOS 12 and later, but versions before 27 have not been tested yet, so <a href="https://github.com/amanthanvi/kycle/issues">reports are welcome</a>.</p>
         </div>
       </div>
       <table class="spec perms">
@@ -314,8 +314,8 @@
       <div>
         <h2 id="privacy-title" class="h2"><span class="h2-line">No telemetry.</span> Kycle checks GitHub for&nbsp;updates.</h2>
         <p class="lead">Nothing about how you use Kycle leaves your Mac. It has no analytics, no third-party crash reporting and no networking code of its own; the update check goes through the Sparkle framework to this project’s GitHub releases.</p>
-        <p class="body-2">By default it checks once a week and asks before installing. You can let it download and install updates on its own, or turn scheduled checks off; checking by hand still works, and starting a bug report checks too if Kycle hasn’t checked since it launched. Updates download from GitHub. If you send a bug report with Create GitHub issue, your browser opens GitHub with your title and as much of your text as fits in the address, so GitHub receives it before you press Submit.</p>
-        <p class="body-2">Kycle keeps timestamps of when you used the switcher and search on your Mac, for the counts in its About window and its shortcut hints, and removes entries older than a year when it starts. This website has no analytics either, and nothing on it loads from any other server.</p>
+        <p class="body-2">By default it checks once a week and asks before installing; you can let it install updates on its own, or turn scheduled checks off. If you report a bug with “Create GitHub issue”, your browser opens GitHub with your title and as much of your text as fits in the address, so GitHub receives it before you press Submit.</p>
+        <p class="body-2">Kycle keeps timestamps of when you used the switcher and search. They stay on your Mac, for the counts in its About window and its shortcut hints, and entries older than a year are removed when it starts. This website has no analytics either, and nothing on it loads from any other server.</p>
       </div>
       <div class="req" role="group" aria-labelledby="req-title">
         <h3 class="h3" id="req-title">The update request</h3>
@@ -323,8 +323,8 @@
         <dl class="req-list">
           <div><dt>GitHub sees</dt><dd>Your IP address, the app’s name, and the Kycle and Sparkle versions</dd></div>
           <div><dt>Then</dt><dd>GitHub redirects it to its file host, <code>release-assets.<wbr>githubusercontent.com</code>, which sees the same</dd></div>
-          <div><dt>How often</dt><dd>Once a week; whenever you choose Check for Updates; and when you start a bug report, if it hasn’t checked since it launched</dd></div>
-          <div><dt>Turn it off</dt><dd>Settings, General: Don’t check for updates periodically</dd></div>
+          <div><dt>How often</dt><dd>Once a week, whenever you choose Check for Updates, and when you start a bug report if it hasn’t checked since launch</dd></div>
+          <div><dt>Turn off scheduled checks</dt><dd>Settings, General: Don’t check for updates periodically</dd></div>
         </dl>
       </div>
     </div>
