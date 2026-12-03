@@ -635,18 +635,21 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                 finally:
                     del self.env[setting]
         attributes.unlink()
-        # Not one below which nothing is tracked, as in npm packages, or in a folder whose name reads as a pattern
-        # beside one that matches it.
+        # One in a folder whose name holds pattern characters, read as the name it is.
+        folder = self.repo / 'tools/a*?[X]b'
+        folder.mkdir(parents=True)
+        (folder / 'tool.sh').write_text('true\n', encoding='utf-8')
+        self.git('add', '--', ':(literal)tools/a*?[X]b/tool.sh')
+        self.git('commit', '--quiet', '-m', 'Tool')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        (folder / '.gitattributes').write_text('* filter=committed\n', encoding='utf-8')
+        self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and could set a '
+                            'filter that makes an edited file read as unchanged: tools/a*?[X]b/.gitattributes (1 in all)')
+        (folder / '.gitattributes').unlink()
+        # Not one below which nothing is tracked, as in npm packages.
         packaged = self.repo / 'node_modules/package/.gitattributes'
         packaged.parent.mkdir(parents=True)
         packaged.write_text('* filter=committed\n', encoding='utf-8')
-        (self.repo / 'tools/aXb').mkdir(parents=True)
-        (self.repo / 'tools/aXb/tool.sh').write_text('true\n', encoding='utf-8')
-        self.git('add', 'tools/aXb/tool.sh')
-        self.git('commit', '--quiet', '-m', 'Tool')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
-        (self.repo / 'tools/a*?[X]b').mkdir()
-        (self.repo / 'tools/a*?[X]b/.gitattributes').write_text('* filter=committed\n', encoding='utf-8')
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
     def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):
