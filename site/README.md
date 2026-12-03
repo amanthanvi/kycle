@@ -31,14 +31,15 @@ rather than as a file.
 
 ## Deploy
 
-The site is a Cloudflare Pages project named `kycle`, served at https://kycle.app (and `www.kycle.app`).
+The site is a Cloudflare Pages project named `kycle`, served at https://kycle.app; `www.kycle.app` redirects
+there (set up outside this repository).
 It is deployed by uploading `public/` from a checkout; pushing to the repository does not deploy it.
 
-Before deploying, turn off Cloudflare's Web Analytics (automatic setup) for the kycle.app zone, and check
-that the live HTML has no `cloudflareinsights` script tag. When it is on, Cloudflare injects that script
-into every page. The page's CSP blocks it, but the privacy section says "This website has no analytics
-either, and nothing on it loads from any other server", and the injected tag would make that false. This is
-a dashboard setting, not something in this repository, and it was still on when this page was written.
+Cloudflare's Web Analytics (automatic setup) is off for the kycle.app zone; keep it off, and after a deploy
+check that the live HTML has no `cloudflareinsights` script tag. When it is on, Cloudflare injects that
+script into every page. The page's CSP blocks it, but the privacy section says "This website has no
+analytics either, and loads nothing from any other server", and the injected tag would make that false. It
+is a dashboard setting, not something in this repository.
 
 ```sh
 CLOUDFLARE_API_TOKEN=<token> npx wrangler@4.169.1 pages deploy site/public --project-name kycle --branch main
@@ -55,8 +56,8 @@ How it was set up, in case it has to be done again:
   in the kycle.app zone. Adding them needs a token with Zone → DNS → Edit as well.
 
 Cloudflare Pages reads `public/_headers` and `public/_redirects`, and serves `public/404.html` for unknown
-paths, on its own. The headers and the 404 page were checked on the live site; check `/download` on the
-first preview deployment that includes `_redirects`.
+paths, on its own. On a preview deployment of this rebuild, `/download`, the cache rules, the other headers
+and the 404 status all behaved as these files say.
 
 ## Releasing
 
