@@ -265,25 +265,33 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
    kept for the status line and the controls, so nothing moves when it takes over. If it hasn't taken over 1.5 s
    after the page has arrived (blocked, failed or very slow), the still picture the page shows without JavaScript
    appears instead, with that page's words; a script arriving later takes the still over where it stands.
-   Browsers without :has() can't tell when the page has arrived, so they wait 4 s from the first paint. */
+   The still keeps the controls' room, as the page without JavaScript does, so nothing under the demo moves
+   either way: beside the caption it stays empty, and where the two stack, the caption moves up into it and the
+   room is left under the caption. Browsers without :has() can't tell when the page has arrived, so they wait
+   4 s from the first paint. */
 html:not(.js) .plate .stage { opacity: 0; visibility: hidden; }
 html:not(.js) .plate .dwin .wt { visibility: hidden; } /* nothing has worked out which titles the switcher covers */
 html:not(.js) .demo-bar { visibility: hidden; overflow: hidden; }
-html:not(.js) .caption .nojs-only { display: inline; visibility: hidden; font-size: 0; }
 html:not(.js):has(body > footer) .plate .stage { animation: still-in 200ms ease-out 1.5s forwards; }
-html:not(.js):has(body > footer) .demo-bar { animation: still-gone 0s 1.5s forwards; }
-html:not(.js):has(body > footer) .caption .js-only, html:not(.js):has(body > footer) .kbd-only { animation: still-gone 0s 1.5s forwards; }
-html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.5s forwards; }
-html:not(.js):has(body > footer) .demo-bar + .caption { animation: flush 0s 1.5s forwards; } /* as without JavaScript */
+html:not(.js):has(body > footer) .caption > .js-only, html:not(.js):has(body > footer) .kbd-only { animation: still-out 0s 1.5s forwards; }
+html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 1.5s forwards; }
+@media (max-width: 960px) {
+  html:not(.js):has(body > footer) .caption { animation: still-up 0s 1.5s forwards; }
+  html:not(.js):has(body > footer) .demo-bar { animation: still-under 0s 1.5s forwards; }
+}
 @supports not selector(:has(*)) {
   html:not(.js) .plate .stage { animation: still-in 200ms ease-out 4s forwards; }
-  html:not(.js) .demo-bar, html:not(.js) .caption .js-only, html:not(.js) .kbd-only { animation: still-gone 0s 4s forwards; }
-  html:not(.js) .caption .nojs-only { animation: still-in 0s 4s forwards; }
-  html:not(.js) .demo-bar + .caption { animation: flush 0s 4s forwards; }
+  html:not(.js) .caption > .js-only, html:not(.js) .kbd-only { animation: still-out 0s 4s forwards; }
+  html:not(.js) .caption > .nojs-only { animation: still-in 0s 4s forwards; }
+  @media (max-width: 960px) {
+    html:not(.js) .caption { animation: still-up 0s 4s forwards; }
+    html:not(.js) .demo-bar { animation: still-under 0s 4s forwards; }
+  }
 }
-@keyframes still-in { to { opacity: 1; visibility: visible; font-size: 1em; } }
-@keyframes still-gone { to { visibility: hidden; font-size: 0; height: 0; margin-top: 0; } }
-@keyframes flush { to { padding-top: 0; } }
+@keyframes still-in { to { opacity: 1; visibility: visible; } }
+@keyframes still-out { to { visibility: hidden; } }
+@keyframes still-up { to { grid-row: 2; } }
+@keyframes still-under { to { grid-row: 3; } }
 /* On a touch screen each Download (the hero's, Install's and the closing one) has one place before it for sending
    the page to a Mac, in every state and as wide as the button's longer label, so nothing on the page moves as it
    loads. The script puts its button there ("Send to your Mac", or "Copy link for your Mac") where the browser can
@@ -604,7 +612,11 @@ html:not(.js):has(body > footer) .demo-bar + .caption { animation: flush 0s 1.5s
 [data-accent="purple"] { --c: var(--purple); }
 [data-accent="orange"] { --c: var(--orange); }
 [data-accent="graphite"] { --c: var(--graphite); }
-.caption { grid-column: 1; grid-row: 2; margin-top: var(--s3); font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); max-width: 34rem; }
+.caption { grid-column: 1; grid-row: 2; display: grid; margin-top: var(--s3); font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); max-width: 34rem; }
+/* The demo's words and the still picture's share one place as tall as the longer, so the caption has one height
+   whichever it shows. Each ends with its own copy of the link; the one not shown is hidden, so it takes no focus. */
+.caption > * { grid-area: 1 / 1; }
+.caption > .nojs-only { display: block; visibility: hidden; }
 /* Where the header has no room for its Shortcuts link, the caption carries one. */
 .caption-keys { display: none; }
 @media (max-width: 860px) { .caption-keys { display: inline; } }

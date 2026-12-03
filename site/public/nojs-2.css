@@ -2,12 +2,16 @@
    still back while it waits for the script, so nothing here waits. */
 html:not(.js) .plate .stage { opacity: 1 !important; visibility: visible !important; animation: none !important; }
 .plate .switcher { visibility: visible !important; }
-/* There is no status line and there are no controls without the script, so the stage takes the whole plate. */
-.plate .demo-status, .demo-bar { display: none !important; }
+/* There is no status line without the script, so the stage takes the whole plate. */
+.plate .demo-status { display: none !important; }
 .plate .stage { height: var(--plate-h); }
-.caption { padding-top: 0 !important; }
+/* There are no controls either, but their room is kept, as while the script loads, so the page is one height
+   however it loads: where the caption stacks with them, it takes their place and the room is left under it. */
+.demo-bar { visibility: hidden !important; animation: none !important; }
+@media (max-width: 960px) { .caption { grid-row: 2 !important; animation: none !important; } .demo-bar { grid-row: 3 !important; } }
 /* No promises the page cannot keep: the caption describes a picture, and no row lights up on a key. */
-.js-only, .kbd-only { display: none !important; }
-html:not(.js) .caption .nojs-only { visibility: visible !important; font-size: inherit !important; animation: none !important; }
+.kbd-only { display: none !important; }
+.caption > .js-only { visibility: hidden !important; animation: none !important; }
+.caption > .nojs-only { visibility: visible !important; animation: none !important; }
 /* On a touch screen each place for sending the page to a Mac holds its sentence from the first paint. */
 .share-slot > [hidden] + .share-alt { visibility: visible !important; animation: none !important; }
