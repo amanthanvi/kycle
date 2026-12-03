@@ -1,9 +1,9 @@
 import Foundation
 
-/// The native ⌘⇥ and ⌘⇧⇥ (`CGSSymbolicHotKey`) are one setting for the whole login session, not one per app: the
-/// last process to write it wins, and it outlives that process. Kycle writes it from its shortcuts
-/// (`ControlsTab.toggleNativeCommandTabIfNeeded`), and every Kycle, development or installed, turns it back on on every
-/// exit it handles; these decide what happens around the other processes that write it too.
+/// The native ⌘⇥ and ⌘⇧⇥ (`CGSSymbolicHotKey`) are one switch each for the whole login session, not one per app: the
+/// last process to write a key wins it, and it outlives that process. Kycle writes them from its shortcuts
+/// (`ControlsTab.toggleNativeCommandTabIfNeeded`), and every Kycle, development or installed, turns both back on on
+/// every exit it handles; these decide what happens around the other processes that write them too.
 enum NativeCommandTabPolicy {
     /// `PRODUCT_BUNDLE_IDENTIFIER` of the Release and Debug configurations, read back from `config/` by
     /// `testTheIdentifiersMatchTheBuildConfigurations`.
@@ -79,9 +79,9 @@ struct NativeCommandTabQuitIdentifiers<App> {
 }
 
 /// Makes an exit path's write to the setting the last one, without letting an exit path wait on a write that does not
-/// end, or on any lock. On TERM, INT or HUP, `emergencyCleanup` writes it from the signal queue and then waits up to five
-/// seconds for screen captures while the rest of the process runs on, so a re-apply after a quit (`reapplyCauses`) could
-/// otherwise switch ⌘⇥ off again just before the process ends.
+/// end, or on any lock. On TERM, INT or HUP, `emergencyExit` writes it from the signal queue, before `emergencyCleanup`
+/// waits up to five seconds for screen captures while the rest of the process runs on, so a re-apply after a quit
+/// (`reapplyCauses`) could otherwise switch ⌘⇥ off again just before the process ends.
 final class NativeCommandTabWrites {
     /// How long an exit path waits for a write under way. A write is one or two WindowServer calls: a read of this
     /// setting took 34µs at the median and 55ms at worst over 2,000 calls (2026-12-03), so a write still running after
