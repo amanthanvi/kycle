@@ -15,7 +15,7 @@
 - **Version gating (`shouldRun`)** uses `String.compare(_, options: .numeric)`. A migration with threshold `T` runs iff the stored version is **≤ T** (i.e. compare is *not* `.orderedDescending`). The `.numeric` option is load-bearing: lexically `"9" > "10"`, but numerically `9 < 10`, so a user on `9.x` still gets a `10.x` migration.
 - **Order matters**: `updateToNewPreferences` runs migrations newest-threshold-first; some depend on keys earlier ones leave behind. The per-migration tests isolate each, but the registration list in `updateToNewPreferences` is the integration contract.
 - **Idempotency**: `migrateExceptionsTitleArray` must be safe to re-run — already-migrated (array-form) data fails to decode into the legacy (`String?`) shape, triggering an early return that leaves data untouched.
-- **A quirk worth knowing** (pinned by a test): the global→per-shortcut grouping migration copies the global value into the indexed keys, but because index 0's key *is* the old global key, that key is removed at the end — so slot 0 ends up unset while slots 2…10 hold the value.
+- **Index 0's key is the old global key** (pinned by a test): the global→per-shortcut grouping migration copies the global value into the indexed keys that are unset, and since index 0's key *is* the old global key, that key keeps its value (converted to the enum index for `showTabsAsWindows`) — every slot, 0 included, ends up with it.
 - **Testability**: production reads/writes `UserDefaults.standard`; the tests inject an isolated suite via `PreferencesMigrations.defaults`, and its name via `domainName` where a test runs `migratePreferences()` (reset in `tearDown`), so they never touch the dev machine's real prefs.
 - **No login item step.** AltTab's 6.27.1 migration also removed its own legacy login item. Kycle leaves it out: only imported AltTab settings are that old, and run from Kycle the step could only find Kycle's own item, which `LoginItem` takes over at launch and, unlike the step, turns "Start at login" on for (`src/macos/LoginItemPolicySpecs.md`). AltTab's own login item is AltTab's and is left alone.
 
@@ -34,9 +34,9 @@ Mirrors `PreferencesMigrationsTests.swift` 1:1.
 - **testVersionGatingUsesNumericCompareNotLexical** — stored `9.0.0` < `10.0.0` numerically → runs (guards the `.numeric` option).
 
 ### B. Grouping moved global → per-shortcut
-- **testGroupingCopiesGlobalShowAppsOrWindowsToPerShortcutKeysAndRemovesGlobal** — global value lands in `showAppsOrWindows2…10`; the global key is removed (slot 0 ends nil — the documented quirk).
+- **testGroupingCopiesGlobalShowAppsOrWindowsToPerShortcutKeysAndPreservesBase** — global value lands in `showAppsOrWindows2…10`, and the global key, which is slot 0's, keeps it.
 - **testGroupingDoesNotOverwriteExistingPerShortcutValue** — a pre-set per-shortcut key is left untouched.
-- **testGroupingConvertsShowTabsAsWindowsBoolGlobalToEnumIndex** — `"false"` → `"0"` across indexed keys; global removed.
+- **testGroupingConvertsShowTabsAsWindowsBoolGlobalToEnumIndex** — `"false"` → `"0"` across indexed keys, the global key (slot 0's) included.
 - **testGroupingConvertsPreExistingPerShortcutBoolString** — a leftover `"true"` per-shortcut Bool string → `"1"`.
 
 ### C. Language index remap (59 → 21 cases)
