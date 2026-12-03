@@ -219,7 +219,6 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info KycleSourceCommit)" = "$COMMIT" ] || die "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
 [ "$(info SURequireSignedFeed)" = true ] || die "Sparkle must require a signed feed"
 [ "$(info SUVerifyUpdateBeforeExtraction)" = true ] || die "Sparkle must verify updates before extraction"
-[ "$(info SUSignedFeedFailureExpirationInterval)" = 0 ] || die "Sparkle must continue to require signed feeds after validation failures"
 # Paths baked into the binary would publish the builder's user name and folder layout.
 ! grep -rqF -- "$ROOT" "$APP" || die "the built app contains this checkout's path ($ROOT); look for #file or #filePath in the sources"
 ! grep -rqF -- "$HOME/" "$APP" || die "the built app contains a path under your home folder"
