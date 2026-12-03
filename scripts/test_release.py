@@ -266,10 +266,12 @@ case "$call" in
                     tag) update_releases 'map(if .id == 1001 then .tag_name = "v9.9.9" else . end)' ;;
                     published) update_releases 'map(if .id == 1001 then .draft = false else . end)' ;;
                     # The same two names under new ids, as new uploads get; the same ids with the names swapped;
-                    # the same assets listed in another order; no assets.
+                    # the same assets listed in another order (reordered, or unreordered after a first listing in
+                    # reverse order); no assets.
                     replaced) echo 21 > "$FIXTURE/id-base" ;;
                     renamed) touch "$FIXTURE/names-swapped" ;;
                     reordered) touch "$FIXTURE/assets-reversed" ;;
+                    unreordered) rm "$FIXTURE/assets-reversed" ;;
                     emptied) rm "$FIXTURE"/uploaded/* ;;
                 esac
             fi
@@ -1081,13 +1083,17 @@ exec /usr/bin/find "$@"
 
     def test_build_log_naming_the_export_when_the_release_folder_is_a_link(self):
         # build/release a link to another folder in the checkout: the export's and DerivedData's resolved paths are in
-        # the checkout but outside build/release, and the log may name them that way.
+        # the checkout but outside build/release, and the log may name them that way. Run from a link to the checkout,
+        # so that the export and DerivedData as cd gave them, through build/release from the resolved checkout, and
+        # resolved all differ.
         self.commit_sources()
         other = self.repo / 'build/release-output'
         release = self.repo / 'build/release'
         release.rename(other)
         release.symlink_to(other)
         real = os.path.realpath(other)
+        link = self.root / 'checkout-link'
+        link.symlink_to(self.repo)
         for written, shown in (
                 # The export and DerivedData with links resolved, and through the link from the resolved checkout.
                 ('CompileSwift $(pwd -P)/src/App.swift $(cd ../.. && pwd -P)/DerivedData/Build/x '
@@ -1098,7 +1104,9 @@ exec /usr/bin/find "$@"
                 ('$(pwd -P)2/x', lambda: self.build_folder() + '2/x')):
             with self.subTest(written=written):
                 self.record_builds(f'echo "{written}"\n')
-                result = self.release()
+                result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
+                                        stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
+                                        preexec_fn=default_signals)
                 self.assertTrue(self.build_folder().startswith(real + '/'), self.build_folder())
                 if shown:
                     self.assert_refused(result, self.LOG_REFUSAL.format(shown() if callable(shown) else shown))
@@ -1877,13 +1885,20 @@ exec '{fixture}' "$@"
                 self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs', 'api GET releases/1001'])
 
     def test_draft_assets_listed_in_another_order_just_before_the_publish_request(self):
-        # The same ids and names in another order are the assets that were checked.
-        self.simulate_verified_build()
-        (self.root / 'changed-before-request').write_text('reordered', encoding='utf-8')
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3]
-                         + ['api GET releases/assets/12', 'api GET releases/assets/11'] + PUBLISHED_CALLS[5:])
+        # The same ids and names in another order are the assets that were checked, whichever read lists them out of
+        # byte order. The downloads follow the order of the read before them.
+        in_order = ['api GET releases/assets/11', 'api GET releases/assets/12']
+        for change, first, after in (('reordered', in_order, in_order[::-1]), ('unreordered', in_order[::-1], in_order)):
+            with self.subTest(change=change):
+                self.setUp()
+                self.simulate_verified_build()
+                if change == 'unreordered':
+                    (self.root / 'assets-reversed').touch()
+                (self.root / 'changed-before-request').write_text(change, encoding='utf-8')
+                result = self.release('--publish')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.github_calls(), DRAFT_CALLS[:5] + first + ['api POST git/refs'] + PUBLISHED_CALLS[:3]
+                                 + after + PUBLISHED_CALLS[5:])
 
     def test_verified_draft_can_use_existing_matching_tag(self):
         self.simulate_verified_build()
