@@ -90,7 +90,9 @@ require_clean_tree() {
 first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' -)" "$(wc -l <<< "$1" | tr -d ' ')"; }
 
 # Build inputs that git status doesn't show. It skips tracked files marked assume-unchanged or
-# skip-worktree, and ignored files, which the build can still read where it takes whatever a folder holds:
+# skip-worktree; it trusts a clean filter, which attributes from outside the commit can set up to make an
+# edited file read as unchanged; and it skips ignored files, which the build can still read where it takes
+# whatever a folder holds:
 # SwiftPM compiles every source under vendor/Sparkle and vendor/ShortcutRecorder; resources/ has a folder
 # reference and asset catalogs; a header beside an importing file shadows one elsewhere (src/, and the top
 # level, where alt-tab-macos-Bridging-Header.h imports ObjCExceptionCatcher.h); config/ holds the
@@ -101,12 +103,18 @@ first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' 
 # it shows, except under vendor/: nothing compiles them and Xcode's copy of a folder reference leaves them
 # out, but copy_sparkle_helpers.sh copies vendor/Sparkle/Helpers/Updater.app whole with cp -R.
 require_no_hidden_build_inputs() {
-    local hidden
+    local hidden attributes
     # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S.
     hidden="$(git ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" || die "could not list the tracked files"
     [ -z "$hidden" ] || die "git is set to ignore changes to these tracked files (assume-unchanged or skip-worktree)," \
         "so the clean-tree check can't see them: $(first_few "$hidden"). Clear that with" \
         "git update-index --no-assume-unchanged --no-skip-worktree <file>"
+    # Not filter.* settings alone: they do nothing until an attribute names them, and git-lfs sets them globally.
+    for attributes in "$(git rev-parse --git-path info/attributes)" \
+        "$(git config --path core.attributesFile || echo "${XDG_CONFIG_HOME:-$HOME/.config}/git/attributes")"; do
+        [ ! -s "$attributes" ] || die "git reads attributes from $attributes, which is not part of the commit, and they" \
+            "could set a filter that makes an edited file read as unchanged; empty it (or unset core.attributesFile) to release"
+    done
     hidden="$( { git ls-files --others --ignored --exclude-standard -- alt-tab-macos.xcodeproj config resources src vendor \
                  && git ls-files --others --ignored --exclude-standard --directory | awk '!/\//'; } \
         | awk '$0 != "config/local.xcconfig" && !($0 ~ /(^|\/)[.]DS_Store$/ && $0 !~ /^vendor\//)')" \

@@ -67,6 +67,8 @@ class ReleaseTests(unittest.TestCase):
             'FIXTURE': str(self.root),
             'GIT_CONFIG_GLOBAL': '/dev/null',
             'GIT_CONFIG_NOSYSTEM': '1',
+            # Where git looks for attributes when core.attributesFile is unset.
+            'XDG_CONFIG_HOME': str(self.root / 'xdg'),
             'REAL_GIT': shutil.which('git'),
             'JQ': JQ,
         }
@@ -369,6 +371,37 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                      '.DS_Store', 'src/.DS_Store', 'resources/native-illustrations/.DS_Store'):
             (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / path).write_text('extra\n')
+        self.assert_refused(self.release(), 'sign_update is missing or not executable')
+
+    def test_attributes_from_outside_the_commit(self):
+        # A clean filter that answers with the committed copy makes an edited file read as unchanged, as long
+        # as its size stays the same (git takes a new size as a change without filtering).
+        source = self.repo / 'src/App.swift'
+        source.parent.mkdir()
+        source.write_text('let edited = 0\n')
+        self.git('add', 'src/App.swift')
+        self.git('commit', '--quiet', '-m', 'Source')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
+        for where, attributes in (('.git/info/attributes', self.repo / '.git/info/attributes'),
+                                  ('core.attributesFile', self.root / 'attributes'),
+                                  ('default', self.root / 'xdg/git/attributes')):
+            with self.subTest(where=where):
+                if where == 'core.attributesFile':
+                    self.git('config', 'core.attributesFile', str(attributes))
+                attributes.parent.mkdir(parents=True, exist_ok=True)
+                attributes.write_text('*.swift filter=committed\n')
+                source.write_text('let edited = 1\n')
+                try:
+                    self.assertEqual(self.git('status', '--porcelain').stdout, '')
+                    shown = '.git/info/attributes' if where == '.git/info/attributes' else str(attributes)
+                    self.assert_refused(self.release(), f'git reads attributes from {shown}, which is not part of the commit')
+                finally:
+                    attributes.write_text('')
+                    source.write_text('let edited = 0\n')
+                    if where == 'core.attributesFile':
+                        self.git('config', '--unset', 'core.attributesFile')
+        # Empty attribute files and a filter that no attribute names are fine (git-lfs sets filter.lfs.* globally).
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
     def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):
