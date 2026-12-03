@@ -62,12 +62,17 @@ class ReleaseTests(unittest.TestCase):
             'REAL_GIT': shutil.which('git'),
             'JQ': str(JQ),
         }
-        self.write_tool('git', '''
-if [ "$1" = ls-remote ]; then
-    cat "$FIXTURE/remote-refs"
-else
-    exec "$REAL_GIT" "$@"
-fi
+        # ls-remote answers from $FIXTURE/remote-refs, only for origin and only with the refs asked for: like git,
+        # a pattern matches the end of a ref name, with shell wildcards.
+        self.write_tool('git', r'''
+[ "$1" = ls-remote ] || exec "$REAL_GIT" "$@"
+[ "$2" = origin ] && [ "$#" -gt 2 ] || { echo "unexpected git $*" >&2; exit 1; }
+shift 2
+while IFS=$'\t' read -r sha ref; do
+    for pattern in "$@"; do
+        case "$ref" in $pattern|*/$pattern) printf '%s\t%s\n' "$sha" "$ref"; break ;; esac
+    done
+done < "$FIXTURE/remote-refs"
 ''')
         # Like the real gh: `gh api` runs its --jq expression over the response (here with jq itself) and prints
         # the result, and on an HTTP error prints the JSON body on stdout and "gh: <message> (HTTP <status>)" on
