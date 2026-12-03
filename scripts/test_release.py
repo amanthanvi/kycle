@@ -13,10 +13,10 @@ import unittest
 
 
 RELEASE_SCRIPT = Path(__file__).with_name('release.sh')
-# The fake gh runs the script's --jq expressions with jq, which macOS ships from version 15.
-JQ = Path('/usr/bin/jq')
-if not os.access(JQ, os.X_OK):
-    raise SystemExit(f'{JQ} is missing: these tests run the release script\'s --jq expressions with it (macOS 15 or later)')
+# The fake gh runs the script's --jq expressions with jq (macOS 15 and later have /usr/bin/jq).
+JQ = shutil.which('jq')
+if JQ is None:
+    raise SystemExit('jq is not on PATH: these tests run the release script\'s --jq expressions with it')
 TAG = 'v1.1.0'
 ASSETS = ('Kycle-1.1.0.tar.xz', 'appcast.xml')
 OTHER_COMMIT = 'a' * 40
@@ -60,7 +60,7 @@ class ReleaseTests(unittest.TestCase):
             'GIT_CONFIG_GLOBAL': '/dev/null',
             'GIT_CONFIG_NOSYSTEM': '1',
             'REAL_GIT': shutil.which('git'),
-            'JQ': str(JQ),
+            'JQ': JQ,
         }
         # ls-remote answers from $FIXTURE/remote-refs, only for origin and only with the refs asked for: like git,
         # a pattern matches the end of a ref name, with shell wildcards.

@@ -17,7 +17,7 @@ The project has minimal dependency on Xcode-only features. Some pieces keep thei
 * Run `scripts/codesign/setup_local.sh` once to create a self-signed certificate named "Local Self-Signed" in your default keychain. `config/debug.xcconfig` signs Debug builds with that name. macOS ties the Accessibility and Screen Recording grants to an app's code signature, so builds signed differently each time (or ad hoc) are each treated as a new app: the permissions are asked for again and stale entries pile up in System Settings.
 * To sign with a different identity, put `CODE_SIGN_IDENTITY = <name>` in `config/local.xcconfig`, which is gitignored and included by the Debug and Release configurations.
 * Build with `xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug -derivedDataPath DerivedData`, or open the project in Xcode. `ai/build.sh` does the same after an asset check.
-* Run the unit tests with `ai/test.sh`. `scripts/run_tests.sh` is the CI entrypoint.
+* Run the unit tests with `ai/test.sh`. `scripts/run_tests.sh` is the CI entrypoint. `ai/test.sh` also runs `scripts/test_release.py`, the release script's tests, which need `jq` on `PATH` (macOS 15 and later include it as `/usr/bin/jq`).
 * Releases are built locally with `scripts/release.sh`; see [releasing.md](releasing.md).
 * In a git worktree, copy `config/local.xcconfig` from your main checkout, since it is gitignored.
 
