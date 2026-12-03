@@ -1,9 +1,13 @@
+/* Preloaded in the page's head, so it arrives with the stylesheet; "optional" draws it only if it is there when
+   the page is first laid out. When it is held up, the page keeps the system font for that visit and nothing
+   moves when it lands (a swap could push the hero's actions below the fold at large text sizes); the next
+   page draws it from the cache. */
 @font-face {
   font-family: "Archivo";
   src: url("/fonts/archivo.woff2") format("woff2");
   font-weight: 400 800;
   font-stretch: 100% 125%;
-  font-display: swap;
+  font-display: optional;
 }
 
 :root {

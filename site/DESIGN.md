@@ -157,6 +157,10 @@ dash, em dash or middle dot, so the benchmark's range dash and the meta separato
 Keycap legends are drawn SVG glyphs for modifier keys, Archivo for letters, and "esc" as a word, as
 Apple keyboards print it. The switcher itself uses the system font, like the app. File names and the
 update request's addresses are set in the system monospace (ui-monospace, SF Mono, Menlo).
+The font is preloaded and set to `font-display: optional`, so it is drawn only if it is there when the page
+is first laid out. It arrives with the stylesheet on any ordinary load, slow ones too; when it alone is held
+up, that visit stays in the system font and nothing moves when it lands (a swap at 200% text pushed the hero's
+actions below the fold), and the next page draws it from the cache.
 
 ### Hierarchy
 - **Display** (680, 36 to 60px, 1.14, wdth 108): the hero headline with keycaps inline; "Hold ⌥" and
