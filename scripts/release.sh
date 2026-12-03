@@ -188,7 +188,7 @@ publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed tag_note=""
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed tag_note="" try latest_seen
     local id_pattern='^[0-9]+ true$' latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     # What a stopped run tells the maintainer. The draft note only right after GitHub has shown the release
     # as a draft; whenever it might be public, the note that covers both.
@@ -265,11 +265,18 @@ publish_release() {
     download_release_assets "$SCRATCH/published" || die "the published release does not have exactly the expected assets"
     artifact_manifest "$SCRATCH/published" | cmp -s "$SCRATCH/publish.sha256" - || die "the published assets differ from the verified build"
     # Installed copies fetch the feed from this fixed address (src/api/Endpoints.swift) without signing in.
-    # -q first: no ~/.curlrc, so nothing adds credentials or headers.
+    # -q first: no ~/.curlrc, so nothing adds credentials or headers. GitHub may take a moment to serve a
+    # release it has just published there, so a failed fetch or another file gets three tries.
     mkdir "$SCRATCH/latest"
-    curl -q -fsSL --proto '=https' -o "$SCRATCH/latest/appcast.xml" "$latest_url" || die "could not download $latest_url"
-    cmp -s "$snapshot/appcast.xml" "$SCRATCH/latest/appcast.xml" \
-        || die "$latest_url is not the appcast.xml just published, so installed copies will not be offered $TAG"
+    for try in 1 2 3; do
+        [ "$try" = 1 ] || sleep 5
+        latest_seen="could not be downloaded"
+        curl -q -fsSL --proto '=https' --max-time 30 -o "$SCRATCH/latest/appcast.xml" "$latest_url" || continue
+        latest_seen="serves another appcast.xml"
+        if cmp -s "$snapshot/appcast.xml" "$SCRATCH/latest/appcast.xml"; then latest_seen=ours; break; fi
+    done
+    [ "$latest_seen" = ours ] || die "$latest_url $latest_seen on 3 tries, 5 seconds apart, so it does not serve the" \
+        "appcast.xml just published yet; installed copies are offered $TAG only once it does"
     echo "$TAG is published and tagged at $COMMIT; its assets are the notarized build's, and $latest_url serves its appcast.xml"
 }
 
