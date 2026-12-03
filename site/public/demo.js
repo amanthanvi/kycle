@@ -42,30 +42,32 @@
   const applyTouch = () => {
     const on = touch.matches && canShare;
     gets.forEach((g) => {
-      const share = g.querySelector("[data-share]");
-      const download = g.querySelector("[data-download]");
-      const note = g.querySelector("[data-share-note]");
-      share.hidden = !on;
-      download.classList.toggle("btn-quiet", on);
-      if (note) note.hidden = !on;
+      g.querySelector("[data-share]").hidden = !on;
+      g.querySelector("[data-download]").classList.toggle("btn-quiet", on);
+      if (!on) g.querySelector("[data-share-status]").textContent = "";
     });
   };
   gets.forEach((g) => {
     const share = g.querySelector("[data-share]");
-    const label = share.lastChild;
-    const text = label.textContent;
+    const status = g.querySelector("[data-share-status]");
     share.addEventListener("click", async () => {
+      status.textContent = "";
+      let shareFailed = false;
       if (typeof navigator.share === "function") {
-        try { await navigator.share({ title: "Kycle", text: "Kycle, a free window switcher for macOS", url: shareUrl }); } catch (e) { /* dismissed */ }
-        return;
+        try {
+          await navigator.share({ title: "Kycle", text: "Kycle, a free window switcher for macOS", url: shareUrl });
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return; // the visitor closed the share sheet
+          shareFailed = true;
+        }
       }
       try {
         await navigator.clipboard.writeText(shareUrl);
-        label.textContent = "Link copied";
+        status.textContent = (shareFailed ? "Sharing didn’t work, so the link is copied instead." : "Link copied.") + " Open it on your Mac to download Kycle.";
       } catch (e) {
-        label.textContent = "kycle.app";
+        status.textContent = "Couldn’t share or copy the link. On your Mac, go to kycle.app.";
       }
-      setTimeout(() => { label.textContent = text; }, 2400);
     });
   });
   applyTouch();
