@@ -225,7 +225,14 @@ esac
         self.write_tool('curl', r'''
 printf '%s\n' "curl $9" >> "$FIXTURE/gh-calls"
 [ "$*" = "-q -fsSL --proto =https --max-time 30 -o $8 https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml" ] || exit 2
-if [ -f "$FIXTURE/latest-unreachable" ]; then echo 'curl: (6) Could not resolve host: github.com' >&2; exit 6; fi
+echo >> "$FIXTURE/curl-calls"
+# Unreachable on every try, or on the tries listed one per line.
+if [ -f "$FIXTURE/latest-unreachable" ]; then
+    tries="$(cat "$FIXTURE/latest-unreachable")"
+    if [ -z "$tries" ] || grep -qxF "$(wc -l < "$FIXTURE/curl-calls" | tr -d ' ')" <<< "$tries"; then
+        echo 'curl: (6) Could not resolve host: github.com' >&2; exit 6
+    fi
+fi
 # Serves the previous release's feed this many more times before the new one.
 lag="$(cat "$FIXTURE/latest-lag" 2>/dev/null || echo 0)"
 if [ "$lag" -gt 0 ]; then echo "$((lag - 1))" > "$FIXTURE/latest-lag"; fi
@@ -695,8 +702,8 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.simulate_verified_build()
         (self.root / 'latest-lag').write_text('3\n')
         result = self.release('--publish')
-        self.assert_refused(result, f'{LATEST_APPCAST} serves another appcast.xml on 3 tries, 5 seconds apart, so it '
-                            f'does not serve the appcast.xml just published yet; installed copies are offered {TAG} only once it does')
+        self.assert_refused(result, f'on the last of 3 tries, 5 seconds apart, {LATEST_APPCAST} served another appcast.xml; '
+                            f'installed copies are offered {TAG} only once it serves the appcast.xml just published')
         self.assertIn(PUBLIC, result.stderr)
         self.assertNotIn('delete', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS
@@ -714,9 +721,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.simulate_verified_build()
         (self.root / 'latest-unreachable').touch()
         result = self.release('--publish')
-        self.assert_refused(result, f'{LATEST_APPCAST} could not be downloaded on 3 tries, 5 seconds apart')
+        self.assert_refused(result, f'on the last of 3 tries, 5 seconds apart, {LATEST_APPCAST} could not be downloaded;')
         self.assertIn('Could not resolve host', result.stderr)
         self.assertIn(PUBLIC, result.stderr)
+
+    def test_latest_release_message_is_about_the_last_try(self):
+        self.simulate_verified_build()
+        (self.root / 'latest-lag').write_text('2\n')
+        (self.root / 'latest-unreachable').write_text('3\n')
+        result = self.release('--publish')
+        self.assert_refused(result, f'on the last of 3 tries, 5 seconds apart, {LATEST_APPCAST} could not be downloaded;')
 
     def test_published_archive_differs_from_the_verified_one(self):
         self.simulate_verified_build()

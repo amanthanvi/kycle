@@ -290,11 +290,11 @@ publish_release() {
         [ "$try" = 1 ] || sleep 5
         latest_seen="could not be downloaded"
         curl -q -fsSL --proto '=https' --max-time 30 -o "$SCRATCH/latest/appcast.xml" "$latest_url" || continue
-        latest_seen="serves another appcast.xml"
+        latest_seen="served another appcast.xml"
         if cmp -s "$snapshot/appcast.xml" "$SCRATCH/latest/appcast.xml"; then latest_seen=ours; break; fi
     done
-    [ "$latest_seen" = ours ] || die "$latest_url $latest_seen on 3 tries, 5 seconds apart, so it does not serve the" \
-        "appcast.xml just published yet; installed copies are offered $TAG only once it does"
+    [ "$latest_seen" = ours ] || die "on the last of 3 tries, 5 seconds apart, $latest_url $latest_seen;" \
+        "installed copies are offered $TAG only once it serves the appcast.xml just published"
     echo "$TAG is published and tagged at $COMMIT; its assets are the notarized build's, and $latest_url serves its appcast.xml"
 }
 
