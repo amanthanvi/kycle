@@ -2,7 +2,6 @@
 """Exercise release source and draft guards with local Git and a simulated GitHub."""
 
 import hashlib
-import hashlib
 import json
 import os
 from pathlib import Path
