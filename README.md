@@ -26,9 +26,9 @@
 The `cmd+tab` switcher in macOS moves between apps. Kycle moves between windows. With the default settings, hold `option` and press `tab`, and your windows appear as thumbnails. Press `tab` again to move along, then release `option` to bring that window forward. Thumbnails need the Screen Recording permission: without it, each window shows its app's icon instead. Some kinds of window are never listed, such as an app's floating tool palettes.
 
 - Search. Press `S` while the switcher is open and type part of a window title or app name.
-- Act on a window without leaving the switcher. `W` closes it, `M` minimizes it, `F` makes it fullscreen, `Q` quits its app and `H` hides it.
+- Act on a window without leaving the switcher. `W` closes it, `M` minimizes it, `F` makes it fullscreen, `H` hides its app and `Q` quits its app.
 - A second shortcut, `option` plus the key above `tab`, shows only the windows of the app you are in. You can set up nine shortcuts, each with its own keys and its own filter for apps, Spaces and screens.
-- Move the selection with `tab`, the arrow keys or a click. Vim-style keys and a trackpad swipe are in Settings.
+- Move the selection with `tab` or the arrow keys, or click a window to switch to it straight away. Vim-style keys and a trackpad swipe are in Settings.
 - It stays quick with many windows. In a benchmark with 200 synthetic windows, with "Delay before the switcher appears" at 0 ms and no search typed, the median time to the switcher's first frame was 5.4 to 6.9 times shorter than with Kycle's code before the speed-up, depending on the style. At the default 100 ms delay, in runs that also typed a search, it was 1.3 to 1.5 times shorter. [Benchmark results and method](docs/benchmark.md#results).
 
 <p align="center">
@@ -107,7 +107,7 @@ Kycle's main preferences file (`~/Library/Preferences/com.amanthanvi.kycle.plist
 
 The bundled [Sparkle](https://sparkle-project.org) framework checks for updates on GitHub, which redirects the update feed request to its release asset host. From those requests GitHub sees your IP address and a user agent with the app name and the Kycle and Sparkle versions. Sparkle's optional system profile (Mac model, macOS version, processor and so on) is turned off. Sparkle also downloads updates from GitHub releases.
 
-When you choose "Create GitHub issue" in the feedback window and confirm, your browser opens a GitHub page whose address carries the title and as much of the text as fits. GitHub receives what is in that address when the page opens, before you submit the issue. Kycle copies a debug profile (versions, settings and hardware) to your clipboard, replacing what was there, for you to paste if you want to share it. If the draft is too long to fit in the address, Kycle also copies the full body of your report to your clipboard.
+When you choose "Create GitHub issue" in the feedback window and confirm, your browser opens a GitHub page whose address carries the title and as much of the text as fits. GitHub receives what is in that address when the page opens, before you submit the issue. Kycle copies a debug profile to your clipboard, replacing what was there, for you to paste if you want to share it: the Kycle and macOS versions, your Kycle settings (including the apps in your exceptions list), how many apps, windows and Spaces are open, your language and keyboard layout, and details of your Mac's hardware and screens. If the draft is too long to fit in the address, Kycle also copies the full body of your report to your clipboard.
 
 ## Where Kycle comes from
 
