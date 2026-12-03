@@ -415,8 +415,9 @@
       show("pointer");
       say(openLine(), false);
     } else {
+      // Until the intro or the visitor changes it, the line says what the resting desktop shows (not read out).
       hide(false);
-      say([], false);
+      say(frontLine(titleOf(tiles.find((t) => t.dataset.win === order[0]))), false);
     }
 
     // The desktop is shown only once its pictures have decoded (or after 6 s, whatever arrived), and the intro
