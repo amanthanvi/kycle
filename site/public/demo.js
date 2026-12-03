@@ -210,7 +210,7 @@
     const openLine = () => {
       // During the intro the page holds the keys, so the line describes rather than instructs; on a touch
       // screen, where nobody is holding keys, it says where the keys would be held.
-      if (mode === "intro") return touch.matches ? ["On a Mac, ", OPT, " is held and each ", TAB, " selects the next window."] : [OPT, " is held. Each ", TAB, " selects the next window; letting go switches to it."];
+      if (mode === "intro") return touch.matches ? ["On a Mac you hold ", OPT, ", and each ", TAB, " selects the next window."] : [OPT, " is held. Each ", TAB, " selects the next window; letting go switches to it."];
       if (mode === "chord" && !touch.matches) return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
       // The keys work only while the window list has focus, so they are offered only then; on a touch screen,
       // only when a keyboard put focus there (a tap on the capsule focuses the list too).

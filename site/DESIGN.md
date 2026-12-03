@@ -316,7 +316,7 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   600px wide), motion allowed, after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps
   at 0.8s and 1.5s, and letting go at 2.4s brings the chosen window to the front. Meanwhile the line
   describes rather than instructs ("⌥ is held. Each ⇥ selects the next window; letting go switches to
-  it."; on touch screens "On a Mac, ⌥ is held and each ⇥ selects the next window."). Before it, the line
+  it."; on touch screens "On a Mac you hold ⌥, and each ⇥ selects the next window."). Before it, the line
   names the window in front, not read out. It plays once, and not at all if the visitor has already used
   the demo; any key, press or focus in the demo from the visitor stops it for good, as does a click
   anywhere in the 1.2s before it. Visibility is checked again as it starts, and if less than half the

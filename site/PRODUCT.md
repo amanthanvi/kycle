@@ -62,8 +62,8 @@ default Sparkle checks GitHub once a week and asks before installing; an optiona
 installs updates on its own; with scheduled checks off, manual checks remain, and starting a bug report
 checks unless a check is running or has finished since Kycle launched (`src/secondary-windows/FeedbackWindow.swift`). Updates
 download from GitHub, which redirects the appcast request to its file host
-(release-assets.githubusercontent.com). "Create GitHub issue" opens GitHub in the browser with the report's
-title and as much of its text as fits in the address, so GitHub receives it before the visitor submits.
+(release-assets.githubusercontent.com). "Create GitHub issue" opens GitHub in the browser with as much of the
+report's title and text as fits in the address (`src/secondary-windows/FeedbackIssueUrl.swift` clips both), so GitHub receives it before the visitor submits.
 The app keeps timestamps of switcher and search use for the counts in its About window and its shortcut
 hints, and removes entries older than a year when it starts (`src/util/UsageStats.swift`). The site says it
 has no analytics either and loads nothing from any other server; that holds only with Cloudflare's injected
@@ -91,9 +91,11 @@ Web Analytics turned off before a deploy (`site/README.md`).
   1.3 to 1.5 times faster at the default delay, with a search typed); search keystroke to filtered frame 1.97 in App Icons, 3.31 in
   Thumbnails, 5.83 in Titles (2.0, 3.3 and 5.8, rounded to 2-6x). The setting's label in the app is
   "Delay before the switcher appears"; nothing in the app calls it "Show after". Each figure is a ratio of
-  medians of the warm opens (the first open after launch gained less: 1.3 to 1.4 with no delay and no search,
-  1.1 to 1.2 at the default delay), and the page says what was compared under the heading and the runs'
-  conditions under the figures.
+  medians of the warm opens. On the first open after launch the first frame gained less in all three styles
+  (1.3 to 1.4 with no delay and no search, 1.1 to 1.2 at the default delay), while App Icons' search gained
+  more (2.97 against 1.97), so the page says the first frame gained less, not the first open. The page says what
+  was compared under the heading, and under the figures which runs the filter figures come from (the
+  default-delay runs, which typed a search after each open; the zero-delay runs typed none).
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
   `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
   (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.
