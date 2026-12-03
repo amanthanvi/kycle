@@ -154,7 +154,8 @@ Archivo (SIL OFL), one variable family used at several widths: 108% for display,
 104% for titles and figures, 100% for body. The subset font covers ASCII plus a few marks; it has no en
 dash, em dash or middle dot, so the benchmark's range dash and the meta separators are drawn in CSS.
 Keycap legends are drawn SVG glyphs for modifier keys, Archivo for letters, and "esc" as a word, as
-Apple keyboards print it. The switcher itself uses the system font, like the app.
+Apple keyboards print it. The switcher itself uses the system font, like the app. File names and the
+update request's addresses are set in the system monospace (ui-monospace, SF Mono, Menlo).
 
 ### Hierarchy
 - **Display** (680, 36 to 60px, 1.14, wdth 108): the hero headline with keycaps inline; "Hold ⌥" and
