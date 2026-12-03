@@ -285,8 +285,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; }
 .desk-hit[hidden] { display: none; }
 .desk-hit:focus-visible { outline: none; }
-.desk-hit.is-waiting .pill { visibility: hidden; }
-.desk-hit.is-waiting:focus-visible .pill { visibility: visible; }
+/* Not drawn for 600 ms after a switch, but still named (a touch screen names the button from this text). */
+.desk-hit.is-waiting .pill { opacity: 0; }
+.desk-hit.is-waiting:focus-visible .pill { opacity: 1; }
 /* A white ring between two dark bands, so it shows over the capsule and over a white window alike. */
 .desk-hit:focus-visible .pill { outline: 3px solid #fff; outline-offset: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 8px #2a1260; }
 
