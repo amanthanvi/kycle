@@ -210,7 +210,9 @@ Nothing scrolls sideways with text enlarged to 200% from 320 to 1440px wide, or 
 "press ⇥" never break; "to see your open windows" may.
 
 On paper the shortcut card prints on one sheet of US Letter or A4, in two columns, with its attribution; the
-letter keys get an 8.5mm track, wide enough for each key beside its description.
+letter keys get an 8.5mm track, wide enough for each key beside its description. Its outer rule is half a
+pixel heavier on paper (a shadow beside the border, since printed borders round to whole pixels), so every edge
+prints as a firm line on both paper sizes.
 
 ## Elevation & Depth
 

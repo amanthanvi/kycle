@@ -870,7 +870,9 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
   .h2 { font-size: 20pt; max-width: none; }
   .lead { font-size: 11pt; max-width: none; }
   .card, .filter-list > div, .krow { break-inside: avoid; }
-  .card { margin-top: 4mm; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  /* A slightly heavier outer rule (borders print in whole pixels, a shadow does not), so each edge prints as a
+     firm line on Letter and A4 alike. */
+  .card { margin-top: 4mm; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); box-shadow: 0 0 0 0.5px var(--rule-2); }
   .krow { min-height: 0; padding: 1.4mm 3.5mm; grid-template-columns: 20mm minmax(0, 1fr); gap: 3mm; }
   .keys-col-letters .krow { grid-template-columns: 8.5mm minmax(0, 1fr); }
   .krow dd { font-size: 9.5pt; }
