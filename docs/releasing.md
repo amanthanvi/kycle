@@ -74,7 +74,7 @@ gh release create v1.0.0 --repo amanthanvi/kycle --target <commit> --title "Kycl
   build/release/v1.0.0/Kycle-1.0.0.tar.xz build/release/v1.0.0/appcast.xml
 ```
 
-That creates the `v1.0.0` tag on GitHub and uploads both files. Publish it as a normal release, not a draft or pre-release, so it becomes the "latest" one. You can edit the notes on GitHub afterwards, and add the release to `changelog.md`.
+That creates the `v1.0.0` tag on GitHub and uploads both files. Publish it as a normal release, not a draft or pre-release, so it becomes the "latest" one. You can edit the notes on GitHub afterwards. Add each Kycle release to the top of `changelog.md` with a link to its GitHub release notes.
 
 ## How installed copies find the update
 
