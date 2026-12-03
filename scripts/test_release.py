@@ -907,6 +907,33 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         self.assert_refused(result, f'the built app contains {resolved}, the path of this checkout or of the export the build '
                             'read; look for #file or #filePath in the sources')
 
+    def test_build_log_naming_paths_in_the_checkout(self):
+        # Run from a link to the checkout whose name holds a space, so that the checkout's path as cd gives it, with
+        # links resolved, and with spaces escaped as Xcode writes some paths, all differ.
+        self.commit_sources()
+        link = self.root / 'checkout link'
+        link.symlink_to(self.repo)
+        up = '$(cd ../../../.. && pwd{})'
+        for written, shown in (
+                (up.format('') + '/System/Library/PrivateFrameworks/SkyLight.framework',
+                 f'{link}/System/Library/PrivateFrameworks/SkyLight.framework'),
+                (up.format(' -P') + '/System', f'{os.path.realpath(self.repo)}/System'),
+                (up.format(" | sed 's/ /\\\\ /g'") + '/vendor/Other.swift', str(link).replace(' ', '\\ ') + '/vendor/Other.swift'),
+                (up.format('') + '/build/release2/x', f'{link}/build/release2/x'),
+                # Only the export and DerivedData: the run goes on to the version check.
+                (up.format('') + '/build/release/DerivedData/x ' + up.format(' -P') + '/build/release', None)):
+            with self.subTest(written=written):
+                self.record_builds(f'echo "scanning {written}"\n')
+                result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
+                                        stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
+                                        preexec_fn=default_signals)
+                if shown:
+                    self.assert_refused(result, 'the build log names paths in this checkout outside build/release, which the '
+                                        f'build should not have read or searched: {shown} (1 in all). Look for a reference in '
+                                        'the project or the xcconfigs that climbs out of the project folder')
+                else:
+                    self.assert_refused(result, "CFBundleShortVersionString is '', expected 1.1.0")
+
     def tamper_with_the_export(self, commands, status=None):
         """Puts a git in front of the fixture's that runs the shell commands in the export's folder as soon as git
         checkout-index has written it, as if something changed it as it was written; with status, the git exits with

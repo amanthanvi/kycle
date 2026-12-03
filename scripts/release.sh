@@ -634,6 +634,26 @@ if [ ${#LOCAL_SETTINGS[@]} -gt 0 ]; then
             "during the build, and the build may have read the change"
 fi
 
+# The build reads its sources from the export alone, so its log should name no path in the checkout outside
+# build/release/, where the export and DerivedData are: the dry run found Xcode searching a framework reference that
+# climbed four folders out of the project. The checkout's path is looked for as cd gave it and with links resolved,
+# each also with spaces escaped, as Xcode writes some paths.
+outside="$(for root in "$ROOT" "$(pwd -P)"; do printf '%s\n' "$root" "${root// /\\ }"; done | LC_ALL=C sort -u \
+    | while IFS= read -r root; do
+        ROOT_IN_LOG="$root/" awk '{
+            line = $0; root = ENVIRON["ROOT_IN_LOG"]
+            while ((i = index(line, root)) > 0) {
+                line = substr(line, i + length(root))
+                # build/release itself, or anything below it; not build/release2.
+                if (index(line, "build/release") == 1 && substr(line, 14, 1) !~ /[A-Za-z0-9._-]/) continue
+                split(line, word, /[[:space:]]/); print root word[1]
+            }
+        }' "$BUILD_LOG"
+    done | LC_ALL=C sort -u)" || die "could not search $BUILD_LOG"
+[ -z "$outside" ] || die "the build log names paths in this checkout outside build/release, which the build should not have" \
+    "read or searched: $(first_few "$outside"). Look for a reference in the project or the xcconfigs that climbs out of" \
+    "the project folder"
+
 step "Checking the app's version and code signatures"
 info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info CFBundleShortVersionString)" = "$VERSION" ] || die "CFBundleShortVersionString is '$(info CFBundleShortVersionString)', expected $VERSION"
