@@ -209,10 +209,11 @@
       // During the intro the page holds the keys, so the line describes rather than instructs; on a touch
       // screen, where nobody is holding keys, it says where the keys would be held.
       if (mode === "intro") return touch.matches ? ["On a Mac, ", OPT, " is held and each ", TAB, " selects the next window."] : [OPT, " is held. Each ", TAB, " selects the next window; letting go switches to it."];
+      if (mode === "chord" && !touch.matches) return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
+      // The keys work only while the window list has focus, so they are offered only then; on a touch screen,
+      // only when a keyboard put focus there (a tap on the capsule focuses the list too).
+      if (document.activeElement === list && (!touch.matches || !list.classList.contains("is-pointer"))) return ["Click a window, or use the arrow keys. ", RET, " switches, ", ESC, " closes."];
       if (touch.matches) return ["Tap a window to switch to it."];
-      if (mode === "chord") return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
-      // The keys work only while the window list has focus, so they are offered only then.
-      if (document.activeElement === list) return ["Use the arrow keys to choose a window. ", RET, " switches, ", ESC, " closes."];
       return ["Click a window to switch to it."];
     };
     const frontLine = (title) => [`“${title}” is in front.`];
@@ -393,6 +394,7 @@
     addEventListener("blur", () => { if (holding) cancel(); });
 
     list.addEventListener("keydown", (e) => {
+      if (list.classList.contains("is-pointer")) { list.classList.remove("is-pointer"); refreshLine(); }
       if (holding || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key.startsWith("Arrow")) { e.preventDefault(); stopIntro(); arrow(e.key); }
       else if (e.key === "Home" || e.key === "End") { e.preventDefault(); const v = visible(); select(e.key === "Home" ? v[0] : v[v.length - 1]); }
@@ -406,7 +408,9 @@
         returnFocus = pill;
         selectSecond();
         // The list takes focus at once, so the line is written for it (the list reads it as its description).
+        // Opened by a click or a tap (not Return on the capsule), it shows no focus ring until a key is pressed.
         show("pointer", true);
+        list.classList.toggle("is-pointer", e.detail > 0);
         list.focus({ preventScroll: true });
         say(openLine(), false);
         return;
@@ -466,7 +470,7 @@
     touch.addEventListener("change", refreshLine);
     // Focus moving into or out of the window list changes which keys work, so the line follows it.
     list.addEventListener("focus", refreshLine);
-    list.addEventListener("blur", refreshLine);
+    list.addEventListener("blur", () => { list.classList.remove("is-pointer"); refreshLine(); });
 
     bar.hidden = false;
     status.hidden = false;

@@ -361,6 +361,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .tiles:focus { outline: 2px solid var(--spot-ink); outline-offset: 0.4em; }
 /* A click draws no ring. Browsers without :focus-visible (Safari 15.0-15.3) drop this rule and keep the ring. */
 .tiles:focus:not(:focus-visible) { outline: none; }
+/* Opened with a click or a tap, the list has focus but no ring until a key is pressed (demo.js marks it). */
+.tiles.is-pointer:focus { outline: none; }
 .tile { position: relative; border-radius: 0.85em; cursor: pointer; }
 .tile-head { display: flex; align-items: center; gap: 0.38em; min-width: 0; }
 .app-icon { width: 1.35em; height: 1.35em; flex: none; }
@@ -403,7 +405,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
    anything. Browsers without :has() keep the list's own ring. */
 @supports selector(:has(*)) {
   [data-style="app-icons"] .tiles:focus { outline: none; }
-  .switcher[data-style="app-icons"]:has(.tiles:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px #2a1260, inset 0 0 0 1px var(--panel-edge), inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1.4em 3.4em rgb(10 4 30 / 0.42), 0 0.2em 0.6em rgb(10 4 30 / 0.25); }
+  .switcher[data-style="app-icons"]:has(.tiles:focus-visible:not(.is-pointer)) { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px #2a1260, inset 0 0 0 1px var(--panel-edge), inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1.4em 3.4em rgb(10 4 30 / 0.42), 0 0.2em 0.6em rgb(10 4 30 / 0.25); }
 }
 
 /* Titles */

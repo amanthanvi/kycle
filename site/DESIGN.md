@@ -273,7 +273,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   Thumbnails, where a phone under 390px cuts the selected title short, the same chip shows it whole over
   the tile's icon and title.
 - The hover ring is drawn 0.15em inside its tile, so it never touches the selection ring beside it. Focus
-  rings are drawn on :focus and removed after a click only where :focus-visible is known. In App Icons,
+  rings are drawn on :focus and removed after a click only where :focus-visible is known; the list opened by
+  a click or a tap shows no ring until a key is pressed. In App Icons,
   whose glass is clear, keyboard focus rings the whole panel instead, white between two dark bands as on
   the capsule, clear of the title chip (where :has() is known). In forced colours the chosen accent is
   marked by its border, so focus adds an outline set apart from it.
@@ -286,8 +287,9 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   switch to. It is dark and translucent (white text at 7:1 or more over what is behind it): 40px high with
   15px text and 10px from the plate's top and right edges, or 48px with 16px text and 12px on touch screens,
   so its focus ring is always whole. It goes while the switcher is open, when the line says how to use it
-  from where focus is ("Click a window to switch to it." until the window list has focus, then the arrow
-  keys, ↩ and esc), and comes back
+  from where focus is ("Click a window to switch to it." until the window list has focus, then "Click a
+  window, or use the arrow keys. ↩ switches, esc closes."; on touch screens "Tap a window to switch to it."
+  unless a keyboard put focus in the list), and comes back
   600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus).
   Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
 - The one authored motion: once the desktop is ready and the plate is half in view (95% on plates up to
