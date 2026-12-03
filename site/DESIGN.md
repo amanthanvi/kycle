@@ -181,8 +181,10 @@ full-width hairline and padded 3 to 4rem; the styles section follows search with
 openings (free and open source, shortcuts) get 4 to 6rem above them, and the benchmark follows the shortcuts
 as a continuation, 2.5 to 3rem below them with no rule. The first
 screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
-whole plate; the style and accent controls start just below it. On screens 820px tall or less the hero's top
-padding and the space above the demo shrink, so more of the switcher shows. Each section has its own anatomy: a split heading over a wide capture (search), a split
+whole plate; the style and accent controls start just below it. On desktop screens under 900px tall (what
+most Macs give a browser window) the hero's top padding and the space above the demo shrink and the plate gives
+up height, down to 23.5rem, with the switcher sizing itself from it: the whole plate shows with 8px to spare at
+1512 × 870, 1470 × 840, 1440 × 800 and 1280 × 800, and at 1366 × 768 its bottom 11px fall below the fold. Each section has its own anatomy: a split heading over a wide capture (search), a split
 heading over two captures side by side, App Icons and Titles at 7:5 and the same height with one caption (styles), text with a side note (free), steps beside a table
 (install), a ruled card and a two-column list with its side note under the list's intro on wide screens
 (shortcuts), figures with their conditions under them at
