@@ -1,7 +1,6 @@
 // Enhances the page; everything reads and downloads without it.
 (() => {
   const root = document.documentElement;
-  root.classList.add("js");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const touch = matchMedia("(hover: none) and (pointer: coarse)");
 
@@ -89,6 +88,9 @@
   const demo = document.querySelector(".demo");
   const plate = demo && demo.querySelector(".plate");
   if (plate) {
+    // If the script was slow enough that the page already shows its still picture (styles.css), the demo starts
+    // from that picture: the switcher stays open where it is, and the intro is skipped for this visit.
+    const late = getComputedStyle(plate.querySelector(".stage")).visibility === "visible";
     const panel = plate.querySelector(".switcher");
     const list = panel.querySelector(".tiles");
     const hit = plate.querySelector(".desk-hit");
@@ -475,16 +477,20 @@
     list.addEventListener("focus", refreshLine);
     list.addEventListener("blur", () => { list.classList.remove("is-pointer"); refreshLine(); });
 
-    bar.hidden = false;
-    status.hidden = false;
-    plate.dataset.live = "";
     // Until the desktop's pictures are in, the line says so; then, unless the visitor has already changed it, it
     // says what the resting desktop shows (not read out): the window in front, or how to use the open switcher.
     const LOADING = "Loading the demo…";
     const restLine = () => (state === "open" ? openLine() : frontLine(titleOf(tiles.find((t) => t.dataset.win === order[0]))));
-    if (reduceMotion.matches) show("pointer", true);
-    else hide(false);
-    say([LOADING], false);
+    if (late) {
+      introDone = true;
+      plate.classList.add("is-chosen", "has-desk"); // the still's desktop stays drawn, pictures or not
+      show("pointer", true);
+      say(openLine(), false);
+    } else {
+      if (reduceMotion.matches) show("pointer", true);
+      else hide(false);
+      say([LOADING], false);
+    }
 
     // The desktop is shown only once its pictures have decoded (or after 6 s, whatever arrived), and the intro
     // starts 1.2 s after the plate is ready and in view (half of it; on plates of 600px or less, where the
@@ -581,4 +587,8 @@
     lit.clear();
     held.clear();
   });
+
+  // Last, once everything above has run: the page's own styles stop holding the demo back, and a still picture
+  // shown in its place gives way to the live demo.
+  root.classList.add("js");
 })();

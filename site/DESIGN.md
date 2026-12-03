@@ -256,7 +256,15 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   have decoded, so it never shows empty frames, and until then the status line says "Loading the demo…". A
   style, an accent or the ⌥⇥ chord chosen before then shows the switcher at once over the bare dusk (names
   and icons are there; thumbnails fill in as their pictures arrive), and once it closes the windows are drawn
-  as they are, a window still without its picture as its title bar on a blank body.
+  as they are, a window still without its picture as its title bar on a blank body. Before the script has
+  run, the plate is the same bare dusk, with the status line's band and the controls' room (and on touch
+  screens the hero's "Copy link for your Mac") already kept, so nothing moves when it takes over. If it hasn't
+  taken over 1.5s after the page has arrived (4s after the first paint where :has() is missing), because it
+  was blocked, failed or is very slow, the still picture the page shows without JavaScript fades in with that
+  page's caption, and the controls' and the hero button's room is given up. A script that arrives after
+  that takes the still over where it stands: the switcher stays open, the controls appear, and the intro is
+  skipped for that visit. An ordinary load, throttled or not, never shows the still: the script waits for the
+  stylesheet as the first paint does, so it has run before anything is drawn.
 - The open switcher always sits inside the stage under the status line with at least 8px to spare, at every
   width from 320 to 2560px and in every style: thumbnails are sized by the height left as well as the width,
   Titles rows give up padding before the panel grows, and plates from 601 to 720px list the four windows a

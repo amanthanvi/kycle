@@ -244,6 +244,45 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .js .plate.is-chosen:not(.is-ready) .stage { opacity: 1; visibility: visible; }
 .js .plate.is-chosen:not(.is-ready):not(.has-desk) .desk { opacity: 0; visibility: hidden; }
 .js .plate.has-desk:not(.is-ready) .desk { transition: none; }
+/* Until the script has set the demo up, the plate is bare dusk, as while the script loads the pictures, with room
+   kept for the status line and the controls, so nothing moves when it takes over. If it hasn't taken over 1.5 s
+   after the page has arrived (blocked, failed or very slow), the still picture the page shows without JavaScript
+   appears instead, with that page's words; a script arriving later takes the still over where it stands.
+   Browsers without :has() can't tell when the page has arrived, so they wait 4 s from the first paint. */
+html:not(.js) .plate .stage { opacity: 0; visibility: hidden; }
+html:not(.js) .plate .dwin .wt { visibility: hidden; } /* nothing has worked out which titles the switcher covers */
+html:not(.js) .demo-bar { visibility: hidden; overflow: hidden; }
+html:not(.js) .caption .nojs-only { display: inline; visibility: hidden; font-size: 0; }
+html:not(.js):has(body > footer) .plate .stage { animation: still-in 200ms ease-out 1.5s forwards; }
+html:not(.js):has(body > footer) .demo-bar { animation: still-gone 0s 1.5s forwards; }
+html:not(.js):has(body > footer) .caption .js-only, html:not(.js):has(body > footer) .kbd-only { animation: still-gone 0s 1.5s forwards; }
+html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.5s forwards; }
+@supports not selector(:has(*)) {
+  html:not(.js) .plate .stage { animation: still-in 200ms ease-out 4s forwards; }
+  html:not(.js) .demo-bar, html:not(.js) .caption .js-only, html:not(.js) .kbd-only { animation: still-gone 0s 4s forwards; }
+  html:not(.js) .caption .nojs-only { animation: still-in 0s 4s forwards; }
+}
+@keyframes still-in { to { opacity: 1; visibility: visible; font-size: 1em; } }
+@keyframes still-gone { to { visibility: hidden; font-size: 0; height: 0; margin-top: 0; } }
+/* On a touch screen the script puts "Copy link for your Mac" (or "Send to your Mac") first in the hero, above the
+   demo, so its room is kept as well, and given up along with the controls' when the still appears. */
+@media (hover: none) and (pointer: coarse) {
+  html:not(.js) .hero [data-share] { display: inline-flex; visibility: hidden; }
+  html:not(.js):has(body > footer) .hero [data-share] { animation: share-gone 0s 1.5s forwards; }
+  @supports not selector(:has(*)) { html:not(.js) .hero [data-share] { animation: share-gone 0s 4s forwards; } }
+}
+@keyframes share-gone { to { visibility: hidden; width: 0; height: 0; min-width: 0; min-height: 0; padding: 0; border-width: 0; margin-right: calc(-1 * var(--s3)); margin-bottom: calc(-1 * var(--s3)); } }
+/* Plates up to 720px wide show four of the twelve tiles, and the selected one is not among them, so in the
+   still the ring moves to the second tile shown: Kycle opens on the window after the front one. */
+@container demo (max-width: 720px) {
+  html:not(.js) .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
+  @media (forced-colors: active) { html:not(.js) .plate #t-budget { outline-color: Highlight; box-shadow: none; } }
+}
+@supports not (width: 1cqi) {
+  @media (max-width: 819px) {
+    html:not(.js) .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
+  }
+}
 
 /* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
 @supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); --plate-h: clamp(27rem, 40cqi, 29rem); } }
@@ -356,9 +395,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   backdrop-filter: blur(28px) saturate(1.8);
 }
 .plate[data-state="closed"] .switcher { visibility: hidden; }
-/* Before the script runs, the desktop shows on its own; the script opens the switcher over it. Without
-   the script (nojs.css) or with reduced motion, the switcher is open from the first paint. */
-@media (prefers-reduced-motion: no-preference) { .plate:not([data-live]) .switcher { visibility: hidden; } }
 .switcher[data-accent="purple"] { --accent: var(--purple); }
 .switcher[data-accent="orange"] { --accent: var(--orange); }
 /* Graphite has no hue; the app draws the ring in the label colour at 60% instead. */
@@ -544,7 +580,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .h2 { font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
 .h2 .key { font-size: 0.66em; }
 .h2-line { display: block; }
-/* Text for pages with or without the script; nojs.css swaps them. */
+/* Text for pages with or without the script; nojs.css swaps them, and so does the still the demo falls back to. */
 .nojs-only { display: none; }
 .h3 { font-size: 1.125rem; line-height: 1.3; font-weight: 640; font-stretch: 104%; letter-spacing: -0.008em; }
 .lead { margin-top: var(--s4); max-width: 37rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink); }
@@ -778,7 +814,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
+  /* Nothing moves; the still picture the demo falls back to (above) still appears on its delay, without a fade. */
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
 /* Printed, the page becomes the reference card it is modelled on: the default shortcuts and filters on one sheet. */
 @media print {
