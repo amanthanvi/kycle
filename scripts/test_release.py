@@ -439,14 +439,9 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
     def test_attributes_from_outside_the_commit(self):
-        # A clean filter that answers with the committed copy makes an edited file read as unchanged, as long
-        # as its size stays the same (git takes a new size as a change without filtering).
-        source = self.repo / 'src/App.swift'
-        source.parent.mkdir()
-        source.write_text('let edited = 0\n', encoding='utf-8')
-        self.git('add', 'src/App.swift')
-        self.git('commit', '--quiet', '-m', 'Source')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        # They could set a clean filter that makes an edited file read as unchanged to git status. The comparison
+        # with the commit finds such an edit first (test_edit_hidden_by_a_clean_filter); these files are refused
+        # even with no edit, as a second line.
         self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
         for where, attributes in (('.git/info/attributes', self.repo / '.git/info/attributes'),
                                   ('core.attributesFile', self.root / 'attributes'),
@@ -456,14 +451,11 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                     self.git('config', 'core.attributesFile', str(attributes))
                 attributes.parent.mkdir(parents=True, exist_ok=True)
                 attributes.write_text('*.swift filter=committed\n', encoding='utf-8')
-                source.write_text('let edited = 1\n', encoding='utf-8')
                 try:
-                    self.assertEqual(self.git('status', '--porcelain').stdout, '')
                     shown = '.git/info/attributes' if where == '.git/info/attributes' else str(attributes)
                     self.assert_refused(self.release(), f'git reads attributes from {shown}, which is not part of the commit')
                 finally:
                     attributes.write_text('', encoding='utf-8')
-                    source.write_text('let edited = 0\n', encoding='utf-8')
                     if where == 'core.attributesFile':
                         self.git('config', '--unset', 'core.attributesFile')
         # Empty attribute files and a filter that no attribute names are fine (git-lfs sets filter.lfs.* globally).
@@ -504,19 +496,13 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assert_refused(self.release(version='1.1.2'), 'sign_update is missing or not executable')
 
     def test_attributes_from_a_tree(self):
-        # attr.tree and GIT_ATTR_SOURCE make git read attributes from a tree instead of the checkout.
-        source = self.repo / 'src/App.swift'
-        source.parent.mkdir()
-        source.write_text('let edited = 0\n', encoding='utf-8')
-        self.git('add', 'src/App.swift')
-        self.git('commit', '--quiet', '-m', 'Source')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        # attr.tree and GIT_ATTR_SOURCE make git read attributes from a tree instead of the checkout; refused even
+        # with no edit, as in test_attributes_from_outside_the_commit.
         self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
         blob = subprocess.run(['git', 'hash-object', '-w', '--stdin'], cwd=self.repo, env=self.env, input='*.swift filter=committed\n',
                               check=True, capture_output=True, text=True, encoding='utf-8').stdout.strip()
         tree = subprocess.run(['git', 'mktree'], cwd=self.repo, env=self.env, input=f'100644 blob {blob}\t.gitattributes\n',
                               check=True, capture_output=True, text=True, encoding='utf-8').stdout.strip()
-        source.write_text('let edited = 1\n', encoding='utf-8')
         for where in ('attr.tree', 'GIT_ATTR_SOURCE'):
             with self.subTest(where=where):
                 if where == 'attr.tree':
@@ -524,7 +510,6 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                 else:
                     self.env['GIT_ATTR_SOURCE'] = tree
                 try:
-                    self.assertEqual(self.git('status', '--porcelain').stdout, '')
                     self.assert_refused(self.release(), f'{where} is set, so git reads attributes from a tree instead of the '
                                         'checkout, and they could set a filter that makes an edited file read as unchanged')
                 finally:
@@ -544,10 +529,107 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
         return source
 
-    def assert_edit_found_against_the_commit(self):
-        self.assertEqual(self.git('status', '--porcelain').stdout, '')
+    def assert_edit_found_against_the_commit(self, shown='src/App.swift (content)'):
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
         self.assert_refused(self.release(), f'these files differ from commit {self.git("rev-parse", "HEAD").stdout.strip()} '
-                            'though git status reports them unchanged: src/App.swift (1 in all)')
+                            f'as the file system holds them, which git status can miss: {shown} (1 in all). They are '
+                            'compared byte for byte, with their kind and executable bit, whatever git\'s settings say; '
+                            'restore the committed bytes or commit the change')
+
+    def test_executable_bit_changed_where_git_ignores_it(self):
+        # core.fileMode=false: git takes a file's executable bit from the index, whatever the file system says.
+        helper = self.repo / 'scripts/helper.sh'
+        helper.write_text('#!/bin/sh\n', encoding='utf-8')
+        helper.chmod(0o755)
+        self.git('add', 'scripts/helper.sh')
+        self.git('commit', '--quiet', '-m', 'Helper')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        self.git('config', 'core.fileMode', 'false')
+        helper.chmod(0o644)
+        self.assert_edit_found_against_the_commit('scripts/helper.sh (mode 100644, not 100755)')
+        helper.chmod(0o755)
+        self.git('update-index', '--chmod=-x', 'scripts/helper.sh')
+        self.git('commit', '--quiet', '-m', 'Not executable')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        self.assert_edit_found_against_the_commit('scripts/helper.sh (mode 100755, not 100644)')
+
+    def test_edit_hidden_by_a_clean_filter(self):
+        # A clean filter that answers with the committed copy makes an edit read as unchanged, as long as the size
+        # stays the same. Here the tracked .gitattributes names it, so no attribute check applies; from outside the
+        # commit it is found before those checks run.
+        source = self.commit_source()
+        self.git('config', 'filter.committed.clean', 'git show HEAD:%f')
+        for where in ('.gitattributes', '.git/info/attributes'):
+            with self.subTest(where=where):
+                (self.repo / where).write_text('*.swift filter=committed\n', encoding='utf-8')
+                if where == '.gitattributes':
+                    self.git('add', '.gitattributes')
+                    self.git('commit', '--quiet', '-m', 'Filter')
+                    self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n',
+                                         encoding='utf-8')
+                source.write_text('let edited = 1\n', encoding='utf-8')
+                try:
+                    self.assert_edit_found_against_the_commit()
+                finally:
+                    source.write_text('let edited = 0\n', encoding='utf-8')
+                    if where == '.gitattributes':
+                        self.git('rm', '--quiet', '.gitattributes')
+                        self.git('commit', '--quiet', '-m', 'No filter')
+                        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n',
+                                             encoding='utf-8')
+                    else:
+                        (self.repo / where).write_text('', encoding='utf-8')
+
+    def test_line_endings_converted_by_git(self):
+        # core.autocrlf true or input: git reads CRLF as LF, so new line endings read as unchanged once git has
+        # refreshed the index (git add, here).
+        source = self.commit_source()
+        for value in ('true', 'input'):
+            with self.subTest(value=value):
+                self.git('config', 'core.autocrlf', value)
+                source.write_bytes(b'let edited = 0\r\n')
+                self.git('add', 'src/App.swift')
+                try:
+                    self.assert_edit_found_against_the_commit()
+                finally:
+                    self.git('config', '--unset', 'core.autocrlf')
+                    source.write_bytes(b'let edited = 0\n')
+                    self.git('add', 'src/App.swift')
+
+    def test_symbolic_link_replaced_where_git_ignores_links(self):
+        # core.symlinks=false: git takes a file holding a link's target for the link.
+        (self.repo / 'resources').mkdir()
+        (self.repo / 'resources/current').symlink_to('v1')
+        self.git('add', 'resources/current')
+        self.git('commit', '--quiet', '-m', 'Link')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        self.git('config', 'core.symlinks', 'false')
+        (self.repo / 'resources/current').unlink()
+        (self.repo / 'resources/current').write_text('v1', encoding='utf-8')
+        self.assert_edit_found_against_the_commit('resources/current (a file, not a symbolic link)')
+        # Pointed elsewhere, it reads as changed whatever the setting.
+        (self.repo / 'resources/current').unlink()
+        (self.repo / 'resources/current').symlink_to('v2')
+        self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
+
+    def test_untracked_file_hidden_by_an_fsmonitor_hook(self):
+        # With the untracked cache and status.showUntrackedFiles=all, git status lists untracked files from the
+        # cache, which a hook that reports nothing keeps from being refreshed.
+        hook = self.repo.parent / 'fsmonitor-nothing'
+        hook.write_text("#!/bin/sh\nprintf 'token\\0'\n", encoding='utf-8')
+        hook.chmod(0o755)
+        self.commit_source()
+        for name, value in (('core.fsmonitor', str(hook)), ('core.fsmonitorHookVersion', '2'),
+                            ('core.untrackedCache', 'true'), ('status.showUntrackedFiles', 'all')):
+            self.git('config', name, value)
+        self.git('update-index', '--untracked-cache', '--fsmonitor')
+        for _ in range(3):
+            self.git('status', '--porcelain')
+        (self.repo / 'src/Extra.swift').write_text('let extra = 1\n', encoding='utf-8')
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.assert_refused(self.release(), 'these files are untracked, though git status doesn\'t list them: '
+                            'src/Extra.swift (1 in all). An fsmonitor hook with the untracked cache can hide them; '
+                            'commit or remove them')
 
     def test_status_set_to_look_at_less(self):
         # With core.checkStat=minimal and core.trustctime=false, an edit that keeps a file's size and modification

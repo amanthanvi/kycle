@@ -100,30 +100,95 @@ require_clean_tree() {
     # status.showUntrackedFiles=no would otherwise hide untracked files.
     status="$(git status --porcelain --untracked-files=all)" || die "could not check the working tree"
     [ -z "$status" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
-    # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S. The new
-    # index below makes these flags moot; this check stays for its clearer message.
+    # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S. The
+    # comparison with the commit below makes these flags moot; this check stays for its clearer message.
     hidden="$(git -c core.quotePath=false ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" \
         || die "could not list the tracked files"
     [ -z "$hidden" ] || die "git is set to ignore changes to these tracked files (assume-unchanged or skip-worktree)," \
         "so the clean-tree check can't see them: $(first_few "$hidden"). Clear that with" \
         "git update-index --no-assume-unchanged --no-skip-worktree <file>"
-    # git status trusts the stat data in the checkout's index, so an edit that keeps a file's size in the same
-    # second as its last update, core.checkStat or core.trustctime set to compare less, an fsmonitor hook or an
-    # index edited by hand can each leave an edit out. An index read from the commit has no stat data and no
-    # flags, so git reads every tracked file, which makes all of those moot. A clean filter still applies to it:
-    # the attribute checks in require_no_hidden_build_inputs cover that.
-    rm -f "$SCRATCH/index"
-    GIT_INDEX_FILE="$SCRATCH/index" git read-tree "$COMMIT" || die "could not read commit $COMMIT into a new index"
-    GIT_INDEX_FILE="$SCRATCH/index" git -c core.fsmonitor=false status --porcelain -z --untracked-files=all \
-        > "$SCRATCH/status" || die "could not compare the working tree with commit $COMMIT"
+    # git status takes untracked files from the untracked cache when status.showUntrackedFiles=all, and an
+    # fsmonitor hook that reports nothing keeps the cache from being refreshed. git ls-files uses neither.
+    git ls-files -z --others --exclude-standard > "$SCRATCH/untracked" || die "could not list the untracked files"
     hidden=""
     while IFS= read -r -d '' path; do
-        hidden="$hidden$(shown_path "${path:3}")"$'\n'
-    done < "$SCRATCH/status"
+        hidden="$hidden$(shown_path "$path")"$'\n'
+    done < "$SCRATCH/untracked"
     hidden="${hidden%$'\n'}"
-    [ -z "$hidden" ] || die "these files differ from commit $COMMIT though git status reports them unchanged:" \
-        "$(first_few "$hidden"). git's index records them as unchanged; git read-tree HEAD rebuilds it, and git" \
-        "status then shows the change"
+    [ -z "$hidden" ] || die "these files are untracked, though git status doesn't list them: $(first_few "$hidden")." \
+        "An fsmonitor hook with the untracked cache can hide them; commit or remove them"
+    compare_with_commit
+}
+
+# Compares the working tree with commit $COMMIT as the file system holds it. Every folder, file and symbolic link
+# in the commit must be there as that kind of thing, a file with the commit's executable bit as test -x sees it,
+# and a file's bytes or a link's target must hash to the commit's blob with git hash-object --no-filters. git
+# status can't serve here, even against an index read from the commit: it takes a file whose stat data matches
+# the index as unchanged (an edit in the same second, core.checkStat, core.trustctime, an fsmonitor hook, an
+# index edited by hand), and it reads files through settings that can make an edit read as unchanged:
+# core.fileMode=false (the executable bit), core.autocrlf and the text, eol and working-tree-encoding attributes,
+# core.symlinks=false (a link replaced by a file holding its target) and clean filters, none of which
+# --no-filters applies. So attributes can't hide an edit from this; the checks on them in
+# require_no_hidden_build_inputs are a second line.
+compare_with_commit() {
+    local entry path expected actual target differ=""
+    git ls-tree -r -t -z --full-tree "$COMMIT" > "$SCRATCH/tree" || die "could not list the files of commit $COMMIT"
+    # Files are hashed in one process, one path per line; paths it would misread (--stdin-paths unquotes a leading
+    # double quote and drops a trailing CR, and a newline ends a path) are hashed one at a time.
+    while IFS= read -r -d '' entry; do
+        path="${entry#*$'\t'}"
+        expected="${entry%%$'\t'*}"
+        expected="${expected##* }"
+        case "$entry" in
+            "040000 tree "*)
+                [ -d "$path" ] && [ ! -L "$path" ] && continue
+                differ="$differ$(shown_path "$path") ($(kind_at "$path"), not a folder)"$'\n' ;;
+            "120000 blob "*)
+                if [ -L "$path" ]; then
+                    target="$(readlink -- "$path")" || die "could not read the symbolic link $path"
+                    actual="$(printf '%s' "$target" | git hash-object --no-filters --stdin)" || die "could not hash $path"
+                    [ "$actual" = "$expected" ] || differ="$differ$(shown_path "$path") (target)"$'\n'
+                    continue
+                fi
+                differ="$differ$(shown_path "$path") ($(kind_at "$path"), not a symbolic link)"$'\n' ;;
+            "100644 blob "* | "100755 blob "*)
+                if [ -L "$path" ] || [ ! -f "$path" ]; then
+                    differ="$differ$(shown_path "$path") ($(kind_at "$path"), not a file)"$'\n'
+                elif [ -x "$path" ] && [ "${entry%% *}" = 100644 ]; then
+                    differ="$differ$(shown_path "$path") (mode 100755, not 100644)"$'\n'
+                elif [ ! -x "$path" ] && [ "${entry%% *}" = 100755 ]; then
+                    differ="$differ$(shown_path "$path") (mode 100644, not 100755)"$'\n'
+                else
+                    case "$path" in
+                        \"* | *[[:cntrl:]]*)
+                            actual="$(git hash-object --no-filters -- "$path")" || die "could not hash $path"
+                            [ "$actual" = "$expected" ] || differ="$differ$(shown_path "$path") (content)"$'\n' ;;
+                        *) printf '%s\n' "$path" >&3; printf '%s %s\n' "$expected" "$path" >&4 ;;
+                    esac
+                fi ;;
+            *) differ="$differ$(shown_path "$path") (a submodule, which a release can't hold)"$'\n' ;;
+        esac
+    done < "$SCRATCH/tree" 3> "$SCRATCH/hash-paths" 4> "$SCRATCH/hash-expected"
+    git hash-object --no-filters --stdin-paths < "$SCRATCH/hash-paths" > "$SCRATCH/hash-actual" \
+        || die "could not read the files of commit $COMMIT in the working tree"
+    while IFS= read -r entry; do
+        IFS= read -r actual <&3 || actual=""
+        [ "$actual" = "${entry%% *}" ] || differ="$differ$(shown_path "${entry#* }") (content)"$'\n'
+    done < "$SCRATCH/hash-expected" 3< "$SCRATCH/hash-actual"
+    differ="${differ%$'\n'}"
+    [ -z "$differ" ] || die "these files differ from commit $COMMIT as the file system holds them, which git status can" \
+        "miss: $(first_few "$differ"). They are compared byte for byte, with their kind and executable bit, whatever" \
+        "git's settings say; restore the committed bytes or commit the change"
+}
+
+# What is at $1, for a message.
+kind_at() {
+    if [ -L "$1" ]; then echo "a symbolic link"
+    elif [ -d "$1" ]; then echo "a folder"
+    elif [ -f "$1" ]; then echo "a file"
+    elif [ -e "$1" ]; then echo "neither a file nor a folder"
+    else echo "missing"
+    fi
 }
 
 # $1 for a message: as it is, or, if it holds a double quote, a backslash or a control character, quoted and
@@ -147,9 +212,10 @@ shown_path() {
 # Names the first few lines of $1 and how many there are.
 first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' -)" "$(wc -l <<< "$1" | tr -d ' ')"; }
 
-# Build inputs that the clean-tree check doesn't see. It trusts a clean filter, which attributes from outside
-# the commit can set up to make an edited file read as unchanged; and it skips ignored files, which the build
-# can still read where it takes whatever a folder holds:
+# Build inputs that the clean-tree check doesn't see: ignored files, which the build can still read where it
+# takes whatever a folder holds. And, as a second line behind its byte comparison, attributes from outside the
+# commit, which can set up a clean filter that makes an edited file read as unchanged to git status.
+# The folders read whole:
 # - vendor/: SwiftPM compiles every source under vendor/Sparkle and vendor/ShortcutRecorder, and
 #   copy_sparkle_helpers.sh copies vendor/Sparkle/Helpers/Updater.app whole with cp -R;
 # - resources/ has a folder reference and asset catalogs, src/ headers (one beside an importing file shadows
@@ -166,9 +232,8 @@ first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' 
 # set only CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM. So are the .DS_Store files Finder leaves in any folder
 # it shows, except under vendor/: nothing compiles them and Xcode's copy of a folder reference leaves them
 # out, but cp -R doesn't.
-# Not covered: a filter named by the tracked .gitattributes and defined in local config (Kycle's names only
-# a diff driver, which status doesn't use), git's system-wide attributes file, environment variables that
-# point git at another repository or work tree, and what the build reads from outside the checkout.
+# Not covered: environment variables that point git at another repository or work tree, and what the build
+# reads from outside the checkout.
 require_no_hidden_build_inputs() {
     local hidden attributes path tracked
     # Not filter.* settings alone: they do nothing until an attribute names them, and git-lfs sets them globally.
@@ -470,7 +535,7 @@ fi
 LOCKED=yes
 echo "pid $$, started $(date -u '+%Y-%m-%d %H:%M:%S UTC')" > "$LOCK/owner"
 
-# Before the first clean-tree check, which reads the commit into a new index here.
+# Before the first clean-tree check, which keeps its lists of files here.
 SCRATCH="$(mktemp -d "$RELEASE_DIR/scratch.XXXXXXXX")"
 
 step "Checking the working tree and origin/main"
