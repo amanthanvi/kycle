@@ -1010,7 +1010,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     private func scrollToFirstMatch(in section: SettingsSection) {
         let rightToLeft = App.shared.userInterfaceLayoutDirection == .rightToLeft
         guard isVisible, !SettingsSearch.isQueryEmpty(searchQuery),
-              let match = section.search.firstMatch(searchQuery, in: sectionsDocumentView, rightToLeft: rightToLeft) else { return }
+              let match = section.search.firstMatch(searchQuery, in: section.container, rightToLeft: rightToLeft) else { return }
         isProgrammaticScrollInProgress = true
         defer { isProgrammaticScrollInProgress = false }
         match.scrollToVisible(match.bounds)

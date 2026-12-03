@@ -23,7 +23,7 @@ not appending — keeps highlight targets in sync with the live rows.
   targets), and newly-added rows become searchable immediately.
 - `highlightMatches` / `clearHighlights` drive both base and dynamic targets.
 - A section with no dynamic content behaves exactly like its base.
-- `firstMatch` is where the section's first match sits: of the highlight targets the query matches, the shown view a reader reaches first in the section's top-down document space, top to bottom, then from the leading edge (the right one in a right-to-left language). Hidden views and targets with no view do not count; text matched without a highlight of its own (a plain button's title, the text views in About) has no place. Called after `highlightMatches`, a row the search showed counts like any other.
+- `firstMatch` is where the section's first match sits: of the highlight targets the query matches, the shown view in the section a reader reaches first. Hidden views, views no longer in the section (a target outlives the rows it highlighted when they are rebuilt, as the Exceptions pattern fields are) and targets with no view do not count; text matched without a highlight of its own (a plain button's title) has no place. Reading order is top to bottom, then from the leading edge (the right one in a right-to-left language), in the section's layout: a row in a list with its own scroll view ranks where the list sits, then where the row sits in the list, so the list's scroll offset never moves it above the heading or below what follows the list. Frames whose top edges or centres are within 4 points sit on one row, so a label leads the taller control beside it. Called after `highlightMatches`, a row the search showed counts like any other.
 
 ## Test scenarios
 
@@ -36,5 +36,7 @@ Mirrors `SettingsSectionSearchContentTests.swift` 1:1.
 - **testSetDynamicReplacesAndDropsStaleTargets** — re-publishing recreated rows replaces the dynamic part: the new rows match and highlight, the previous rows are gone (the "rebuilt Shortcut N rows still highlight" regression).
 - **testSetDynamicReplaceDoesNotAccumulate** — replacing dynamic content twice leaves only the latest set, never the union.
 - **testClearHighlightsClearsDynamicTargets** — `clearHighlights` reverts dynamic targets too.
-- **testFirstMatchIsTheTopmostShownHighlightedView** — the highest matching label wins over one registered earlier, a nested label is placed in the section's space, a hidden label and a target with no view do not count, and a label once shown does; no match, no place.
-- **testReadingOrderGoesDownThenFromTheLeadingEdge** — a higher frame comes first; on one line the left one, or the right one right-to-left; no frame, no index.
+- **testFirstMatchIsTheTopmostShownHighlightedView** — the highest matching label wins over one registered earlier and over a nested label that sits higher in its own group but lower in the section; a label in a hidden row and a target with no view do not count, and the label once its row is shown does; no match, no place.
+- **testAMatchNoLongerInTheSectionDoesNotCount** — a label removed from the section, and one in the same window outside the section, do not count, though both sit higher.
+- **testAListRowRanksByTheListNotByItsScrollOffset** — a list row scrolled above the heading still ranks after it, and a row far down the list ranks before what follows the list.
+- **testReadingOrderGoesDownThenFromTheLeadingEdge** — a higher row comes first; a label leads the control on its row whose top is two points higher and centre one point lower, and right-to-left the control leads; tops within the tolerance or centres within it each make one row; positions compare level by level; no frame, no index.

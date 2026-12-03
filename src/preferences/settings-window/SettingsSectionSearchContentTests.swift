@@ -113,37 +113,98 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         override var isFlipped: Bool { true }
     }
 
-    /// The place a search scrolls to is the highlighted view a reader reaches first: neither the first one registered,
-    /// nor a hidden one, nor a target that highlights nothing itself. A row shown by the search counts once shown.
-    func testFirstMatchIsTheTopmostShownHighlightedView() {
-        let space = FlippedView(frame: NSRect(x: 0, y: 0, width: 400, height: 600))
-        let group = FlippedView(frame: NSRect(x: 0, y: 60, width: 400, height: 300))
-        space.addSubview(group)
-        func label(_ title: String, _ frame: NSRect, in parent: NSView) -> NSTextField {
-            let label = NSTextField(labelWithString: title)
-            label.frame = frame
-            parent.addSubview(label)
-            return label
-        }
-        let lower = label("Show windows", NSRect(x: 0, y: 300, width: 100, height: 20), in: space)
-        let higher = label("Window title", NSRect(x: 200, y: 40, width: 100, height: 20), in: group)
-        let behindDisclosure = label("Minimize window", NSRect(x: 0, y: 10, width: 100, height: 20), in: space)
-        let unrelated = label("Appearance", NSRect(x: 0, y: 0, width: 100, height: 20), in: space)
-        behindDisclosure.isHidden = true
-        let disclosure = SettingsSearchHighlightTarget({ _ in true }, {}, {})
-        let content = SettingsSectionSearchContent(strings: [], targets: [disclosure] + [lower, higher, behindDisclosure, unrelated].map { target(for: $0) })
-        XCTAssertIdentical(content.firstMatch("window", in: space, rightToLeft: false), higher, "100 points down, inside its group")
-        behindDisclosure.isHidden = false
-        XCTAssertIdentical(content.firstMatch("window", in: space, rightToLeft: false), behindDisclosure)
-        XCTAssertNil(content.firstMatch("zzzzz", in: space, rightToLeft: false))
+    /// A section as Settings builds one: a plain, bottom-up view, in a window that is never shown.
+    private func makeSection() -> NSView {
+        _ = NSApplication.shared
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 600), styleMask: [], backing: .buffered, defer: true)
+        let section = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 600))
+        window.contentView = section
+        return section
     }
 
-    /// Top to bottom first; on one line, from the leading edge, which is the right one in a right-to-left language.
+    /// Adds `view` to `parent` with its top edge `top` points below the parent's, whichever way the parent is flipped.
+    @discardableResult
+    private func place<View: NSView>(_ view: View, top: CGFloat, x: CGFloat = 0, height: CGFloat = 20, in parent: NSView) -> View {
+        view.frame = NSRect(x: x, y: parent.isFlipped ? top : parent.bounds.height - top - height, width: 100, height: height)
+        parent.addSubview(view)
+        return view
+    }
+
+    /// The place a search scrolls to is the highlighted view a reader reaches first: neither the first one registered,
+    /// nor one in a hidden row, nor a target that highlights nothing itself; a row shown by the search counts once
+    /// shown. Frames are compared in the section's space: the nested label sits higher than the plain one in its own.
+    func testFirstMatchIsTheTopmostShownHighlightedView() {
+        let section = makeSection()
+        let group = place(NSView(), top: 200, height: 300, in: section)
+        let nested = place(NSTextField(labelWithString: "Window title"), top: 10, in: group)
+        let higher = place(NSTextField(labelWithString: "Show windows"), top: 100, in: section)
+        let row = place(NSView(), top: 10, height: 40, in: section)
+        let behindDisclosure = place(NSTextField(labelWithString: "Minimize window"), top: 10, in: row)
+        let unrelated = place(NSTextField(labelWithString: "Appearance"), top: 0, in: section)
+        row.isHidden = true
+        let disclosure = SettingsSearchHighlightTarget({ _ in true }, {}, {})
+        let content = SettingsSectionSearchContent(strings: [], targets: [disclosure] + [nested, higher, behindDisclosure, unrelated].map { target(for: $0) })
+        XCTAssertIdentical(content.firstMatch("window", in: section, rightToLeft: false), higher, "100 points down, above the nested label at 210")
+        row.isHidden = false
+        XCTAssertIdentical(content.firstMatch("window", in: section, rightToLeft: false), behindDisclosure)
+        XCTAssertNil(content.firstMatch("zzzzz", in: section, rightToLeft: false))
+    }
+
+    /// A target outlives the row it highlighted when the rows are rebuilt (the Exceptions pattern fields): its view, out
+    /// of the section or out of any window, does not count.
+    func testAMatchNoLongerInTheSectionDoesNotCount() {
+        let section = makeSection()
+        let rebuilt = place(NSTextField(labelWithString: "Debug window"), top: 0, in: section)
+        rebuilt.removeFromSuperview()
+        let sibling = NSView(frame: section.bounds)
+        section.window?.contentView?.superview?.addSubview(sibling)
+        let elsewhere = place(NSTextField(labelWithString: "Other window"), top: 0, in: sibling)
+        let live = place(NSTextField(labelWithString: "Window title"), top: 300, in: section)
+        XCTAssertNotNil(elsewhere.window)
+        let content = SettingsSectionSearchContent(strings: [], targets: [rebuilt, elsewhere, live].map { target(for: $0) })
+        XCTAssertIdentical(content.firstMatch("window", in: section, rightToLeft: false), live)
+    }
+
+    /// A row in a list with its own scroll view (the Exceptions list, the shortcut list) ranks where the list sits and
+    /// then where the row sits in it: scrolled up, it stays below the heading; far down the list, it stays above what
+    /// follows the list.
+    func testAListRowRanksByTheListNotByItsScrollOffset() {
+        let section = makeSection()
+        let heading = place(NSTextField(labelWithString: "Window rules"), top: 0, in: section)
+        let list = place(NSScrollView(), top: 40, height: 200, in: section)
+        let rows = FlippedView(frame: NSRect(x: 0, y: 0, width: 100, height: 800))
+        list.documentView = rows
+        let scrolledAbove = place(NSTextField(labelWithString: "Safari window"), top: 150, in: rows)
+        let farDown = place(NSTextField(labelWithString: "Mail window"), top: 700, in: rows)
+        let afterList = place(NSTextField(labelWithString: "Window title"), top: 300, in: section)
+        list.contentView.scroll(to: NSPoint(x: 0, y: 250))
+        list.reflectScrolledClipView(list.contentView)
+        XCTAssertLessThan(scrolledAbove.convert(scrolledAbove.bounds, to: heading).maxY, 0, "scrolled above the heading on screen")
+        let headingAndRow = SettingsSectionSearchContent(strings: [], targets: [scrolledAbove, heading].map { target(for: $0) })
+        XCTAssertIdentical(headingAndRow.firstMatch("window", in: section, rightToLeft: false), heading)
+        let rowAndAfter = SettingsSectionSearchContent(strings: [], targets: [afterList, farDown].map { target(for: $0) })
+        XCTAssertIdentical(rowAndAfter.firstMatch("window", in: section, rightToLeft: false), farDown)
+    }
+
+    /// Top to bottom first; frames whose tops or centres are within a few points sit on one row, where the leading edge
+    /// comes first, which is the right one in a right-to-left language. Positions compare level by level.
     func testReadingOrderGoesDownThenFromTheLeadingEdge() {
-        let line = [CGRect(x: 200, y: 50, width: 50, height: 20), CGRect(x: 10, y: 50, width: 50, height: 20)]
-        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder(line, rightToLeft: false), 1)
-        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder(line, rightToLeft: true), 0)
-        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([CGRect(x: 0, y: 80, width: 50, height: 20)] + line, rightToLeft: false), 2)
+        let control = CGRect(x: 200, y: 48, width: 80, height: 24)
+        let label = CGRect(x: 10, y: 50, width: 60, height: 18)
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[control], [label]], rightToLeft: false), 1,
+                       "the label leads its row though the control's top is two points higher and its centre one point lower")
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[control], [label]], rightToLeft: true), 0)
+        let tall = CGRect(x: 200, y: 40, width: 80, height: 40)
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[tall], [CGRect(x: 10, y: 52, width: 60, height: 16)]], rightToLeft: false), 1,
+                       "centres within the tolerance: one row, though the tops are twelve points apart")
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[tall], [CGRect(x: 10, y: 42, width: 60, height: 16)]], rightToLeft: false), 1,
+                       "tops within the tolerance: one row, though the centres are ten points apart")
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[CGRect(x: 0, y: 80, width: 50, height: 20)], [control]], rightToLeft: false), 1)
+        let list = CGRect(x: 0, y: 40, width: 100, height: 200)
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[CGRect(x: 0, y: 300, width: 50, height: 20)],
+                                                                         [list, CGRect(x: 0, y: 700, width: 50, height: 20)]], rightToLeft: false), 1)
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[list, CGRect(x: 0, y: 700, width: 50, height: 20)],
+                                                                         [list, CGRect(x: 0, y: 150, width: 50, height: 20)]], rightToLeft: false), 1)
         XCTAssertNil(SettingsSectionSearchContent.firstInReadingOrder([], rightToLeft: false))
     }
 
