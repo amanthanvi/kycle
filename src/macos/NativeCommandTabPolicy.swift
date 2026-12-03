@@ -136,15 +136,21 @@ final class NativeCommandTabWrites {
     }
 
     /// Waits up to `bound` for the writes under way, then runs `write`. A write still under way after the bound may land
-    /// before or after this one. Every exit path that writes calls this, a second one included. It polls with
-    /// `nanosleep`, since a lock, a semaphore or a dispatch group is not safe in a signal handler. `write` itself runs
-    /// without a bound: it is what gives ⌘⇥ back.
+    /// before or after this one. Every exit path that writes calls this, a second one included. The crash handler runs
+    /// it, so it reads the time with `clock_gettime` and pauses with `poll`, both on POSIX's list of calls safe in a
+    /// signal handler, though neither is on the shorter list in macOS's `sigaction(2)`; a lock, a semaphore or a dispatch
+    /// group is on neither. `write` itself runs without a bound: it is what gives ⌘⇥ back.
     func writeAtExit(waitingAtMost bound: TimeInterval, _ write: () -> Void) {
-        let deadline = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + UInt64(bound * 1_000_000_000)
-        var pause = timespec(tv_sec: 0, tv_nsec: 1_000_000)
-        while AtomicWordLoad(underWay) > 0, clock_gettime_nsec_np(CLOCK_UPTIME_RAW) < deadline {
-            nanosleep(&pause, nil)
+        let deadline = Self.monotonicNanoseconds() + UInt64(bound * 1_000_000_000)
+        while AtomicWordLoad(underWay) > 0, Self.monotonicNanoseconds() < deadline {
+            _ = poll(nil, 0, 1)
         }
         write()
+    }
+
+    private static func monotonicNanoseconds() -> UInt64 {
+        var now = timespec()
+        _ = clock_gettime(CLOCK_MONOTONIC, &now)
+        return UInt64(now.tv_sec) * 1_000_000_000 + UInt64(now.tv_nsec)
     }
 }
