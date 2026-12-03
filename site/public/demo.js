@@ -257,7 +257,9 @@
       hit.hidden = false;
       markCovered();
       if (listHadFocus) {
-        const back = returnFocus && returnFocus.isConnected && returnFocus.offsetParent !== null ? returnFocus : pill;
+        let back = returnFocus && returnFocus.isConnected && returnFocus.offsetParent !== null ? returnFocus : pill;
+        // Opened from a style or accent, focus goes back to the one that is checked now.
+        if (back.getAttribute("role") === "radio") back = back.parentElement.querySelector('[aria-checked="true"]') || back;
         back.focus({ preventScroll: true });
         requestAnimationFrame(() => keepClear(back)); // after the status line has its new words (and height)
       }
@@ -318,6 +320,7 @@
     let leadIn = false;
     let introDone = false;
     const stopIntro = () => {
+      if (leadIn || intro.length) hit.classList.remove("is-waiting"); // the visitor cancelled it: the capsule comes back
       introDone = true;
       clearTimeout(introPlanned);
       leadIn = false;
@@ -396,8 +399,8 @@
     list.addEventListener("keydown", (e) => {
       if (list.classList.contains("is-pointer")) { list.classList.remove("is-pointer"); refreshLine(); }
       if (holding || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key.startsWith("Arrow")) { e.preventDefault(); stopIntro(); arrow(e.key); }
-      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); const v = visible(); select(e.key === "Home" ? v[0] : v[v.length - 1]); }
+      if (e.key.startsWith("Arrow")) { e.preventDefault(); stopIntro(); arrow(e.key); keepClear(selected); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); const v = visible(); select(e.key === "Home" ? v[0] : v[v.length - 1]); keepClear(selected); }
       else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stopIntro(); switchTo(selected); }
     });
 
@@ -495,18 +498,24 @@
       if (status.textContent === LOADING) say(restLine(), false);
       if (introDone || reduceMotion.matches) return;
       const need = () => (plate.offsetWidth <= 600 ? 0.95 : 0.5);
+      if (state === "closed" && seenShare() >= need()) hit.classList.add("is-waiting"); // before the observer's first report
       const io = new IntersectionObserver((entries) => {
         const e = entries[entries.length - 1];
         if (intro.length) { if (!e.isIntersecting || e.intersectionRatio < 0.5) stopIntro(); return; }
         clearTimeout(introPlanned);
+        if (leadIn) hit.classList.remove("is-waiting");
         leadIn = false;
         if (introDone) { io.disconnect(); return; }
         if (!e.isIntersecting || e.intersectionRatio < need()) return;
+        // While the intro is planned, the capsule waits, so it doesn't show for a second and then vanish.
         leadIn = true;
+        hit.classList.add("is-waiting");
         introPlanned = setTimeout(() => {
           leadIn = false;
+          const go = !(introDone || state !== "closed" || holding || reduceMotion.matches) && seenShare() >= need() - 0.01;
+          if (!go) hit.classList.remove("is-waiting");
           if (introDone || state !== "closed" || holding || reduceMotion.matches) { io.disconnect(); return; }
-          if (seenShare() < need() - 0.01) return;
+          if (!go) return;
           introDone = true;
           playIntro();
         }, 1200);
