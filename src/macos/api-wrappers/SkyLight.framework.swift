@@ -125,15 +125,15 @@ func restoreNativeCommandTabOnExit(isCrashing: Bool) {
 }
 
 /// For the running-applications observer, with the apps that quit: AltTab or another Kycle may have left the setting
-/// wrong for this instance's shortcuts (`NativeCommandTabPolicy.reappliesAfterQuitOf`). The identifiers are
+/// wrong for this instance's shortcuts (`NativeCommandTabPolicy.reapplyCauses`). The identifiers are
 /// LaunchServices reads, thread safe per `NSWorkspace.h` (`src/main-thread-ipc.md`), so they are read off the main thread.
 func reapplyNativeCommandTab(afterQuitOf apps: [NSRunningApplication]) {
     DispatchQueue.global(qos: .userInitiated).async {
-        let bundleIdentifiers = apps.map(\.bundleIdentifier)
-        guard NativeCommandTabPolicy.reappliesAfterQuitOf(bundleIdentifiers, ownBundleIdentifier: App.bundleIdentifier) else { return }
+        let causes = NativeCommandTabPolicy.reapplyCauses(amongQuit: apps.map(\.bundleIdentifier), ownBundleIdentifier: App.bundleIdentifier)
+        guard !causes.isEmpty else { return }
         DispatchQueue.main.async {
             guard !nativeCommandTabWrites.hasExitBegun else { return }
-            Logger.info { "\(bundleIdentifiers.compactMap { $0 }) quit; applying Kycle's command+tab state again" }
+            Logger.info { "\(causes) quit; applying Kycle's command+tab state again" }
             ControlsTab.toggleNativeCommandTabIfNeeded()
         }
     }

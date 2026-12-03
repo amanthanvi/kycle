@@ -4,22 +4,25 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     private let kycle = NativeCommandTabPolicy.releaseBundleIdentifier
     private let development = NativeCommandTabPolicy.developmentBundleIdentifier
 
-    /// AltTab's quit gives ⌘⇥ back to macOS, so Kycle writes its own state again; other apps quitting change nothing.
+    /// AltTab's quit gives ⌘⇥ back to macOS, so Kycle writes its own state again, naming AltTab alone as the cause;
+    /// other apps quitting change nothing.
     func testAltTabQuittingMakesKycleReapplyItsState() {
-        XCTAssertTrue(NativeCommandTabPolicy.reappliesAfterQuitOf(["com.apple.Safari", AltTabSettingsImport.bundleIdentifier], ownBundleIdentifier: kycle))
-        XCTAssertFalse(NativeCommandTabPolicy.reappliesAfterQuitOf(["com.apple.Safari", nil], ownBundleIdentifier: kycle))
-        XCTAssertFalse(NativeCommandTabPolicy.reappliesAfterQuitOf([], ownBundleIdentifier: kycle))
-        XCTAssertFalse(NativeCommandTabPolicy.reappliesAfterQuitOf([AltTabSettingsImport.bundleIdentifier], ownBundleIdentifier: AltTabSettingsImport.bundleIdentifier),
+        let altTab = AltTabSettingsImport.bundleIdentifier
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["com.apple.Safari", altTab, nil], ownBundleIdentifier: kycle), [altTab])
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["com.apple.Safari", nil], ownBundleIdentifier: kycle), [])
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [], ownBundleIdentifier: kycle), [])
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [altTab], ownBundleIdentifier: altTab), [],
                        "a build still carrying AltTab's identifier saw itself quit")
     }
 
     /// Another Kycle quitting, in either order, makes the one left write its own state again: the one that quit
     /// wrote the setting for shortcuts this one cannot see.
     func testAnotherKycleQuittingMakesTheOneLeftReapplyItsState() {
-        XCTAssertTrue(NativeCommandTabPolicy.reappliesAfterQuitOf([development], ownBundleIdentifier: kycle), "a development build quit")
-        XCTAssertTrue(NativeCommandTabPolicy.reappliesAfterQuitOf([kycle], ownBundleIdentifier: development), "the installed app quit")
-        XCTAssertTrue(NativeCommandTabPolicy.reappliesAfterQuitOf([development], ownBundleIdentifier: development), "another development build quit")
-        XCTAssertFalse(NativeCommandTabPolicy.reappliesAfterQuitOf(["\(development).perf"], ownBundleIdentifier: kycle),
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [development], ownBundleIdentifier: kycle), [development], "a development build quit")
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [kycle], ownBundleIdentifier: development), [kycle], "the installed app quit")
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [development], ownBundleIdentifier: development), [development],
+                       "another development build quit")
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["\(development).perf"], ownBundleIdentifier: kycle), [],
                        "a benchmark build never writes the setting")
     }
 

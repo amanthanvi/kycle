@@ -11,22 +11,22 @@ enum NativeCommandTabPolicy {
     static let developmentBundleIdentifier = "com.amanthanvi.kycle.dev"
     private static let kycleBundleIdentifiers: Set<String?> = [releaseBundleIdentifier, developmentBundleIdentifier]
 
-    /// Whether an app that just quit may have left the setting wrong for this instance's shortcuts, so this instance
-    /// writes its own state again:
+    /// The apps among those that just quit that may have left the setting wrong for this instance's shortcuts, so this
+    /// instance writes its own state again when there is any:
     /// - AltTab turns both keys back on whenever it quits (`setNativeCommandTabEnabled(true)` in its
     ///   `applicationWillTerminate`, AltTab 11.10.2 `src/App.swift`), including when Kycle asked it to.
     /// - Another Kycle (the installed app and a development build, whichever quits first) wrote the setting for its
     ///   own shortcuts, which this one cannot see, and may turn it back on as it quits. This process is never among
     ///   the apps that quit, so a Kycle identifier there is always another instance.
-    static func reappliesAfterQuitOf(_ bundleIdentifiers: [String?], ownBundleIdentifier: String) -> Bool {
-        bundleIdentifiers.contains {
+    static func reapplyCauses(amongQuit bundleIdentifiers: [String?], ownBundleIdentifier: String) -> [String] {
+        bundleIdentifiers.compactMap { $0 }.filter {
             kycleBundleIdentifiers.contains($0) || AltTabRunningNoticePolicy.isAltTab($0, ownBundleIdentifier: ownBundleIdentifier)
         }
     }
 
     /// A development build that exits while the installed Kycle runs leaves the setting alone. It cannot see the
     /// installed Kycle's shortcuts: leaving it is right when those claim ⌘⇥, and when they do not, the installed
-    /// Kycle writes its own state again once it sees this build gone (`reappliesAfterQuitOf`). A process carrying
+    /// Kycle writes its own state again once it sees this build gone (`reapplyCauses`). A process carrying
     /// the release identifier is the installed Kycle unless it is this one.
     ///
     /// A crash turns ⌘⇥ back on without asking who else runs: the crash may have stopped a thread inside
@@ -40,7 +40,7 @@ enum NativeCommandTabPolicy {
 
 /// Makes an exit path's write to the setting the last one. On TERM, INT or HUP, `emergencyCleanup` writes it from the
 /// signal queue and then waits up to five seconds for screen captures while the main thread runs on, so a re-apply
-/// after a quit (`reappliesAfterQuitOf`) could switch ⌘⇥ off again just before the process ends.
+/// after a quit (`reapplyCauses`) could switch ⌘⇥ off again just before the process ends.
 final class NativeCommandTabWrites {
     /// Recursive: the crash paths run on the crashing thread, which may be inside a write.
     private let lock = NSRecursiveLock()
