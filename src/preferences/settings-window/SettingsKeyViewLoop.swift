@@ -45,3 +45,22 @@ enum SettingsKeyViewLoop {
         view.subviews.forEach { collect($0, canBecomeKey, &result) }
     }
 }
+
+/// A window whose Tab order is `SettingsKeyViewLoop` (`SettingsWindow`).
+protocol SettingsKeyViewLoopWindow: AnyObject {
+    func keyViewNeighbour(of view: NSView?, forward: Bool) -> NSView?
+}
+
+/// The editable text field for Settings. While a field is being edited, Tab and Shift-Tab go to its field editor, which
+/// ends the edit and asks the field for `nextValidKeyView` / `previousValidKeyView` before it asks the window to move on.
+/// A plain `NSTextField` answers nil, because the window sets no `nextKeyView`, and keeps the focus; this one answers
+/// with the window's loop (`testTabAndShiftTabLeaveATextFieldBeingEdited`).
+final class SettingsTextField: NSTextField {
+    override var nextValidKeyView: NSView? {
+        (window as? SettingsKeyViewLoopWindow)?.keyViewNeighbour(of: self, forward: true) ?? super.nextValidKeyView
+    }
+
+    override var previousValidKeyView: NSView? {
+        (window as? SettingsKeyViewLoopWindow)?.keyViewNeighbour(of: self, forward: false) ?? super.previousValidKeyView
+    }
+}

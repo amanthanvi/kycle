@@ -147,7 +147,7 @@ private final class SidebarSearchField: NSSearchField {
     override var previousValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: false) }
 }
 
-class SettingsWindow: NSWindow {
+class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     static let contentWidth = CGFloat(710)
     /// Horizontal margin inside each section between the section's container and the
     /// TableGroupView's rounded background, so the gray-bg blocks "float" inside the section
@@ -984,7 +984,7 @@ class SettingsWindow: NSWindow {
     }
 
     /// The loop runs through the section holding `view`, else the one selected in the sidebar.
-    fileprivate func keyViewNeighbour(of view: NSView?, forward: Bool) -> NSView? {
+    func keyViewNeighbour(of view: NSView?, forward: Bool) -> NSView? {
         let section = view.flatMap { view in sections.first { view.isDescendant(of: $0.container) } }
             ?? visibleSections.first { $0.id == selectedSectionId }
         let loop = SettingsKeyViewLoop.loop(searchField: searchField, sidebar: sidebarTableView, section: section?.container) { $0.canBecomeKeyView }

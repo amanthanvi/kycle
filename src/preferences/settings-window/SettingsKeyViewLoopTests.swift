@@ -96,6 +96,58 @@ final class SettingsKeyViewLoopTests: XCTestCase {
         XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: emptyBackground, in: emptyLoop, section: emptySection, forward: false), sidebar)
     }
 
+    /// A window that, like `SettingsWindow`, sets no `nextKeyView` and moves focus along a `SettingsKeyViewLoop`.
+    private final class LoopWindow: NSWindow, SettingsKeyViewLoopWindow {
+        var loop = [NSView]()
+
+        func keyViewNeighbour(of view: NSView?, forward: Bool) -> NSView? {
+            SettingsKeyViewLoop.neighbour(of: view, in: loop, forward: forward)
+        }
+
+        override func selectKeyView(following view: NSView) {
+            keyViewNeighbour(of: view, forward: true).map { _ = makeFirstResponder($0) }
+        }
+
+        override func selectKeyView(preceding view: NSView) {
+            keyViewNeighbour(of: view, forward: false).map { _ = makeFirstResponder($0) }
+        }
+    }
+
+    private final class ActionRecorder: NSObject {
+        var values = [String]()
+
+        @objc func changed(_ sender: NSTextField) {
+            values.append(sender.stringValue)
+        }
+    }
+
+    /// A text field being edited hands Tab and Shift-Tab to its field editor, which ends the edit and then moves focus
+    /// only to a neighbour the field names: a plain `NSTextField` here keeps the focus. The window is never shown: editing
+    /// needs no screen and no active app.
+    func testTabAndShiftTabLeaveATextFieldBeingEdited() throws {
+        _ = NSApplication.shared
+        let window = LoopWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 100), styleMask: [], backing: .buffered, defer: true)
+        window.autorecalculatesKeyViewLoop = false
+        let before = NSTextField(string: "")
+        let field = SettingsTextField(string: "")
+        let after = NSTextField(string: "")
+        let recorder = ActionRecorder()
+        field.cell?.sendsActionOnEndEditing = true
+        field.target = recorder
+        field.action = #selector(ActionRecorder.changed(_:))
+        [before, field, after].forEach { window.contentView!.addSubview($0) }
+        window.loop = [before, field, after]
+        for (command, typed, neighbour) in [(#selector(NSResponder.insertTab(_:)), "tab", after), (#selector(NSResponder.insertBacktab(_:)), "back", before)] {
+            XCTAssertTrue(window.makeFirstResponder(field))
+            let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            editor.insertText(typed, replacementRange: editor.selectedRange())
+            editor.doCommand(by: command)
+            XCTAssertEqual(recorder.values.last, typed, "\(command): editing ended and the action fired")
+            XCTAssertNil(field.currentEditor(), "\(command): the field is no longer being edited")
+            XCTAssertIdentical((window.firstResponder as? NSText)?.delegate, neighbour, "\(command): the loop's neighbour is being edited")
+        }
+    }
+
     /// From a view outside the loop, or with no first responder, Tab starts at the first stop and Shift-Tab at the
     /// last. A lone stop has nowhere to go.
     func testFromOutsideTheLoopTabStartsAtAnEnd() {
