@@ -262,7 +262,9 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   never plain Tab, and stops after the first plain Tab; from then the capsule drops its keycaps and says
   only "Try it". Every chord starts from the window behind the front one, even when
   the panel is already open. ⇧ on its own steps back, and ⇥ does nothing while ⇧ is held, as in the app; Arrows move the selection, Return switches, esc closes
-  and returns focus. Click and tap act on release, so a swipe scrolls. Focus stays outside the list during
+  and returns focus to the capsule (or the control that opened the switcher), scrolled clear of the sticky
+  header. The capsule is the button that takes focus; a click anywhere on the closed desktop opens the
+  switcher too. Click and tap act on release, so a swipe scrolls. Focus stays outside the list during
   the chord, so the selected window's title is read out from a polite live region as it changes.
 - In App Icons the selected window's title has its own lane under its row of icons, as in the app, on a
   chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it. In

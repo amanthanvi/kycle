@@ -92,6 +92,7 @@
     const panel = plate.querySelector(".switcher");
     const list = panel.querySelector(".tiles");
     const hit = plate.querySelector(".desk-hit");
+    const pill = hit.querySelector(".pill");
     const bar = demo.querySelector(".demo-bar");
     const status = plate.querySelector(".demo-status");
     const iconsTitle = panel.querySelector(".icons-title");
@@ -217,14 +218,14 @@
     const frontLine = (title) => [`“${title}” is in front.`];
 
     // While the switcher is closed, a capsule in the status line invites a try: the chord on a keyboard, a tap on touch.
-    const pillKeys = hit.querySelector(".pill-keys");
-    const pillText = hit.querySelector(".pill-text");
+    const pillKeys = pill.querySelector(".pill-keys");
+    const pillText = pill.querySelector(".pill-text");
     const applyPill = () => {
       // Once plain Tab has been seen, the page no longer answers ⌥⇥, so the capsule stops showing the chord.
       pillKeys.hidden = touch.matches || plainTabSeen;
       pillText.textContent = touch.matches ? "Tap to open the switcher" : "Try it";
-      if (touch.matches) hit.removeAttribute("aria-label");
-      else hit.setAttribute("aria-label", "Try it: open the switcher");
+      if (touch.matches) pill.removeAttribute("aria-label");
+      else pill.setAttribute("aria-label", "Try it: open the switcher");
     };
     applyPill();
 
@@ -252,7 +253,18 @@
       plate.dataset.state = "closed";
       hit.hidden = false;
       markCovered();
-      if (listHadFocus) (returnFocus && returnFocus.isConnected && returnFocus.offsetParent !== null ? returnFocus : hit).focus({ preventScroll: true });
+      if (listHadFocus) {
+        const back = returnFocus && returnFocus.isConnected && returnFocus.offsetParent !== null ? returnFocus : pill;
+        back.focus({ preventScroll: true });
+        requestAnimationFrame(() => keepClear(back)); // after the status line has its new words (and height)
+      }
+    };
+    // Focus handed back on closing lands where the sticky header can't cover it, scrolling only as far as needed.
+    const keepClear = (el) => {
+      const r = el.getBoundingClientRect();
+      const top = header.getBoundingClientRect().bottom + 8, bottom = innerHeight - 8;
+      const by = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;
+      if (by) scrollBy({ top: by });
     };
     const switchTo = (tile, quiet = false) => {
       const id = tile.dataset.win;
@@ -388,7 +400,7 @@
     plate.addEventListener("click", (e) => {
       if (e.target.closest(".desk-hit")) {
         stopIntro();
-        returnFocus = hit;
+        returnFocus = pill;
         selectSecond();
         // The list takes focus at once, so the line is written for it (the list reads it as its description).
         show("pointer", true);

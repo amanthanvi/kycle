@@ -299,7 +299,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Covers the desktop and the status line while the switcher is closed: a click anywhere on them opens the
    switcher. The capsule sits at the right end of the status line, so it never covers a window; the status
    text keeps clear of it. */
-.desk-hit { --pill-h: 2.5rem; --inset: calc((var(--bar) - var(--pill-h)) / 2); position: absolute; inset: calc(-1 * var(--bar)) 0 0; z-index: 30; display: grid; place-items: start end; border: 0; padding: var(--inset) var(--inset) 0 0; margin: 0; background: transparent; color: #fff; cursor: pointer; }
+.desk-hit { --pill-h: 2.5rem; --inset: calc((var(--bar) - var(--pill-h)) / 2); position: absolute; inset: calc(-1 * var(--bar)) 0 0; z-index: 30; display: grid; place-items: start end; padding: var(--inset) var(--inset) 0 0; color: #fff; cursor: pointer; }
 .plate[data-state="closed"] .demo-status { padding-right: calc(0.625rem + 9rem + 1rem); }
 /* Touch screens keep the 48px capsule; the bar grows so its insets stay equal (12px). */
 @media (hover: none) and (pointer: coarse) {
@@ -310,7 +310,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .plate[data-state="closed"] .demo-status { padding-right: calc(0.75rem + 14.25rem + 1rem); }
 }
 /* A dark, translucent capsule like a macOS HUD: white text stays above 4.5:1 over the lightest window behind it. */
-.pill { display: inline-flex; align-items: center; gap: 0.6rem; height: var(--pill-h); padding: 0 1.1rem 0 0.6rem; border-radius: 999px; background: rgb(20 11 40 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); font: 500 0.9375rem/1 "Archivo", system-ui, sans-serif; letter-spacing: 0.005em; transition: background-color 150ms ease; }
+/* The capsule is the button (keyboard focus lands on it, never on the whole desktop); a click anywhere on the
+   desktop reaches the same handler through the plate. */
+.pill { -webkit-appearance: none; appearance: none; border: 0; margin: 0; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 0.6rem; height: var(--pill-h); padding: 0 1.1rem 0 0.6rem; border-radius: 999px; background: rgb(20 11 40 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); font: 500 0.9375rem/1 "Archivo", system-ui, sans-serif; letter-spacing: 0.005em; transition: background-color 150ms ease; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .pill { background: rgb(20 11 40 / 0.7); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); } }
 .pill-keys { display: inline-flex; gap: 0.25rem; }
 .pill-keys[hidden] { display: none; }
@@ -318,15 +320,14 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 @media (hover: hover) { .desk-hit:hover .pill { background: rgb(20 11 40 / 0.86); } }
 .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; }
 .desk-hit[hidden] { display: none; }
-.desk-hit:focus { outline: none; }
 /* Not drawn for 600 ms after a switch, but still named (a touch screen names the button from this text). */
 .desk-hit.is-waiting .pill { opacity: 0; }
-.desk-hit.is-waiting:focus .pill { opacity: 1; }
+.desk-hit.is-waiting .pill:focus { opacity: 1; }
 /* A white ring between two dark bands, so it shows over the capsule and over a white window alike. It is drawn
    on :focus and taken away again only where :focus-visible is understood, so Safari 15.0-15.3 still draws it. */
-.desk-hit:focus .pill { outline: 3px solid #fff; outline-offset: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 8px #2a1260; }
-.desk-hit.is-waiting:focus:not(:focus-visible) .pill { opacity: 0; }
-.desk-hit:focus:not(:focus-visible) .pill { outline: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); }
+.desk-hit .pill:focus { outline: 3px solid #fff; outline-offset: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 8px #2a1260; }
+.desk-hit.is-waiting .pill:focus:not(:focus-visible) { opacity: 0; }
+.desk-hit .pill:focus:not(:focus-visible) { outline: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); }
 
 /* ===== The switcher, matched to the app (docs/design-direction.md and the press-kit captures) ===== */
 .switcher {
@@ -750,7 +751,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   /* The chosen accent is marked by its border, so focus can add an outline set apart from it. */
   .swatches button[aria-checked="true"] { border: 2px solid Highlight; padding: 0 calc(0.5rem - 1px); }
   .swatches button:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; border-radius: 0.4rem; }
-  .desk-hit:focus .pill { outline-color: Highlight; }
+  .desk-hit .pill:focus { outline-color: Highlight; }
   .pill { border: 1px solid ButtonText; }
   .krow.is-lit { outline: 2px solid Highlight; outline-offset: -2px; }
 }
