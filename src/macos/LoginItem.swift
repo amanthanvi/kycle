@@ -23,21 +23,22 @@ enum LoginItem {
         "LegacyTimers": true,
     ]
 
+    #if DEBUG
+    private static let isDevelopmentBuild = true
+    #else
+    private static let isDevelopmentBuild = false
+    #endif
+
     /// Reconcile the launchd plist on disk with `Preferences.startAtLogin`. Writes the plist when
-    /// enabled; removes it when disabled. Also takes over this app's legacy `LSSharedFileList` login item
-    /// (`LoginItemPolicySpecs.md`).
+    /// enabled; removes it when disabled. Also takes over this app's legacy `LSSharedFileList` login item.
+    /// A development build does none of it (`LoginItemPolicySpecs.md`).
     static func applyCurrentPreference() {
-        #if DEBUG
-        // A development build must not start itself at every login, whatever the setting says. So it takes over no
-        // legacy login item either: removing one would turn on a "Start at login" that this build never applies.
-        let preferenceEnabled = false
-        #else
+        guard LoginItemPolicy.managesLoginItems(isDevelopmentBuild: isDevelopmentBuild) else { return }
         var preferenceEnabled = Preferences.startAtLogin
         if (LoginItem.self as AvoidDeprecationWarnings.Type).removeLoginItemIfPresent() && !preferenceEnabled {
             preferenceEnabled = true
             Preferences.set("startAtLogin", "true", false)
         }
-        #endif
         do {
             try writePlistToDisk(preferenceEnabled)
         } catch let error {

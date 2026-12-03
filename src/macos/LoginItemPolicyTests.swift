@@ -17,6 +17,13 @@ final class LoginItemPolicyTests: XCTestCase {
         XCTAssertFalse(LoginItemPolicy.isThisApp(URL(fileURLWithPath: "/Users/dev/Downloads/Kycle.app", isDirectory: true), appUrl: installed))
     }
 
+    /// The launch agent's file is named after the bundle identifier, which a development build may share with the
+    /// installed app.
+    func testADevelopmentBuildLeavesLoginItemsAlone() {
+        XCTAssertFalse(LoginItemPolicy.managesLoginItems(isDevelopmentBuild: true))
+        XCTAssertTrue(LoginItemPolicy.managesLoginItems(isDevelopmentBuild: false))
+    }
+
     func testAnItemThatDoesNotResolveIsNot() {
         XCTAssertFalse(LoginItemPolicy.isThisApp(nil, appUrl: installed))
         XCTAssertFalse(LoginItemPolicy.isThisApp(URL(string: "smb://server/share/Applications/Kycle.app"), appUrl: installed))
