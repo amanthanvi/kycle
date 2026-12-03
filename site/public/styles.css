@@ -449,7 +449,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .demo-status, .plate[data-state="closed"] .demo-status { padding: 0.4rem 1rem; font-size: 0.875rem; }
   .switcher { max-width: calc(100% - 1rem); padding: 0.55em; border-radius: 1.4em; }
   .tile:not([data-phone]) { display: none; }
-  [data-style="thumbnails"] .tiles { max-width: none; width: calc(100cqi - 2.1rem); }
+  /* Two columns as wide as their pictures, so the glass hugs them when the height sets the pictures' size. */
+  [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; max-width: calc(100cqi - 2.1rem); }
   [data-style="thumbnails"] .tile { padding: 0.42em; }
   /* Two by two: a tile is as wide as its picture, as in the app, and a longer title ends in an ellipsis. */
   [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
