@@ -238,11 +238,12 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   never shows its label in its own fill as it turns quiet.
 - **Quiet:** transparent with a Strong Rule border; hover fills with Panel Stock.
 - On touch screens the primary action is "Send to your Mac" (or "Copy link for your Mac", with a copy icon,
-  where the browser has a clipboard but no share sheet), and Download becomes the quiet button after
+  where the browser has a clipboard but no share sheet; the button holds both labels, so its width is the same
+  either way), and Download becomes the quiet button after
   it (in that order in the markup too); the header's Download turns quiet as well. It opens the share sheet; if sharing fails for any reason but the
   visitor closing it, it copies the link, and a status line under the buttons says what happened and
-  what to do with the link on the Mac. In the hero, that action has a place of its own, first and at a fixed
-  width (15rem, full width on phones), kept in every state, so the hero and the demo never move as the page
+  what to do with the link on the Mac. In the hero, that action has a place of its own, first and as wide as
+  the button's longer label (full width on phones), kept in every state, so the hero and the demo never move as the page
   loads: the button once the script has run; before that, and without the script, the sentence the page uses
   when sharing fails, "On your Mac, go to kycle.app." (from the first paint without JavaScript; 0.1s after the
   hero is styled while the script is awaited, so a script that is on time puts its button there without the

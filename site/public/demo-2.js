@@ -41,11 +41,8 @@
   const canShare = hasSheet || !!(navigator.clipboard && navigator.clipboard.writeText);
   const onMac = " Paste it into a message you can open on your Mac, or go to kycle.app there.";
   const gets = [...document.querySelectorAll("[data-get]")];
-  if (!hasSheet) gets.forEach((g) => {
-    const b = g.querySelector("[data-share]");
-    b.querySelector("use").setAttribute("href", "#i-copy");
-    b.lastChild.textContent = "Copy link for your Mac";
-  });
+  // Each button holds both labels with their icons, so it is as wide as the longer one whichever it shows.
+  if (!hasSheet) gets.forEach((g) => g.querySelector("[data-share]").classList.add("is-copy"));
   const topDownload = document.querySelector(".top-download");
   const applyTouch = () => {
     const on = touch.matches && canShare;
