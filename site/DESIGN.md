@@ -173,7 +173,8 @@ update request's addresses are set in the system monospace (ui-monospace, SF Mon
 
 ## Layout
 
-A 72rem column with a fluid gutter (1.25 to 2.5rem), left-aligned. Sections are separated by a
+A 72rem column with a fluid gutter (1.25 to 2.5rem), left-aligned. Paragraphs keep to about 80
+characters a line (leads 37rem, body 35rem, asides 32rem). Sections are separated by a
 full-width hairline and padded 3 to 4rem; the styles section follows search without one. The first
 screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
 whole demo. Each section has its own anatomy: a split heading over a wide capture (search), a tall
