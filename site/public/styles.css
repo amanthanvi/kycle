@@ -306,12 +306,15 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 @media (hover: hover) { .desk-hit:hover .pill { background: rgb(20 11 40 / 0.86); } }
 .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; }
 .desk-hit[hidden] { display: none; }
-.desk-hit:focus-visible { outline: none; }
+.desk-hit:focus { outline: none; }
 /* Not drawn for 600 ms after a switch, but still named (a touch screen names the button from this text). */
 .desk-hit.is-waiting .pill { opacity: 0; }
-.desk-hit.is-waiting:focus-visible .pill { opacity: 1; }
-/* A white ring between two dark bands, so it shows over the capsule and over a white window alike. */
-.desk-hit:focus-visible .pill { outline: 3px solid #fff; outline-offset: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 8px #2a1260; }
+.desk-hit.is-waiting:focus .pill { opacity: 1; }
+/* A white ring between two dark bands, so it shows over the capsule and over a white window alike. It is drawn
+   on :focus and taken away again only where :focus-visible is understood, so Safari 15.0-15.3 still draws it. */
+.desk-hit:focus .pill { outline: 3px solid #fff; outline-offset: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 8px #2a1260; }
+.desk-hit.is-waiting:focus:not(:focus-visible) .pill { opacity: 0; }
+.desk-hit:focus:not(:focus-visible) .pill { outline: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); }
 
 /* ===== The switcher, matched to the app (docs/design-direction.md and the press-kit captures) ===== */
 .switcher {
@@ -340,8 +343,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .switcher[data-accent="graphite"] { --accent: var(--graphite); }
 
 .tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; max-width: 62em; border-radius: 1.1em; }
-.tiles:focus { outline: none; }
-.tiles:focus-visible { outline: 2px solid var(--spot-ink); outline-offset: 0.4em; }
+.tiles:focus { outline: 2px solid var(--spot-ink); outline-offset: 0.4em; }
+/* A click draws no ring. Browsers without :focus-visible (Safari 15.0-15.3) drop this rule and keep the ring. */
+.tiles:focus:not(:focus-visible) { outline: none; }
 .tile { position: relative; border-radius: 0.85em; cursor: pointer; }
 .tile-head { display: flex; align-items: center; gap: 0.38em; min-width: 0; }
 .app-icon { width: 1.35em; height: 1.35em; flex: none; }
@@ -691,7 +695,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .swatches button { width: auto; height: auto; min-height: 2rem; padding: 0 0.5rem; border-radius: 0.4rem; border: 1px solid ButtonText; }
   .swatches button::before { display: none; }
   .swatches button[aria-checked="true"] { outline: 2px solid Highlight; }
-  .desk-hit:focus-visible .pill { outline-color: Highlight; }
+  .desk-hit:focus .pill { outline-color: Highlight; }
   .pill { border: 1px solid ButtonText; }
   .krow.is-lit { outline: 2px solid Highlight; outline-offset: -2px; }
 }
