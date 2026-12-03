@@ -186,10 +186,11 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         return interleavings(a - 1, b).map { [0] + $0 } + interleavings(a, b - 1).map { [1] + $0 }
     }
 
-    /// Two Kycles quitting at once, each with its own gate, in every order of their writes: a write of its own state with
-    /// ⌘⇥ off while it runs, its exit's write with both keys on, then a re-apply after its exit began. However the two
-    /// interleave, each one's last write to land is its exit's, so ⌘⇥ ends on. The order a reviewer described is among
-    /// them: the installed copy restores and waits for captures, the development build writes ⌘⇥ off, then quits.
+    /// A model of two Kycles quitting at once, each with its own gate, whose steps run one after another on this thread
+    /// in every order: a write of its own state with ⌘⇥ off while it runs, its exit's write with both keys on, then a
+    /// re-apply after its exit began. However the two interleave, each one's last write to land is its exit's, so ⌘⇥
+    /// ends on. The order a reviewer described is among them: the installed copy restores and waits for captures, the
+    /// development build writes ⌘⇥ off, then quits. The gate's own tests run writes on other threads.
     func testTwoKyclesQuittingAtOnceEndWithCommandTabOnInEveryOrder() {
         let orders = interleavings(3, 3)
         XCTAssertEqual(orders.count, 20)
