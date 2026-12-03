@@ -383,6 +383,12 @@ pending_note() {
     FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If there is only a draft${RELEASE_ID:+ (release id $RELEASE_ID)}, it is not public: delete that draft and run --publish again.$TAG_NOTE"
 }
 
+# The note for a run that can't tell which draft is its own, or finds its draft other than it left it: it can't
+# say which draft to delete, if any. $1 says what it found.
+inspect_note() {
+    FAILURE_NOTE="$1 Find out what happened before deleting a draft or running --publish again: look at $RELEASES_PAGE, and if $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes.$TAG_NOTE"
+}
+
 # Downloads RELEASE_ASSETS, those of $2, into the new folder $1; they must be exactly the archive and appcast.xml.
 download_release_assets() {
     local id name names
@@ -437,13 +443,24 @@ publish_release() {
     # but one draft for the tag. Another draft swapped in before the listing would still have to pass the hash
     # checks below, and whoever could do that has write access and could change the published notes anyway.
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
-    [[ "$releases" =~ $id_pattern ]] || die "GitHub should list only the draft just created for $TAG, but lists: $(paste -s -d ';' - <<< "$releases")"
+    if ! [[ "$releases" =~ $id_pattern ]]; then
+        case "$releases" in
+            *" false"*) FAILURE_NOTE="GitHub lists a published release for $TAG, so a release for $TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\". Any draft for $TAG, the one this run created included, is a leftover to look at, not one to publish." ;;
+            *$'\n'*) inspect_note "GitHub lists more than one draft for $TAG, and this run can't tell which one it created." ;;
+        esac
+        die "GitHub should list only the draft just created for $TAG, but lists: $(paste -s -d ';' - <<< "$releases")"
+    fi
     RELEASE_ID="${releases% true}"
     pending_note
 
     step "Verifying uploaded draft assets"
     read_release || die "could not read the draft just created for $TAG"
-    [ "$RELEASE_STATE" = "true $TAG" ] || die "GitHub does not show release $RELEASE_ID as a draft for $TAG (it shows '$RELEASE_STATE')"
+    if [ "$RELEASE_STATE" != "true $TAG" ]; then
+        # Published, under any tag, read_release has set the note.
+        [[ "$RELEASE_STATE" == "false "* ]] \
+            || inspect_note "GitHub no longer shows the draft this run created, release $RELEASE_ID, as a draft for $TAG (it shows '$RELEASE_STATE')."
+        die "GitHub does not show release $RELEASE_ID as a draft for $TAG (it shows '$RELEASE_STATE')"
+    fi
     download_release_assets "$SCRATCH/draft" "the draft for $TAG"
     artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
 
@@ -479,7 +496,11 @@ publish_release() {
             die "the request to publish $TAG failed, and GitHub still shows it as a draft"
             ;;
         unknown) die "could not tell whether $TAG is now public" ;;
-        *) die "after the request to publish $TAG, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as published for $TAG" ;;
+        *)
+            [[ "$RELEASE_STATE" == "false "* ]] \
+                || inspect_note "A request to publish release $RELEASE_ID as $TAG was sent, and GitHub may still apply it, but it no longer shows the release as a draft for $TAG (it shows '$RELEASE_STATE')."
+            die "after the request to publish $TAG, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as published for $TAG"
+            ;;
     esac
     FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
 

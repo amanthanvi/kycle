@@ -53,6 +53,23 @@ def sent_note(tag_commit=None):
     return note
 
 
+def inspect_note(finding, tag_commit=None):
+    """What the script says when it can't tell which draft is its own, or finds its draft other than it left it."""
+    note = (f'{finding} Find out what happened before deleting a draft or running --publish again: look at '
+            f'https://github.com/amanthanvi/kycle/releases, and if {TAG} is published there, leave it in place and check it '
+            'as docs/releasing.md, "Publishing", describes.')
+    if tag_commit:
+        note += f' The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {tag_commit}.'
+    return note
+
+
+# What the script says when the listing after the upload shows a published release for the tag.
+LISTED_PUBLIC_NOTE = (f'GitHub lists a published release for {TAG}, so a release for {TAG} is public. Leave it in place and '
+                      f'do not run --publish again; look at https://github.com/amanthanvi/kycle/releases/tag/{TAG} and see '
+                      f'docs/releasing.md, "Publishing". Any draft for {TAG}, the one this run created included, is a leftover '
+                      'to look at, not one to publish.')
+
+
 def public_note(tag):
     """What the script says once a read of release 1001 has shown it published, under any tag."""
     return (f'GitHub shows release 1001 as published, under the tag {tag}, so it is public. Leave it in place and do not '
@@ -967,8 +984,11 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
     def test_another_draft_for_the_tag_appears(self):
         self.simulate_verified_build()
         (self.root / 'second-draft').touch()
-        self.assert_refused(self.release('--publish'),
-                            f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 true')
+        result = self.release('--publish')
+        self.assert_refused(result, f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 true')
+        self.assert_note(result, inspect_note(f"GitHub lists more than one draft for {TAG}, and this run can't tell which "
+                                              'one it created.'))
+        self.assertNotIn('delete that draft', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_listing_shows_a_published_release_for_the_tag(self):
@@ -976,7 +996,8 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         (self.root / 'published-twin').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 false')
-        self.assert_note(result, pending_note())
+        self.assert_note(result, LISTED_PUBLIC_NOTE)
+        self.assertNotIn('delete', result.stderr)
 
     def test_leftover_draft(self):
         self.simulate_verified_build()
@@ -1015,7 +1036,9 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         (self.root / 'wrong-tag').touch()
         result = self.release('--publish')
         self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'true v9.9.9')")
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, inspect_note('GitHub no longer shows the draft this run created, release 1001, as a draft '
+                                              f"for {TAG} (it shows 'true v9.9.9')."))
+        self.assertNotIn('delete that draft', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_has_an_extra_asset(self):
@@ -1177,7 +1200,10 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         result = self.release('--publish')
         self.assert_refused(result, f"after the request to publish {TAG}, GitHub shows release 1001 as 'true v1.1.1', "
                             f'not as published for {TAG}')
-        self.assert_note(result, sent_note(self.commit))
+        self.assert_note(result, inspect_note(f'A request to publish release 1001 as {TAG} was sent, and GitHub may still '
+                                              f"apply it, but it no longer shows the release as a draft for {TAG} (it shows "
+                                              "'true v1.1.1').", self.commit))
+        self.assertNotIn('delete it', result.stderr)
 
     def test_higher_version_tagged_just_after_publishing(self):
         # Origin's fourth read is the first after the release went public. The order of versions is checked
