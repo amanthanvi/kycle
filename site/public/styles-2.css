@@ -745,7 +745,9 @@ html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 
 .krow dd { margin: 0; }
 .krow dd .key { font-size: 0.8em; }
 .krow.is-lit { background: var(--sel); transition-duration: 0ms; }
-.krow.is-lit dt .key { border-color: var(--spot); color: var(--spot-ink); }
+/* A lit row's keys are pressed and filled with the spot colour, so a key held anywhere on the page is plain to see
+   in either scheme (paper on violet: 5.8:1 light, 8:1 dark). */
+.krow.is-lit dt .key { transform: translateY(1px); background: var(--spot); border-color: var(--spot); border-bottom-width: 1px; color: var(--paper); box-shadow: none; transition-duration: 0ms; }
 .arrows { display: inline-flex; align-items: flex-end; gap: 2px; }
 .arrows-v { display: inline-flex; flex-direction: column; gap: 2px; }
 .key-arrow { font-size: 0.62em; min-width: 1.75em; height: 1.45em; padding: 0; border-radius: 0.28em; vertical-align: 0; }
@@ -925,6 +927,7 @@ html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 
   .desk-hit .pill:focus { outline-color: Highlight; }
   .pill { border: 1px solid ButtonText; }
   .krow.is-lit { outline: 2px solid Highlight; outline-offset: -2px; }
+  .krow.is-lit dt .key { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
 }
 
 @media (prefers-reduced-motion: reduce) {
