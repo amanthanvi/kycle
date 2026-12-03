@@ -70,11 +70,12 @@ metric's median together with its `n` and the `timeouts` beside it: a build that
 faster for it. `comparison` leaves the sanity counters out.
 
 Each run also fingerprints what the switcher draws on its first warm summon (`digestSummon`, then
-`digestNavigation` after the selection moves and `digestSearch` after the query): every displayed tile's window,
-frame, title text and the frames of its parts. `comparison.<scenario>.<build>.sameLayout` says whether two builds
-drew the same thing, for every digest either build recorded. A digest only one build recorded is never the same,
-and `missingDigests` lists it under the build that lacks it (`base` or `candidate`). On synthetic scenarios it is
-deterministic; on real windows it moves with whatever changed on screen between runs.
+`digestNavigation` once the navigation steps are done, even when none ran or none moved the selection, and
+`digestSearch` after the query): every displayed tile's window, frame, title text and the frames of its parts.
+`comparison.<scenario>.<build>.sameLayout` says whether two builds drew the same thing, for every digest either
+build recorded. A digest only one build recorded is never the same, and `missingDigests` lists it under the
+build that lacks it (`base` or `candidate`). On synthetic scenarios it is deterministic; on real windows it
+moves with whatever changed on screen between runs.
 
 ## Scenarios: what is real and what is synthetic
 
