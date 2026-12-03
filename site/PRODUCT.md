@@ -32,8 +32,8 @@ understands what it does in one screen, trusts it enough to grant Accessibility,
 ## Positioning
 
 Every feature included with no paid tier, trial, licence key or account, under GPL-3.0; no telemetry,
-the only network request is the update check; measured faster than the Kycle build before 1.0.0's
-speed work with 200 synthetic windows. Not affiliated with or endorsed by AltTab.
+the only network request is the update check; measured faster than Kycle's code before the speed-up,
+with 200 synthetic windows. Not affiliated with or endorsed by AltTab.
 
 ## Operating Context
 
@@ -72,10 +72,11 @@ The app keeps up to a year of local usage timestamps for its About window and it
 
 ## Evidence on Hand
 
-- Benchmark (pull request #18, `docs/benchmark.md` for method): 200 synthetic windows, "Show after"
-  delay at zero, against the Kycle build before the change: the switcher's own work to appear 5 to 7x
-  faster, search 3 to 6x. At the default 100 ms delay the first frame came 1.5x sooner; with a handful
-  of windows there was little to gain.
+- Benchmark (pull request #18; `docs/benchmark.md#results` and the README after the docs pull request #25):
+  200 synthetic windows, "Show after" delay at zero, against Kycle's code before the speed-up. First
+  frame with no search typed, 5.4 to 6.9 times sooner across the three styles (the page rounds to 5-7x);
+  from a search keystroke to the filtered frame, 3.3 times sooner in Thumbnails and 5.8 in Titles
+  (3-6x). At the default 100 ms delay, in Thumbnails, the first frame came 1.5 times sooner.
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
   `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
   (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.

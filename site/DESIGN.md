@@ -175,10 +175,12 @@ update request's addresses are set in the system monospace (ui-monospace, SF Mon
 
 A 72rem column with a fluid gutter (1.25 to 2.5rem), left-aligned. Paragraphs keep to about 80
 characters a line (leads 37rem, body 35rem, asides 32rem). Sections are separated by a
-full-width hairline and padded 3 to 4rem; the styles section follows search without one. The first
+full-width hairline and padded 3 to 4rem; the styles section follows search without one, the two chapter
+openings (free and open source, shortcuts) get 4 to 6rem above them, and the benchmark follows the shortcuts
+as a continuation, 2.5 to 3rem below them with no rule. The first
 screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
-whole demo. Each section has its own anatomy: a split heading over a wide capture (search), a tall
-capture beside a heading and a wide one (styles), text with a side note (free), steps beside a table
+whole demo. Each section has its own anatomy: a split heading over a wide capture (search), a split
+heading over two detail crops side by side, App Icons and Titles at 7:5 with one caption (styles), text with a side note (free), steps beside a table
 (install), a ruled card and a two-column list (shortcuts), figures with their conditions (speed), text
 beside the request card (privacy), and the closing chord beside the download.
 
@@ -194,7 +196,8 @@ inside a hairline frame. Keycaps have a 2px bottom edge and a 1px soft shadow.
 
 ## Shapes
 
-Keycaps 0.32em, controls 0.6rem, ruled cards 14px, capture frames 16px, the plate 18px. Pills are not used.
+Keycaps 0.32em, controls 0.6rem, ruled cards 14px, capture frames 16px, the plate 18px. The one capsule is the
+demo's invitation over the desktop, drawn like a macOS HUD; nothing else on the page is a pill.
 
 ## Components
 
@@ -215,22 +218,33 @@ Keycaps 0.32em, controls 0.6rem, ruled cards 14px, capture frames 16px, the plat
 
 ### The demo
 - A desktop of the twelve windows from the app's demo scene (`src/debug/DemoScene.swift`), with their
-  real pictures from the press kit; windows behind the front one have grey traffic lights.
+  real pictures from the press kit. Each carries its title in a title bar drawn over the picture's own
+  (12px, the system font); the front window has coloured traffic lights, a dark title and a deep
+  shadow, the others grey lights, a grey title and a light shadow. On phones only the front window's
+  title shows, because the windows overlap too much for the rest to read. The desktop stays hidden until
+  its pictures have decoded, so it never shows empty frames.
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
   from `src/debug/DemoSceneArt.swift`. No animation anywhere: the panel appears 100ms after ⌥⇥, the
   ring jumps, and letting go brings the chosen window to the front.
 - It answers the real chord only while the demo is on screen and focus is on the page or the hero,
   never plain Tab, and stops after the first plain Tab. Arrows move the selection; Return switches;
   esc closes and returns focus. Click and tap act on release, so a swipe scrolls.
-- A line across the top of the plate says what to do and what happened. Style and accent controls sit
-  under the plate; the panel follows the page's light or dark scheme.
-- The one authored motion: on load, if the demo is in view and motion is allowed, the headline's keys
-  press themselves and the switch completes once (about 1.7s). With reduced motion or without
-  JavaScript the switcher is shown open and still.
+- While the switcher is closed, a capsule over the middle of the desktop invites a try: the ⌥ and ⇥
+  keycaps and "Try it", or "Tap to open the switcher" on touch screens. It is dark and translucent
+  (white text at 7:1 or more over the lightest window), 48px high, with 16px text, and it goes while the
+  switcher is open. The line across the top of the plate reports what happened ("…is in front.") and,
+  while the switcher is open, how to use it. Style and accent controls sit under the plate; the panel
+  follows the page's light or dark scheme.
+- The one authored motion: once the desktop is ready and the plate is 60% in view, motion allowed,
+  after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps at 0.8s and 1.5s, and
+  letting go at 2.4s brings the chosen window to the front. It plays once, and not at all if the
+  visitor has already used the demo. With reduced motion or without JavaScript the switcher is shown
+  open and still.
 
 ### Captures
-- Real screenshots of Kycle 1.0.0 sit on Panel Stock in a hairline frame, each in a frame that suits its
-  shape (Titles tall, App Icons and search wide), light or dark to match the page.
+- Real screenshots of Kycle 1.0.0 sit on Panel Stock in a hairline frame, light or dark to match the page.
+  Search is shown whole; App Icons and Titles are detail crops at a size where their titles read (App
+  Icons runs off both sides of its frame, Titles off the right and bottom), and phones get tighter crops.
 
 ## Do's and Don'ts
 
