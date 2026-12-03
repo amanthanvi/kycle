@@ -159,7 +159,8 @@ update request's addresses are set in the system monospace (ui-monospace, SF Mon
 
 ### Hierarchy
 - **Display** (680, 36 to 60px, 1.14, wdth 108): the hero headline with keycaps inline; "Hold ⌥" and
-  "press ⇥" never break from their key. The page ends on the same chord at the same size.
+  "press ⇥" never break from their key, and from 560px "to see" stays together, so no line ends on "to" (narrower,
+  that would cost a third line). The page ends on the same chord at the same size.
 - **Headline** (660, 28 to 40px, 1.12, wdth 106): section titles, at most 34ch.
 - **Title** (640, 1.125rem, wdth 104): sub-blocks and table captions.
 - **Lead** (1.125rem, Ink) then **Body** (1.0625rem, Second Ink): a lead is never lighter than what follows.

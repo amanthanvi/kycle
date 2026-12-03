@@ -190,6 +190,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   letter-spacing: -0.026em;
 }
 @media (min-width: 700px) { .h1-tail { display: block; } }
+/* From 560px the first line would end on "to"; narrower, keeping "to see" together would cost a third line. */
+@media (min-width: 560px) { .to-see { white-space: nowrap; } }
 .hero-lead { margin-top: 1rem; max-width: 41rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.5; color: var(--ink); }
 .hero-lead .key { font-size: 0.72em; }
 .get { margin-top: clamp(1.25rem, 1.6vw, 1.375rem); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
