@@ -116,6 +116,7 @@ no unbounded stall of the #5981 kind; the summon and the dismissal are where the
 | `Windows.updatesBeforeShowing` — `Spaces.refresh` | SkyLight | summon, only mid-Space-transition | 0.1ms p50 (#5864) | already bounded to the topology read |
 | `NSScreen.withActiveMenubar` — `CGSCopyActiveMenuBarDisplayIdentifier` | WindowServer | summon | one call, hoisted out of the per-screen predicate | fine as is |
 | `Applications.findOrCreate` — `NSRunningApplication(processIdentifier:)`, `ApplicationDiscriminator` | LaunchServices, Carbon process IPC | new-pid path on main; `refreshBadges_` while open | — | already memoised per pid; the LaunchServices lookup is AppKit-cached |
+| `reapplyNativeCommandTab` — `ControlsTab.toggleNativeCommandTabIfNeeded` → `CGSSetSymbolicHotKeyEnabled` | WindowServer | none of the above: a rare event, once when AltTab or another Kycle quits | a read of the same setting (`CGSIsSymbolicHotKeyEnabled`): 34µs median, 6.2ms p99, 55ms worst over 2,000 calls (2026-12-03); the write itself not measured, since no probe may change the setting | left on main on purpose: every other write of this setting (launch, a shortcut changed in Settings) is made there, and one thread keeps them in one order. Its LaunchServices reads (the identifiers that quit, the other Kycles running) run off main before it |
 
 ## Every switcher interaction, swept
 

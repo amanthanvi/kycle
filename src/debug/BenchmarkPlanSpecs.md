@@ -63,5 +63,5 @@ repainted, so the next commit would time something else.
 | Window count and app range | N windows, each pointing at an app index in range |
 | Titles distinct | no two titles equal in a 200-window plan |
 | Sizes include extremes | a 200-window plan holds the wide and the tall size |
-| LCG reference values | the generator's first outputs match the Numerical Recipes constants |
 | Navigation timed only when it moved | a moved selection, wrapping included, is timed; one that stayed, or no selection left, is not |
+| LCG reference values | the generator's first outputs match the Numerical Recipes constants |
