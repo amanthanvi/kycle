@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import tempfile
 import unittest
@@ -31,6 +32,12 @@ UNSURE = (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is a 
           'delete it and run --publish again. If it is published, leave it in place')
 PUBLISHED_CALLS = ['api PATCH releases/1001', 'api GET releases/1001',
                    'api GET releases/assets/11', 'api GET releases/assets/12', f'curl {LATEST_APPCAST}']
+
+
+def default_signals():
+    # bash can't trap a signal that was ignored when it started, as SIGHUP is under nohup.
+    for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+        signal.signal(number, signal.SIG_DFL)
 
 
 class ReleaseTests(unittest.TestCase):
@@ -230,7 +237,8 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         command = ['bash', 'scripts/release.sh', version, *args]
         if stderr_closed:
             command = ['bash', '-c', 'exec 2>&-; exec "$@"', 'release', *command]
-        return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              preexec_fn=default_signals)
 
     def simulate_verified_build(self):
         manifest = [f'commit {self.commit}']
