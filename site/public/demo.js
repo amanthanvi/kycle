@@ -178,7 +178,9 @@
       // During the intro the page holds the keys, so the line describes rather than instructs.
       if (mode === "intro") return [OPT, " is held. Each ", TAB, " moves the ring; letting go switches."];
       if (mode === "chord") return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
-      return ["Click a window, or use the arrow keys and ", RET, ". ", ESC, " closes it."];
+      // The keys work only while the window list has focus, so they are offered only then.
+      if (document.activeElement === list) return ["Use the arrow keys to choose a window. ", RET, " switches, ", ESC, " closes."];
+      return ["Click a window to switch to it."];
     };
     const frontLine = (title) => [`“${title}” is in front.`];
 
@@ -194,14 +196,14 @@
     };
     applyPill();
 
-    const show = (how) => {
+    const show = (how, quiet = false) => {
       mode = how;
       state = "open";
       plate.dataset.state = "open";
       hit.hidden = true;
       placeIconsTitle();
       markCovered();
-      if (how !== "intro") say(openLine());
+      if (how !== "intro" && !quiet) say(openLine());
     };
     // When the switcher closes, the capsule comes back 600 ms later, so a window that came to the front is seen
     // first (with keyboard focus on it, the capsule shows at once).
@@ -353,8 +355,10 @@
         stopIntro();
         returnFocus = hit;
         selectSecond();
-        show("pointer");
+        // The list takes focus at once, so the line is written for it (the list reads it as its description).
+        show("pointer", true);
         list.focus({ preventScroll: true });
+        say(openLine(), false);
         return;
       }
       if (state !== "open") return;
@@ -407,6 +411,9 @@
 
     const refreshLine = () => { applyPill(); if (!holding && !intro.length && state === "open") say(openLine(), false); };
     touch.addEventListener("change", refreshLine);
+    // Focus moving into or out of the window list changes which keys work, so the line follows it.
+    list.addEventListener("focus", refreshLine);
+    list.addEventListener("blur", refreshLine);
 
     bar.hidden = false;
     status.hidden = false;
