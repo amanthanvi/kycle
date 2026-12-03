@@ -285,10 +285,12 @@
 
     // One authored moment: the headline's keys press themselves and the switch completes, once, on load.
     let introPlanned = 0;
+    let leadIn = false;
     let introDone = false;
     const stopIntro = () => {
       introDone = true;
       clearTimeout(introPlanned);
+      leadIn = false;
       if (!intro.length) return;
       intro.forEach(clearTimeout);
       intro = [];
@@ -311,11 +313,11 @@
     // The real chord: ⌥ held and ⇥ pressed, only while the demo is on screen and focus is not somewhere
     // else on the page. Plain Tab always moves focus; after the first plain Tab the page stops answering
     // ⌥⇥ too, because Safari uses it to move between links.
-    const plateInView = () => {
+    const seenShare = () => {
       const r = plate.getBoundingClientRect();
-      const seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
-      return seen >= r.height * 0.4;
+      return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height;
     };
+    const plateInView = () => seenShare() >= 0.4;
     const chordAllowed = () => {
       const a = document.activeElement;
       return !plainTabSeen && plateInView() && (!a || a === document.body || hero.contains(a));
@@ -390,6 +392,8 @@
     addEventListener("keydown", (e) => { if (e.isTrusted) stopIntro(); }, true);
     demo.addEventListener("focusin", stopIntro);
     addEventListener("pointerdown", () => { if (intro.length) stopIntro(); }, true);
+    // A click anywhere during the 1.2 s before it starts cancels it too (a swipe to scroll does not).
+    addEventListener("click", () => { if (leadIn) stopIntro(); }, true);
 
     // The app's own choices: style and accent. Changing one shows the switcher, so the change is visible.
     const radio = (group, attr, apply) => {
@@ -447,7 +451,8 @@
 
     // The desktop is shown only once its pictures have decoded (or after 6 s, whatever arrived), and the intro
     // starts 1.2 s after the plate is ready and in view (half of it; on plates of 600px or less, where the
-    // switcher fills the plate, 95%), once, unless the visitor has already used the demo.
+    // switcher fills the plate, 95%), once, unless the visitor has already used the demo. It is checked again
+    // as it starts, and the intro stops where it is if less than half the plate stays in view.
     const pictures = [...plate.querySelectorAll(".dwin img")].map((img) => (img.decode ? img.decode() : Promise.resolve()).catch(() => {}));
     const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     Promise.race([Promise.all([...pictures, fonts]), new Promise((r) => setTimeout(r, 6000))]).then(() => {
@@ -457,12 +462,16 @@
       const need = () => (plate.offsetWidth <= 600 ? 0.95 : 0.5);
       const io = new IntersectionObserver((entries) => {
         const e = entries[entries.length - 1];
+        if (intro.length) { if (!e.isIntersecting || e.intersectionRatio < 0.5) stopIntro(); return; }
         clearTimeout(introPlanned);
+        leadIn = false;
         if (introDone) { io.disconnect(); return; }
         if (!e.isIntersecting || e.intersectionRatio < need()) return;
+        leadIn = true;
         introPlanned = setTimeout(() => {
-          io.disconnect();
-          if (introDone || state !== "closed" || holding || reduceMotion.matches) return;
+          leadIn = false;
+          if (introDone || state !== "closed" || holding || reduceMotion.matches) { io.disconnect(); return; }
+          if (seenShare() < need() - 0.01) return;
           introDone = true;
           playIntro();
         }, 1200);
