@@ -684,12 +684,32 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
                                     'the build may have read the change')
 
     def test_what_xcode_writes_into_the_project_folder_is_allowed(self):
+        # The empty folders xcodebuild's package handling leaves in a project, as the dry run found them, and
+        # config/local.xcconfig: only as they are, and nothing in them.
         self.commit_sources()
+        (self.repo / 'vendor/ShortcutRecorder').mkdir()
+        (self.repo / 'vendor/ShortcutRecorder/Package.swift').write_text('// package\n', encoding='utf-8')
+        self.git('add', 'vendor/ShortcutRecorder')
+        self.git('commit', '--quiet', '-m', 'Package')
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
         (self.repo / 'config/local.xcconfig').write_text('DEVELOPMENT_TEAM = TEAMID\n', encoding='utf-8')
-        self.record_builds('mkdir -p alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad '
-                           'alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata/me.xcuserdatad\n'
-                           'printf x > alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata/me.xcuserdatad/State\n')
+        folders = ['alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration', 'vendor/Sparkle/.swiftpm/xcode',
+                   'vendor/ShortcutRecorder/.swiftpm/xcode']
+        self.record_builds('mkdir -p ' + ' '.join(folders) + '\n')
+        # Written after the build's copy was taken: that the run gets past the check after the build shows them allowed.
         self.assert_built_from_the_commit(self.release(), extra=['config/local.xcconfig'])
+        for during_build, shown in (
+                ('mkdir -p vendor/Sparkle/.swiftpm/xcode && printf x > vendor/Sparkle/.swiftpm/xcode/Extra.swift',
+                 'vendor/Sparkle/.swiftpm/xcode/Extra.swift'),
+                ('mkdir -p vendor/Sparkle && printf x > vendor/Sparkle/.swiftpm', 'vendor/Sparkle/.swiftpm'),
+                ('mkdir -p alt-tab-macos.xcodeproj/xcuserdata', 'alt-tab-macos.xcodeproj/xcuserdata'),
+                ('mkdir config/local.xcconfig', 'config/local.xcconfig')):
+            with self.subTest(shown=shown):
+                (self.repo / 'config/local.xcconfig').unlink(missing_ok=True)
+                self.record_builds(during_build)
+                self.assert_refused(self.release(), f'the export of commit {self.commit} holds paths that the commit '
+                                    f"doesn't: {shown} (1 in all)")
 
     def test_link_target_ending_in_a_newline(self):
         self.commit_sources()

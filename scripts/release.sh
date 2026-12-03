@@ -129,7 +129,7 @@ export_commit() {
 }
 
 # The export as the commit has it: compare_with_commit, then require_only_commit_paths. $1 says how a difference
-# could have come about; the rest are paths below the export that may be there besides the commit's (./path).
+# could have come about; the rest name what may be there besides the commit's paths (see require_only_commit_paths).
 check_export() {
     compare_with_commit "$EXPORT" "$1"
     require_only_commit_paths "$EXPORT" "$@"
@@ -193,12 +193,18 @@ compare_with_commit() {
 }
 
 # Requires the folder $1 to hold no path that commit $COMMIT doesn't, from the list compare_with_commit made, apart
-# from the paths after $2 (./path, with all below them). $2 is for the message.
+# from the entries after $2, each by itself: ./path for a file, ./path/ for a folder (what is in it still counts).
+# $2 is for the message.
 require_only_commit_paths() {
     local root="$1" reason="$2" allowed extra
     local -a skip=()
     shift 2
-    for allowed in "$@"; do skip=(${skip[@]+"${skip[@]}"} -path "$allowed" -prune -o); done
+    for allowed in "$@"; do
+        case "$allowed" in
+            */) skip=(${skip[@]+"${skip[@]}"} -path "${allowed%/}" -type d -o) ;;
+            *) skip=(${skip[@]+"${skip[@]}"} -path "$allowed" -type f -o) ;;
+        esac
+    done
     LC_ALL=C sort -z "$SCRATCH/tree-paths" > "$SCRATCH/tree-paths.sorted" || die "could not sort the files of commit $COMMIT"
     { (cd "$root" && find . -mindepth 1 ${skip[@]+"${skip[@]}"} -print0) | LC_ALL=C sort -z > "$SCRATCH/found-paths"; } \
         || die "could not list the files of $root"
@@ -580,10 +586,13 @@ if ! (cd "$EXPORT" && xcodebuild -project alt-tab-macos.xcodeproj -scheme Releas
     die "the Release build failed; full log in $BUILD_LOG"
 fi
 [ -d "$APP" ] || die "build succeeded but $APP is missing"
-# The export again, as the build left it: besides config/local.xcconfig, only what Xcode writes into a project
-# folder as it builds may have been added.
+# The export again, as the build left it. Besides config/local.xcconfig, it may hold only the empty folders that
+# xcodebuild's package handling leaves in a project: in the workspace, and in each local package.
 check_export "Something changed the export during the build, and the build may have read the change" \
-    ./config/local.xcconfig ./alt-tab-macos.xcodeproj/xcuserdata ./alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata
+    ./config/local.xcconfig ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/ \
+    ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/ \
+    ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/ \
+    ./vendor/Sparkle/.swiftpm/ ./vendor/Sparkle/.swiftpm/xcode/ ./vendor/ShortcutRecorder/.swiftpm/ ./vendor/ShortcutRecorder/.swiftpm/xcode/
 
 step "Checking the app's version and code signatures"
 info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
