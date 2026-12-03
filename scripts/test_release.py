@@ -835,11 +835,41 @@ PLIST
                                         stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
                                         preexec_fn=default_signals)
                 if shown:
-                    self.assert_refused(result, f"the built app contains this checkout's path ({shown}), which the export's "
-                                        'starts with; look for #file or #filePath in the sources')
+                    self.assert_refused(result, f'the built app contains {shown}, the path of this checkout or of the export '
+                                        'the build read; look for #file or #filePath in the sources')
                 else:
                     # Past both checks of the path, and the one for the home folder.
                     self.assert_refused(result, 'codesign --verify --deep --strict rejected')
+
+    def test_built_app_holding_the_export_path_when_the_release_folder_is_a_link(self):
+        # build/release a link to a folder outside the checkout: the export's resolved path starts with neither of the
+        # checkout's paths.
+        self.commit_sources()
+        elsewhere = self.root / 'release-output'
+        release = self.repo / 'build/release'
+        release.rename(elsewhere)
+        release.symlink_to(elsewhere)
+        self.write_tool('xcodebuild', f'''
+while [ "$1" != -derivedDataPath ]; do shift; done
+app="$2/Build/Products/Release/Kycle.app"
+mkdir -p "$app/Contents/MacOS"
+cat > "$app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleShortVersionString</key><string>1.1.0</string><key>CFBundleVersion</key><string>13.1.0</string>
+<key>LSMinimumSystemVersion</key><string>12.0</string><key>CFBundleIdentifier</key><string>com.amanthanvi.kycle</string>
+<key>KycleSourceCommit</key><string>{self.commit}</string><key>SURequireSignedFeed</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/><key>SUPublicEDKey</key><string>ab==</string>
+</dict></plist>
+PLIST
+pwd -P > "$FIXTURE/export-resolved"
+printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
+''')
+        result = self.release()
+        resolved = (self.root / 'export-resolved').read_text(encoding='utf-8').strip()
+        self.assertTrue(resolved.startswith(os.path.realpath(elsewhere)), resolved)
+        self.assert_refused(result, f'the built app contains {resolved}, the path of this checkout or of the export the build '
+                            'read; look for #file or #filePath in the sources')
 
     def tamper_with_the_export(self, commands, status=None):
         """Puts a git in front of the fixture's that runs the shell commands in the export's folder as soon as git
