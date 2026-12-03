@@ -136,16 +136,28 @@ final class NativeCommandTabWrites {
     }
 
     /// Waits up to `bound` for the writes under way, then runs `write`. A write still under way after the bound may land
-    /// before or after this one. Every exit path that writes calls this, a second one included. The crash handler runs
-    /// it, so it reads the time with `clock_gettime` and pauses with `poll`, both on POSIX's list of calls safe in a
-    /// signal handler, though neither is on the shorter list in macOS's `sigaction(2)`; a lock, a semaphore or a dispatch
-    /// group is on neither. `write` itself runs without a bound: it is what gives ⌘⇥ back.
+    /// before or after this one. Every exit path that writes calls this, a second one included. `write` itself runs
+    /// without a bound: it is what gives ⌘⇥ back.
     func writeAtExit(waitingAtMost bound: TimeInterval, _ write: () -> Void) {
+        waitForWritesUnderWay(atMost: bound)
+        write()
+    }
+
+    /// For an exit path that does not give ⌘⇥ back: closes, then waits up to `bound` for the writes under way, so that
+    /// the process does not end between the calls of one write. It writes nothing.
+    func closeWithoutWriting(waitingAtMost bound: TimeInterval) {
+        close()
+        waitForWritesUnderWay(atMost: bound)
+    }
+
+    /// The crash handler runs this, so it reads the time with `clock_gettime` and pauses with `poll`, both on POSIX's
+    /// list of calls safe in a signal handler, though neither is on the shorter list in macOS's `sigaction(2)`; a lock, a
+    /// semaphore or a dispatch group is on neither.
+    private func waitForWritesUnderWay(atMost bound: TimeInterval) {
         let deadline = Self.monotonicNanoseconds() + UInt64(bound * 1_000_000_000)
         while AtomicWordLoad(underWay) > 0, Self.monotonicNanoseconds() < deadline {
             _ = poll(nil, 0, 1)
         }
-        write()
     }
 
     private static func monotonicNanoseconds() -> UInt64 {

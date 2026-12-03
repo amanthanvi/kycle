@@ -352,6 +352,42 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["exit"])
     }
 
+    /// An exit that does not give ⌘⇥ back (`MoveToApplicationsFolder`'s `exit(0)`) meets a re-apply under way: it returns
+    /// only once that write has finished, so the process never ends between the write's two keys, and a write that
+    /// comes after it is dropped.
+    func testAnExitThatLeavesTheSettingAloneWaitsForAWriteUnderWay() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let stuck = startStuckWrite(gate, writes)
+        let returned = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            gate.closeWithoutWriting(waitingAtMost: 10)
+            writes.record("exit returned")
+            returned.signal()
+        }
+        let returnedEarly = returned.wait(timeout: .now() + 0.2) == .success
+        XCTAssertFalse(returnedEarly, "the exit returned while a write was under way")
+        stuck.release.signal()
+        if !returnedEarly { XCTAssertEqual(returned.wait(timeout: .now() + 2), .success) }
+        wait(for: [stuck.landed], timeout: 2)
+        gate.whileRunning { writes.record("re-apply after the exit") }
+        XCTAssertEqual(writes.all, ["running", "exit returned"])
+    }
+
+    /// With nothing under way, that exit returns at once, and writes nothing: the running app's write before it is the
+    /// last to land.
+    func testAnExitThatLeavesTheSettingAloneReturnsAtOnceAndWritesNothing() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        gate.whileRunning { writes.record("running") }
+        let start = Date()
+        gate.closeWithoutWriting(waitingAtMost: 1)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.2, "nothing under way to wait for")
+        XCTAssertTrue(gate.hasExitBegun)
+        gate.whileRunning { writes.record("re-apply after the exit") }
+        XCTAssertEqual(writes.all, ["running"])
+    }
+
     /// The identifiers are copies of the build settings; this fails if the two drift apart, or if the Release
     /// configuration stops taking its identifier from `base.xcconfig`.
     func testTheIdentifiersMatchTheBuildConfigurations() throws {

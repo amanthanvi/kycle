@@ -69,6 +69,7 @@ enum MoveToApplicationsFolder {
                 task.arguments = [destinationPath]
                 try? task.run()
                 task.waitUntilExit()
+                endNativeCommandTabWritesWithoutRestoring()
                 exit(0)
             }
             do {
@@ -89,6 +90,7 @@ enum MoveToApplicationsFolder {
             try? fm.trashItem(at: URL(fileURLWithPath: bundlePath), resultingItemURL: nil)
         }
         relaunch(at: destinationPath, dmgDevice: diskImageDevice)
+        endNativeCommandTabWritesWithoutRestoring()
         exit(0)
     }
 

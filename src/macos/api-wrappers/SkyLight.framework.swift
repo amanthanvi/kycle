@@ -121,6 +121,14 @@ func restoreNativeCommandTabOnExit(isCrashing: Bool) {
     nativeCommandTabWrites.writeAtExit(waitingAtMost: bound) { writeNativeCommandTab(true, allNativeHotkeys) }
 }
 
+/// For an `exit` made before this Kycle has registered its shortcuts (`MoveToApplicationsFolder`, a rejected benchmark
+/// launch): it has claimed nothing, and an AltTab that runs may have command+tab off on purpose, so this turns no key
+/// on. It only stops this process's writes and waits, at most `quitWait`, for one under way (a re-apply queued while the
+/// "Move to Applications" alert was open), so that the process does not end between its two keys.
+func endNativeCommandTabWritesWithoutRestoring() {
+    nativeCommandTabWrites.closeWithoutWriting(waitingAtMost: NativeCommandTabWrites.quitWait)
+}
+
 /// Both keys, kept so that the exit path does not build the list.
 private let allNativeHotkeys = CGSSymbolicHotKey.allCases
 
