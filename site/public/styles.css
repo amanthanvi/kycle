@@ -525,7 +525,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .body-2 { margin-top: var(--s4); max-width: 35rem; color: var(--ink-2); }
 .aside { margin-top: var(--s5); max-width: 32rem; font-size: 0.9375rem; color: var(--ink-2); }
 @media (min-width: 1040px) {
-  .head-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s7); align-items: end; }
+  .head-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s7); align-items: start; }
   .head-split .lead { margin-top: 0; }
 }
 
@@ -544,7 +544,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
    the other two cards, running off both sides and the bottom (a real corner would shrink the title past reading). */
 @media (min-width: 601px) {
   .shot-obj { --obj-pad: clamp(0.875rem, 2vw, 1.5rem); position: relative; overflow: hidden; padding: 0; }
-  .shot-obj img.capture { position: absolute; top: var(--obj-pad); bottom: var(--obj-pad); right: var(--obj-pad); width: auto; height: calc(100% - 2 * var(--obj-pad)); max-width: none; }
+  /* No shadow: the frame cuts the capture at its left edge, and a cut shadow reads as a smudge (Titles has none either). */
+  .shot-obj img.capture { position: absolute; top: var(--obj-pad); bottom: var(--obj-pad); right: var(--obj-pad); width: auto; height: calc(100% - 2 * var(--obj-pad)); max-width: none; filter: none; }
 }
 @media (min-width: 601px) and (max-width: 899px) { .shot-obj { aspect-ratio: 2.1; } }
 @media (min-width: 900px) { .shot-obj { min-height: 14rem; } }
@@ -679,7 +680,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 
 /* The close: the page ends on the chord it opened with */
 .coda { border-top: 1px solid var(--rule); padding-block: clamp(3rem, 7vw, 5.5rem); }
-.coda-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s5) var(--s7); }
+.coda-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s5) var(--s7); }
 .coda-title { font-size: min(clamp(2.25rem, 1.4rem + 3.1vw, 3.875rem), 15vw); line-height: 1.14; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
 .coda-get .meta { margin-top: var(--s3); }
 
