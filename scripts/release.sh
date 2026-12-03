@@ -242,16 +242,19 @@ publish_release() {
     artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
 
     # GitHub ignores the draft's target if a tag appears before publish. Create the exact ref
-    # when absent, failing if someone else created it first, then check both forms of tag again.
+    # when absent, failing if someone else created it first; the read below checks both forms of tag again.
     check_release_source
     if [ -z "$REMOTE_TAG_COMMIT" ]; then
         TAG_NOTE=" The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
         pending_note
         gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null
-        read_remote_refs
-        [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "could not verify the newly created tag $TAG"
     fi
     step "Publishing $TAG as the latest release"
+    # Origin's tags once more, right before the request: the tag must be at $COMMIT, and a higher version
+    # tagged since the checks above (from another checkout, say) must not lose the latest release to this one.
+    # That narrows the window to the one request below; it is not a lock.
+    read_remote_refs
+    [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "origin has no tag $TAG at $COMMIT just before publishing"
     # A request gh reports as failed may still have reached GitHub, so what GitHub shows afterwards decides
     # what comes next.
     publish_failed=no

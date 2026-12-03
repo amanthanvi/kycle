@@ -71,16 +71,23 @@ class ReleaseTests(unittest.TestCase):
             'JQ': JQ,
         }
         # ls-remote answers from $FIXTURE/remote-refs, only for origin and only with the refs asked for: like git,
-        # a pattern matches the end of a ref name, with shell wildcards.
+        # a pattern matches the end of a ref name, with shell wildcards. From the call number on the first line of
+        # $FIXTURE/later-refs, the refs on its other lines are there too.
         self.write_tool('git', r'''
 [ "$1" = ls-remote ] || exec "$REAL_GIT" "$@"
 [ "$2" = origin ] && [ "$#" -gt 2 ] || { echo "unexpected git $*" >&2; exit 1; }
 shift 2
+echo >> "$FIXTURE/ls-remote-calls"
+refs="$FIXTURE/remote-refs"
+if [ -f "$FIXTURE/later-refs" ] && [ "$(wc -l < "$FIXTURE/ls-remote-calls")" -ge "$(sed -n 1p "$FIXTURE/later-refs")" ]; then
+    sed 1d "$FIXTURE/later-refs" | cat "$refs" - > "$FIXTURE/refs-now"
+    refs="$FIXTURE/refs-now"
+fi
 while IFS=$'\t' read -r sha ref; do
     for pattern in "$@"; do
         case "$ref" in $pattern|*/$pattern) printf '%s\t%s\n' "$sha" "$ref"; break ;; esac
     done
-done < "$FIXTURE/remote-refs"
+done < "$refs"
 ''')
         # Like the real gh: `gh api` runs its --jq expression over the response (here with jq itself) and prints
         # the result, and on an HTTP error prints the JSON body on stdout and "gh: <message> (HTTP <status>)" on
@@ -569,7 +576,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.simulate_verified_build()
         (self.root / 'tag-not-created').touch()
         result = self.release('--publish')
-        self.assert_refused(result, f'could not verify the newly created tag {TAG}')
+        self.assert_refused(result, f'origin has no tag {TAG} at {self.commit} just before publishing')
         self.assert_note(result, pending_note(1001, self.commit))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
@@ -717,6 +724,19 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
         result = self.release('--publish')
         self.assert_refused(result, f'remote tag {TAG} points to {OTHER_COMMIT}')
+        self.assert_note(result, pending_note(1001))
+        self.assertEqual(self.github_calls(), DRAFT_CALLS)
+
+    def test_higher_version_tagged_just_before_publishing(self):
+        # Origin is read at the start, after the draft check and right before publishing: v1.2.0 appears on the
+        # third read, after this run's tag check, as if published from another checkout.
+        self.simulate_verified_build()
+        with self.refs.open('a') as refs:
+            refs.write(f'{self.commit}\trefs/tags/{TAG}\n')
+        (self.root / 'later-refs').write_text(f'3\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n')
+        result = self.release('--publish')
+        self.assert_refused(result, 'version must be above the latest release tag v1.2.0')
+        # The tag was there before the run, so the note doesn't mention it.
         self.assert_note(result, pending_note(1001))
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
