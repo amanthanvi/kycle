@@ -23,29 +23,41 @@ people who find macOS's own cmd+tab (one icon per app, no windows) too coarse.
 
 ## Product Purpose
 
-Kycle is a window switcher for macOS: hold a shortcut, see every open window as a thumbnail, an app
-icon or a title, move the selection, release to focus it. It is free and open source (GPL-3.0), a fork
+Kycle is a window switcher for macOS: hold a shortcut, see your open windows as thumbnails, app
+icons or titles, move the selection, release to focus it. Where the Mac's own cmd+tab moves between
+apps, Kycle moves between windows. It is free and open source (GPL-3.0), a fork
 of AltTab 11.10.2, and exists so that every feature stays free. Success for the site: a visitor
 understands what it does in one screen, trusts it enough to grant Accessibility, and downloads it.
 
 ## Positioning
 
 Every feature included with no paid tier, trial, licence key or account, under GPL-3.0; no telemetry,
-the only network request is the update check; measured faster than the code it started from with
-200 windows open. Not affiliated with or endorsed by AltTab.
+the only network request is the update check; measured faster than the Kycle build before 1.0.0's
+speed work with 200 synthetic windows. Not affiliated with or endorsed by AltTab.
 
 ## Operating Context
 
-Installed from a `.tar.xz` on GitHub releases (about 2.5 MB), moved to Applications, granted
-Accessibility (required) and Screen Recording (only for thumbnails). Used hundreds of times a day for
-under a second each time; configured once in Settings.
+Installed from a `.tar.xz` on GitHub releases (about 2.5 MB; the site's `/download` redirects to it),
+moved to Applications, granted Accessibility (required) and Screen Recording (only for window
+pictures). Used hundreds of times a day for under a second each time; configured once in Settings.
+Visitors on phones cannot install it, so the site offers to send the page to their Mac.
 
 ## Capabilities and Constraints
 
-Three styles (Thumbnails, App Icons, Titles), light and dark, search by typing, up to nine shortcut
-sets, per-shortcut filters, window actions from the switcher (close, minimize, fullscreen, hide, quit),
-drag a file onto a thumbnail, imports AltTab's settings on first launch. Signed and notarized,
-Apple silicon and Intel, macOS 12 or later, tested on macOS 27 only.
+Three styles (Thumbnails, App Icons, Titles), light and dark, search by window title or app name, up
+to nine shortcut sets (the second default uses the key above Tab, backtick on a US layout),
+per-shortcut filters (screens: all screens or the screen showing Kycle), window actions from the
+switcher (close, minimize, fullscreen, hide, quit), drag a file onto a thumbnail, imports AltTab's
+settings on first launch. Some kinds of window are left out of the switcher, so the site says "your
+open windows", not "every window". Signed and notarized, Apple silicon and Intel, macOS 12 or later,
+tested on macOS 27 only.
+
+Updates and privacy, as the site states them: no telemetry, and nothing about use leaves the Mac. By
+default Sparkle checks GitHub once a week and asks before installing; an optional mode installs updates
+on its own; with scheduled checks off, manual checks and the one check when a bug report is started
+remain. GitHub redirects the appcast request to its file host (release-assets.githubusercontent.com).
+The app keeps up to a year of local usage timestamps for its About window and its search tip
+(`src/util/UsageStats.swift`).
 
 ## Brand Commitments
 
@@ -56,14 +68,17 @@ Apple silicon and Intel, macOS 12 or later, tested on macOS 27 only.
 - Violet lives in artwork, not in controls (the app's rule; the site may use it more freely as a field).
 - Never use AltTab's logo or icon, never mock AltTab.
 - Copy follows pstack-unslop: no em dashes, sentence case, plain words, facts and numbers over feelings.
+  Spelling follows the README: "licence" (noun), "color", "minimize", "notarized".
 
 ## Evidence on Hand
 
-- Benchmark: 200 windows, switcher's own work to appear 5 to 7x faster than AltTab 11.10.2's code,
-  search 3 to 6x; little gain with a handful of windows; the 100 ms "Show after" delay is unchanged
-  (release notes v1.0.0, docs/benchmark.md for method).
-- Captures with placeholder windows in `/tmp/kycle-ring-qa/shots/`; real press kit expected in
-  `/Users/amanthanvi/.t3/projects/kycle/build/press-kit/`.
+- Benchmark (pull request #18, `docs/benchmark.md` for method): 200 synthetic windows, "Show after"
+  delay at zero, against the Kycle build before the change: the switcher's own work to appear 5 to 7x
+  faster, search 3 to 6x. At the default 100 ms delay the first frame came 1.5x sooner; with a handful
+  of windows there was little to gain.
+- Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
+  `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
+  (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.
 - No testimonials, user counts, awards or press exist. Do not invent any.
 
 ## Product Principles

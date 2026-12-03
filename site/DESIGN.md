@@ -21,27 +21,29 @@ colors:
   dusk-top: "#21114a"
   dusk-mid: "#40287f"
   dusk-low: "#6c4dac"
+  glass-light: "rgb(230 208 255 / 0.86)"
+  glass-dark: "rgb(58 35 110 / 0.8)"
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.5rem, 1.3rem + 4.6vw, 4.625rem)"
-    fontWeight: 720
-    lineHeight: 1.04
-    letterSpacing: "-0.032em"
-    fontVariation: "'wdth' 114"
+    fontSize: "clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem)"
+    fontWeight: 680
+    lineHeight: 1.14
+    letterSpacing: "-0.026em"
+    fontVariation: "'wdth' 108"
   headline:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(1.75rem, 1.15rem + 2.3vw, 2.75rem)"
-    fontWeight: 680
-    lineHeight: 1.1
-    letterSpacing: "-0.026em"
-    fontVariation: "'wdth' 110"
+    fontSize: "clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem)"
+    fontWeight: 660
+    lineHeight: 1.12
+    letterSpacing: "-0.022em"
+    fontVariation: "'wdth' 106"
   title:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
-    fontWeight: 650
-    letterSpacing: "-0.01em"
-    fontVariation: "'wdth' 106"
+    fontWeight: 640
+    letterSpacing: "-0.008em"
+    fontVariation: "'wdth' 104"
   body:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.0625rem"
@@ -52,11 +54,19 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
+  figure:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.5rem, 1.9rem + 2.2vw, 3.5rem)"
+    fontWeight: 640
+    lineHeight: 1
+    letterSpacing: "-0.03em"
+    fontVariation: "'wdth' 104"
 rounded:
   key: "0.32em"
   control: "0.6rem"
   card: "14px"
-  plate: "16px"
+  frame: "16px"
+  plate: "18px"
 spacing:
   s1: "0.25rem"
   s2: "0.5rem"
@@ -67,6 +77,7 @@ spacing:
   s7: "3rem"
   s8: "4rem"
   s9: "6rem"
+  section: "clamp(3rem, 5.4vw, 4rem)"
 components:
   button-primary:
     backgroundColor: "{colors.ink}"
@@ -89,6 +100,9 @@ components:
   ruled-card:
     backgroundColor: "{colors.paper}"
     rounded: "{rounded.card}"
+  capture-frame:
+    backgroundColor: "{colors.paper-2}"
+    rounded: "{rounded.frame}"
 ---
 
 # Design System: Kycle site
@@ -98,90 +112,129 @@ components:
 The page is a printed keyboard quick-reference card for one chord, hold Option and press Tab. Card
 stock, ink, hairline rules and keycaps set inline as legends carry every section; one spot ink, the
 app icon's violet, marks what is selected or focused. The one region painted in colour is the violet
-dusk plate, the same dusk the app's own illustrations use, which holds a working copy of the switcher.
+dusk plate in the hero: a small desktop of made-up windows with a working copy of the switcher over it.
 
-Built from `site/public/styles.css`; the direction contract is in `.impeccable/surfaces/index-html.md`.
-It refuses the dark hero with a floating screenshot and a row of feature cards.
+Built from `public/styles.css`. The page refuses the dark hero with a floating screenshot and a row of
+feature cards; it also refuses glow backdrops, glass cards, scroll-triggered reveals and invented proof.
 
 ## Colors
 
 Restrained: tinted neutrals plus one spot ink, and a single committed field (the plate).
 
 ### Primary
-- **Icon Violet** (#7339e0, dark #b591ff): focus rings, the selected row of the shortcut card, check
-  marks, the GET label. Never a button fill.
-- **Violet Dusk** (#21114a to #40287f to #6c4dac, with a #b892f2 glow and four ridges from
-  `resources/svg-illustrations`): the hero plate and the style figures, nowhere else.
+- **Icon Violet** (#7339e0, dark #b591ff): focus rings, the lit row of the shortcut card, check marks,
+  step numbers, the GET label. Never a button fill.
+- **Violet Dusk** (#21114a to #40287f to #6c4dac, with a #b892f2 glow and four ridges from the app's
+  illustrations in `resources/svg-illustrations`): the hero plate and the social card, nowhere else.
 
 ### Neutral
 - **Card Stock** (#fcfbfe, dark #110d17): the page. Faintly violet, never cream.
-- **Panel Stock** (#f4f1f9, dark #18131f): side notes, the request URL row, segmented controls.
-- **Ink** (#16121d, dark #efebf5): text and the primary button.
-- **Second Ink** (#574f66, dark #aaa2b9): leads, captions, table values; 7.5:1 and 7.8:1.
+- **Panel Stock** (#f4f1f9, dark #18131f): capture frames, side notes, the request URL row, segmented
+  controls.
+- **Ink** (#16121d, dark #efebf5): text, leads and the primary button.
+- **Second Ink** (#574f66, dark #aaa2b9): secondary paragraphs, captions, table values; 7.5:1 and 7.8:1.
 - **Rule** (#e6e1ee / #2a2433) and **Strong Rule** (#cfc7dc / #3d3549): hairlines and card edges.
+- Link underlines are the text colour at 50%, full strength on hover.
+
+### The switcher's own colours
+- **Glass**: lavender in light (rgb(230 208 255 / 0.86)), violet in dark (rgb(58 35 110 / 0.8)), over a
+  28px blur with 1.8 saturation, matched by eyedropper to the press-kit captures over the dusk. App Icons
+  is clear glass (about 20% tint), as in the app.
+- **Ring**: the macOS accent (blue #007aff light, #0a84ff dark, purple, orange, Graphite as a grey), as
+  the app draws it, plus a 1px companion edge (dark on light glass, light on dark glass, both on clear
+  glass) so the selection reads at 3:1 or more on any backdrop.
 
 ### Named Rules
-**One spot ink.** Violet appears only where something is chosen, focused or lit, and on the plate.
-**The demo keeps the app's colours.** Inside the switcher the ring is the macOS accent (blue #0a84ff
-dark, #007aff light, purple, orange, Graphite as the label colour at 60%), as the app draws it.
+**One spot ink.** Violet appears only where something is chosen, focused or lit, and in the plate.
+**The demo keeps the app's colours.** Inside the switcher, everything comes from the app.
 
 ## Typography
 
-Archivo (SIL OFL), one variable family used at several widths: 114% for display, 110% for headlines,
-100% for body. Keycap legends are drawn SVG glyphs for modifier keys, Archivo for letters.
+Archivo (SIL OFL), one variable family used at several widths: 108% for display, 106% for headlines,
+104% for titles and figures, 100% for body. The subset font covers ASCII plus a few marks; it has no en
+dash, em dash or middle dot, so the benchmark's range dash and the meta separators are drawn in CSS.
+Keycap legends are drawn SVG glyphs for modifier keys, Archivo for letters, and "esc" as a word, as
+Apple keyboards print it. The switcher itself uses the system font, like the app.
 
 ### Hierarchy
-- **Display** (720, clamp 2.5 to 4.625rem, 1.04, wdth 114): the hero headline with keycaps inline.
-- **Headline** (680, clamp 1.75 to 2.75rem, 1.1, wdth 110): section titles, at most 22ch.
-- **Title** (650, 1.125rem, wdth 106): side notes and sub-blocks.
-- **Body** (400, 1.0625rem, 1.55): at most 40rem; leads at 1.125rem in Second Ink.
-- **Label** (400, 0.875rem): meta lines, captions.
-- **Figures** (650 with 760 numerals, clamp 2 to 3.5rem, tabular): the benchmark only.
+- **Display** (680, 36 to 60px, 1.14, wdth 108): the hero headline with keycaps inline; "Hold ⌥" and
+  "press ⇥" never break from their key. The page ends on the same chord at the same size.
+- **Headline** (660, 28 to 40px, 1.12, wdth 106): section titles, at most 34ch.
+- **Title** (640, 1.125rem, wdth 104): sub-blocks and table captions.
+- **Lead** (1.125rem, Ink) then **Body** (1.0625rem, Second Ink): a lead is never lighter than what follows.
+- **Label** (0.875rem): meta lines, captions.
+- **Figures** (640, 40 to 56px, tabular lining numerals): the benchmark's two ranges, with the × in
+  Second Ink and the conditions beside them.
 
 ### Named Rules
 **Keys are typography.** A key is named by a keycap, inline in the sentence, at the size of the text.
-**No eyebrows, no all-caps labels.** Headings stand alone.
+**No eyebrows, no all-caps labels, no section numbers.** Headings stand alone.
 
 ## Layout
 
 A 72rem column with a fluid gutter (1.25 to 2.5rem), left-aligned. Sections are separated by a
-full-width hairline and padded 4 to 7rem. Spacing steps through the 0.25rem-based scale above.
-Two-column sections (1.5fr / 1fr) fold to one column at 900px; the shortcut card's two columns fold at
-820px; the hero's lead and actions sit side by side from 1040px.
+full-width hairline and padded 3 to 4rem; the styles section follows search without one. The first
+screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
+whole demo. Each section has its own anatomy: a split heading over a wide capture (search), a tall
+capture beside a heading and a wide one (styles), text with a side note (free), steps beside a table
+(install), a ruled card and a two-column list (shortcuts), figures with their conditions (speed), text
+beside the request card (privacy), and the closing chord beside the download.
+
+Phones get their own composition: full-width actions, the header keeps Install and Source, the demo
+shows four windows at 12px or larger, captions talk about tapping, and the search and Titles captures
+are cropped from the press kit so their text stays readable.
 
 ## Elevation & Depth
 
-Flat. Depth comes from rules and tonal panels, not shadows. Two exceptions: keycaps carry a 2px
-bottom edge and a 1px soft shadow, and the demo switcher carries the app panel's own soft shadow.
+Flat paper. Depth exists only where the app has it: the switcher panel and the desktop windows carry
+macOS-like shadows (the front window a deeper one), and the real captures carry the panel's shadow
+inside a hairline frame. Keycaps have a 2px bottom edge and a 1px soft shadow.
 
 ## Shapes
 
-Keycaps 0.32em, controls 0.6rem, ruled cards 14px, the plate 16px, figures 12px. Pills are not used.
+Keycaps 0.32em, controls 0.6rem, ruled cards 14px, capture frames 16px, the plate 18px. Pills are not used.
 
 ## Components
 
 ### Buttons
-- **Primary:** ink fill, paper text, 2.875rem high, 0.6rem radius, 600 weight at wdth 104. Press:
-  scale 0.97 over 140ms ease-out.
-- **Quiet:** transparent with a Strong Rule border, the same size.
+- **Primary:** ink fill, paper text, 2.875rem high (3rem and full width on phones), 0.6rem radius,
+  600 weight at wdth 104. Hover lifts the fill one step and adds a soft shadow; press scales to 0.97.
+- **Quiet:** transparent with a Strong Rule border; hover fills with Panel Stock.
+- On touch screens the primary action is "Send to your Mac" (the share sheet, or copying the link),
+  and Download becomes the quiet button beside it.
 
 ### Keycaps
-- White face (dark #1f1928), 1px edge with a 2px bottom, legend at 0.8em. Pressed state: moves down
-  1px, bottom edge to 1px, legend and edge in the spot ink.
+- White face (dark #1f1928), 1px edge with a 2px bottom, legend at 0.8em. Pressed: down 1px, bottom
+  edge to 1px, legend and edge in the spot ink, at once (no transition on the way down, 80ms back up).
 
 ### Ruled cards
-- Strong Rule border, 14px radius, rows split by hairlines. Used for the shortcut card and the update
-  request. Rows light in the spot ink at 18% when their key is pressed.
+- Strong Rule border, 14px radius, rows split by hairlines: the shortcut card and the update request.
+  A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms).
 
-### The demo switcher
-- Matches `docs/design-direction.md`: Thumbnails, App Icons and Titles from one markup; a 3pt-equivalent
-  accent ring at the tile edge with no fill (2pt plus an 8% fill in Titles), hover at 70% and half
-  width, no animation on selection.
+### The demo
+- A desktop of the twelve windows from the app's demo scene (`src/debug/DemoScene.swift`), with their
+  real pictures from the press kit; windows behind the front one have grey traffic lights.
+- The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
+  from `src/debug/DemoSceneArt.swift`. No animation anywhere: the panel appears 100ms after ⌥⇥, the
+  ring jumps, and letting go brings the chosen window to the front.
+- It answers the real chord only while the demo is on screen and focus is on the page or the hero,
+  never plain Tab, and stops after the first plain Tab. Arrows move the selection; Return switches;
+  esc closes and returns focus. Click and tap act on release, so a swipe scrolls.
+- A line across the top of the plate says what to do and what happened. Style and accent controls sit
+  under the plate; the panel follows the page's light or dark scheme.
+- The one authored motion: on load, if the demo is in view and motion is allowed, the headline's keys
+  press themselves and the switch completes once (about 1.7s). With reduced motion or without
+  JavaScript the switcher is shown open and still.
+
+### Captures
+- Real screenshots of Kycle 1.0.0 sit on Panel Stock in a hairline frame, each in a frame that suits its
+  shape (Titles tall, App Icons and search wide), light or dark to match the page.
 
 ## Do's and Don'ts
 
 - Do state every number with its conditions, next to it.
-- Do label demonstrations as drawn and made up.
+- Do label the demo as drawn, and the windows as made up, once each.
 - Don't load anything from another server; `_headers` blocks it.
 - Don't draw a real app's icon or use its name, and don't use AltTab's logo.
-- Don't animate selection changes; the one authored motion is the headline keys pressing once.
+- Don't animate selection changes, the panel or the windows.
+- Don't intercept plain Tab, or ⌥⇥ once the visitor has used Tab to move around the page.
