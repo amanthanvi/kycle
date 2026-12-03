@@ -35,10 +35,18 @@
   const RET = () => cap("return", "Return");
   const ESC = () => cap(null, "esc");
 
-  // On a phone or tablet the download goes nowhere useful, so offer to send the page to a Mac first.
+  // On a phone or tablet the download goes nowhere useful, so offer to send the page to a Mac first: through
+  // the share sheet where there is one, or else by copying the link, and the button says which.
   const shareUrl = "https://kycle.app/";
-  const canShare = typeof navigator.share === "function" || !!(navigator.clipboard && navigator.clipboard.writeText);
+  const hasSheet = typeof navigator.share === "function";
+  const canShare = hasSheet || !!(navigator.clipboard && navigator.clipboard.writeText);
+  const onMac = " Paste it into a message you can open on your Mac, or go to kycle.app there.";
   const gets = [...document.querySelectorAll("[data-get]")];
+  if (!hasSheet) gets.forEach((g) => {
+    const b = g.querySelector("[data-share]");
+    b.querySelector("use").setAttribute("href", "#i-copy");
+    b.lastChild.textContent = "Copy link for your Mac";
+  });
   const topDownload = document.querySelector(".top-download");
   const applyTouch = () => {
     const on = touch.matches && canShare;
@@ -56,7 +64,7 @@
     share.addEventListener("click", async () => {
       status.textContent = "";
       let shareFailed = false;
-      if (typeof navigator.share === "function") {
+      if (hasSheet) {
         try {
           await navigator.share({ title: "Kycle", text: "Kycle, a free window switcher for macOS", url: shareUrl });
           return;
@@ -67,7 +75,7 @@
       }
       try {
         await navigator.clipboard.writeText(shareUrl);
-        status.textContent = (shareFailed ? "Sharing didn’t work, so the link was copied instead." : "Link copied.") + " Open it on your Mac to download Kycle.";
+        status.textContent = (shareFailed ? "Sharing didn’t work, so the link was copied instead." : "Link copied.") + onMac;
       } catch (e) {
         status.textContent = "Couldn’t share or copy the link. On your Mac, go to kycle.app.";
       }

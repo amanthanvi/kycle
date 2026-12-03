@@ -220,9 +220,11 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 - **Primary:** ink fill, paper text, 2.875rem high (3rem and full width on phones), 0.6rem radius,
   600 weight at wdth 104. Hover lifts the fill one step and adds a soft shadow; press scales to 0.97.
 - **Quiet:** transparent with a Strong Rule border; hover fills with Panel Stock.
-- On touch screens the primary action is "Send to your Mac", and Download becomes the quiet button after
+- On touch screens the primary action is "Send to your Mac" (or "Copy link for your Mac", with a copy icon,
+  where the browser has a clipboard but no share sheet), and Download becomes the quiet button after
   it (in that order in the markup too); the header's Download turns quiet as well. It opens the share sheet; if sharing fails for any reason but the
-  visitor closing it, it copies the link, and a status line under the buttons says what happened.
+  visitor closing it, it copies the link, and a status line under the buttons says what happened and
+  what to do with the link on the Mac.
 
 ### Keycaps
 - White face (dark #1f1928), 1px edge with a 2px bottom, legend at 0.8em. Pressed: down 1px, bottom
