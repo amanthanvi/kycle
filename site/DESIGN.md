@@ -192,8 +192,8 @@ under a hairline below the list's intro on wide screens (shortcuts), figures wit
 every width (speed), text beside the request card (privacy), and the closing chord beside the download.
 The header lists Styles, Install, Shortcuts, Privacy and Source in page order; below 861px it keeps Install
 and Source, and the demo's caption ends with a link to the shortcuts instead. From 601 to 899px the two
-style captures stack at the caption's width (34rem), so their edges line up, and the App Icons crop (1.82:1,
-the desktop frame's ratio) starts in the gap between two columns of icons.
+style captures stack at the caption's width (34rem), so their edges line up, and the App Icons crop (1.845:1,
+its inset 2.95% of the frame's width) starts in the gap between two columns of icons at every width and text size.
 
 Phones get their own composition: full-width actions with "Build it from source" as a plain link under
 them, the header keeps Install and Source, the demo shows four windows at 12px or larger (two by two in

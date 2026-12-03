@@ -574,7 +574,11 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   /* No shadow: the frame cuts the capture at its left edge, and a cut shadow reads as a smudge (Titles has none either). */
   .shot-obj img.capture { position: absolute; top: var(--obj-pad); bottom: var(--obj-pad); right: var(--obj-pad); width: auto; height: calc(100% - 2 * var(--obj-pad)); max-width: none; filter: none; }
 }
-@media (min-width: 601px) and (max-width: 899px) { .shot-obj { aspect-ratio: 1.82; } }
+@media (min-width: 601px) and (max-width: 899px) {
+  .shot-obj { aspect-ratio: 1.845; --obj-pad: 1rem; }
+  /* The inset scales with the frame, so the crop stays in the same gap at any text size. */
+  @supports (width: 1cqi) { .shot-obj { container-type: inline-size; --obj-pad: 2.95cqi; } }
+}
 @media (min-width: 900px) { .shot-obj { min-height: 14rem; } }
 @media (max-width: 600px) { .shot-obj { padding: 0.875rem 0 0; overflow: hidden; border-radius: 14px; place-items: start; } .shot-obj img.capture { filter: none; } }
 .shot-titles { padding: clamp(0.875rem, 2vw, 1.5rem) 0 0 clamp(0.875rem, 2vw, 1.5rem); overflow: hidden; place-items: start; }
