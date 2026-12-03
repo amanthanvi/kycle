@@ -1,6 +1,6 @@
 # Releasing Kycle
 
-Releases are built on the maintainer's Mac by `scripts/release.sh`. The script builds, signs, notarizes, packages and checks a release. It does not publish, tag, push or upload anything; you do that afterwards with the `gh` command it prints.
+Releases are built on the maintainer's Mac by `scripts/release.sh`. The script builds, signs, notarizes, packages and checks a release. It does not publish, tag or push anything, or upload anything to GitHub: you do that afterwards with the `gh` command it prints. When a notary profile is set, it does submit a zip of the app to Apple's notary service.
 
 ## Prerequisites (one-time)
 
@@ -44,7 +44,7 @@ Each release also has a build number, which users don't see. Kycle's preference 
 
 The script:
 
-1. checks the version, the tools, that the tree is clean, and that `config/local.xcconfig` sets nothing besides the signing identity (so the release depends only on committed build settings);
+1. checks the version, the tools, that the tree is clean, and that `config/local.xcconfig` sets nothing besides the signing identity and team, `CODE_SIGN_IDENTITY` and `DEVELOPMENT_TEAM` (so the release depends only on committed build settings);
 2. does a clean Release build with that version (log in `build/release/xcodebuild.log`);
 3. checks the version keys, that the app records the commit it was built from (`KycleSourceCommit` in its `Info.plist`), that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
 4. if a notary profile is set: zips the app (a throwaway file, because Apple's notary service doesn't accept tar archives), submits that zip, waits, staples the ticket to the app and checks it with Gatekeeper;
@@ -82,7 +82,7 @@ The app's feed URL is `https://github.com/amanthanvi/kycle/releases/latest/downl
 
 1. compares the item's `sparkle:version` with the installed `CFBundleVersion`, and skips the update if the Mac's macOS is older than `sparkle:minimumSystemVersion`;
 2. downloads the archive from the enclosure URL, which points at that same release;
-3. checks the archive's EdDSA signature against the `SUPublicEDKey` built into the installed copy, and the new app's Apple code signature against the installed copy's.
+3. unpacks the archive, then installs the new app only if the archive's EdDSA signature verifies with the `SUPublicEDKey` built into the installed copy, or if the new app is validly signed with the same Developer ID as the installed copy. In that second case, if the new app has its own `SUPublicEDKey`, the archive must verify with that key.
 
 So each release must upload its own `appcast.xml`, and the archive name and tag must match what the appcast says. The script makes sure of both.
 
