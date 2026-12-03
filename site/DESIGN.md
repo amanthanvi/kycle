@@ -251,8 +251,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   ring jumps, and letting go brings the chosen window to the front.
 - It answers the real chord only while the demo is on screen and focus is on the page or the hero,
   never plain Tab, and stops after the first plain Tab; from then the capsule drops its keycaps and says
-  only "Try it". Every chord starts from the window behind the front one (with ⇧, from the last), even when
-  the panel is already open. ⇧ on its own steps back, Arrows move the selection, Return switches, esc closes
+  only "Try it". Every chord starts from the window behind the front one, even when
+  the panel is already open. ⇧ on its own steps back, and ⇥ does nothing while ⇧ is held, as in the app; Arrows move the selection, Return switches, esc closes
   and returns focus. Click and tap act on release, so a swipe scrolls.
 - In App Icons the selected window's title has its own lane under its row of icons, as in the app, on a
   chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it.

@@ -300,14 +300,14 @@
       const a = document.activeElement;
       return !plainTabSeen && plateInView() && (!a || a === document.body || hero.contains(a));
     };
-    // A new chord starts from the window behind the front one (⇧ starts from the last), even if the panel is
-    // already open, as it is with reduced motion: that panel is a preview, not a chord in progress.
-    const startChord = (back) => { const v = visible(); select(back ? v[v.length - 1] : v[1] || v[0]); };
-    const chordTab = (back) => {
+    // A new chord starts from the window behind the front one, even if the panel is already open, as it is
+    // with reduced motion: that panel is a preview, not a chord in progress.
+    const startChord = () => { const v = visible(); select(v[1] || v[0]); };
+    const chordTab = () => {
       stopIntro();
-      if (holding) return step(back ? -1 : 1);
+      if (holding) return step(1);
       holding = true;
-      startChord(back);
+      startChord();
       if (state === "open") { mode = "chord"; say(openLine()); return; }
       clearTimeout(showTimer);
       showTimer = setTimeout(() => { if (holding) show("chord"); }, 100);
@@ -316,7 +316,9 @@
     addEventListener("keydown", (e) => {
       if (e.metaKey || e.ctrlKey) return;
       if (e.key === "Tab") {
-        if (e.altKey && (holding || chordAllowed())) { e.preventDefault(); chordTab(e.shiftKey); return; }
+        // With ⇧ held as well, ⇥ does nothing, as in the app: ⌥⇧⇥ is not the "next window" shortcut, and
+        // stepping back is ⇧ on its own (below).
+        if (e.altKey && (holding || chordAllowed())) { e.preventDefault(); if (!e.shiftKey) chordTab(); return; }
         if (!e.altKey && !plainTabSeen) { plainTabSeen = true; applyPill(); }
         return;
       }
