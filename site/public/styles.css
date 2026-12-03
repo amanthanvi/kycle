@@ -457,11 +457,17 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .shot-search { margin-top: clamp(1.75rem, 3vw, 2.5rem); padding: clamp(1rem, 2.6vw, 2rem) clamp(0.75rem, 3vw, 2.5rem); }
 /* Styles: the tall Titles capture beside the heading and the wide App Icons capture. */
 .styles-pair { margin: clamp(1.75rem, 3vw, 2.5rem) 0 0; }
-.styles-grid { display: grid; gap: var(--s5); align-items: start; }
+.styles-grid { display: grid; gap: var(--s5); align-items: stretch; }
 @media (min-width: 900px) { .styles-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
-/* Both are detail crops: App Icons runs off both sides of its frame, Titles off the right and the bottom. */
-.shot-icons { padding: clamp(0.75rem, 1.4vw, 1.25rem) 0; overflow: hidden; }
-.shot-icons img.capture { filter: none; }
+/* App Icons is the panel as an object: its real right edge and rounded corners on the frame's paper, running off
+   the left edge, the mirror of Titles, which runs off the right and the bottom. It takes the Titles frame's height.
+   Phones get a tighter detail crop, where the selected title still reads. */
+@media (min-width: 601px) {
+  .shot-obj { --obj-pad: clamp(0.875rem, 2vw, 1.5rem); position: relative; overflow: hidden; padding: 0; min-height: 14rem; }
+  .shot-obj img.capture { position: absolute; top: var(--obj-pad); bottom: var(--obj-pad); right: var(--obj-pad); width: auto; height: calc(100% - 2 * var(--obj-pad)); max-width: none; }
+}
+@media (min-width: 601px) and (max-width: 899px) { .shot-obj { aspect-ratio: 2.1; } }
+@media (max-width: 600px) { .shot-obj { padding: clamp(0.75rem, 1.4vw, 1.25rem) 0; overflow: hidden; } .shot-obj img.capture { filter: none; } }
 .shot-titles { padding: clamp(0.875rem, 2vw, 1.5rem) 0 0 clamp(0.875rem, 2vw, 1.5rem); overflow: hidden; place-items: start; }
 .shot-titles img.capture { filter: none; }
 @media (max-width: 899px) { .shot-titles { max-width: 34rem; } }
