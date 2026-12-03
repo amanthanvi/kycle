@@ -77,7 +77,7 @@
         await navigator.clipboard.writeText(shareUrl);
         status.textContent = (shareFailed ? "Sharing didn’t work, so the link was copied instead." : "Link copied.") + onMac;
       } catch (e) {
-        status.textContent = "Couldn’t share or copy the link. On your Mac, go to kycle.app.";
+        status.textContent = (hasSheet ? "Couldn’t share or copy the link." : "Couldn’t copy the link.") + " On your Mac, go to kycle.app.";
       }
     });
   });
