@@ -698,27 +698,42 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 # Paths baked into the binary would publish the builder's user name and folder layout. The export's path starts with
 # the checkout's as cd gave it; with symbolic links resolved, as a build may write it, it starts with the checkout's
 # resolved path, unless build/ or build/release is a link, so the export's own resolved path is searched for too.
+# 0 if a file in the app contains $1. grep exits 1 when it finds nothing and 2 when it can't search; only 1 passes.
+# $2 names what is looked for in the message.
+app_contains() {
+    local status=0
+    grep -rqF -- "$1" "$APP" || status=$?
+    [ "$status" -le 1 ] || die "could not search $APP for $2 (grep exited with $status)"
+    return "$status"
+}
 for path in "$ROOT" "$(pwd -P)" "$RESOLVED_EXPORT"; do
-    ! grep -rqF -- "$path" "$APP" || die "the built app contains $path, the path of this checkout or of the export the build read; look for #file or #filePath in the sources"
+    ! app_contains "$path" "$path" || die "the built app contains $path, the path of this checkout or of the export the build read; look for #file or #filePath in the sources"
 done
-! grep -rqF -- "$HOME/" "$APP" || die "the built app contains a path under your home folder"
+! app_contains "$HOME/" "the path of your home folder" || die "the built app contains a path under your home folder"
 ED_PUBLIC_KEY="$(info SUPublicEDKey)" || die "the app's Info.plist has no SUPublicEDKey"
 [ "$ED_PUBLIC_KEY" = "$COMMITTED_ED_PUBLIC_KEY" ] || die "the app embeds SUPublicEDKey '$ED_PUBLIC_KEY', not the committed one in config/base.xcconfig; remove the override from config/local.xcconfig"
 codesign --verify --deep --strict "$APP" || die "codesign --verify --deep --strict rejected $APP"
-signature_field() { codesign -dv "$2" 2>&1 | awk -F= -v k="$1" '$1 == k { print substr($0, length(k) + 2); exit }'; }
-APP_TEAM="$(signature_field TeamIdentifier "$APP")"
+# awk reads to the end, so that codesign never writes into a closed pipe, which pipefail would report.
+signature_field() { codesign -dv "$2" 2>&1 | awk -F= -v k="$1" '!found && $1 == k { print substr($0, length(k) + 2); found = 1 }'; }
+APP_TEAM="$(signature_field TeamIdentifier "$APP")" || die "could not read the signature of $APP_NAME.app"
 if [ -z "$APP_TEAM" ] || [ "$APP_TEAM" = "not set" ]; then
     die "$APP_NAME.app has no team identifier; Release must be signed with a Developer ID (set CODE_SIGN_IDENTITY in config/local.xcconfig)"
 fi
 grep -q '^Authority=Developer ID Application' <<< "$(codesign -dvv "$APP" 2>&1)" || die "$APP_NAME.app is not signed with a 'Developer ID Application' certificate"
 # Every Mach-O inside the bundle must carry the app's own team, a secure timestamp and the hardened
-# runtime: notarization rejects anything else, and nothing may keep someone else's signature.
+# runtime: notarization rejects anything else, and nothing may keep someone else's signature. A file that can't be
+# listed or classified stops the run, and the app's main executable must be among those checked.
+main_executable="Contents/MacOS/$(info CFBundleExecutable)" || die "the app's Info.plist has no CFBundleExecutable"
+find "$APP" -type f -print0 > "$SCRATCH/app-files" || die "could not list the files in $APP"
 checked=0
+main_checked=no
 while IFS= read -r -d '' file; do
-    [[ "$(file -b "$file")" == Mach-O* ]] || continue
     rel="${file#"$APP"/}"
+    # file -E exits nonzero when it can't find a file; it reports one it can't open as "cannot open" and exits 0.
+    kind="$(file -b -E "$file")" && [[ "$kind" != "cannot open"* ]] || die "could not tell whether $rel is a Mach-O file"
+    [[ "$kind" == Mach-O* ]] || continue
     details="$(codesign -dvv "$file" 2>&1)" || die "$rel is not signed"
-    team="$(signature_field TeamIdentifier "$file")"
+    team="$(signature_field TeamIdentifier "$file")" || die "could not read the signature of $rel"
     [ "$team" = "$APP_TEAM" ] || die "$rel is signed by team '$team', not the app's team"
     grep -q '^Timestamp=' <<< "$details" || die "$rel has no secure timestamp"
     grep -q 'flags=.*runtime' <<< "$details" || die "$rel lacks the hardened runtime"
@@ -726,7 +741,9 @@ while IFS= read -r -d '' file; do
     entitlements="$(codesign -d --entitlements - --xml "$file" 2>/dev/null)" || die "could not read the entitlements of $rel"
     [[ "$entitlements" != *disable-library-validation* ]] || die "$rel is signed with the entitlement that turns off library validation"
     checked=$((checked + 1))
-done < <(find "$APP" -type f -print0)
+    [ "$rel" != "$main_executable" ] || main_checked=yes
+done < "$SCRATCH/app-files"
+[ "$main_checked" = yes ] || die "the app's main executable, $main_executable, is not among the $checked Mach-O files checked"
 echo "codesign --verify --deep --strict: OK; $checked Mach-O files signed by the app's team with timestamp, hardened runtime and library validation"
 
 step "Keeping the debug symbols"
@@ -775,9 +792,9 @@ step "Packaging $ARCHIVE_NAME"
 # which the code signature does not cover.
 tree_digest() {
     (cd "$1" && {
-        find . -type f -exec shasum -a 256 {} +
-        find . -type l -exec sh -c 'for link; do printf "link %s -> %s\n" "$link" "$(readlink "$link")"; done' sh {} +
-        find . -exec stat -f 'mode %Lp %HT %N' {} +
+        find . -type f -exec shasum -a 256 {} + \
+            && find . -type l -exec sh -c 'for link; do printf "link %s -> %s\n" "$link" "$(readlink "$link")"; done' sh {} + \
+            && find . -exec stat -f 'mode %Lp %HT %N' {} +
     } | LC_ALL=C sort)
 }
 # The app is archived as a tar.xz, about a third smaller than the zip it replaced; Sparkle's installer
@@ -806,10 +823,10 @@ tar -x -f "$ARCHIVE" -C "$SCRATCH/unpacked"
 UNPACKED_APP="$SCRATCH/unpacked/$APP_NAME.app"
 [ -d "$UNPACKED_APP" ] || die "$ARCHIVE_NAME does not unpack to $APP_NAME.app"
 [ "$(ls -A "$SCRATCH/unpacked")" = "$APP_NAME.app" ] || die "$ARCHIVE_NAME unpacks to more than $APP_NAME.app"
-stray="$(find "$SCRATCH/unpacked" \( -name '._*' -o -name '__MACOSX' \) | sed -n 1p)"
+stray="$(find "$SCRATCH/unpacked" \( -name '._*' -o -name '__MACOSX' \) | sed -n 1p)" || die "could not search the unpacked $ARCHIVE_NAME"
 [ -z "$stray" ] || die "$ARCHIVE_NAME contains macOS metadata files (${stray#"$SCRATCH"/unpacked/}); the tar options did not keep them out"
-tree_digest "$APP" > "$SCRATCH/app.digest"
-tree_digest "$UNPACKED_APP" > "$SCRATCH/unpacked.digest"
+tree_digest "$APP" > "$SCRATCH/app.digest" || die "could not list the files, links and modes of $APP"
+tree_digest "$UNPACKED_APP" > "$SCRATCH/unpacked.digest" || die "could not list the files, links and modes of the unpacked $ARCHIVE_NAME"
 cmp -s "$SCRATCH/app.digest" "$SCRATCH/unpacked.digest" || die "the unpacked $ARCHIVE_NAME differs from the built app (file hashes, links and modes: $(diff "$SCRATCH/app.digest" "$SCRATCH/unpacked.digest" | sed -n 1,5p | tr '\n' ';'))"
 codesign --verify --deep --strict "$UNPACKED_APP" || die "codesign --verify --deep --strict rejected the app unpacked from $ARCHIVE_NAME"
 echo "Unpacked $ARCHIVE_NAME is identical to the built app ($(wc -l < "$SCRATCH/app.digest" | tr -d ' ') entries) and passes codesign --verify --deep --strict"

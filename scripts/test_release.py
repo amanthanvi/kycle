@@ -913,6 +913,97 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         self.assert_refused(result, f'the built app contains {resolved}, the path of this checkout or of the export the build '
                             'read; look for #file or #filePath in the sources')
 
+    def signed_build(self, plist_extra='<key>CFBundleExecutable</key><string>Kycle</string>', main='MACHO', dsyms=False):
+        """A build of an app the fake codesign and file accept: the files holding MACHO are Mach-O files, signed by the
+        app's team with timestamp and hardened runtime. Its main executable holds main; with dsyms, the build leaves
+        both dSYMs, and the run goes on to packaging. Each fake tool fails as a file in $FIXTURE says:
+        grep-fails names the -rqF pattern grep can't search for ("home" for the home folder's), find-fails a piece of
+        find's arguments, file-cannot-open the end of a file's path, and codesign-fails the codesign option."""
+        self.commit_sources()
+        self.write_tool('xcodebuild', f"""
+while [ "$1" != -derivedDataPath ]; do shift; done
+products="$2/Build/Products/Release"
+app="$products/Kycle.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/Resources"
+cat > "$app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleShortVersionString</key><string>1.1.0</string><key>CFBundleVersion</key><string>13.1.0</string>
+<key>LSMinimumSystemVersion</key><string>12.0</string><key>CFBundleIdentifier</key><string>com.amanthanvi.kycle</string>
+<key>KycleSourceCommit</key><string>{self.commit}</string><key>SURequireSignedFeed</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/><key>SUPublicEDKey</key><string>ab==</string>{plist_extra}
+</dict></plist>
+PLIST
+echo {main} > "$app/Contents/MacOS/Kycle"
+echo MACHO > "$app/Contents/Frameworks/Helper"
+echo notes > "$app/Contents/Resources/notes.txt"
+ln -s Helper "$app/Contents/Frameworks/Current"
+{'mkdir "$products/Kycle.app.dSYM" "$products/Sparkle.framework.dSYM"' if dsyms else ':'}
+""")
+        self.write_tool('codesign', r"""
+[ ! -f "$FIXTURE/codesign-fails" ] || [ "$1" != "$(cat "$FIXTURE/codesign-fails")" ] || exit 1
+case "$1" in
+    --verify) ;;
+    -dv) printf 'Executable=%s\nTeamIdentifier=TEAM123456\nSealed Resources version=2\n' "$2" >&2 ;;
+    -dvv) printf 'Authority=Developer ID Application: Test (TEAM123456)\nTimestamp=Dec 3, 2026\nflags=0x10000(runtime)\nTeamIdentifier=TEAM123456\n' >&2 ;;
+    -d) printf '<plist version="1.0"><dict/></plist>\n' ;;
+    *) exit 1 ;;
+esac
+""")
+        self.write_tool('file', r"""
+[ "$1 $2" = "-b -E" ] || { echo "unexpected file $*" >&2; exit 1; }
+if [ -f "$FIXTURE/file-cannot-open" ] && [[ "$3" == *"$(cat "$FIXTURE/file-cannot-open")" ]]; then
+    echo 'cannot open: Permission denied'
+elif /usr/bin/grep -q MACHO "$3"; then
+    echo 'Mach-O 64-bit executable arm64'
+else
+    echo data
+fi
+""")
+        self.write_tool('grep', r"""
+if [ "$1" = -rqF ] && [ -f "$FIXTURE/grep-fails" ]; then
+    pattern="$(cat "$FIXTURE/grep-fails")"
+    if [ "$3" = "$pattern" ] || { [ "$pattern" = home ] && [ "$3" = "$HOME/" ]; }; then echo 'grep: fixture failure' >&2; exit 2; fi
+fi
+exec /usr/bin/grep "$@"
+""")
+        self.write_tool('find', r"""
+if [ -f "$FIXTURE/find-fails" ] && [[ " $* " == *"$(cat "$FIXTURE/find-fails")"* ]]; then echo 'find: fixture failure' >&2; exit 1; fi
+exec /usr/bin/find "$@"
+""")
+        self.write_tool('spctl', 'exit 3\n')
+
+    def test_scans_of_the_built_app_that_fail(self):
+        # {real} is the checkout's resolved path, {app} the built app's; both change with each setUp.
+        app = '{real}/build/release/DerivedData/Build/Products/Release/Kycle.app'
+        for case, kwargs, fixture, reason in (
+                ('none', {}, None, 'the build left no Kycle.app.dSYM'),
+                ('grep at the checkout', {}, ('grep-fails', '{real}'),
+                 f'could not search {app} for {{real}} (grep exited with 2)'),
+                ('grep at the home folder', {}, ('grep-fails', 'home'),
+                 f'could not search {app} for the path of your home folder (grep exited with 2)'),
+                ('find', {}, ('find-fails', 'Kycle.app -type f -print0'), f'could not list the files in {app}'),
+                ('file', {}, ('file-cannot-open', '/notes.txt'), 'could not tell whether Contents/Resources/notes.txt is a Mach-O file'),
+                ('main executable', {'main': 'script'}, None,
+                 "the app's main executable, Contents/MacOS/Kycle, is not among the 1 Mach-O files checked"),
+                ('executable named elsewhere', {'plist_extra': '<key>CFBundleExecutable</key><string>Other</string>'}, None,
+                 "the app's main executable, Contents/MacOS/Other, is not among the 2 Mach-O files checked"),
+                ('no executable named', {'plist_extra': ''}, None, "the app's Info.plist has no CFBundleExecutable"),
+                ('team', {}, ('codesign-fails', '-dv'), 'could not read the signature of Kycle.app'),
+                ('entitlements', {}, ('codesign-fails', '-d'), 'could not read the entitlements of Contents/'),
+                ('links', {'dsyms': True}, ('find-fails', '-type l -exec'), f'could not list the files, links and modes of {app}'),
+                ('stray', {'dsyms': True}, ('find-fails', '-name ._*'), 'could not search the unpacked Kycle-1.1.0.tar.xz')):
+            with self.subTest(case=case):
+                self.setUp()
+                real = os.path.realpath(self.repo)
+                self.signed_build(**kwargs)
+                if fixture:
+                    (self.root / fixture[0]).write_text(fixture[1].format(real=real), encoding='utf-8')
+                result = self.release()
+                self.assert_refused(result, reason.format(real=real))
+                if case == 'none':
+                    self.assertIn("codesign --verify --deep --strict: OK; 2 Mach-O files signed by the app's team", result.stdout)
+
     LOG_REFUSAL = ('the build log names paths in this checkout other than the export and DerivedData, which the build '
                    'should not have read or searched: {} (1 in all). Look for a reference in the project or the xcconfigs '
                    'that climbs out of the project folder, or for a PATH entry inside the checkout (from direnv or a '
