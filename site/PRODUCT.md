@@ -73,8 +73,8 @@ The app keeps up to a year of local usage timestamps for its About window and it
 ## Evidence on Hand
 
 - Benchmark (pull request #18; `docs/benchmark.md#results` and the README after the docs pull request #25):
-  200 synthetic windows, "Show after" delay at zero, against Kycle's code before the speed-up. First
-  frame with no search typed, 5.4 to 6.9 times sooner across the three styles (the page rounds to 5-7x);
+  200 synthetic windows, against Kycle's code before the speed-up. First frame with no search typed and
+  the "Show after" delay at zero, 5.4 to 6.9 times sooner across the three styles (the page rounds to 5-7x);
   from a search keystroke to the filtered frame, 3.3 times sooner in Thumbnails and 5.8 in Titles
   (3-6x). At the default 100 ms delay, in Thumbnails, the first frame came 1.5 times sooner.
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
