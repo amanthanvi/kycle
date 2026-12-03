@@ -156,9 +156,19 @@ esac
         self.assert_refused(self.release('--publish'), 'no notarized build')
 
     def test_newer_remote_release(self):
+        # Sorted as text, v1.2.0 would come after v1.10.0 and let 1.3.0 through.
         with self.refs.open('a') as refs:
-            refs.write(f'{self.commit}\trefs/tags/v1.10.0\n')
-        self.assert_refused(self.release(), 'version must be above the latest release tag v1.10.0')
+            refs.write(f'{self.commit}\trefs/tags/v1.2.0\n{self.commit}\trefs/tags/v1.10.0\n')
+        self.assert_refused(self.release(version='1.3.0'), 'version must be above the latest release tag v1.10.0')
+
+    def test_tags_that_are_not_versions_are_ignored(self):
+        junk = ('v2026-12-3', 'v1X2Y0', 'v12345')
+        with self.refs.open('a') as refs:
+            refs.writelines(f'{self.commit}\trefs/tags/{tag}\n' for tag in junk)
+        self.assert_refused(self.release('--publish'), 'no notarized build')
+        with self.refs.open('a') as refs:
+            refs.write(f'{self.commit}\trefs/tags/v1.2.0\n')
+        self.assert_refused(self.release('--publish'), 'version must be above the latest release tag v1.2.0')
 
     def test_modified_local_asset(self):
         self.simulate_verified_build()
