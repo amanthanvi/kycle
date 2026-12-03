@@ -367,7 +367,9 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 .pill-keys[hidden] { display: none; }
 .pill .key { font-size: 0.85rem; color: #fff; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.5); box-shadow: none; }
 @media (hover: hover) { .desk-hit:hover .pill { background: rgb(20 11 40 / 0.86); } }
-.pill-keys[hidden] + .pill-text { margin-left: 0.6rem; }
+/* Without its keycaps the text sits as far in as the right padding: 1.1rem, or 1.4rem on touch screens. */
+.pill-keys[hidden] + .pill-text { margin-left: 0.5rem; }
+@media (hover: none) and (pointer: coarse) { .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; } }
 .desk-hit[hidden] { display: none; }
 /* Not drawn for 600 ms after a switch, but still named (a touch screen names the button from this text). */
 .desk-hit.is-waiting .pill { opacity: 0; }
@@ -470,6 +472,7 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
   [data-style="titles"] .tile { --row: calc((var(--plate-h) - var(--bar) - 1.25rem - 1.2em) / 12); --icon: clamp(1.15em, calc(var(--row) - 0.78em), 1.7em); padding: calc((var(--row) - max(var(--icon), 1.15em)) / 2) 0.6em; }
   [data-style="titles"] .app-icon { width: var(--icon); height: var(--icon); }
   [data-style="titles"] .tile-title { font-size: 1em; line-height: 1.15; }
+}
 
 /* Plates from 601 to 720px: twelve thumbnails would need four rows, so the switcher lists the four windows a
    phone lists, two by two, as large as the stage allows. */
@@ -789,7 +792,7 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 /* The close: the page ends on the chord it opened with */
 .coda { border-top: 1px solid var(--rule); padding-block: clamp(3rem, 7vw, 5.5rem); }
 .coda-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s5) var(--s7); }
-.coda-title { font-size: min(clamp(2.25rem, 1.4rem + 3.1vw, 3.875rem), 15vw); line-height: 1.14; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
+.coda-title { font-size: min(clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem), 15vw); line-height: 1.14; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
 .coda-get .meta { margin-top: var(--s3); }
 
 /* Footer */
