@@ -233,6 +233,8 @@ case "$call" in
         if [ -f "$FIXTURE/duplicate-address" ]; then
             update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true, "html_url": "https://github.com/amanthanvi/kycle/releases/tag/untagged-1001"}]'
         fi
+        # This run's draft listed with an empty address.
+        if [ -f "$FIXTURE/empty-address" ]; then update_releases 'map(if .id == 1001 then .html_url = "" else . end)'; fi
         # What gh prints after the uploads: the new release's html_url and a newline, on stdout, and nothing else there
         # (cli/cli pkg/cmd/release/create/create.go, 2.96.0 to 2.105.0). This run's draft is 1002 when another's is listed.
         if [ -f "$FIXTURE/create-prints" ]; then cat "$FIXTURE/create-prints"
@@ -928,7 +930,7 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         app's team with timestamp and hardened runtime. Its main executable holds main; with dsyms, the build leaves
         both dSYMs, and the run goes on to packaging. Each fake tool fails as a file in $FIXTURE says:
         grep-fails names the -rqF pattern grep can't search for ("home" for the home folder's), find-fails a piece of
-        find's arguments, file-cannot-open the end of a file's path, and codesign-fails the codesign option."""
+        find's arguments, file-cannot-open the end of a file's path, and codesign-fails a pattern for codesign's."""
         self.commit_sources()
         self.write_tool('xcodebuild', f"""
 while [ "$1" != -derivedDataPath ]; do shift; done
@@ -951,7 +953,7 @@ ln -s Helper "$app/Contents/Frameworks/Current"
 {'mkdir "$products/Kycle.app.dSYM" "$products/Sparkle.framework.dSYM"' if dsyms else ':'}
 """)
         self.write_tool('codesign', r"""
-[ ! -f "$FIXTURE/codesign-fails" ] || [ "$1" != "$(cat "$FIXTURE/codesign-fails")" ] || exit 1
+[ ! -f "$FIXTURE/codesign-fails" ] || [[ "$*" != $(cat "$FIXTURE/codesign-fails") ]] || exit 1
 case "$1" in
     --verify) ;;
     -dv) printf 'Executable=%s\nTeamIdentifier=TEAM123456\nSealed Resources version=2\n' "$2" >&2 ;;
@@ -999,8 +1001,9 @@ exec /usr/bin/find "$@"
                 ('executable named elsewhere', {'plist_extra': '<key>CFBundleExecutable</key><string>Other</string>'}, None,
                  "the app's main executable, Contents/MacOS/Other, is not among the 2 Mach-O files checked"),
                 ('no executable named', {'plist_extra': ''}, None, "the app's Info.plist has no CFBundleExecutable"),
-                ('team', {}, ('codesign-fails', '-dv'), 'could not read the signature of Kycle.app'),
-                ('entitlements', {}, ('codesign-fails', '-d'), 'could not read the entitlements of Contents/'),
+                ('team', {}, ('codesign-fails', '-dv */Kycle.app'), 'could not read the signature of Kycle.app'),
+                ('team of a file', {}, ('codesign-fails', '-dv */Helper'), 'could not read the signature of Contents/Frameworks/Helper'),
+                ('entitlements', {}, ('codesign-fails', '-d --entitlements*'), 'could not read the entitlements of Contents/'),
                 ('links', {'dsyms': True}, ('find-fails', '-type l -exec'), f'could not list the files, links and modes of {app}'),
                 ('stray', {'dsyms': True}, ('find-fails', '-name ._*'), 'could not search the unpacked Kycle-1.1.0.tar.xz')):
             with self.subTest(case=case):
@@ -1061,7 +1064,7 @@ exec /usr/bin/find "$@"
                 # folders beside the checkout: the run goes on to the version check.
                 (f'$(pwd)/src/a.swift "$(pwd -P)/src/b.swift" {export_escaped}/c.swift:1:2: {plain}/build/release/DerivedData/x '
                  f"'{physical}/build/release/DerivedData' {escape}/build/release/DerivedData {plain}-old/src "
-                 f'{escape}\\ 2/x {plain}.bak', None)):
+                 f'{escape}\\ 2/x {plain}.bak {plain}\u00e9/x', None)):
             with self.subTest(written=written):
                 self.record_builds(f'echo "scanning {written}"\n')
                 result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
@@ -1086,7 +1089,10 @@ exec /usr/bin/find "$@"
         release.symlink_to(other)
         real = os.path.realpath(other)
         for written, shown in (
-                ('CompileSwift $(pwd -P)/src/App.swift $(cd ../.. && pwd -P)/DerivedData/Build/x', None),
+                # The export and DerivedData with links resolved, and through the link from the resolved checkout.
+                ('CompileSwift $(pwd -P)/src/App.swift $(cd ../.. && pwd -P)/DerivedData/Build/x '
+                 '$(cd ../../../.. && pwd -P)/build/release/DerivedData/x '
+                 '$(cd ../../../.. && pwd -P)/build/release/$(basename "$(cd .. && pwd)")/export/x', None),
                 ('CompileSwift $(pwd -P)/src/App.swift $(cd ../.. && pwd -P)/src/App.swift', f'{real}/src/App.swift'),
                 ('CompileSwift $(pwd -P)/src/App.swift $(cd .. && pwd -P)/notes', lambda: os.path.dirname(self.build_folder()) + '/notes'),
                 ('$(pwd -P)2/x', lambda: self.build_folder() + '2/x')):
@@ -1808,19 +1814,26 @@ exec '{fixture}' "$@"
         # What gh release create printed must be one address, which exactly one listed draft for the tag has.
         address = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
         listed = f'release 1001 at {address}'
-        for printed, shown, reason in (
-                (f'{address}\n\n', None, None),
-                ('', 'nothing', 'no draft has that address'),
-                (f'{address}\r\n', f'"{address}?"', 'no draft has that address'),
-                (f'Uploading...\n{address}\n', '"Uploading...\\nhttps://github.com/amanthanvi/kycle/releases/tag/untagged-1001"',
-                 'no draft has that address'),
-                ('https://github.com/amanthanvi/kycle/releases/tag/untagged-1999\n',
+        # (what gh printed, None for the address listed twice; whether the listing gives draft 1001 an empty address;
+        # how the message shows what was printed; why no draft is taken)
+        for printed, empty_address, shown, reason in (
+                (f'{address}\n\n', False, None, None),
+                ('', False, 'nothing', 'no draft has that address'),
+                (f'{address}\r\n', False, f'"{address}?"', 'no draft has that address'),
+                (f'Uploading...\n{address}\n', False,
+                 '"Uploading...\\nhttps://github.com/amanthanvi/kycle/releases/tag/untagged-1001"', 'no draft has that address'),
+                ('https://github.com/amanthanvi/kycle/releases/tag/untagged-1999\n', False,
                  'https://github.com/amanthanvi/kycle/releases/tag/untagged-1999', 'no draft has that address'),
-                (None, address, 'more than one draft has it')):
-            with self.subTest(printed=printed):
+                (None, False, address, 'more than one draft has it'),
+                # Nothing printed and nothing listed are not the same address.
+                ('', True, 'nothing', 'no draft has that address')):
+            with self.subTest(printed=printed, empty_address=empty_address):
                 self.setUp()
                 self.simulate_verified_build()
                 lists = listed
+                if empty_address:
+                    (self.root / 'empty-address').touch()
+                    lists = 'release 1001 at no address'
                 if printed is None:
                     (self.root / 'duplicate-address').touch()
                     lists = f'{listed};release 1002 at {address}'

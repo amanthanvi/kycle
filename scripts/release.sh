@@ -436,7 +436,7 @@ publish_release() {
     case "$matches" in
         "" | *$'\n'*)
             printed="$(if [ -n "$created" ]; then shown_path "$created"; else echo nothing; fi)"
-            drafts="$(awk '{ print "release " $1 " at " $3 }' <<< "$releases" | paste -s -d ';' -)"
+            drafts="$(awk '{ print "release " $1 " at " ($3 == "" ? "no address" : $3) }' <<< "$releases" | paste -s -d ';' -)"
             inspect_note "gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG: $(if [ -z "$matches" ]; then echo no draft has that address; else echo more than one draft has it; fi), so this run can't tell which draft it created."
             die "could not tell which draft for $TAG this run created: gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG"
             ;;
