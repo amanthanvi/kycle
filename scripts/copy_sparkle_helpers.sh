@@ -119,6 +119,8 @@ if [ "${COPY_PHASE_STRIP:-NO}" = YES ]; then
     strip -x "$SPARKLE_VERSIONED/Sparkle"
 fi
 
+[ "${CODE_SIGNING_ALLOWED:-YES}" != NO ] || exit 0
+
 # Sign the helpers, then the framework, with the identity Xcode signs Kycle.app with, following
 # Sparkle's manual re-signing recipe (https://sparkle-project.org/documentation/sandboxing/#code-signing):
 # each piece separately, innermost first, `-o runtime`, never `--deep` (and so no `--deep` in
