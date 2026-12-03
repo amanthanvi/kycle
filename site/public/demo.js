@@ -321,6 +321,8 @@
         return;
       }
       if (holding) {
+        // ⇧ on its own selects the previous window, as in the app, and repeats while held.
+        if (e.key === "Shift") { if (state === "open") step(-1); return; }
         if (e.key.startsWith("Arrow")) { e.preventDefault(); if (state === "open") arrow(e.key); return; }
         if (e.key === "Enter") { e.preventDefault(); switchTo(selected); return; }
         if (e.key === "Escape") { e.preventDefault(); cancel(); return; }
