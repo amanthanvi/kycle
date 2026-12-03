@@ -50,51 +50,62 @@ enum NativeCommandTabPolicy {
 }
 
 /// Makes an exit path's write to the setting the last one, without letting an exit path wait on a write that does not
-/// end. On TERM, INT or HUP, `emergencyCleanup` writes it from the signal queue and then waits up to five seconds for
-/// screen captures while the main thread runs on, so a re-apply after a quit (`reapplyCauses`) could otherwise switch ⌘⇥
-/// off again just before the process ends.
+/// end, or on any lock. On TERM, INT or HUP, `emergencyCleanup` writes it from the signal queue and then waits up to five
+/// seconds for screen captures while the rest of the process runs on, so a re-apply after a quit (`reapplyCauses`) could
+/// otherwise switch ⌘⇥ off again just before the process ends.
 final class NativeCommandTabWrites {
     /// How long an exit path waits for a write under way. A write is one or two WindowServer calls: a read of this
     /// setting took 34µs at the median and 55ms at worst over 2,000 calls (2026-12-03), so a write still running after
     /// these is stuck. A crash must not linger; a quit has the five-second capture drain after it.
     static let quitWait: TimeInterval = 1
     static let crashWait: TimeInterval = 0.25
-    /// Guards the flag and the enter into `underWay`, never a write, so it is only ever held for a few instructions.
-    private let state = NSLock()
-    private var exitBegan = false
-    private let underWay = DispatchGroup()
+    /// `words[0]` counts the writes registered and not yet finished, `words[1]` is 1 once an exit path began. Both are
+    /// only read and written through `AtomicWord.h`, whose operations are sequentially consistent: a write raises the
+    /// count before it reads the flag, and an exit path sets the flag before it reads the count, so when the two meet,
+    /// either the write sees the flag and drops itself, or the exit path sees the count and waits for it. Nothing here
+    /// takes a lock, which the crash handler, a signal handler, must not do.
+    private let words = UnsafeMutablePointer<Int>.allocate(capacity: 2)
+    private var underWay: UnsafeMutablePointer<Int> { words }
+    private var exitBegan: UnsafeMutablePointer<Int> { words + 1 }
+    /// Runs in a write between raising the count and reading the flag, where a test pauses it.
+    private let afterRegistering: () -> Void
+
+    init(afterRegistering: @escaping () -> Void = {}) {
+        words.initialize(repeating: 0, count: 2)
+        self.afterRegistering = afterRegistering
+    }
+
+    deinit {
+        words.deallocate()
+    }
 
     var hasExitBegun: Bool {
-        state.lock()
-        defer { state.unlock() }
-        return exitBegan
+        AtomicWordLoad(exitBegan) != 0
     }
 
     /// A write while the process runs; dropped once an exit path began.
     func whileRunning(_ write: () -> Void) {
-        state.lock()
-        guard !exitBegan else {
-            state.unlock()
-            return
-        }
-        underWay.enter()
-        state.unlock()
-        defer { underWay.leave() }
+        _ = AtomicWordAdd(underWay, 1)
+        defer { _ = AtomicWordAdd(underWay, -1) }
+        afterRegistering()
+        guard AtomicWordLoad(exitBegan) == 0 else { return }
         write()
     }
 
-    /// Drops every `whileRunning` write from here on, without waiting for one under way. The crash paths run this in a
-    /// signal handler, possibly on a thread stopped anywhere, so even the lock is waited for no longer than `bound`.
-    func close(waitingAtMost bound: TimeInterval) {
-        let locked = state.lock(before: Date(timeIntervalSinceNow: bound))
-        exitBegan = true
-        if locked { state.unlock() }
+    /// Drops every `whileRunning` write from here on. It waits for nothing.
+    func close() {
+        AtomicWordStore(exitBegan, 1)
     }
 
-    /// Waits up to `bound` for writes under way, then runs `write`. A write still under way after the bound may land
-    /// before or after this one. Every exit path that writes calls this, a second one included.
+    /// Waits up to `bound` for the writes under way, then runs `write`. A write still under way after the bound may land
+    /// before or after this one. Every exit path that writes calls this, a second one included. It polls with
+    /// `nanosleep`, since a lock, a semaphore or a dispatch group is not safe in a signal handler.
     func writeAtExit(waitingAtMost bound: TimeInterval, _ write: () -> Void) {
-        _ = underWay.wait(timeout: .now() + bound)
+        let deadline = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + UInt64(bound * 1_000_000_000)
+        var pause = timespec(tv_sec: 0, tv_nsec: 1_000_000)
+        while AtomicWordLoad(underWay) > 0, clock_gettime_nsec_np(CLOCK_UPTIME_RAW) < deadline {
+            nanosleep(&pause, nil)
+        }
         write()
     }
 }

@@ -111,10 +111,10 @@ private func writeNativeCommandTab(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHot
 /// For the exit paths (`applicationWillTerminate`, main.swift's `emergencyCleanup`): the setting outlives the process,
 /// so quitting gives command+tab back to macOS, except from a development build while the installed Kycle runs
 /// (`NativeCommandTabPolicy`). Nothing else this process writes after it goes through, and nothing here waits without a
-/// bound (`NativeCommandTabWrites`). The development build's lookup runs with the gate closed but no lock held.
+/// bound (`NativeCommandTabWrites`). The development build's lookup runs after the gate is closed.
 func restoreNativeCommandTabOnExit(isCrashing: Bool) {
     let bound = isCrashing ? NativeCommandTabWrites.crashWait : NativeCommandTabWrites.quitWait
-    nativeCommandTabWrites.close(waitingAtMost: bound)
+    nativeCommandTabWrites.close()
     #if DEBUG
     let installed = {
         NSRunningApplication.runningApplications(withBundleIdentifier: NativeCommandTabPolicy.releaseBundleIdentifier).map(\.processIdentifier)

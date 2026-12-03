@@ -94,7 +94,7 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         let writes = Writes()
         gate.whileRunning { writes.record("running") }
         XCTAssertFalse(gate.hasExitBegun)
-        gate.close(waitingAtMost: 1)
+        gate.close()
         gate.writeAtExit(waitingAtMost: 1) { writes.record("exit") }
         gate.whileRunning { writes.record("re-apply after the exit began") }
         XCTAssertTrue(gate.hasExitBegun)
@@ -105,7 +105,7 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     func testAnExitThatWritesNothingStillEndsTheWrites() {
         let gate = NativeCommandTabWrites()
         let writes = Writes()
-        gate.close(waitingAtMost: 1)
+        gate.close()
         gate.whileRunning { writes.record("re-apply after the exit began") }
         XCTAssertEqual(writes.all, [])
     }
@@ -134,7 +134,7 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         let stuck = startStuckWrite(gate, writes)
         let closed = expectation(description: "closed")
         DispatchQueue.global().async {
-            gate.close(waitingAtMost: 10)
+            gate.close()
             gate.whileRunning { writes.record("re-apply after the exit began") }
             closed.fulfill()
         }
@@ -144,12 +144,35 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["running"])
     }
 
+    /// A write paused after it registered and before it read the flag, while an exit path closes the gate and writes:
+    /// the write finds the gate closed and drops itself, and the exit's write lands once the write has let go.
+    func testAWriteThatRegisteredBeforeTheExitClosedNeverLandsAfterIt() {
+        let paused = DispatchSemaphore(value: 0)
+        let resume = DispatchSemaphore(value: 0)
+        let gate = NativeCommandTabWrites(afterRegistering: {
+            paused.signal()
+            _ = resume.wait(timeout: .now() + 5)
+        })
+        let writes = Writes()
+        let finished = expectation(description: "the paused write returned")
+        DispatchQueue.global().async {
+            gate.whileRunning { writes.record("running") }
+            finished.fulfill()
+        }
+        XCTAssertEqual(paused.wait(timeout: .now() + 2), .success)
+        gate.close()
+        resume.signal()
+        gate.writeAtExit(waitingAtMost: 2) { writes.record("exit") }
+        wait(for: [finished], timeout: 2)
+        XCTAssertEqual(writes.all, ["exit"])
+    }
+
     /// The signal queue's exit path meets a re-apply under way on the main thread: the exit's write waits for it.
     func testAWriteUnderWayLandsBeforeTheExitWrite() {
         let gate = NativeCommandTabWrites()
         let writes = Writes()
         let stuck = startStuckWrite(gate, writes)
-        gate.close(waitingAtMost: 1)
+        gate.close()
         let exitStarted = DispatchSemaphore(value: 0)
         let exitWrote = DispatchSemaphore(value: 0)
         DispatchQueue.global().async {
@@ -172,7 +195,7 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         let writes = Writes()
         let stuck = startStuckWrite(gate, writes)
         let start = Date()
-        gate.close(waitingAtMost: 0.1)
+        gate.close()
         gate.writeAtExit(waitingAtMost: 0.1) { writes.record("exit") }
         let waited = Date().timeIntervalSince(start)
         XCTAssertEqual(writes.all, ["exit"])
@@ -188,10 +211,10 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     func testASecondExitPathWritesAgain() {
         let gate = NativeCommandTabWrites()
         let writes = Writes()
-        gate.close(waitingAtMost: 1)
+        gate.close()
         gate.writeAtExit(waitingAtMost: 1) { writes.record("first exit") }
         let start = Date()
-        gate.close(waitingAtMost: 0.25)
+        gate.close()
         gate.writeAtExit(waitingAtMost: 0.25) { writes.record("second exit") }
         gate.whileRunning { writes.record("re-apply after the exit began") }
         XCTAssertLessThan(Date().timeIntervalSince(start), 0.2, "nothing under way to wait for")
@@ -206,7 +229,7 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         let done = expectation(description: "exit write")
         DispatchQueue.global().async {
             gate.whileRunning {
-                gate.close(waitingAtMost: 0.1)
+                gate.close()
                 gate.writeAtExit(waitingAtMost: 0.1) { writes.record("exit") }
             }
             done.fulfill()

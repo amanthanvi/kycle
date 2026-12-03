@@ -904,6 +904,8 @@
 		E7D8E4466B873C8D76AC5B87 /* SparkleUpdatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleUpdatePolicy.swift; sourceTree = "<group>"; };
 		19380C0F799C3A6A3EE3F6D8 /* SparkleUpdatePolicySpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SparkleUpdatePolicySpecs.md; sourceTree = "<group>"; };
 		1A8022EE2746323D3A67E702 /* SparkleUpdatePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleUpdatePolicyTests.swift; sourceTree = "<group>"; };
+		0BB60907451D0173655EF7D5 /* AtomicWord.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AtomicWord.h; sourceTree = "<group>"; };
+		82AC64974AC084615F038B61 /* unit-tests-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = unit-tests-Bridging-Header.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1274,6 +1276,7 @@
 				509036F4602920EAA20331B3 /* LoginItemPolicySpecs.md */,
 				7AE799281B8888A65FF6C778 /* LoginItemPolicyTests.swift */,
 				F59F16DBE956B01EAAC93376 /* NativeCommandTabPolicy.swift */,
+				0BB60907451D0173655EF7D5 /* AtomicWord.h */,
 				DB0D731FD55E673C9F932A4E /* NativeCommandTabPolicySpecs.md */,
 				78A205E2FB3A3CB1E292F0ED /* NativeCommandTabPolicyTests.swift */,
 				AA0C8A000000000000000001 /* AXCallScheduler.swift */,
@@ -1608,6 +1611,7 @@
 			isa = PBXGroup;
 			children = (
 				BF0C829EAA93A4C4ADB42CF8 /* Mocks.swift */,
+				82AC64974AC084615F038B61 /* unit-tests-Bridging-Header.h */,
 			);
 			path = "_test-support";
 			sourceTree = "<group>";
