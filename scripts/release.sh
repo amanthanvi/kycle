@@ -255,6 +255,8 @@ shown_path() {
 }
 
 # Names the first few lines of $1 and how many there are.
+# The lines of $1 joined with ", " for a message, or "none".
+joined() { if [ -z "$1" ]; then printf none; else awk 'NR > 1 { printf ", " } { printf "%s", $0 }' <<< "$1"; fi; }
 first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' -)" "$(wc -l <<< "$1" | tr -d ' ')"; }
 
 # The highest version tag other than $TAG among the tag names on stdin.
@@ -381,7 +383,8 @@ publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable checked_assets higher=""
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable checked_assets
+    local assets_now higher=""
     local created matches printed drafts latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
@@ -451,7 +454,8 @@ publish_release() {
     fi
     download_release_assets "$SCRATCH/draft" "the draft for $TAG"
     artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
-    checked_assets="$RELEASE_ASSETS"
+    # Kept in byte order, so that the same assets listed in another order compare equal.
+    checked_assets="$(LC_ALL=C sort <<< "$RELEASE_ASSETS")"
     own_draft_note checked
 
     # GitHub ignores the draft's target if a tag appears before publish. Create the exact ref
@@ -478,9 +482,11 @@ publish_release() {
             || inspect_note "Just before the request to publish it, GitHub didn't show release $RELEASE_ID as a draft for $TAG (it showed '$RELEASE_STATE')."
         die "just before publishing, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as a draft for $TAG"
     fi
-    if [ "$RELEASE_ASSETS" != "$checked_assets" ]; then
+    assets_now="$(LC_ALL=C sort <<< "$RELEASE_ASSETS")"
+    if [ "$assets_now" != "$checked_assets" ]; then
         inspect_note "Just before the request to publish it, release $RELEASE_ID had other assets than the ones this run checked."
-        die "release $RELEASE_ID's assets changed after this run checked them (GitHub lists: $(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | paste -s -d ',' -))"
+        die "release $RELEASE_ID's assets changed after this run checked them: it checked $(joined "$checked_assets")," \
+            "and GitHub now lists $(joined "$assets_now") (id and name)"
     fi
     # A request gh reports as failed may still have reached GitHub, so what GitHub shows afterwards decides
     # what comes next. From the request on, GitHub may still apply it whatever it shows, and a read of the state and

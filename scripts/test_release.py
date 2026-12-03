@@ -254,8 +254,8 @@ case "$call" in
         while IFS= read -r page; do [ -z "$page" ] || respond <<< "$page"; done <<< "$pages"
         ;;
     'api GET releases/1001')
-        # On the second read before the publish request, the one right before it: an asset added, the draft moved
-        # to another tag, or published, as named in the file.
+        # On the second read before the publish request, the one right before it: as named in the file, an asset
+        # added, the draft moved to another tag or published, or its assets changed as below.
         if [ -f "$FIXTURE/changed-before-request" ] && [ ! -f "$FIXTURE/patched" ]; then
             echo >> "$FIXTURE/draft-reads"
             if [ "$(wc -l < "$FIXTURE/draft-reads")" -eq 2 ]; then
@@ -263,6 +263,12 @@ case "$call" in
                     asset) echo extra > "$FIXTURE/uploaded/extra.txt" ;;
                     tag) update_releases 'map(if .id == 1001 then .tag_name = "v9.9.9" else . end)' ;;
                     published) update_releases 'map(if .id == 1001 then .draft = false else . end)' ;;
+                    # The same two names under new ids, as new uploads get; the same ids with the names swapped;
+                    # the same assets listed in another order; no assets.
+                    replaced) echo 21 > "$FIXTURE/id-base" ;;
+                    renamed) touch "$FIXTURE/names-swapped" ;;
+                    reordered) touch "$FIXTURE/assets-reversed" ;;
+                    emptied) rm "$FIXTURE"/uploaded/* ;;
                 esac
             fi
         fi
@@ -276,8 +282,11 @@ case "$call" in
             touch "$FIXTURE/read-once"
         fi
         "$JQ" -e 'any(.[]; .id == 1001)' "$FIXTURE/releases.json" > /dev/null || http_error 404 'Not Found'
-        # Asset ids from 11 up, in byte order of the names.
-        assets="$(LC_ALL=C ls "$FIXTURE/uploaded" | "$JQ" -R -s 'split("\n") | map(select(. != "")) | to_entries | map({id: (.key + 11), name: .value})')"
+        # Asset ids from 11 (or $FIXTURE/id-base) up, in byte order of the names.
+        base=11; [ ! -f "$FIXTURE/id-base" ] || base="$(cat "$FIXTURE/id-base")"
+        assets="$(LC_ALL=C ls "$FIXTURE/uploaded" | "$JQ" -R -s --argjson base "$base" 'split("\n") | map(select(. != "")) | to_entries | map({id: (.key + $base), name: .value})')"
+        if [ -f "$FIXTURE/names-swapped" ]; then assets="$("$JQ" '[.[0].id, .[1].id] as $ids | [{id: $ids[0], name: .[1].name}, {id: $ids[1], name: .[0].name}]' <<< "$assets")"; fi
+        if [ -f "$FIXTURE/assets-reversed" ]; then assets="$("$JQ" reverse <<< "$assets")"; fi
         release="$("$JQ" --argjson assets "$assets" '.[] | select(.id == 1001) | . + {assets: $assets}' "$FIXTURE/releases.json")"
         if [ -f "$FIXTURE/not-a-draft" ]; then release="$("$JQ" '.draft = false' <<< "$release")"; fi
         if [ -f "$FIXTURE/wrong-tag" ]; then release="$("$JQ" '.tag_name = "v9.9.9"' <<< "$release")"; fi
@@ -291,7 +300,8 @@ case "$call" in
         if [ -f "$FIXTURE/download-fails" ] && [ "$(cat "$FIXTURE/download-fails")" = "$(if published; then echo published; else echo draft; fi)" ]; then
             http_error 502 'Bad Gateway'
         fi
-        name="$(LC_ALL=C ls "$FIXTURE/uploaded" | sed -n "$((${endpoint##*/} - 10))p")"
+        base=11; [ ! -f "$FIXTURE/id-base" ] || base="$(cat "$FIXTURE/id-base")"
+        name="$(LC_ALL=C ls "$FIXTURE/uploaded" | sed -n "$((${endpoint##*/} - base + 1))p")"
         cat "$FIXTURE/uploaded/$name"
         if [ -f "$FIXTURE/corrupt" ] && [ "$name" = appcast.xml ]; then printf x; fi
         if [ -f "$FIXTURE/replaced-after-publishing" ] && [ "$name" != appcast.xml ] && published; then printf x; fi
@@ -1828,10 +1838,17 @@ exec '{fixture}' "$@"
 
     def test_draft_changed_just_before_the_publish_request(self):
         # Read once more right before the request: still a draft for the tag, with the assets checked, by id and name.
+        checked = 'it checked 11 Kycle-1.1.0.tar.xz, 12 appcast.xml, and GitHub now lists '
+        changed = 'Just before the request to publish it, release 1001 had other assets than the ones this run checked.'
         for change, reason, note in (
-                ('asset', "release 1001's assets changed after this run checked them (GitHub lists: Kycle-1.1.0.tar.xz,"
-                          'appcast.xml,extra.txt)',
-                 'Just before the request to publish it, release 1001 had other assets than the ones this run checked.'),
+                ('asset', "release 1001's assets changed after this run checked them: " + checked
+                 + '11 Kycle-1.1.0.tar.xz, 12 appcast.xml, 13 extra.txt (id and name)', changed),
+                ('replaced', "release 1001's assets changed after this run checked them: " + checked
+                 + '21 Kycle-1.1.0.tar.xz, 22 appcast.xml (id and name)', changed),
+                ('renamed', "release 1001's assets changed after this run checked them: " + checked
+                 + '11 appcast.xml, 12 Kycle-1.1.0.tar.xz (id and name)', changed),
+                ('emptied', "release 1001's assets changed after this run checked them: " + checked + 'none (id and name)',
+                 changed),
                 ('tag', f"just before publishing, GitHub shows release 1001 as 'true v9.9.9', not as a draft for {TAG}",
                  f"Just before the request to publish it, GitHub didn't show release 1001 as a draft for {TAG} (it showed "
                  "'true v9.9.9')."),
@@ -1845,6 +1862,15 @@ exec '{fixture}' "$@"
                 self.assert_refused(result, reason)
                 self.assert_note(result, inspect_note(note, self.commit) if note else public_note(TAG))
                 self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs', 'api GET releases/1001'])
+
+    def test_draft_assets_listed_in_another_order_just_before_the_publish_request(self):
+        # The same ids and names in another order are the assets that were checked.
+        self.simulate_verified_build()
+        (self.root / 'changed-before-request').write_text('reordered', encoding='utf-8')
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3]
+                         + ['api GET releases/assets/12', 'api GET releases/assets/11'] + PUBLISHED_CALLS[5:])
 
     def test_verified_draft_can_use_existing_matching_tag(self):
         self.simulate_verified_build()
