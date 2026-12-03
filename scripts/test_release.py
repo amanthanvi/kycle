@@ -93,7 +93,8 @@ class ReleaseTests(unittest.TestCase):
         }
         # ls-remote answers from $FIXTURE/remote-refs, only for origin and only with the refs asked for: like git,
         # a pattern matches the end of a ref name, with shell wildcards. From the call number on the first line of
-        # $FIXTURE/later-refs, the refs on its other lines are there too.
+        # $FIXTURE/later-refs, the refs on its other lines are there too; from the one on the first line of
+        # $FIXTURE/later-local-tag, this clone has the tag on its second line.
         self.write_tool('git', r'''
 [ "$1" = ls-remote ] || exec "$REAL_GIT" "$@"
 [ "$2" = origin ] && [ "$#" -gt 2 ] || { echo "unexpected git $*" >&2; exit 1; }
@@ -103,6 +104,9 @@ refs="$FIXTURE/remote-refs"
 if [ -f "$FIXTURE/later-refs" ] && [ "$(wc -l < "$FIXTURE/ls-remote-calls")" -ge "$(sed -n 1p "$FIXTURE/later-refs")" ]; then
     sed 1d "$FIXTURE/later-refs" | cat "$refs" - > "$FIXTURE/refs-now"
     refs="$FIXTURE/refs-now"
+fi
+if [ -f "$FIXTURE/later-local-tag" ] && [ "$(wc -l < "$FIXTURE/ls-remote-calls")" -ge "$(sed -n 1p "$FIXTURE/later-local-tag")" ]; then
+    "$REAL_GIT" -C "$FIXTURE/repo" tag -f "$(sed -n 2p "$FIXTURE/later-local-tag")" > /dev/null
 fi
 while IFS=$'\t' read -r sha ref; do
     for pattern in "$@"; do
@@ -966,6 +970,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                             f'{LATEST_APPCAST} serves its appcast.xml, but origin now also has the tag v1.2.0, above {TAG}: '
                             'once a release for it is published as the latest, installed copies are offered that one instead')
         self.assertIn(PUBLIC, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_higher_tag_only_in_this_clone_after_publishing(self):
+        # Only origin's tags say which release GitHub may call the latest.
+        self.simulate_verified_build()
+        (self.root / 'later-local-tag').write_text('4\nv1.2.0\n', encoding='utf-8')
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('origin now also has', result.stdout + result.stderr)
+        self.assertIn('v1.2.0', self.git('tag', '--list').stdout)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_higher_version_tagged_and_the_feed_serves_another_appcast(self):

@@ -221,10 +221,17 @@ require_no_hidden_build_inputs() {
         "include them: $(first_few "$hidden"). Move or delete them; only config/local.xcconfig and .DS_Store files outside vendor/ may stay"
 }
 
-# Reads origin's main and tags: ORIGIN_MAIN, REMOTE_TAG_COMMIT (stopping if the tag is elsewhere) and
-# NEWEST_TAG, the highest other version tag here or on origin.
+# The highest version tag other than $TAG among the tag names on stdin.
+newest_version_tag() {
+    # [.] rather than \.: awk turns \. in a -v value into a bare . that matches any character.
+    awk -v target="$TAG" -v pattern="^v${NUMBER}[.]${NUMBER}[.]${NUMBER}\$" '$0 != target && $0 ~ pattern' \
+        | LC_ALL=C sort -Vr | sed -n '1p'
+}
+
+# Reads origin's main and tags: ORIGIN_MAIN, REMOTE_TAG_COMMIT (stopping if the tag is elsewhere), NEWEST_TAG,
+# the highest other version tag here or on origin, and NEWEST_REMOTE_TAG, the highest on origin.
 read_remote_refs() {
-    local refs
+    local refs remote_tags
     refs="$(git ls-remote origin refs/heads/main 'refs/tags/v*')" || die "could not read refs from origin"
     ORIGIN_MAIN="$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")"
     [ -n "$ORIGIN_MAIN" ] || die "origin has no main branch"
@@ -232,10 +239,9 @@ read_remote_refs() {
     if [ -n "$REMOTE_TAG_COMMIT" ] && [ "$REMOTE_TAG_COMMIT" != "$COMMIT" ]; then
         die "remote tag $TAG points to $REMOTE_TAG_COMMIT, expected $COMMIT"
     fi
-    # [.] rather than \.: awk turns \. in a -v value into a bare . that matches any character.
-    NEWEST_TAG="$( { git tag --list 'v*' && awk '$2 ~ /^refs\/tags\// { sub(/^refs\/tags\//, "", $2); print $2 }' <<< "$refs"; } \
-        | awk -v target="$TAG" -v pattern="^v${NUMBER}[.]${NUMBER}[.]${NUMBER}\$" '$0 != target && $0 ~ pattern' \
-        | LC_ALL=C sort -Vr | sed -n '1p')"
+    remote_tags="$(awk '$2 ~ /^refs\/tags\// { sub(/^refs\/tags\//, "", $2); print $2 }' <<< "$refs")"
+    NEWEST_TAG="$( { git tag --list 'v*' && printf '%s\n' "$remote_tags"; } | newest_version_tag)"
+    NEWEST_REMOTE_TAG="$(newest_version_tag <<< "$remote_tags")"
 }
 
 # 0 if $VERSION is above NEWEST_TAG, as of the last read_remote_refs.
@@ -397,11 +403,12 @@ publish_release() {
     FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
 
     # Something with write access could have changed the draft since it was checked, so check what is public now.
-    # The order of versions was checked before the request: a higher tag seen now is reported after the checks.
+    # The order of versions was checked before the request: a higher tag on origin, which may have a release GitHub
+    # calls the latest, is reported after the checks. Tags only in this clone have no release.
     step "Checking the published release"
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
-    version_is_highest || higher="$NEWEST_TAG"
+    [ -z "$NEWEST_REMOTE_TAG" ] || version_gt "$VERSION" "${NEWEST_REMOTE_TAG#v}" || higher="$NEWEST_REMOTE_TAG"
     download_release_assets "$SCRATCH/published" "the published release $TAG"
     artifact_manifest "$SCRATCH/published" | cmp -s "$SCRATCH/publish.sha256" - || die "the published assets differ from the verified build"
     # Installed copies fetch the feed from this fixed address (src/api/Endpoints.swift) without signing in.
