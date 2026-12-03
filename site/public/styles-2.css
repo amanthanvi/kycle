@@ -156,7 +156,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 }
 .top.is-stuck { border-bottom-color: var(--rule); }
 /* One row at normal text sizes; with enlarged text the links and the button wrap instead of running off. */
-.top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s5); min-height: 3.75rem; }
+/* The padding and the row gap only show where enlarged text wraps the header; one row stays 3.75rem tall. */
+.top-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); min-height: 3.75rem; padding-block: 0.35rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; text-decoration: none; font-weight: 700; font-stretch: 112%; font-size: 1.125rem; letter-spacing: -0.01em; }
 .brand img { width: 1.75rem; height: 1.75rem; }
 .top-nav { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin-left: auto; font-size: 0.9375rem; }

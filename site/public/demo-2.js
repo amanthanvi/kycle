@@ -8,6 +8,11 @@
   const onScroll = () => header.classList.toggle("is-stuck", scrollY > 8);
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+  // A section reached from a link lands clear of the sticky header however tall enlarged text makes it (two rows
+  // at 200% text); the stylesheet's 5rem covers the one-row header.
+  const clearOfHeader = () => { root.style.scrollPaddingTop = `max(5rem, ${Math.round(header.getBoundingClientRect().height) + 19}px)`; };
+  clearOfHeader();
+  if (typeof ResizeObserver === "function") new ResizeObserver(clearOfHeader).observe(header);
 
   // A keycap for the status line, built the way the page writes them.
   const cap = (symbol, name) => {
