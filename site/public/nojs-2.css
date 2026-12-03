@@ -9,3 +9,5 @@ html:not(.js) .plate .stage { opacity: 1 !important; visibility: visible !import
 /* No promises the page cannot keep: the caption describes a picture, and no row lights up on a key. */
 .js-only, .kbd-only { display: none !important; }
 html:not(.js) .caption .nojs-only { visibility: visible !important; font-size: inherit !important; animation: none !important; }
+/* On a touch screen the hero's place for sending the page to a Mac holds its sentence from the first paint. */
+.share-slot > [hidden] + .share-alt { visibility: visible !important; animation: none !important; }

@@ -270,14 +270,25 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 }
 @keyframes still-in { to { opacity: 1; visibility: visible; font-size: 1em; } }
 @keyframes still-gone { to { visibility: hidden; font-size: 0; height: 0; margin-top: 0; } }
-/* On a touch screen the script puts "Copy link for your Mac" (or "Send to your Mac") first in the hero, above the
-   demo, so its room is kept as well, and given up along with the controls' when the still appears. */
+/* On a touch screen the hero keeps one place first, before Download, for sending the page to a Mac, in every state
+   and at a fixed width, so nothing in the hero or below it moves as the page loads. The script puts its button
+   there ("Send to your Mac", or "Copy link for your Mac"). Until it does, the place holds the sentence the page
+   uses when sharing fails: from the first paint with JavaScript off, and 0.1 s after the hero is styled with it on
+   (long enough for a script that is on time, so the sentence doesn't flash before its button, and short enough
+   that the place doesn't read as a gap); a script that comes later puts its button in the sentence's place.
+   Download is the quiet button there in every state, as the script makes it. */
+.share-slot { display: none; }
 @media (hover: none) and (pointer: coarse) {
-  html:not(.js) .hero [data-share] { display: inline-flex; visibility: hidden; }
-  html:not(.js):has(body > footer) .hero [data-share] { animation: share-gone 0s 1.5s forwards; }
-  @supports not selector(:has(*)) { html:not(.js) .hero [data-share] { animation: share-gone 0s 4s forwards; } }
+  .hero .share-slot { display: inline-grid; min-width: 15rem; }
+  .share-slot > * { grid-area: 1 / 1; }
+  .share-slot > .btn { width: 100%; }
+  .share-slot > .btn[hidden] { display: inline-flex; visibility: hidden; }
+  .share-alt { visibility: hidden; align-self: center; font-size: 0.9375rem; line-height: 1.35; color: var(--ink); }
+  .js .share-slot > [hidden] + .share-alt { visibility: visible; }
+  html:not(.js) .share-slot > [hidden] + .share-alt { animation: alt-in 0s 0.1s forwards; }
+  html:not(.js) .hero [data-download], html:not(.js) .top-download { background: transparent; color: var(--ink); border-color: var(--rule-2); }
 }
-@keyframes share-gone { to { visibility: hidden; width: 0; height: 0; min-width: 0; min-height: 0; padding: 0; border-width: 0; margin-right: calc(-1 * var(--s3)); margin-bottom: calc(-1 * var(--s3)); } }
+@keyframes alt-in { to { visibility: visible; } }
 /* Plates up to 720px wide show four of the twelve tiles, and the selected one is not among them, so in the
    still the ring moves to the second tile shown: Kycle opens on the window after the front one. */
 @container demo (max-width: 720px) {

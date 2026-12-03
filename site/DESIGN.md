@@ -238,7 +238,12 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   where the browser has a clipboard but no share sheet), and Download becomes the quiet button after
   it (in that order in the markup too); the header's Download turns quiet as well. It opens the share sheet; if sharing fails for any reason but the
   visitor closing it, it copies the link, and a status line under the buttons says what happened and
-  what to do with the link on the Mac.
+  what to do with the link on the Mac. In the hero, that action has a place of its own, first and at a fixed
+  width (15rem, full width on phones), kept in every state, so the hero and the demo never move as the page
+  loads: the button once the script has run; before that, and without the script, the sentence the page uses
+  when sharing fails, "On your Mac, go to kycle.app." (from the first paint without JavaScript; 0.1s after the
+  hero is styled while the script is awaited, so a script that is on time puts its button there without the
+  sentence ever showing). Download is quiet on touch screens in every state.
 
 ### Keycaps
 - White face (dark #1f1928), 1px edge with a 2px bottom, legend at 0.8em. Pressed: down 1px, bottom
@@ -273,13 +278,15 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   and icons are there; thumbnails fill in as their pictures arrive), and once it closes the windows are drawn
   as they are, a window still without its picture as its title bar on a blank body. Before the script has
   run, the plate is the same bare dusk, with the status line's band and the controls' room (and on touch
-  screens the hero's "Copy link for your Mac") already kept, so nothing moves when it takes over. If it hasn't
-  taken over 1.5s after the page has arrived (4s after the first paint where :has() is missing), because it
-  was blocked, failed or is very slow, the still picture the page shows without JavaScript fades in with that
-  page's caption, and the controls' and the hero button's room is given up. A script that arrives after
-  that takes the still over where it stands: the switcher stays open, the controls appear, and the intro is
-  skipped for that visit. An ordinary load, throttled or not, never shows the still: the script waits for the
-  stylesheet as the first paint does, so it has run before anything is drawn.
+  screens the hero's place for sending the page to a Mac, see Buttons) already kept, so nothing moves when it
+  takes over. If it hasn't taken over 1.5s after the page has arrived (4s after the first paint where :has()
+  is missing), because it was blocked, failed or is very slow, the still picture the page shows without
+  JavaScript fades in with that page's caption, and the controls' room under the plate is given up (on a
+  screen tall enough to show it, the caption moves up into it). A script that arrives after that takes the
+  still over where it stands: the switcher stays open, the controls appear, and the intro is skipped for that
+  visit. An ordinary load, throttled or not, never shows the still. The script waits for the stylesheet as the
+  first paint does, so it has usually run before anything is drawn; if a frame is painted first, it is the bare
+  dusk with every room kept, so nothing moves and nothing changes colour.
 - The open switcher always sits inside the stage under the status line with at least 8px to spare, at every
   width from 320 to 2560px and in every style: thumbnails are sized by the height left as well as the width,
   Titles rows give up padding before the panel grows (under 900px tall, the icon gives up size first, so each
