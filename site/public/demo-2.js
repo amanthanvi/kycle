@@ -324,7 +324,7 @@
     let leadIn = false;
     let introDone = reduceMotion.matches; // with reduced motion there is no intro
     const stopIntro = () => {
-      if (!introDone) hit.classList.remove("is-waiting"); // the visitor cancelled it: the capsule comes back
+      if (!introDone || intro.length) hit.classList.remove("is-waiting"); // the visitor cancelled it: the capsule comes back
       introDone = true;
       clearTimeout(introPlanned);
       leadIn = false;
