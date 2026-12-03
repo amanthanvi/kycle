@@ -120,18 +120,20 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["exit"])
     }
 
-    /// The identifiers are copies of the build settings; this fails if the two drift apart.
+    /// The identifiers are copies of the build settings; this fails if the two drift apart, or if the Release
+    /// configuration stops taking its identifier from `base.xcconfig`.
     func testTheIdentifiersMatchTheBuildConfigurations() throws {
         let config = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("config")
         XCTAssertEqual(try bundleIdentifier(config.appendingPathComponent("base.xcconfig")), NativeCommandTabPolicy.releaseBundleIdentifier)
         XCTAssertEqual(try bundleIdentifier(config.appendingPathComponent("debug.xcconfig")), NativeCommandTabPolicy.developmentBundleIdentifier)
+        XCTAssertNil(try bundleIdentifier(config.appendingPathComponent("release.xcconfig")), "Release overrides base.xcconfig's identifier")
     }
 
     private func bundleIdentifier(_ xcconfig: URL) throws -> String? {
         try String(contentsOf: xcconfig, encoding: .utf8).components(separatedBy: .newlines)
             .map { $0.components(separatedBy: "//")[0].trimmingCharacters(in: .whitespaces) }
-            .first { $0.hasPrefix("PRODUCT_BUNDLE_IDENTIFIER ") || $0.hasPrefix("PRODUCT_BUNDLE_IDENTIFIER=") }?
+            .first { ["PRODUCT_BUNDLE_IDENTIFIER ", "PRODUCT_BUNDLE_IDENTIFIER=", "PRODUCT_BUNDLE_IDENTIFIER["].contains(where: $0.hasPrefix) }?
             .components(separatedBy: "=").last?.trimmingCharacters(in: .whitespaces)
     }
 }
