@@ -577,19 +577,19 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 @media (max-width: 560px) { .filter-list { grid-template-columns: 1fr; } }
 
 /* Speed */
-.bench-grid { margin-top: clamp(1.5rem, 3vw, 2.25rem); display: grid; gap: var(--s4) var(--s7); }
-@media (min-width: 1040px) { .bench-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: center; } .bench-terms { margin-top: 0; } }
+/* The conditions sit under the figures they qualify, at every width. */
+.bench-grid { margin-top: clamp(1.5rem, 3vw, 2.25rem); display: grid; gap: var(--s4); }
 .bench { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }
 .bench-row { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s5) var(--s6) var(--s5) 0; }
 .bench-row + .bench-row { border-left: 1px solid var(--rule); padding-left: var(--s6); }
 .bench-figure { font-size: clamp(2.5rem, 1.9rem + 2.2vw, 3.5rem); line-height: 1; font-weight: 640; font-stretch: 104%; letter-spacing: -0.03em; font-variant-numeric: tabular-nums lining-nums; }
 .bench-figure .en { display: inline-block; width: 0.38em; height: 0.07em; margin: 0 0.07em; background: currentColor; vertical-align: 0.3em; }
 .bench-figure .x { font-weight: 500; color: var(--ink-2); margin-left: 0.04em; }
-.bench-what { color: var(--ink); max-width: 22rem; }
+.bench-what { color: var(--ink); max-width: 26rem; }
 .bench-terms { max-width: 34rem; font-size: 0.9375rem; color: var(--ink-2); }
 @media (max-width: 640px) { .bench { grid-template-columns: 1fr; } .bench-row + .bench-row { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; } }
-.bench-default { display: block; max-width: 22rem; color: var(--ink); }
-.bench-detail { display: block; max-width: 22rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
+.bench-default { display: block; max-width: 26rem; color: var(--ink); }
+.bench-detail { display: block; max-width: 26rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
 
 /* Privacy */
 .req { border: 1px solid var(--rule-2); border-radius: 14px; overflow: hidden; background: var(--paper); }
