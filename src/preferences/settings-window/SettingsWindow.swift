@@ -966,8 +966,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         } ?? visibleSections[0]
     }
 
-    /// A link to a section the search has filtered out clears the search first: otherwise it would select a section that
-    /// is hidden, with no row in the sidebar to show it.
+    /// A link to a section the search has filtered out clears the search first: otherwise it would select a section
+    /// that is hidden, with no row in the sidebar to show it.
     func navigateToSection(_ sectionId: String) {
         guard let section = sections.first(where: { $0.id == sectionId }) else { return }
         if !visibleSections.contains(where: { $0.id == sectionId }) {

@@ -389,9 +389,9 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["running"])
     }
 
-    /// A write paused after it registered and before it read the flag, while the exit that gives nothing back runs: that
-    /// exit closes the gate before it waits, so the write finds it closed and drops itself, and the exit returns once the
-    /// write has let go.
+    /// A write paused after it registered and before it read the flag, while the exit that gives nothing back runs:
+    /// that exit closes the gate before it waits, so the write finds it closed and drops itself, and the exit returns
+    /// once the write has let go.
     func testAnExitThatLeavesTheSettingAloneDropsAWriteThatRegisteredBeforeItClosed() {
         let paused = DispatchSemaphore(value: 0)
         let resume = DispatchSemaphore(value: 0)
@@ -418,8 +418,9 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, [])
     }
 
-    /// A restore stopped between its two keys on another thread (TERM's, on the signal queue, or a crash handler's) while
-    /// another thread reaches an exit that gives nothing back: that exit returns only once the restore has finished.
+    /// A restore stopped between its two keys on another thread (TERM's, on the signal queue, or a crash handler's)
+    /// while another thread reaches an exit that gives nothing back: that exit returns only once the restore has
+    /// finished.
     func testAnExitThatLeavesTheSettingAloneWaitsForARestoreUnderWay() {
         let gate = NativeCommandTabWrites()
         let writes = Writes()
@@ -454,8 +455,8 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     }
 
     /// A restore that begins once an exit that gives nothing back has begun writes nothing, whether that exit is still
-    /// waiting (here for another restore) or has returned: it may have found no write under way and let the process end,
-    /// which would cut the restore between its two keys.
+    /// waiting (here for another restore) or has returned: it may have found no write under way and let the process
+    /// end, which would cut the restore between its two keys.
     func testARestoreThatBeginsOnceAnExitThatLeavesTheSettingAloneBeganWritesNothing() {
         let gate = NativeCommandTabWrites()
         let writes = Writes()

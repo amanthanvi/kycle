@@ -80,13 +80,14 @@ final class SettingsSectionSearchContent {
     /// control beside it.
     static let rowTolerance: CGFloat = 4
 
-    /// The index of the position a reader reaches first (`readingPosition`): of the topmost frame's row, the leading frame,
-    /// which is the right one in a right-to-left language. The row is measured from the topmost frame alone, since
-    /// "within the tolerance" chains: with frames 4 points apart in turn, the first and the third are not on one row.
-    /// Of frames level in top and leading edge, the topmost is the shorter; width cannot change the row, which is
+    /// The index of the position a reader reaches first (`readingPosition`): of the topmost frame's row, the leading
+    /// frame, which is the right one in a right-to-left language. The row is measured from the topmost frame alone,
+    /// since "within the tolerance" chains: with frames 4 points apart in turn, the first and the third are not on one
+    /// row. Of frames level in top and leading edge, the topmost is the shorter; width cannot change the row, which is
     /// measured from that frame's top and centre. In the row, frames level on both counts go to the shorter, then the
-    /// narrower, so the answer does not depend on the order the positions come in, unless two frames are the same. Positions are compared level by level: matches whose frames
-    /// are the same at one level, the rows of one list, are told apart at the next. On a full tie, the earlier.
+    /// narrower, so the answer does not depend on the order the positions come in, unless two frames are the same.
+    /// Positions are compared level by level: matches whose frames are the same at one level, the rows of one list, are
+    /// told apart at the next. On a full tie, the earlier.
     static func firstInReadingOrder(_ positions: [[CGRect]], rightToLeft: Bool) -> Int? {
         firstOnTopRow(among: Array(positions.indices), positions, level: 0, rightToLeft: rightToLeft)
     }

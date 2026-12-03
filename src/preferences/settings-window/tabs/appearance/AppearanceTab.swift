@@ -506,8 +506,8 @@ class AppearanceTab: NSObject {
         }
     }
 
-    /// The shortcut and its Appearance pane first, so that while a search is active the scroll to the first match finds it
-    /// in what the link shows.
+    /// The shortcut and its Appearance pane first, so that while a search is active the scroll to the first match finds
+    /// it in what the link shows.
     @objc static func overrideInfoClicked(_ sender: NSButton) {
         ControlsTab.selectShortcutAndShowAppearance(sender.tag)
         SettingsWindow.shared?.navigateToSection("controls")
