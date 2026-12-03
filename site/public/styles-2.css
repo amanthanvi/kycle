@@ -86,7 +86,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 5rem; }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* Clicks on the page's own links ease; arriving at an address with a section in it jumps straight there, because
+   the script sets is-loaded only a frame after the page has loaded. */
+@media (prefers-reduced-motion: no-preference) { html.is-loaded { scroll-behavior: smooth; } }
 body {
   margin: 0;
   background: var(--paper);

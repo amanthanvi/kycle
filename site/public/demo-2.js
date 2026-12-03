@@ -610,6 +610,11 @@
     held.clear();
   });
 
+  // Smooth scrolling starts a frame after the page has loaded, once the browser has jumped to any section named
+  // in the address, so arriving there never scrolls the whole page past the visitor.
+  const settled = () => requestAnimationFrame(() => root.classList.add("is-loaded"));
+  if (document.readyState === "complete") settled(); else addEventListener("load", settled, { once: true });
+
   // Last, once everything above has run: the page's own styles stop holding the demo back, and a still picture
   // shown in its place gives way to the live demo.
   root.classList.add("js");
