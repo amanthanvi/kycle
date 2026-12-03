@@ -308,8 +308,9 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                 (excludes if rules == 'core.excludesFile' else self.repo / rules).write_text('')
 
     def test_ignored_files_the_build_does_not_read(self):
-        (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n/DerivedData/\n__pycache__/\n')
-        for path in ('config/local.xcconfig', 'DerivedData/Build/x.o', 'scripts/__pycache__/x.pyc', 'build/other/x'):
+        (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n/DerivedData/\n__pycache__/\n.DS_Store\n')
+        for path in ('config/local.xcconfig', 'DerivedData/Build/x.o', 'scripts/__pycache__/x.pyc', 'build/other/x',
+                     '.DS_Store', 'src/.DS_Store', 'resources/native-illustrations/.DS_Store'):
             (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / path).write_text('extra\n')
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
