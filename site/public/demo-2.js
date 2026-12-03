@@ -208,7 +208,8 @@
       // During the intro the page holds the keys, so the line describes rather than instructs; on a touch
       // screen, where nobody is holding keys, it says where the keys would be held.
       if (mode === "intro") return touch.matches ? ["On a Mac you hold ", OPT, ", and each ", TAB, " selects the next window."] : [OPT, " is held. Each ", TAB, " selects the next window; letting go switches to it."];
-      if (mode === "chord" && !touch.matches) return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
+      // Opened by the chord, it says what the keys do, on a touch screen with a keyboard too.
+      if (mode === "chord") return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
       // The keys work only while the window list has focus, so they are offered only then; on a touch screen,
       // only when a keyboard put focus there (a tap on the capsule focuses the list too).
       if (document.activeElement === list && (!touch.matches || !list.classList.contains("is-pointer"))) return ["Click a window, or use the arrow keys. ", RET, " switches, ", ESC, " closes."];
@@ -360,12 +361,14 @@
     const chordTab = () => {
       stopIntro();
       plate.classList.add("is-chosen"); // the switcher shows at once, even before the desktop's pictures are in
-      if (holding) return step(1);
+      // Each step, and the opening, brings the selected window into view if it isn't (a short phone's screen can
+      // end above the switcher's first row or the next), scrolling only as far as needed.
+      if (holding) { step(1); if (state === "open") keepClear(selected); return; }
       holding = true;
       startChord();
-      if (state === "open") { mode = "chord"; say(openLine()); return; }
+      if (state === "open") { mode = "chord"; say(openLine()); keepClear(selected); return; }
       clearTimeout(showTimer);
-      showTimer = setTimeout(() => { if (holding) show("chord"); }, 100);
+      showTimer = setTimeout(() => { if (holding) { show("chord"); keepClear(selected); } }, 100);
     };
 
     addEventListener("keydown", (e) => {
@@ -379,8 +382,8 @@
       }
       if (holding) {
         // ⇧ on its own selects the previous window, as in the app, and repeats while held.
-        if (e.key === "Shift") { if (state === "open") step(-1); return; }
-        if (e.key.startsWith("Arrow")) { e.preventDefault(); if (state === "open") arrow(e.key); return; }
+        if (e.key === "Shift") { if (state === "open") { step(-1); keepClear(selected); } return; }
+        if (e.key.startsWith("Arrow")) { e.preventDefault(); if (state === "open") { arrow(e.key); keepClear(selected); } return; }
         if (e.key === "Enter") { e.preventDefault(); switchTo(selected); return; }
         if (e.key === "Escape") { e.preventDefault(); cancel(); return; }
         return;
