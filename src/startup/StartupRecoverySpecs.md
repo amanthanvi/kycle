@@ -9,3 +9,4 @@ Persist the failure before scheduling a restart. Share the budget across failing
 Only a completed startup followed by 60 seconds without entering recovery clears the budget. Use monotonic process uptime for this interval. A stable older instance cannot erase a newer failure: clearing compares the record generation captured at successful startup. Closing or crashing early retains the budget; a manual launch alone does not reset it.
 
 DEBUG lifecycle QA uses the session's isolated Application Support directory. It can fail individual real input-installation sites until a configured number of failures, and inspect the persisted count. It uses production delays, real process relaunches and the real recovery window. Cleanup removes that session's recovery directory and its defaults suite. No signature identity change is part of this feature.
+
