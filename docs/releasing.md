@@ -35,14 +35,16 @@ For a planned EdDSA rotation, keep the old key to sign the transition feed. Spar
 
 ## Repository settings
 
-Turn these on in the GitHub repository once; `--publish` relies on both:
+Turn these on in the GitHub repository once; `--publish` relies on both, and checks the first:
 
 - **Immutable releases** (Settings → General → Releases). Once a release is published, its assets and its tag can't change, so the checks the script runs right after publishing stay true for as long as the release exists. A draft can still change, which is why the script checks the assets again after publishing.
 - **A tag ruleset for `v*` that restricts updates and deletions** (Settings → Rules → Rulesets). The script checks that the tag is at the release commit, creating it when needed, and then publishes; the ruleset keeps anyone from moving the tag in between, and keeps a tag left by a stopped run where it is. Leave creation allowed, or the script can't create the tag.
 
+`--publish` asks GitHub whether immutable releases are on and refuses to publish while they are off; when GitHub doesn't answer (it answers only accounts with admin access), it warns and goes on. It can't check the tag ruleset.
+
 ## Versioning
 
-Versions are `MAJOR.MINOR.PATCH`, and each one is used for a single release only. **The first Kycle release is `1.0.0`**. Use a version above all previous versions. The script checks local and remote version tags and accepts an existing tag for the requested version only if it points to the release commit.
+Versions are `MAJOR.MINOR.PATCH`, each part without leading zeros and at most nine digits, and each version is used for a single release only. **The first Kycle release is `1.0.0`**. Use a version above all previous versions. The script checks local and remote version tags and accepts an existing tag for the requested version only if it points to the release commit.
 
 Each release also has a build number, which users don't see. Kycle's preference migrations compare against upstream AltTab's version numbers (for example `11.10.2`), so the build number continues above upstream instead of restarting: its major is the public major plus 12. Version `1.0.0` is build `13.0.0`, `1.2.3` is build `13.2.3`, `2.0.0` is build `14.0.0`. A copy built from source without the script is build `12.0.0`, below every release, so the updater offers it the latest one. The script derives it; you only ever type the public version. The public version goes into `CFBundleShortVersionString` (`MARKETING_VERSION`) and names the tag and the download; the build number goes into `CFBundleVersion` (`CURRENT_PROJECT_VERSION`) and into the appcast's `sparkle:version`, which is what Sparkle and the migrations compare.
 
@@ -59,7 +61,7 @@ Each release also has a build number, which users don't see. Kycle's preference 
 
 The script:
 
-1. checks the version, available tools, the clean worktree and its `origin/main` ancestry, any existing tag for the version, and that `config/local.xcconfig` sets nothing but `CODE_SIGN_IDENTITY` and `DEVELOPMENT_TEAM`;
+1. checks the version, the clean worktree and its `origin/main` ancestry, any existing tag for the version, that git hides no build input (a tracked file marked assume-unchanged or skip-worktree, or an ignored file where the build reads its sources; only `config/local.xcconfig` may be there), the available tools, and that `config/local.xcconfig` sets nothing but `CODE_SIGN_IDENTITY` and `DEVELOPMENT_TEAM`;
 2. does a clean Release build with that version (log in `build/release/xcodebuild.log`);
 3. checks the version keys, that the app records the commit it was built from (`KycleSourceCommit` in its `Info.plist`), that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), that `SURequireSignedFeed` and `SUVerifyUpdateBeforeExtraction` are on, `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime, and that none is signed with the entitlement that turns off library validation;
 4. if a notary profile is set: zips the app (a throwaway file, because Apple's notary service doesn't accept tar archives), submits that zip, waits, staples the ticket to the app and checks it with Gatekeeper;
@@ -92,7 +94,7 @@ Edit `build/release/v<version>/release-notes.md` and keep its line identifying t
 scripts/release.sh 1.0.1 --publish
 ```
 
-The script checks the local artifacts against the notarized build, and refuses to start while GitHub lists a release or draft for the tag, or when it can't get that list. It creates a GitHub draft with both assets and from then on works on that draft by its id: it downloads both assets back and compares their hashes, checks the remote tag (a matching one is reused; otherwise it creates the tag at the verified commit), and publishes the draft as the latest release. After publishing, it checks that the release is no longer a draft and that the tag is at the commit, downloads both assets of the published release again and compares them with the notarized build, and fetches `releases/latest/download/appcast.xml` without signing in, as installed copies do, and compares it byte for byte with the uploaded one. This ordering keeps uploads compatible with GitHub immutable releases. [GitHub immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+The script checks the local artifacts against the notarized build, and refuses to start while immutable releases are off (see "Repository settings"), while GitHub lists a release or draft for the tag, or when it can't get that list. It creates a GitHub draft with both assets and from then on works on that draft by its id: it downloads both assets back and compares their hashes, checks the remote tag (a matching one is reused; otherwise it creates the tag at the verified commit), and publishes the draft as the latest release. After publishing, it checks that the release is no longer a draft and that the tag is at the commit, downloads both assets of the published release again and compares them with the notarized build, and fetches `releases/latest/download/appcast.xml` without signing in, as installed copies do, and compares it byte for byte with the uploaded one, with three tries five seconds apart in case GitHub is slow to serve the new release there. This ordering keeps uploads compatible with GitHub immutable releases. [GitHub immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
 
 The checks after publishing detect a change; they can't prevent one. Between the draft check and the publish request, anyone or anything with write access to the repository could still change the draft, and GitHub has no way to publish a release only if it is unchanged. Once published, an immutable release keeps its assets and tag, but it stays the latest release, the one installed copies are offered, only until a later release is published.
 
