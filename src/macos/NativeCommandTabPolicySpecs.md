@@ -51,4 +51,5 @@ Mirrors `NativeCommandTabPolicyTests.swift` 1:1.
 - **testACrashInsideAWriteStillWritesAtExit** — an exit path started on the thread inside a write (a crash there) waits its bound for that write, then writes.
 - **testAnExitThatLeavesTheSettingAloneWaitsForAWriteUnderWay** — with a write blocked, the exit that gives nothing back (`closeWithoutWriting`) returns only once that write has finished, and a write after it is dropped.
 - **testAnExitThatLeavesTheSettingAloneReturnsAtOnceAndWritesNothing** — with nothing under way it returns at once, writes nothing, and drops a later write.
+- **testAnExitThatLeavesTheSettingAloneDropsAWriteThatRegisteredBeforeItClosed** — a write paused after it registered and before it read the flag: the exit that gives nothing back closes the gate before it waits, so the write drops itself, and the exit returns once the write has let go.
 - **testTheIdentifiersMatchTheBuildConfigurations** — the release and development identifiers equal `PRODUCT_BUNDLE_IDENTIFIER` in `config/base.xcconfig` and `config/debug.xcconfig`, and `config/release.xcconfig` sets none.

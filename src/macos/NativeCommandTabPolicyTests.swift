@@ -389,6 +389,35 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["running"])
     }
 
+    /// A write paused after it registered and before it read the flag, while the exit that gives nothing back runs: that
+    /// exit closes the gate before it waits, so the write finds it closed and drops itself, and the exit returns once the
+    /// write has let go.
+    func testAnExitThatLeavesTheSettingAloneDropsAWriteThatRegisteredBeforeItClosed() {
+        let paused = DispatchSemaphore(value: 0)
+        let resume = DispatchSemaphore(value: 0)
+        let gate = NativeCommandTabWrites(afterRegistering: {
+            paused.signal()
+            _ = resume.wait(timeout: .now() + 5)
+        })
+        let writes = Writes()
+        let finished = expectation(description: "the paused write returned")
+        DispatchQueue.global().async {
+            gate.whileRunning { writes.record("re-apply") }
+            finished.fulfill()
+        }
+        XCTAssertEqual(paused.wait(timeout: .now() + 2), .success)
+        let returned = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            gate.closeWithoutWriting(waitingAtMost: 10)
+            returned.signal()
+        }
+        XCTAssertNotEqual(returned.wait(timeout: .now() + 0.2), .success, "returned while a write was registered")
+        resume.signal()
+        XCTAssertEqual(returned.wait(timeout: .now() + 2), .success)
+        wait(for: [finished], timeout: 2)
+        XCTAssertEqual(writes.all, [])
+    }
+
     /// The identifiers are copies of the build settings; this fails if the two drift apart, or if the Release
     /// configuration stops taking its identifier from `base.xcconfig`.
     func testTheIdentifiersMatchTheBuildConfigurations() throws {
