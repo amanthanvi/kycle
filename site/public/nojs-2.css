@@ -1,4 +1,4 @@
-/* Loaded only without JavaScript: the demo is the still picture from the first paint. styles.css holds the same
+/* Loaded only without JavaScript: the demo is the still picture from the first paint. styles-2.css holds the same
    still back while it waits for the script, so nothing here waits. */
 html:not(.js) .plate .stage { opacity: 1 !important; visibility: visible !important; animation: none !important; }
 .plate .switcher { visibility: visible !important; }

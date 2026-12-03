@@ -6,15 +6,16 @@
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
 
-# The stylesheets and script keep stable names, so browsers check them again on every visit
-# (a cheap 304 when nothing changed) instead of mixing new HTML with old CSS after a deploy.
-/styles.css
+# Browsers check the stylesheets and the script again on every visit (a cheap 304 when nothing changed), so new
+# HTML never runs with old CSS or JS after a deploy, and ordinary edits keep these names. They were renamed once
+# (-2) because the first deploys served styles.css, nojs.css and demo.js with a four-hour lifetime.
+/styles-2.css
   Cache-Control: public, max-age=0, must-revalidate
 
-/nojs.css
+/nojs-2.css
   Cache-Control: public, max-age=0, must-revalidate
 
-/demo.js
+/demo-2.js
   Cache-Control: public, max-age=0, must-revalidate
 
 /fonts/*

@@ -88,7 +88,7 @@
   const demo = document.querySelector(".demo");
   const plate = demo && demo.querySelector(".plate");
   if (plate) {
-    // If the script was slow enough that the page already shows its still picture (styles.css), the demo starts
+    // If the script was slow enough that the page already shows its still picture (styles-2.css), the demo starts
     // from that picture: the switcher stays open where it is, and the intro is skipped for this visit.
     const late = getComputedStyle(plate.querySelector(".stage")).visibility === "visible";
     const panel = plate.querySelector(".switcher");

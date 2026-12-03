@@ -344,7 +344,7 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 }
 /* On phones the windows overlap too much for any title but the front one to read. */
 @media (max-width: 600px) { .dwin:not(.is-front) .wt { visibility: hidden; } }
-/* Wider, a title stays only where nothing covers or cuts it (demo.js marks the rest). */
+/* Wider, a title stays only where nothing covers or cuts it (demo-2.js marks the rest). */
 .dwin .wt.is-covered { visibility: hidden; }
 
 /* Covers the desktop and the status line while the switcher is closed: a click anywhere on them opens the
@@ -409,7 +409,7 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 .tiles:focus { outline: 2px solid var(--spot-ink); outline-offset: 0.4em; }
 /* A click draws no ring. Browsers without :focus-visible (Safari 15.0-15.3) drop this rule and keep the ring. */
 .tiles:focus:not(:focus-visible) { outline: none; }
-/* Opened with a click or a tap, the list has focus but no ring until a key is pressed (demo.js marks it). */
+/* Opened with a click or a tap, the list has focus but no ring until a key is pressed (demo-2.js marks it). */
 .tiles.is-pointer:focus { outline: none; }
 .tile { position: relative; border-radius: 0.85em; cursor: pointer; }
 .tile-head { display: flex; align-items: center; gap: 0.38em; min-width: 0; }
@@ -595,7 +595,7 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 .h2 { font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
 .h2 .key { font-size: 0.66em; }
 .h2-line { display: block; }
-/* Text for pages with or without the script; nojs.css swaps them, and so does the still the demo falls back to. */
+/* Text for pages with or without the script; nojs-2.css swaps them, and so does the still the demo falls back to. */
 .nojs-only { display: none; }
 .h3 { font-size: 1.125rem; line-height: 1.3; font-weight: 640; font-stretch: 104%; letter-spacing: -0.008em; }
 .lead { margin-top: var(--s4); max-width: 37rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink); }

@@ -114,7 +114,7 @@ stock, ink, hairline rules and keycaps set inline as legends carry every section
 app icon's violet, marks what is selected or focused. The one region painted in colour is the violet
 dusk plate in the hero: a small desktop of made-up windows with a working copy of the switcher over it.
 
-Built from `public/styles.css`. The page refuses the dark hero with a floating screenshot and a row of
+Built from `public/styles-2.css`. The page refuses the dark hero with a floating screenshot and a row of
 feature cards; it also refuses glow backdrops, glass cards, scroll-triggered reveals and invented proof.
 
 ## Colors
