@@ -745,7 +745,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .actions { flex-direction: column; align-items: stretch; width: 100%; }
   .actions .btn { width: 100%; min-height: 3rem; }
   /* Building from source is for the few, so on a phone it is a plain link under the buttons, not a third button. */
-  .actions .btn-source { width: auto; min-height: 2.75rem; align-self: flex-start; padding: 0; border: 0; background: none; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: var(--link-line); }
+  .actions .btn-source { gap: 0.3rem; width: auto; min-height: 2.75rem; align-self: flex-start; padding: 0; border: 0; background: none; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: var(--link-line); }
   .meta-list { max-width: none; }
   .demo-controls { width: 100%; justify-content: space-between; }
   .seg { flex: 1 1 100%; }
@@ -808,4 +808,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .lost-main { flex: 1; display: flex; align-items: center; padding-block: clamp(3rem, 10vh, 7rem); }
 .lost-title { font-size: clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem); line-height: 1.12; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
 .lost-actions { margin-top: var(--s6); }
+/* On a phone or tablet the download goes nowhere useful; the home page offers to send the link to a Mac. */
+@media (hover: none) and (pointer: coarse) { .lost-actions a[href="/download"] { display: none; } }
 .lost .foot { padding-block: var(--s6); }
