@@ -215,9 +215,13 @@ text stays readable.
 
 Nothing scrolls sideways with text enlarged to 200% from 320 to 1440px wide, or with WCAG text spacing at
 320px: the header, controls and long words wrap, and the two big headlines are capped at 15vw. "Hold ⌥" and
-"press ⇥" never break; "to see your open windows" may.
+"press ⇥" never break; "to see your open windows" may. A header that enlarged text wraps gets room above,
+between and below its rows, and a section reached from a link lands clear of it at whatever height it has.
+Clicks on the page's own section links scroll smoothly (motion allowed); arriving at an address that names
+a section jumps straight there.
 
-On paper the shortcut card prints on one sheet of US Letter or A4, in two columns, with its attribution; the
+On paper the shortcut card prints on one sheet of US Letter or A4, in two columns, with its attribution (and
+the filter list in three columns balanced by height, so no entry sits alone on a row); the
 letter keys get an 8.5mm track, wide enough for each key beside its description. Its outer rule is half a
 pixel heavier on paper (a shadow beside the border, since printed borders round to whole pixels), so every edge
 prints as a firm line on both paper sizes.
@@ -238,20 +242,22 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 ### Buttons
 - **Primary:** ink fill, paper text, 2.875rem high (3rem and full width on phones), 0.6rem radius,
   600 weight at wdth 104. Hover lifts the fill one step and adds a soft shadow; press scales to 0.97. The
-  colours ease (150ms) only where hover exists; on touch screens a button changes look at once, so Download
-  never shows its label in its own fill as it turns quiet.
+  colours ease (150ms) only where hover exists, so a button is never seen part-way between two looks.
 - **Quiet:** transparent with a Strong Rule border; hover fills with Panel Stock.
 - On touch screens the primary action is "Send to your Mac" (or "Copy link for your Mac", with a copy icon,
   where the browser has a clipboard but no share sheet; the button holds both labels, so its width is the same
-  either way), and Download becomes the quiet button after
-  it (in that order in the markup too); the header's Download turns quiet as well. It opens the share sheet; if sharing fails for any reason but the
-  visitor closing it, it copies the link, and a status line under the buttons says what happened and
-  what to do with the link on the Mac. In the hero, that action has a place of its own, first and as wide as
-  the button's longer label (full width on phones), kept in every state, so the hero and the demo never move as the page
-  loads: the button once the script has run; before that, and without the script, the sentence the page uses
-  when sharing fails, "On your Mac, go to kycle.app." (from the first paint without JavaScript; 0.1s after the
-  hero is styled while the script is awaited, so a script that is on time puts its button there without the
-  sentence ever showing). Download is quiet on touch screens in every state.
+  either way), and every Download is the quiet button after it (in that order in the markup too), the
+  header's as well (44px tall there). It opens the share sheet; if sharing fails for any reason but the
+  visitor closing it, it copies the link, and a status line says what happened and what to do with the link
+  on the Mac. The line takes the place of the notes under the buttons and covers them while it has words, so
+  a tap moves nothing (only the closing block, the last on the page, can grow by a line). Before each
+  Download (the hero's, Install's and the closing one) that action has a place of its own, first and as wide
+  as the button's longer label (full width on phones), kept in every state, so nothing on the page moves as
+  it loads: the button once the script has run and the browser can share or copy; before that, without the
+  script, and where the browser can do neither, the sentence the page uses when sharing fails, "On your Mac,
+  go to kycle.app." (from the first paint without JavaScript; 0.1s after the page is styled while the script
+  is awaited, so a script that is on time puts its button there without the sentence ever showing).
+  Download is quiet on touch screens in every state, by the stylesheet, whatever the browser can do.
 
 ### Keycaps
 - White face (dark #1f1928), 1px edge with a 2px bottom, legend at 0.8em. Pressed: down 1px, bottom
@@ -259,7 +265,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 
 ### Ruled cards
 - Strong Rule border, 14px radius, rows split by hairlines: the shortcut card and the update request.
-  A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms). Each lit row has its
+  A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms), and its keys press
+  down filled with the spot colour, legend in paper (Highlight in forced colours), so the press is plain to see. Each lit row has its
   own timer, so a row always goes out and a newer press is never cut short; ⌥⇧⇥ lights only ⇧. Side by side, the
   card's two columns share its rows, so the hairlines run straight across the divider. The card also follows its
   own width measured in its own text size, so enlarged text stacks what no longer fits side by side, as a narrower
@@ -291,8 +298,11 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   screens the hero's place for sending the page to a Mac, see Buttons) already kept, so nothing moves when it
   takes over. If it hasn't taken over 1.5s after the page has arrived (4s after the first paint where :has()
   is missing), because it was blocked, failed or is very slow, the still picture the page shows without
-  JavaScript fades in with that page's caption, and the controls' room under the plate is given up (on a
-  screen tall enough to show it, the caption moves up into it). A script that arrives after that takes the
+  JavaScript fades in with that page's caption. The controls' room under the plate is kept, as the page
+  without JavaScript keeps it, so nothing under the demo moves in any load case and the page is one height
+  however it loads: beside the caption the room stays empty, and where the two stack the caption moves up
+  into it and the room is left under the caption. The caption is as tall as its longer words, whichever it
+  shows. A script that arrives after that takes the
   still over where it stands: the switcher stays open, the controls appear, and the intro is skipped for that
   visit. An ordinary load, throttled or not, never shows the still. The script waits for the stylesheet as the
   first paint does, so it has usually run before anything is drawn; if a frame is painted first, it is the bare
@@ -318,7 +328,10 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it. In
   Thumbnails, where a phone under 390px (or larger text) cuts the selected title short, the same chip shows it
   whole along the bottom edge of the selected window's picture, where it covers no other window's title.
-- The hover ring is drawn 0.15em inside its tile, so it never touches the selection ring beside it. Focus
+- The hover ring is drawn 0.15em inside its tile, so it never touches the selection ring beside it. Hover
+  marks a window and a click switches to it; hover doesn't select, as in the app, where "Select windows on
+  mouse hover" is off by default. The still picture (no script, or not yet) takes no hand cursor and no
+  hover ring. Focus
   rings are drawn on :focus and removed after a click only where :focus-visible is known; the list opened by
   a click or a tap shows no ring until a key is pressed. In App Icons,
   whose glass is clear, keyboard focus rings the whole panel instead, white between two dark bands as on
@@ -336,13 +349,14 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   so its focus ring is always whole. It goes while the switcher is open, when the line says how to use it
   from where focus is ("Click a window to switch to it." until the window list has focus, then "Click a
   window, or use the arrow keys. ↩ switches, esc closes."; on touch screens "Tap a window to switch to it."
-  unless a keyboard put focus in the list), and comes back
+  unless a keyboard put focus in the list; opened by the ⌥⇥ chord, on any screen, "Press ⇥ to move along,
+  and let go of ⌥ to switch."), and comes back
   600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus).
   If the plate is already in view when the demo is ready, it stays back until after the intro, so it never
   shows for a second and vanishes; a capsule already showing (on phones, where the demo is scrolled to)
   stays through the lead-in and goes only when the intro opens the switcher. It comes back at once if the
-  visitor stops the intro or scrolls the plate away before it starts. Keys that move the selection keep the selected window
-  in view, clear of the header, as does opening from the capsule (a tap, a click, ↩ or Space) where the panel
+  visitor stops the intro or scrolls the plate away before it starts. Keys that move the selection, the chord's
+  steps included, keep the selected window in view, clear of the header, as does opening from the capsule (a tap, a click, ↩ or Space) where the panel
   would open out of view, with the least scroll that shows it, and so does a rotation or other change of width
   while the capsule or the list has keyboard focus; the intro never scrolls the page, and closing from the list returns focus to the style or accent checked now.
   Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
@@ -356,7 +370,7 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   anywhere in the 1.2s before it. Visibility is checked again as it starts, and if less than half the
   plate stays in view it stops where it is, without switching. With reduced motion or without JavaScript the switcher is shown open and
   still (turning reduced motion on while the closed capsule has keyboard focus opens it with focus on the
-  list); without JavaScript the caption calls it a picture, and the shortcut card makes no promise to
+  list, and scrolls the selected window into view if the capsule sat at the foot of the screen); without JavaScript the caption calls it a picture, and the shortcut card makes no promise to
   light up.
 
 ### Captures
