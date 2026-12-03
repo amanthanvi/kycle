@@ -473,6 +473,16 @@
       placeIconsTitle();
       markCovered();
     }).observe(plate);
+    // A rotation or a resize to another width can carry the focused capsule, or the selected window of the focused
+    // list, under the header or off the screen. Only the width counts: a phone's toolbar collapsing as the page
+    // scrolls changes the height, and that must not pull the page back.
+    let lastWidth = innerWidth;
+    addEventListener("resize", () => {
+      if (innerWidth === lastWidth) return;
+      lastWidth = innerWidth;
+      const a = document.activeElement;
+      if (a === pill || a === list) requestAnimationFrame(() => keepClear(a === list ? selected : pill));
+    });
 
     const refreshLine = () => { applyPill(); if (!holding && !intro.length && state === "open") say(openLine(), false); };
     touch.addEventListener("change", refreshLine);
