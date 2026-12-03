@@ -46,8 +46,8 @@ final class SettingsSectionSearchContent {
     /// Where the section's first match sits, to bring into view when the section is picked during a search: the
     /// highlighted view that comes first in reading order. Hidden views do not count, so call this after
     /// `highlightMatches`, which shows the rows behind a disclosure it opens; nor do views no longer in `section`, which a
-    /// target outlives when the rows it highlighted are rebuilt. Text matched without a highlight of its own (a plain
-    /// button's title) has no place here.
+    /// target outlives when the rows it highlighted are rebuilt. A shown control matched without a highlight of its own (a
+    /// plain button) counts through its place (`SettingsSearchHighlight.targetOrPlace`).
     func firstMatch(_ query: String, in section: NSView, rightToLeft: Bool) -> NSView? {
         let views = highlightTargets.filter { $0.hasMatch(query) }.compactMap(\.view)
             .filter { $0.isDescendant(of: section) && !$0.isHiddenOrHasHiddenAncestor }

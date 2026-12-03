@@ -224,6 +224,24 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         }
     }
 
+    /// A shown control the index records without a highlight of its own, like the plain "Export settings…" button, has a
+    /// place: matched, it is the first match though it sits at the bottom of the section, and it draws nothing. A control
+    /// with a highlight of its own keeps it; one with no text gets no place.
+    func testAControlWithoutAHighlightOfItsOwnHasAPlace() throws {
+        let section = makeSection()
+        let heading = place(NSTextField(labelWithString: "Settings file"), top: 10, in: section)
+        let button = place(NSButton(title: "Export settings…", target: nil, action: nil), top: 560, in: section)
+        let buttonPlace = try XCTUnwrap(SettingsSearchHighlight.targetOrPlace(nil, for: button, texts: [button.title]))
+        let content = SettingsSectionSearchContent(strings: [heading.stringValue, button.title], targets: [target(for: heading), buttonPlace])
+        XCTAssertIdentical(content.firstMatch("export", in: section, rightToLeft: false), button)
+        content.highlightMatches("export")
+        XCTAssertEqual(button.title, "Export settings…")
+        XCTAssertIdentical(content.firstMatch("settings", in: section, rightToLeft: false), heading)
+        let own = target(for: heading)
+        XCTAssertIdentical(SettingsSearchHighlight.targetOrPlace(own, for: heading, texts: [heading.stringValue]), own)
+        XCTAssertNil(SettingsSearchHighlight.targetOrPlace(nil, for: NSButton(), texts: [""]))
+    }
+
     private func target(for label: NSTextField) -> SettingsSearchHighlightTarget {
         SettingsSearchHighlight.highlightTarget(label)!
     }

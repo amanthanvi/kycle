@@ -9,8 +9,9 @@ final class SettingsSearchHighlightTarget {
     private let matchRanges: (String) -> [Range<Int>]
     private let applyHighlight: ([Range<Int>]) -> Void
     private let clearHighlight: () -> Void
-    /// What the highlight is drawn on, which places the match in the section; nil for a target that highlights
-    /// nothing itself (the one that opens Controls' "More actions").
+    /// What the highlight is drawn on, or for a place (`SettingsSearchHighlight.targetOrPlace`) the control it stands
+    /// for, which places the match in the section; nil for a target that stands for no view (the one that opens
+    /// Controls' "More actions").
     let view: NSView?
 
     init(_ matchRanges: @escaping (String) -> [Range<Int>], _ applyHighlight: @escaping ([Range<Int>]) -> Void, _ clearHighlight: @escaping () -> Void,
@@ -62,6 +63,18 @@ enum SettingsSearchHighlight {
     private static let roundedHighlightHorizontalInset = CGFloat(1.5)
     private static let roundedHighlightVerticalInset = CGFloat(0.8)
     private static let roundedHighlightLeadingTrim = CGFloat(1.4)
+
+    /// `own`, or for a shown control the index records without a highlight of its own (a plain button, a text view) a place:
+    /// a target that matches the same text and draws nothing, so `SettingsSectionSearchContent.firstMatch` can still
+    /// bring the control into view. Nil when there is no text either.
+    static func targetOrPlace(_ own: SettingsSearchHighlightTarget?, for control: NSView, texts: [String]) -> SettingsSearchHighlightTarget? {
+        if let own { return own }
+        let texts = texts.filter { !$0.isEmpty }
+        guard !texts.isEmpty else { return nil }
+        return SettingsSearchHighlightTarget({ query in
+            texts.contains { SettingsSearch.match(query, in: $0) != nil }
+        }, {}, {}, view: control)
+    }
 
     static func highlightTarget(_ textField: NSTextField) -> SettingsSearchHighlightTarget? {
         guard !textField.stringValue.isEmpty else { return nil }

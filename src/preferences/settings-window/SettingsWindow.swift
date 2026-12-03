@@ -601,7 +601,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
                     textValues.append(value)
                 }
             }
-            if let target = SettingsWindow.highlightTarget(popUpButton) {
+            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(popUpButton), for: popUpButton,
+                                                                  texts: [value] + popUpButton.itemTitles) {
                 highlightTargets.append(target)
             }
         } else if let button = root as? NSButton {
@@ -609,7 +610,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             if !value.isEmpty {
                 textValues.append(value)
             }
-            if let target = SettingsWindow.highlightTarget(button) {
+            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(button), for: button, texts: [value]) {
                 highlightTargets.append(target)
             }
         } else if let segmentedControl = root as? NSSegmentedControl {
@@ -619,20 +620,25 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
                     textValues.append(value)
                 }
             }
-            if let target = SettingsWindow.highlightTarget(segmentedControl) {
+            let labels = (0..<segmentedControl.segmentCount).map { SettingsWindow.trimmedText(segmentedControl.label(forSegment: $0) ?? "") }
+            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(segmentedControl), for: segmentedControl, texts: labels) {
                 highlightTargets.append(target)
             }
         } else if let infoButton = root as? ClickHoverImageView {
             SettingsWindow.searchStrings(infoButton).forEach {
                 textValues.append($0)
             }
-            if let target = SettingsWindow.highlightTarget(infoButton) {
+            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(infoButton), for: infoButton,
+                                                                  texts: SettingsWindow.searchStrings(infoButton)) {
                 highlightTargets.append(target)
             }
         } else if let textView = root as? NSTextView {
             let value = textView.string.trimmingCharacters(in: .whitespacesAndNewlines)
             if !value.isEmpty {
                 textValues.append(value)
+            }
+            if let place = SettingsSearchHighlight.targetOrPlace(nil, for: textView, texts: [value]) {
+                highlightTargets.append(place)
             }
         }
         root.subviews.forEach { collectSearchContent($0, &textValues, &highlightTargets, skipSidebarRows: skipSidebarRows) }
