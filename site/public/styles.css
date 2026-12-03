@@ -731,7 +731,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .card, .filter-list > div, .krow { break-inside: avoid; }
   .card { margin-top: 4mm; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
   .krow { min-height: 0; padding: 1.4mm 3.5mm; grid-template-columns: 20mm minmax(0, 1fr); gap: 3mm; }
-  .keys-col-letters .krow { grid-template-columns: 6mm minmax(0, 1fr); }
+  .keys-col-letters .krow { grid-template-columns: 8.5mm minmax(0, 1fr); }
   .krow dd { font-size: 9.5pt; }
   .krow.is-lit { background: none; }
   .key { box-shadow: none; }
