@@ -235,9 +235,9 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   real pictures from the press kit. Each carries its title in a title bar drawn over the picture's own
   (12px, the system font); the front window has coloured traffic lights, a dark title and a deep
   shadow, the others grey lights, a grey title and a light shadow. The title bar leaves room for the
-  lights on the left only. Below 900px only the front window's title shows, because the windows overlap
-  too much for the rest to read; at any width a title is hidden while anything covers part of it, a window
-  above or the open switcher (the front window's only by the switcher). Without JavaScript the switcher is
+  lights on the left only. On phones only the front window's title shows, because the windows overlap
+  too much for the rest to read; wider, a title is hidden while anything covers or cuts part of it: a window
+  above, the open switcher or the edge of the desktop. Without JavaScript the switcher is
   always open and names every window, so the windows behind it show no titles. Every window that can come to the front sits where its whole title
   shows, from 320px up; on phones that is the four windows the switcher lists there. Windows are drawn
   at 0.0174 of the plate's width per point (never under 0.17px), 0.03 on phones (never under 0.135px).

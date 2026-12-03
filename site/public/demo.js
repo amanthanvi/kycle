@@ -142,19 +142,21 @@
     tiles.forEach((t) => t.setAttribute("aria-selected", String(t === selected)));
     select(selected);
 
-    // A window's title is hidden where a window above it, or the open panel, covers any of it, so the desktop
-    // never shows a title cut mid-word. Nothing is above the front window, so its title goes only under the panel.
+    // A window's title is hidden where a window above it, the open panel or the edge of the desktop covers any
+    // of it, so the desktop never shows a title cut mid-word. Nothing is above the front window.
     const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const within = (a, b) => b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5;
+    const stage = plate.querySelector(".stage");
     const markCovered = () => {
       const wins = [...desk.values()];
       const open = plate.dataset.state === "open" ? panel.getBoundingClientRect() : null;
+      const edge = stage.getBoundingClientRect();
       for (const w of wins) {
         const t = w.querySelector(".wt");
-        if (w.classList.contains("is-front")) { t.classList.toggle("is-covered", !!open && meets(open, t.getBoundingClientRect())); continue; }
         const r = t.getBoundingClientRect();
         const z = +w.style.zIndex || 0;
-        const covered = (open && meets(open, r)) || wins.some((o) => o !== w && (+o.style.zIndex || 0) > z && meets(o.getBoundingClientRect(), r));
-        t.classList.toggle("is-covered", covered);
+        const above = !w.classList.contains("is-front") && wins.some((o) => o !== w && (+o.style.zIndex || 0) > z && meets(o.getBoundingClientRect(), r));
+        t.classList.toggle("is-covered", (open && meets(open, r)) || !within(edge, r) || above);
       }
     };
 
