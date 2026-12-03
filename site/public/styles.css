@@ -430,21 +430,17 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .shot img.capture { width: 100%; height: auto; filter: var(--shot-shadow); }
 .shot-search { margin-top: clamp(1.75rem, 3vw, 2.5rem); padding: clamp(1rem, 2.6vw, 2rem) clamp(0.75rem, 3vw, 2.5rem); }
 /* Styles: the tall Titles capture beside the heading and the wide App Icons capture. */
-.styles { display: grid; gap: var(--s6); }
-.style-fig { margin: 0; display: flex; flex-direction: column; }
-.style-fig .shot { flex: 1; }
-.shot-icons { padding: clamp(1rem, 2.5vw, 2rem); }
-.shot-titles img.capture { width: min(100%, 26rem); }
-.style-fig figcaption { margin-top: var(--s3); font-size: 0.9375rem; color: var(--ink-2); }
-.style-fig figcaption strong { color: var(--ink); font-weight: 650; }
-.styles-aside { margin-top: 0; }
-@media (min-width: 900px) {
-  .styles { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-areas: "titles head" "titles icons" "aside aside"; column-gap: clamp(2rem, 4vw, 3.5rem); row-gap: var(--s6); }
-  .styles-head { grid-area: head; }
-  .style-icons { grid-area: icons; align-self: end; }
-  .style-titles { grid-area: titles; }
-  .styles-aside { grid-area: aside; }
-}
+.styles-pair { margin: clamp(1.75rem, 3vw, 2.5rem) 0 0; }
+.styles-grid { display: grid; gap: var(--s5); align-items: start; }
+@media (min-width: 900px) { .styles-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+/* Both are detail crops: App Icons runs off both sides of its frame, Titles off the right and the bottom. */
+.shot-icons { padding: clamp(0.75rem, 1.4vw, 1.25rem) 0; overflow: hidden; }
+.shot-icons img.capture { filter: none; }
+.shot-titles { padding: clamp(0.875rem, 2vw, 1.5rem) 0 0 clamp(0.875rem, 2vw, 1.5rem); overflow: hidden; place-items: start; }
+.shot-titles img.capture { filter: none; }
+@media (max-width: 899px) { .shot-titles { max-width: 34rem; } }
+.styles-caption { margin-top: var(--s4); max-width: 44rem; font-size: 0.9375rem; color: var(--ink-2); }
+.styles-caption strong { color: var(--ink); font-weight: 650; }
 /* On phones the search and Titles captures are crops that run off the frame's right and bottom edges. */
 @media (max-width: 600px) {
   .shot-bleed { padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }

@@ -176,32 +176,30 @@
   </section>
 
   <section class="section section-follow" id="styles" aria-labelledby="styles-title">
-    <div class="wrap styles">
-      <div class="styles-head">
-        <h2 id="styles-title" class="h2">Three ways to show your windows</h2>
-        <p class="lead">Thumbnails, the style in the demo above, shows a picture of each window. App Icons and Titles are more compact and work without the Screen Recording permission. Each comes in small, medium, large or auto size.</p>
+    <div class="wrap">
+      <div class="head-split">
+        <h2 id="styles-title" class="h2">Pictures, icons or just titles</h2>
+        <p class="lead">Thumbnails shows a picture of each window and needs the Screen Recording permission. App Icons and Titles don’t, and take less room. Each comes in small, medium, large or auto size.</p>
       </div>
-      <figure class="style-fig style-icons">
-        <div class="shot shot-icons">
-          <picture>
-            <source srcset="/img/shots/app-icons-dark.webp" media="(prefers-color-scheme: dark)">
-            <img class="capture" src="/img/shots/app-icons-light.webp" width="1200" height="329" alt="The switcher in the App Icons style: two rows of app icons, the selected one ringed in blue with its window title under it." loading="lazy" decoding="async">
-          </picture>
+      <figure class="styles-pair">
+        <div class="styles-grid">
+          <div class="shot shot-icons">
+            <picture>
+              <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="/img/shots/app-icons-phone-dark.webp" width="700" height="596">
+              <source media="(max-width: 600px)" srcset="/img/shots/app-icons-phone-light.webp" width="700" height="596">
+              <source media="(prefers-color-scheme: dark)" srcset="/img/shots/app-icons-dark.webp">
+              <img class="capture" src="/img/shots/app-icons-light.webp" width="1320" height="663" alt="Part of the switcher in the App Icons style: rows of app icons, the selected one ringed in blue with its window’s title, harbor — zsh — 100×30, under it." loading="lazy" decoding="async">
+            </picture>
+          </div>
+          <div class="shot shot-titles shot-bleed">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="/img/shots/titles-detail-dark.webp">
+              <img class="capture" src="/img/shots/titles-detail-light.webp" width="900" height="680" alt="Part of the switcher in the Titles style: window titles beside their app icons, with harbor — zsh — 100×30 ringed in blue." loading="lazy" decoding="async">
+            </picture>
+          </div>
         </div>
-        <figcaption><strong>App Icons.</strong> One icon per window, with the selected window’s title under it.</figcaption>
+        <figcaption class="styles-caption"><strong>App Icons</strong> shows one icon per window, with the selected window’s title under it. <strong>Titles</strong> lists the windows by title. Screenshots of Kycle 1.0.0, in light or dark to match this page; the selected window’s ring takes your Mac’s accent color.</figcaption>
       </figure>
-      <figure class="style-fig style-titles">
-        <div class="shot shot-titles shot-bleed">
-          <picture>
-            <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="/img/shots/titles-phone-dark.webp" width="900" height="680">
-            <source media="(max-width: 600px)" srcset="/img/shots/titles-phone-light.webp" width="900" height="680">
-            <source srcset="/img/shots/titles-dark.webp" media="(prefers-color-scheme: dark)">
-            <img class="capture" src="/img/shots/titles-light.webp" width="900" height="699" alt="The switcher in the Titles style: a list of window titles beside their app icons, one row ringed in blue." loading="lazy" decoding="async">
-          </picture>
-        </div>
-        <figcaption><strong>Titles.</strong> A list of window titles beside their app icons.</figcaption>
-      </figure>
-      <p class="aside styles-aside">Screenshots of Kycle 1.0.0 with made-up windows, in light or dark to match this page. The selected window gets a ring in your Mac’s accent color, with a gap so it never covers the picture.</p>
     </div>
   </section>
 
