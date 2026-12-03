@@ -134,15 +134,35 @@ tag_releases() {
     gh_api --paginate "repos/$REPO_SLUG/releases" --jq ".[] | select(.tag_name == \"$TAG\") | \"\\(.id) \\(.draft)\""
 }
 
+# Release $RELEASE_ID's draft flag and tag on the first line, then "<asset id> <asset name>" per asset.
+release_details() {
+    gh_api "repos/$REPO_SLUG/releases/$RELEASE_ID" --jq '"\(.draft) \(.tag_name)", (.assets[] | "\(.id) \(.name)")'
+}
+
+# Downloads release $RELEASE_ID's assets into the new folder $1 if its draft flag is $2, its tag is $TAG
+# and its assets are exactly the archive and appcast.xml.
+download_release_assets() {
+    local details id name
+    details="$(release_details)" || return 1
+    [ "$(sed -n 1p <<< "$details")" = "$2 $TAG" ] || return 1
+    [ "$(sed 1d <<< "$details" | cut -d ' ' -f 2- | LC_ALL=C sort)" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] || return 1
+    mkdir "$1" || return 1
+    while read -r id name; do
+        gh_api -H 'Accept: application/octet-stream' "repos/$REPO_SLUG/releases/assets/$id" > "$1/$name" || return 1
+    done < <(sed 1d <<< "$details")
+}
+
 publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
+    command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" downloaded="$SCRATCH/download" assets existing published
-    mkdir "$snapshot" "$downloaded"
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases state
+    local id_pattern='^[0-9]+ true$' latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
+    mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
     cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
-    # Start with no release or draft for the tag, so the checks and the publish below can only find the draft made here.
+    # Start with no release or draft for the tag, so the draft made below is the only one.
     # A failed lookup (signed out, offline, rate-limited) proves nothing.
     existing="$(tag_releases 2>"$SCRATCH/lookup-error")" \
         || die "could not ask GitHub whether $TAG already has a release: $(cat "$SCRATCH/lookup-error")"
@@ -155,40 +175,44 @@ publish_release() {
     step "Creating draft and uploading both assets"
     gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml"
+    # From here on the draft is addressed by its id, so no other release or draft for the tag can stand in for it.
+    releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
+    [[ "$releases" =~ $id_pattern ]] || die "GitHub should list only the draft just created for $TAG, but lists: $(paste -s -d ';' - <<< "$releases")"
+    RELEASE_ID="${releases% true}"
 
     step "Verifying uploaded draft assets"
-    assets="$(gh release view "$TAG" --repo "$repo" --json isDraft,assets \
-        --jq 'select(.isDraft) | [.assets[].name] | sort | .[]')"
-    [ "$assets" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] || die "the release is not a draft with the expected assets"
-    gh release download "$TAG" --repo "$repo" --pattern "$ARCHIVE_NAME" --pattern appcast.xml --dir "$downloaded"
-    artifact_manifest "$downloaded" > "$SCRATCH/download.sha256"
-    cmp -s "$SCRATCH/publish.sha256" "$SCRATCH/download.sha256" || die "the uploaded assets differ from the verified build"
+    download_release_assets "$SCRATCH/draft" true || die "the release is not a draft with the expected assets"
+    artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
 
     # GitHub ignores the draft's target if a tag appears before publish. Create the exact ref
     # when absent, failing if someone else created it first, then check both forms of tag again.
     check_release_source
     if [ -z "$REMOTE_TAG_COMMIT" ]; then
-        gh api --hostname github.com --method POST "repos/$REPO_SLUG/git/refs" \
-            -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null
+        gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null
         read_remote_refs
         [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "could not verify the newly created tag $TAG"
     fi
     step "Publishing $TAG as the latest release"
-    gh release edit "$TAG" --repo "$repo" --draft=false --latest
+    # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
+    gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null
 
-    # Installed copies poll releases/latest/download/appcast.xml, so that is what has to serve this release.
+    # Something with write access could have changed the draft since it was checked, so check what is public now.
     step "Checking the published release"
     echo "$TAG is now public. If a check below fails, leave the release in place and do not run --publish again;" \
          "look at https://github.com/$REPO_SLUG/releases/tag/$TAG and fix what the message names."
-    published="$(gh release view "$TAG" --repo "$repo" --json isDraft,tagName --jq '"\(.isDraft) \(.tagName)"')"
-    [ "$published" = "false $TAG" ] || die "GitHub does not show $TAG as published; check the release page"
+    state="$(release_details | sed -n 1p)"
+    [ "$state" = "false $TAG" ] || die "GitHub does not show $TAG as published; check the release page"
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
+    download_release_assets "$SCRATCH/published" false || die "the published release does not have exactly the expected assets"
+    artifact_manifest "$SCRATCH/published" | cmp -s "$SCRATCH/publish.sha256" - || die "the published assets differ from the verified build"
+    # Installed copies fetch the feed from this fixed address (src/api/Endpoints.swift) without signing in.
+    # -q first: no ~/.curlrc, so nothing adds credentials or headers.
     mkdir "$SCRATCH/latest"
-    gh release download --repo "$repo" --pattern appcast.xml --dir "$SCRATCH/latest"
+    curl -q -fsSL --proto '=https' -o "$SCRATCH/latest/appcast.xml" "$latest_url" || die "could not download $latest_url"
     cmp -s "$snapshot/appcast.xml" "$SCRATCH/latest/appcast.xml" \
-        || die "the latest release's appcast.xml is not the one just published, so installed copies will not be offered $TAG"
-    echo "$TAG is published, tagged at $COMMIT, and its appcast.xml is the one releases/latest serves"
+        || die "$latest_url is not the appcast.xml just published, so installed copies will not be offered $TAG"
+    echo "$TAG is published and tagged at $COMMIT; its assets are the notarized build's, and $latest_url serves its appcast.xml"
 }
 
 SCRATCH=""

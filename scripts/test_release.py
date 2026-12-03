@@ -14,6 +14,12 @@ RELEASE_SCRIPT = Path(__file__).with_name('release.sh')
 TAG = 'v1.1.0'
 ASSETS = ('Kycle-1.1.0.tar.xz', 'appcast.xml')
 OTHER_COMMIT = 'a' * 40
+LATEST_APPCAST = 'https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml'
+# GitHub calls up to the draft's verification, and from publishing to the end.
+DRAFT_CALLS = ['api GET releases', 'release create', 'api GET releases', 'api GET releases/1001',
+               'api GET releases/assets/11', 'api GET releases/assets/12']
+PUBLISHED_CALLS = ['api PATCH releases/1001', 'api GET releases/1001', 'api GET releases/1001',
+                   'api GET releases/assets/11', 'api GET releases/assets/12', f'curl {LATEST_APPCAST}']
 
 
 class ReleaseTests(unittest.TestCase):
@@ -51,15 +57,17 @@ fi
 call="$1 $2"
 if [ "$1" = api ]; then
     shift
-    method=GET endpoint= fields=
+    method=GET endpoint= fields= header=
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --hostname) [ "$2" = github.com ] || exit 1; shift 2 ;;
             --method) method="$2"; shift 2 ;;
             --paginate) shift ;;
-            -f|-F) fields="$fields$2
+            # Kept with the flag: -F sends true, false and numbers as JSON values, -f always as strings.
+            -f|-F) fields="$fields$1 $2
 "; shift 2 ;;
-            --jq|-H) shift 2 ;;
+            -H) header="$2"; shift 2 ;;
+            --jq) shift 2 ;;
             -*) echo "unexpected option $1" >&2; exit 1 ;;
             *) endpoint="${1#repos/amanthanvi/kycle/}"; [ "$endpoint" != "$1" ] || exit 1; shift ;;
         esac
@@ -78,45 +86,52 @@ case "$call" in
         [[ " $* " == *' --draft '* ]] || exit 1
         mkdir "$FIXTURE/uploaded"
         echo '1001 true' >> "$FIXTURE/releases"
+        if [ -f "$FIXTURE/second-draft" ]; then echo '1002 true' >> "$FIXTURE/releases"; fi
+        if [ -f "$FIXTURE/extra-asset" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
         while [ "$#" -gt 2 ]; do shift; done
         cp "$@" "$FIXTURE/uploaded/"
         ;;
     'api GET releases')
         if [ -f "$FIXTURE/releases" ]; then cat "$FIXTURE/releases"; fi
         ;;
-    'release view')
-        [ -d "$FIXTURE/uploaded" ] || { echo 'release not found' >&2; exit 1; }
-        if [[ " $* " == *' isDraft,tagName '* ]]; then
-            if [ -f "$FIXTURE/unpublished" ]; then echo "true $3"; else echo "false $3"; fi
-        elif [[ "$*" == *'select(.isDraft)'* ]] && [ -f "$FIXTURE/not-a-draft" ]; then
-            :
-        else
-            # Byte order, as gh's `--jq sort` gives: plain `ls` follows the locale.
-            LC_ALL=C ls "$FIXTURE/uploaded"
-        fi
+    'api GET releases/1001')
+        grep -q '^1001 ' "$FIXTURE/releases" || http_error 404 'Not Found'
+        state="$(sed -n 's/^1001 //p' "$FIXTURE/releases")"
+        if [ -f "$FIXTURE/not-a-draft" ]; then state=false; fi
+        echo "$state v1.1.0"
+        # Asset ids from 11 up, in byte order of the names.
+        LC_ALL=C ls "$FIXTURE/uploaded" | awk '{ print NR + 10, $0 }'
         ;;
-    'release download')
-        if [ "$3" = --repo ]; then
-            # No tag: the latest release's appcast.
-            while [ "$1" != --dir ]; do shift; done
-            if [ -f "$FIXTURE/stale-latest" ]; then echo older > "$2/appcast.xml"; else cp "$FIXTURE/uploaded/appcast.xml" "$2/"; fi
-            exit 0
-        fi
-        while [ "$1" != --dir ]; do shift; done
-        cp "$FIXTURE/uploaded/"* "$2/"
-        if [ -f "$FIXTURE/corrupt" ]; then printf x >> "$2/appcast.xml"; fi
+    'api GET releases/assets/'*)
+        [ "$header" = 'Accept: application/octet-stream' ] || exit 1
+        name="$(LC_ALL=C ls "$FIXTURE/uploaded" | sed -n "$((${endpoint##*/} - 10))p")"
+        cat "$FIXTURE/uploaded/$name"
+        if [ -f "$FIXTURE/corrupt" ] && [ "$name" = appcast.xml ]; then printf x; fi
+        if [ -f "$FIXTURE/replaced-after-publishing" ] && [ "$name" != appcast.xml ] && grep -q '^1001 false' "$FIXTURE/releases"; then printf x; fi
         if [ -f "$FIXTURE/racing-tag" ]; then cat "$FIXTURE/racing-tag" >> "$FIXTURE/remote-refs"; fi
         ;;
     'api POST git/refs')
-        field() { sed -n "s/^$1=//p" <<< "$fields"; }
+        field() { sed -n "s/^-f $1=//p" <<< "$fields"; }
         [ -f "$FIXTURE/tag-not-created" ] || printf '%s\\t%s\\n' "$(field sha)" "$(field ref)" >> "$FIXTURE/remote-refs"
         ;;
-    'release edit')
-        [[ " $* " == *' --draft=false --latest '* ]]
+    'api PATCH releases/1001')
+        for field in '-F draft=false' '-f make_latest=true' '-f tag_name=v1.1.0'; do grep -qxe "$field" <<< "$fields" || exit 1; done
         if [ -f "$FIXTURE/tag-vanishes" ]; then grep -v refs/tags/ "$FIXTURE/remote-refs" > "$FIXTURE/refs" && mv "$FIXTURE/refs" "$FIXTURE/remote-refs"; fi
+        [ -f "$FIXTURE/unpublished" ] || echo '1001 false' > "$FIXTURE/releases"
         ;;
     *) exit 1 ;;
 esac
+''')
+        # Serves the latest published release's appcast.xml, as github.com does to anyone; refuses anything that
+        # could send credentials.
+        self.write_tool('curl', '''
+printf '%s\\n' "curl $7" >> "$FIXTURE/gh-calls"
+[ "$*" = "-q -fsSL --proto =https -o $6 https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml" ] || exit 2
+if grep -q '^1001 false' "$FIXTURE/releases" && [ ! -f "$FIXTURE/stale-latest" ]; then
+    cp "$FIXTURE/uploaded/appcast.xml" "$6"
+else
+    echo 'previous release' > "$6"
+fi
 ''')
         self.git('init', '--quiet', '--initial-branch=main')
         self.git('remote', 'add', 'origin', 'https://github.com/amanthanvi/kycle')
@@ -148,6 +163,10 @@ esac
             manifest.append(f'{hashlib.sha256(content).hexdigest()}  {filename}')
         (self.out / 'publish.sha256').write_text('\n'.join(manifest) + '\n')
         (self.out / 'release-notes.md').write_text('Release notes\n')
+
+    def github_calls(self):
+        calls = self.root / 'gh-calls'
+        return calls.read_text().splitlines() if calls.exists() else []
 
     def assert_refused(self, result, reason):
         self.assertNotEqual(result.returncode, 0, result.stdout)
@@ -211,39 +230,51 @@ esac
         self.simulate_verified_build()
         (self.out / 'appcast.xml').write_text('modified locally')
         self.assert_refused(self.release('--publish'), 'assets differ from the notarized build')
-        self.assertFalse((self.root / 'gh-calls').exists())
+        self.assertEqual(self.github_calls(), [])
 
     def test_modified_uploaded_asset(self):
         self.simulate_verified_build()
         (self.root / 'corrupt').touch()
         self.assert_refused(self.release('--publish'), 'uploaded assets differ from the verified build')
         self.assertFalse((self.repo / 'build/release/lock').exists())
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['api GET releases', 'release create', 'release view', 'release download'])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS)
+
+    def test_another_draft_for_the_tag_appears(self):
+        self.simulate_verified_build()
+        (self.root / 'second-draft').touch()
+        self.assert_refused(self.release('--publish'),
+                            f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 true')
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:3])
 
     def test_leftover_draft(self):
         self.simulate_verified_build()
         (self.root / 'releases').write_text('900 true\n')
         self.assert_refused(self.release('--publish'), f'GitHub already has a draft for {TAG}')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['api GET releases'])
+        self.assertEqual(self.github_calls(), ['api GET releases'])
 
     def test_release_already_public(self):
         self.simulate_verified_build()
         (self.root / 'releases').write_text('900 false\n901 true\n')
         self.assert_refused(self.release('--publish'), f'GitHub already has a published release {TAG}; leave it in place')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['api GET releases'])
+        self.assertEqual(self.github_calls(), ['api GET releases'])
 
     def test_uploaded_release_is_not_a_draft(self):
         self.simulate_verified_build()
         (self.root / 'not-a-draft').touch()
         self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['api GET releases', 'release create', 'release view'])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+
+    def test_draft_has_an_extra_asset(self):
+        self.simulate_verified_build()
+        (self.root / 'extra-asset').touch()
+        self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_new_tag_did_not_appear(self):
         self.simulate_verified_build()
         (self.root / 'tag-not-created').touch()
         self.assert_refused(self.release('--publish'), f'could not verify the newly created tag {TAG}')
-        self.assertNotIn('release edit', (self.root / 'gh-calls').read_text().splitlines())
+        self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_tag_gone_after_publishing(self):
         self.simulate_verified_build()
@@ -257,14 +288,14 @@ esac
         (self.root / 'signed-out').touch()
         self.assert_refused(self.release('--publish'),
                             f'could not ask GitHub whether {TAG} already has a release: gh: Bad credentials (HTTP 401)')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['api GET releases'])
+        self.assertEqual(self.github_calls(), ['api GET releases'])
 
     def test_head_moved_since_the_build(self):
         self.simulate_verified_build()
         self.git('commit', '--allow-empty', '-m', 'Later commit')
         self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
         self.assert_refused(self.release('--publish'), 'current commit or assets differ from the notarized build')
-        self.assertFalse((self.root / 'gh-calls').exists())
+        self.assertEqual(self.github_calls(), [])
 
     def test_release_still_a_draft_after_publishing(self):
         self.simulate_verified_build()
@@ -274,7 +305,14 @@ esac
     def test_latest_release_serves_another_appcast(self):
         self.simulate_verified_build()
         (self.root / 'stale-latest').touch()
-        self.assert_refused(self.release('--publish'), 'appcast.xml is not the one just published')
+        self.assert_refused(self.release('--publish'), f'{LATEST_APPCAST} is not the appcast.xml just published')
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_published_archive_differs_from_the_verified_one(self):
+        self.simulate_verified_build()
+        (self.root / 'replaced-after-publishing').touch()
+        self.assert_refused(self.release('--publish'), 'the published assets differ from the verified build')
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:-1])
 
     def test_second_run_is_refused_while_another_holds_the_lock(self):
         self.simulate_verified_build()
@@ -285,7 +323,7 @@ esac
         self.assert_refused(result, 'another run of scripts/release.sh is using this checkout (pid 4242')
         self.assertIn('remove the lock with rm -r build/release/lock', result.stderr)
         self.assertTrue((lock / 'owner').exists())
-        self.assertFalse((self.root / 'gh-calls').exists())
+        self.assertEqual(self.github_calls(), [])
 
     def test_conflicting_local_tag(self):
         self.git('commit', '--allow-empty', '-m', 'Later commit')
@@ -298,16 +336,13 @@ esac
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.repo / 'build/release/lock').exists())
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['api GET releases', 'release create', 'release view', 'release download', 'api POST git/refs',
-                          'release edit', 'release view', 'release download'])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_conflicting_tag_that_appeared_during_upload(self):
         self.simulate_verified_build()
         (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
         self.assert_refused(self.release('--publish'), f'remote tag {TAG} points to {OTHER_COMMIT}')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['api GET releases', 'release create', 'release view', 'release download'])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_verified_draft_can_use_existing_matching_tag(self):
         self.simulate_verified_build()
@@ -315,9 +350,7 @@ esac
             refs.write(f'{self.commit}\trefs/tags/{TAG}\n')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['api GET releases', 'release create', 'release view', 'release download', 'release edit',
-                          'release view', 'release download'])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + PUBLISHED_CALLS)
 
 
 if __name__ == '__main__':
