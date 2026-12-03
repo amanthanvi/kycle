@@ -93,7 +93,8 @@ class PreferencesMigrations {
             ("6.18.1", migrateShowWindowsCheckboxToDropdown),
             // "Max size on screen" was split into max width and max height
             ("6.18.1", migrateMaxSizeOnScreenToWidthAndHeight),
-            // shortcuts were stored as key equivalents ("⌘", "⇥"); last, because migrations above read them as strings
+            // shortcuts were stored as key equivalents ("⌘", "⇥"); after every migration but the legacy icons' below,
+            // because migrations above read them as strings
             ("10.4.0", migrateShortcutsFromKeyEquivalents),
             // the legacy menubar icons 3, 4, 5 were removed; after the 7.8.0 migration, which reads index 3 as hidden
             ("11.10.2", migrateLegacyMenubarIcons),
