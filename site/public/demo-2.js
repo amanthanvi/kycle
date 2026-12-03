@@ -548,6 +548,9 @@
         show("pointer");
         if (hadFocus) { returnFocus = pill; list.classList.remove("is-pointer"); list.focus({ preventScroll: true }); }
         say(openLine(), false);
+        // Then, once the line has its new words (and height), the selected window is brought into view if the
+        // capsule sat at the foot of the screen, scrolling only as far as needed.
+        if (hadFocus) requestAnimationFrame(() => { if (document.activeElement === list) keepClear(selected); });
       }
     });
   }
