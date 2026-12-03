@@ -123,8 +123,8 @@ func restoreNativeCommandTabOnExit(isCrashing: Bool) {
 }
 
 /// For an `exit` made before this Kycle has registered its shortcuts (`MoveToApplicationsFolder`, a rejected benchmark
-/// launch): it has claimed nothing, and an AltTab that runs may have command+tab off on purpose, so this turns no key
-/// on. It only stops this process's writes and waits, at most `quitWait`, for one under way (a re-apply queued while the
+/// launch): it has claimed nothing, and after `MoveToApplicationsFolder` a Kycle in /Applications runs or is about to
+/// and may claim command+tab, so this turns no key on. It only stops this process's writes and waits, at most `quitWait`, for one under way (a re-apply queued while the
 /// "Move to Applications" alert was open), so that the process does not end between its two keys.
 func endNativeCommandTabWritesWithoutRestoring() {
     nativeCommandTabWrites.closeWithoutWriting(waitingAtMost: NativeCommandTabWrites.quitWait)

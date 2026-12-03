@@ -21,7 +21,9 @@ prepareNativeCommandTabRestore()
 //   `fatalError`), the runtime traps: `brk` on arm64 raises SIGTRAP, `ud2` on x86_64 raises SIGILL
 // - SIGKILL: if we stop the app using SIGKILL (e.g. stopping from IntelliJ, or from the terminal), there is no chance to intercept it
 // - SIGSEGV, SIGBUS, SIGABRT (a bad memory access; `abort()`, which is also how a failed forced cast `as!` ends, not
-//   with a trap) have no handler: they end the process without the cleanup below
+//   with a trap) have no handler: they end the process without the cleanup below. SIGABRT is left out as it is on
+//   main, not because a handler there was found less safe than the trap handler: an uncaught NSException already
+//   runs the cleanup (below) and then aborts, so a SIGABRT handler would run the cleanup a second time
 //
 // SIGTRAP and SIGILL are handled in the handler itself because they are SYNCHRONOUS: the thread is stopped ON the
 // trapping instruction, so a queued handler would never get a turn. The process is going down either way there, so
