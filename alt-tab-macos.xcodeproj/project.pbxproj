@@ -457,6 +457,9 @@
 		C790458BE67769887A91C058 /* NativeCommandTabPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59F16DBE956B01EAAC93376 /* NativeCommandTabPolicy.swift */; };
 		3758B6BBC184FE63CB96B2AA /* NativeCommandTabPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59F16DBE956B01EAAC93376 /* NativeCommandTabPolicy.swift */; };
 		F0719CFD2445BCF0C0A2467F /* NativeCommandTabPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A205E2FB3A3CB1E292F0ED /* NativeCommandTabPolicyTests.swift */; };
+		0AAB04718DF35F7794E2D2AC /* SettingsKeyViewLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF638356F5B6C8988E1A9B1E /* SettingsKeyViewLoop.swift */; };
+		EBA9209E7E1BBEED7F6AB984 /* SettingsKeyViewLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF638356F5B6C8988E1A9B1E /* SettingsKeyViewLoop.swift */; };
+		A99B1629C6C4815C38AD0455 /* SettingsKeyViewLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C22B251AA15E23CEC98A12AC /* SettingsKeyViewLoopTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -892,6 +895,9 @@
 		F59F16DBE956B01EAAC93376 /* NativeCommandTabPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCommandTabPolicy.swift; sourceTree = "<group>"; };
 		DB0D731FD55E673C9F932A4E /* NativeCommandTabPolicySpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = NativeCommandTabPolicySpecs.md; sourceTree = "<group>"; };
 		78A205E2FB3A3CB1E292F0ED /* NativeCommandTabPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCommandTabPolicyTests.swift; sourceTree = "<group>"; };
+		CF638356F5B6C8988E1A9B1E /* SettingsKeyViewLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsKeyViewLoop.swift; sourceTree = "<group>"; };
+		32B5E013B2B0A0E9172A25E9 /* SettingsKeyViewLoopSpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SettingsKeyViewLoopSpecs.md; sourceTree = "<group>"; };
+		C22B251AA15E23CEC98A12AC /* SettingsKeyViewLoopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsKeyViewLoopTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1764,6 +1770,9 @@
 				088FAEB39064CCAF39E93CB6 /* ShowSwitch.swift */,
 				D04BA3FA52AA40B827A72F10 /* tabs */,
 				D04BA099FA155FB4D517D66B /* SettingsWindow.swift */,
+				CF638356F5B6C8988E1A9B1E /* SettingsKeyViewLoop.swift */,
+				32B5E013B2B0A0E9172A25E9 /* SettingsKeyViewLoopSpecs.md */,
+				C22B251AA15E23CEC98A12AC /* SettingsKeyViewLoopTests.swift */,
 				D04BA00000000000C0DE0001 /* SettingsSearch.swift */,
 				D04BAE2000000000ED002002 /* SettingsSearchIndex.swift */,
 				D04BAE2200000000ED004002 /* SettingsSearchHighlight.swift */,
@@ -2036,6 +2045,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A99B1629C6C4815C38AD0455 /* SettingsKeyViewLoopTests.swift in Sources */,
+				EBA9209E7E1BBEED7F6AB984 /* SettingsKeyViewLoop.swift in Sources */,
 				F0719CFD2445BCF0C0A2467F /* NativeCommandTabPolicyTests.swift in Sources */,
 				3758B6BBC184FE63CB96B2AA /* NativeCommandTabPolicy.swift in Sources */,
 				BEB6F217F91DA4FCFBB480B5 /* LoginItemPolicyTests.swift in Sources */,
@@ -2214,6 +2225,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0AAB04718DF35F7794E2D2AC /* SettingsKeyViewLoop.swift in Sources */,
 				C790458BE67769887A91C058 /* NativeCommandTabPolicy.swift in Sources */,
 				CB4B59CD0342F202C9012ABC /* LoginItemPolicy.swift in Sources */,
 				CDEFF4734BFF97A6FFE04CC9 /* SegmentSymbol.swift in Sources */,

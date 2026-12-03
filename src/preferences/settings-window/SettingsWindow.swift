@@ -131,26 +131,20 @@ private final class SettingsFlippedView: NSView {
 }
 
 private final class SidebarTableView: NSTableView {
-    weak var tabPeer: NSView?
-
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
         super.mouseDown(with: event)
     }
 
-    // Pin Tab navigation to a closed search ↔ sidebar loop. nextKeyView assignments alone
-    // weren't enough — AppKit's auto-walker was still discovering inner sub-views of the
-    // search field, the scroll view, and the split view. Overriding the *valid* variants
-    // short-circuits the walker because that's the method AppKit calls during dispatch.
-    override var nextValidKeyView: NSView? { tabPeer }
-    override var previousValidKeyView: NSView? { tabPeer }
+    // Here and in `SidebarSearchField`: AppKit's own walker would find the inner parts of the search field, the
+    // scroll view and the split view, so whatever asks these two for a neighbour gets the window's loop instead.
+    override var nextValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: true) }
+    override var previousValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: false) }
 }
 
 private final class SidebarSearchField: NSSearchField {
-    weak var tabPeer: NSView?
-
-    override var nextValidKeyView: NSView? { tabPeer }
-    override var previousValidKeyView: NSView? { tabPeer }
+    override var nextValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: true) }
+    override var previousValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: false) }
 }
 
 class SettingsWindow: NSWindow {
@@ -301,12 +295,6 @@ class SettingsWindow: NSWindow {
         setupSearchField(sidebarContainer, below: logo)
         setupQuitButton(sidebarContainer)
         setupSidebarTable(sidebarContainer)
-        // Match macOS System Settings: Tab cycles between the search field and the sidebar
-        // table only. The nextValidKeyView overrides on these two subclasses keep AppKit's
-        // chain walker from discovering inner sub-controls of the search field, scroll view,
-        // or split view — without them we'd see 9 stops instead of 2.
-        searchField.tabPeer = sidebarTableView
-        sidebarTableView.tabPeer = searchField
     }
 
     private func setupContentPane() {
@@ -975,6 +963,41 @@ class SettingsWindow: NSWindow {
     func navigateToSection(_ sectionId: String) {
         guard let section = sections.first(where: { $0.id == sectionId }) else { return }
         selectSection(section, scroll: true)
+    }
+
+    // Tab and Shift-Tab follow `SettingsKeyViewLoop` rather than AppKit's loop for the window.
+    override func selectNextKeyView(_ sender: Any?) {
+        moveFocus(from: firstResponder as? NSView, forward: true)
+    }
+
+    override func selectPreviousKeyView(_ sender: Any?) {
+        moveFocus(from: firstResponder as? NSView, forward: false)
+    }
+
+    override func selectKeyView(following view: NSView) {
+        moveFocus(from: view, forward: true)
+    }
+
+    override func selectKeyView(preceding view: NSView) {
+        moveFocus(from: view, forward: false)
+    }
+
+    /// The loop runs through the section holding `view`, else the one selected in the sidebar.
+    fileprivate func keyViewNeighbour(of view: NSView?, forward: Bool) -> NSView? {
+        let section = view.flatMap { view in sections.first { view.isDescendant(of: $0.container) } }
+            ?? visibleSections.first { $0.id == selectedSectionId }
+        let loop = SettingsKeyViewLoop.loop(searchField: searchField, sidebar: sidebarTableView, section: section?.container) { $0.canBecomeKeyView }
+        return SettingsKeyViewLoop.neighbour(of: view, in: loop, forward: forward)
+    }
+
+    /// The scroll that brings a control into view is marked programmatic, so it does not move the sidebar's selection
+    /// away from the section the focus is in.
+    private func moveFocus(from view: NSView?, forward: Bool) {
+        guard let next = keyViewNeighbour(of: view, forward: forward) else { return }
+        isProgrammaticScrollInProgress = true
+        defer { isProgrammaticScrollInProgress = false }
+        guard makeFirstResponder(next), next.isDescendant(of: sectionsDocumentView) else { return }
+        next.scrollToVisible(next.bounds)
     }
 
     /// Run `changes` while preserving the user's scroll position. If the change in document height
