@@ -93,8 +93,10 @@ func CGSSetSymbolicHotKeyEnabled(_ hotKey: CGSSymbolicHotKey.RawValue, _ isEnabl
 /// Every write of the setting from this process, so that an exit path's write is the last one.
 private let nativeCommandTabWrites = NativeCommandTabWrites()
 
+/// From the main thread, where the state is computed (`ControlsTab.toggleNativeCommandTabIfNeeded`): the write itself is
+/// made on the gate's serial queue, after every write asked for before it.
 func setNativeCommandTabEnabled(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey] = CGSSymbolicHotKey.allCases) {
-    nativeCommandTabWrites.whileRunning { writeNativeCommandTab(isEnabled, hotkeys) }
+    nativeCommandTabWrites.enqueue { writeNativeCommandTab(isEnabled, hotkeys) }
 }
 
 private func writeNativeCommandTab(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey]) {

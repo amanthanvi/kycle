@@ -69,6 +69,9 @@ final class NativeCommandTabWrites {
     private var exitBegan: UnsafeMutablePointer<Int> { words + 1 }
     /// Runs in a write between raising the count and reading the flag, where a test pauses it.
     private let afterRegistering: () -> Void
+    /// The writes made while the process runs: they are WindowServer calls, kept off the main thread
+    /// (`src/main-thread-ipc.md`), on one serial queue, so they land in the order they were asked for.
+    private let queue = DispatchQueue(label: "native-command-tab", qos: .userInitiated)
 
     init(afterRegistering: @escaping () -> Void = {}) {
         words.initialize(repeating: 0, count: 2)
@@ -83,7 +86,13 @@ final class NativeCommandTabWrites {
         AtomicWordLoad(exitBegan) != 0
     }
 
-    /// A write while the process runs; dropped once an exit path began.
+    /// A write while the process runs, made on the queue after every write asked for before it; dropped once an exit
+    /// path began. Asked for from the main thread, where the state to write is computed, so their order is its order.
+    func enqueue(_ write: @escaping () -> Void) {
+        queue.async { self.whileRunning(write) }
+    }
+
+    /// A write made here and now while the process runs; dropped once an exit path began.
     func whileRunning(_ write: () -> Void) {
         _ = AtomicWordAdd(underWay, 1)
         defer { _ = AtomicWordAdd(underWay, -1) }

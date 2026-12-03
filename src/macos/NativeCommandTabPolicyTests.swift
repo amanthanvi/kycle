@@ -88,6 +88,36 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         }
     }
 
+    /// Writes asked for while running land on the gate's queue, off the thread that asked for them, in the order asked.
+    func testWritesWhileRunningLandInOrderOffTheMainThread() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let drained = expectation(description: "every write landed")
+        for index in 0..<50 {
+            gate.enqueue { writes.record(Thread.isMainThread ? "on the main thread" : "\(index)") }
+        }
+        gate.enqueue { drained.fulfill() }
+        wait(for: [drained], timeout: 2)
+        XCTAssertEqual(writes.all, (0..<50).map(String.init))
+    }
+
+    /// One queue, one write at a time: a write asked for second starts only once the first has ended. The first waits a
+    /// moment for the second to start, which it would on a queue that runs writes side by side.
+    func testAWriteStartsOnlyOnceTheOneBeforeItEnded() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let secondStarted = DispatchSemaphore(value: 0)
+        let drained = expectation(description: "both writes landed")
+        gate.enqueue { writes.record(secondStarted.wait(timeout: .now() + 0.2) == .success ? "first, beside the second" : "first") }
+        gate.enqueue {
+            secondStarted.signal()
+            writes.record("second")
+        }
+        gate.enqueue { drained.fulfill() }
+        wait(for: [drained], timeout: 2)
+        XCTAssertEqual(writes.all, ["first", "second"])
+    }
+
     /// Once an exit path began, a write from the running app is dropped: the exit's write is the last one.
     func testTheExitWriteIsTheLastOne() {
         let gate = NativeCommandTabWrites()

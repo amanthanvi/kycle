@@ -116,7 +116,6 @@ no unbounded stall of the #5981 kind; the summon and the dismissal are where the
 | `Windows.updatesBeforeShowing` — `Spaces.refresh` | SkyLight | summon, only mid-Space-transition | 0.1ms p50 (#5864) | already bounded to the topology read |
 | `NSScreen.withActiveMenubar` — `CGSCopyActiveMenuBarDisplayIdentifier` | WindowServer | summon | one call, hoisted out of the per-screen predicate | fine as is |
 | `Applications.findOrCreate` — `NSRunningApplication(processIdentifier:)`, `ApplicationDiscriminator` | LaunchServices, Carbon process IPC | new-pid path on main; `refreshBadges_` while open | — | already memoised per pid; the LaunchServices lookup is AppKit-cached |
-| `reapplyNativeCommandTab` — `ControlsTab.toggleNativeCommandTabIfNeeded` → `CGSSetSymbolicHotKeyEnabled` | WindowServer | none of the above: a rare event, once when AltTab or another Kycle quits | a read of the same setting (`CGSIsSymbolicHotKeyEnabled`): 34µs median, 6.2ms p99, 55ms worst over 2,000 calls (2026-12-03); the write itself not measured, since no probe may change the setting | left on main on purpose: every other write of this setting (launch, a shortcut changed in Settings) is made there, and one thread keeps them in one order. Its LaunchServices reads (the identifiers that quit, the other Kycles running) run off main before it |
 
 ## Every switcher interaction, swept
 
@@ -165,6 +164,11 @@ These do IPC and are allowed to block: nothing the user is mid-gesture for waits
   Measured at 56ms for the first `bundleURL` + `isHidden` + `icon` read of a process, so it must stay there.
 - Thumbnail capture — `CGSHWCaptureWindowList` / `SLSHWCaptureWindowListToIOSurfaceProxying` (WindowServer,
   then replayd). Already on `screenshotsQueue`; ~50–60 per summon.
+- `setNativeCommandTabEnabled` — `CGSSetSymbolicHotKeyEnabled` (WindowServer). Every write of the native ⌘⇥
+  setting made while running (at launch, a shortcut changed in Settings, the re-apply after AltTab or another
+  Kycle quits) is computed on main and made on one serial queue (`NativeCommandTabWrites`), which keeps them
+  in the order main asked for them. The re-apply's LaunchServices reads run off main before it. The exit paths
+  write on their own thread.
 - `UserDefaults` (cfprefsd). Reads go through `CachedUserDefaults`; there is no `synchronize()` in the tree.
 - `LiquidGlass.canUsePrivateLook` — a `static let` that instantiates `NSGlassEffectView()`. First touched at
   launch through `TilesPanel.init` → `TilesView.initialize`, so the cost is pre-paid, not paid mid-gesture.
