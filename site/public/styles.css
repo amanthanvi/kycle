@@ -357,7 +357,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
    reads against light glass too. No fill in Thumbnails, no animation. An outline survives forced colours. */
 .tile.is-selected { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
 @media (hover: hover) and (pointer: fine) {
-  .tile:not(.is-selected):hover { outline: 0.1em solid var(--accent); outline-offset: -0.1em; }
+  /* Drawn 0.15em inside the tile, so it never touches the selection ring of the tile next to it. */
+  .tile:not(.is-selected):hover { outline: 0.1em solid var(--accent); outline-offset: -0.25em; }
   @supports (color: color-mix(in srgb, red, blue)) { .tile:not(.is-selected):hover { outline-color: color-mix(in srgb, var(--accent) 70%, transparent); } }
 }
 @media (prefers-contrast: more) { .switcher { --ring: 0.26em; --ring-edge: currentColor; } }
