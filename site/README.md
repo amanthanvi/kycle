@@ -34,6 +34,12 @@ rather than as a file.
 The site is a Cloudflare Pages project named `kycle`, served at https://kycle.app (and `www.kycle.app`).
 It is deployed by uploading `public/` from a checkout; pushing to the repository does not deploy it.
 
+Before deploying, turn off Cloudflare's Web Analytics (automatic setup) for the kycle.app zone, and check
+that the live HTML has no `cloudflareinsights` script tag. When it is on, Cloudflare injects that script
+into every page. The page's CSP blocks it, but the privacy section says "This website has no analytics
+either, and nothing on it loads from any other server", and the injected tag would make that false. This is
+a dashboard setting, not something in this repository, and it was still on when this page was written.
+
 ```sh
 CLOUDFLARE_API_TOKEN=<token> npx wrangler@4.169.1 pages deploy site/public --project-name kycle --branch main
 ```
@@ -66,7 +72,3 @@ release archive on GitHub. When a release ships, in the same change:
 so a deploy reaches returning visitors at once; images are cached for a week and the font for a year.
 So a changed image gets a new file name (`og-2.jpg` becomes `og-3.jpg`), or returning visitors and link
 previews can keep the old picture for a week or more.
-
-The live site should also have Cloudflare's Web Analytics (automatic setup) turned off for the zone:
-when it is on, Cloudflare injects a script into the HTML. The page's CSP blocks it, but the page says it
-loads nothing from any other server, and the injected tag contradicts that.
