@@ -186,7 +186,11 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .hero-lead { margin-top: 1rem; max-width: 41rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.5; color: var(--ink); }
 .hero-lead .key { font-size: 0.72em; }
 .get { margin-top: clamp(1.25rem, 1.6vw, 1.375rem); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
-.meta-list { font-size: 0.875rem; line-height: 1.65; color: var(--ink-2); }
+/* Every item starts with its separator; the list is shifted left by one separator and clipped, so the
+   separator at the start of any line disappears, however the items wrap. The padding keeps focus rings and
+   the touch padding of the last link inside the clip; the negative margin cancels it in the layout. */
+.meta-list { overflow: hidden; padding: 6px 6px 0.9rem; margin: -6px -6px -0.9rem; font-size: 0.875rem; line-height: 1.65; color: var(--ink-2); }
+.meta-list p { margin-left: calc(-0.75em - 3px); }
 .meta-list .file { color: var(--ink); }
 .dot { display: inline-block; width: 3px; height: 3px; margin: 0 0.55em 0 0.2em; border-radius: 50%; background: currentColor; opacity: 0.75; vertical-align: 0.22em; }
 .share-note { flex-basis: 100%; font-size: 0.875rem; color: var(--ink-2); }
@@ -554,8 +558,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Touch screens: the demo and the card speak to fingers, and nothing tells them to press keys. */
 @media (hover: none) and (pointer: coarse) {
   .kbd-only { display: none; }
-  /* Links inside sentences keep their line height but get a taller hit area. */
-  p a, dd a { padding-block: 0.8rem; margin-block: -0.8rem; }
+  /* Links inside sentences get a 44px tall tap area without moving the lines (1.1em is Archivo's content height). */
+  p a, dd a { padding-block: max(0.8rem, calc(22px - 0.55em)); }
   .seg button { min-height: 2.75rem; }
   .swatches button { width: 2.75rem; height: 2.75rem; }
   .swatches button::before { inset: 0.7rem; }
