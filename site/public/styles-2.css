@@ -890,6 +890,7 @@ html:not(.js):has(body > footer) .demo-bar + .caption { animation: flush 0s 1.5s
   /* The chosen accent is marked by its border, so focus can add an outline set apart from it. */
   .swatches button[aria-checked="true"] { border: 2px solid Highlight; padding: 0 calc(0.5rem - 1px); }
   .swatches button:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; border-radius: 0.4rem; }
+  @media (hover: none) and (pointer: coarse) { .swatches button { min-width: 2.75rem; min-height: 2.75rem; } }
   .desk-hit .pill:focus { outline-color: Highlight; }
   .pill { border: 1px solid ButtonText; }
   .krow.is-lit { outline: 2px solid Highlight; outline-offset: -2px; }

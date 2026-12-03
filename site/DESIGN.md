@@ -318,7 +318,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   a click or a tap shows no ring until a key is pressed. In App Icons,
   whose glass is clear, keyboard focus rings the whole panel instead, white between two dark bands as on
   the capsule, clear of the title chip (where :has() is known). In forced colours the chosen accent is
-  marked by its border, so focus adds an outline set apart from it.
+  marked by its border, so focus adds an outline set apart from it, and on touch screens the labelled accent
+  buttons keep their 44px.
 - The line across the top of the plate (at least 60px high; 72px on touch screens, 58px on phones; it grows
   with enlarged text, and the stage moves down with it) reports what happened ("…is in front.") on the left
   and, while the switcher is closed, a capsule at its right end invites a try: the ⌥ and ⇥ keycaps and
