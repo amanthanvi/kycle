@@ -477,6 +477,27 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["⌘⇥ on", "⌘⇧⇥ on"])
     }
 
+    /// A restoring exit waits for no restore: not for one stopped between its two keys on another thread, and not for its
+    /// own, when it starts inside it (a crash on the thread making it). Each writes again at once.
+    func testARestoringExitWaitsForNoRestore() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let restore = startRestoreStoppedBetweenItsKeys(gate, writes)
+        let start = Date()
+        gate.close()
+        gate.writeAtExit(waitingAtMost: 1) { writes.record("second exit") }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.5, "the second exit waited for the restore under way")
+        restore.release.signal()
+        wait(for: [restore.finished], timeout: 2)
+        let nested = Date()
+        gate.writeAtExit(waitingAtMost: 1) {
+            writes.record("restore")
+            gate.writeAtExit(waitingAtMost: 1) { writes.record("crash inside the restore") }
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(nested), 0.5, "the exit waited for its own restore")
+        XCTAssertEqual(writes.all, ["⌘⇥ on", "second exit", "⌘⇧⇥ on", "restore", "crash inside the restore"])
+    }
+
     /// An exit path's write that stops between its two keys, released by the test.
     private func startRestoreStoppedBetweenItsKeys(_ gate: NativeCommandTabWrites, _ writes: Writes)
         -> (release: DispatchSemaphore, finished: XCTestExpectation) {
