@@ -296,8 +296,10 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   window, or use the arrow keys. ↩ switches, esc closes."; on touch screens "Tap a window to switch to it."
   unless a keyboard put focus in the list), and comes back
   600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus).
-  While the intro is about to play or playing it stays back too, so it never shows for a second and vanishes;
-  it comes back at once if the visitor stops the intro. Keys that move the selection keep the selected window
+  If the plate is already in view when the demo is ready, it stays back until after the intro, so it never
+  shows for a second and vanishes; a capsule already showing (on phones, where the demo is scrolled to)
+  stays through the lead-in and goes only when the intro opens the switcher. It comes back at once if the
+  visitor stops the intro or scrolls the plate away before it starts. Keys that move the selection keep the selected window
   in view, clear of the header, and closing from the list returns focus to the style or accent checked now.
   Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
 - The one authored motion: once the desktop is ready and the plate is half in view (95% on plates up to
