@@ -647,25 +647,44 @@ if [ ${#LOCAL_SETTINGS[@]} -gt 0 ]; then
             "during the build, and the build may have read the change"
 fi
 
-# The build reads its sources from the export alone, so its log should name no path in the checkout outside
-# build/release/, where the export and DerivedData are: the dry run found Xcode searching a framework reference that
-# climbed four folders out of the project. The checkout's path is looked for as cd gave it and with links resolved,
-# each also with spaces escaped, as Xcode writes some paths.
-outside="$(for root in "$ROOT" "$(pwd -P)"; do printf '%s\n' "$root" "${root// /\\ }"; done | LC_ALL=C sort -u \
-    | while IFS= read -r root; do
-        ROOT_IN_LOG="$root/" awk '{
-            line = $0; root = ENVIRON["ROOT_IN_LOG"]
-            while ((i = index(line, root)) > 0) {
-                line = substr(line, i + length(root))
-                # build/release itself, or anything below it; not build/release2.
-                if (index(line, "build/release") == 1 && substr(line, 14, 1) !~ /[A-Za-z0-9._-]/) continue
-                split(line, word, /[[:space:]]/); print root word[1]
+# The build reads its sources from the export alone, so its log should name no path in the checkout but those of the
+# export and DerivedData: the dry run found Xcode searching a framework reference that climbed four folders out of
+# the project. The checkout's path is looked for as cd gave it and with links resolved. The export and DerivedData
+# are allowed as named from either, and with links resolved, in case build/release is a link; each path is also
+# written with spaces escaped, as Xcode writes some paths. An occurrence of the checkout's path passes only if one of
+# them follows: then the end of the path, or more of it with no ".." segment. One followed by a character a file name
+# may go on with is another folder whose name starts with the checkout's. LC_ALL=C: bytes, whatever the locale.
+log_forms() { local path; for path; do printf '%s\n' "$path" "${path// /\\ }"; done | LC_ALL=C sort -u; }
+RESOLVED_EXPORT="$(cd "$EXPORT" && pwd -P)" || die "could not resolve the path of $EXPORT"
+resolved_derived_data="$(cd "$DERIVED_DATA" && pwd -P)" || die "could not resolve the path of $DERIVED_DATA"
+log_roots="$(log_forms "$ROOT" "$(pwd -P)")"
+log_allowed="$(log_forms "$EXPORT" "$DERIVED_DATA" "$(pwd -P)/${EXPORT#"$ROOT"/}" "$(pwd -P)/${DERIVED_DATA#"$ROOT"/}" \
+    "$RESOLVED_EXPORT" "$resolved_derived_data")"
+outside="$(LC_ALL=C LOG_ROOTS="$log_roots" LOG_ALLOWED="$log_allowed" awk '
+    # The path at the start of s: up to the first character that ends one in the log, keeping escaped spaces.
+    function path_at(s,   w) { gsub(/\\ /, "\001", s); split(s, w, /[[:space:]"\047:,;)]/); gsub(/\001/, "\\ ", w[1]); return w[1] }
+    BEGIN { nroots = split(ENVIRON["LOG_ROOTS"], roots, "\n"); nallowed = split(ENVIRON["LOG_ALLOWED"], allowed, "\n") }
+    {
+        for (r = 1; r <= nroots; r++) {
+            line = $0
+            while ((i = index(line, roots[r])) > 0) {
+                at = substr(line, i)
+                line = substr(line, i + length(roots[r]))
+                if (line ~ /^([A-Za-z0-9._+@~-]|\\ )/ || substr(line, 1, 1) > "~") continue
+                ok = 0
+                for (a = 1; a <= nallowed && !ok; a++) {
+                    if (index(at, allowed[a]) != 1) continue
+                    rest = path_at(substr(at, length(allowed[a]) + 1))
+                    ok = rest == "" || (rest ~ /^\// && rest !~ /\/\.\.(\/|$)/)
+                }
+                if (!ok) print roots[r] path_at(line)
             }
-        }' "$BUILD_LOG"
-    done | LC_ALL=C sort -u)" || die "could not search $BUILD_LOG"
-[ -z "$outside" ] || die "the build log names paths in this checkout outside build/release, which the build should not have" \
-    "read or searched: $(first_few "$outside"). Look for a reference in the project or the xcconfigs that climbs out of" \
-    "the project folder"
+        }
+    }' "$BUILD_LOG" | LC_ALL=C sort -u)" || die "could not search $BUILD_LOG"
+[ -z "$outside" ] || die "the build log names paths in this checkout other than the export and DerivedData, which the build" \
+    "should not have read or searched: $(first_few "$outside"). Look for a reference in the project or the xcconfigs that" \
+    "climbs out of the project folder, or for a PATH entry inside the checkout (from direnv or a virtual environment, say):" \
+    "xcodebuild runs each script phase with PATH, and the Sparkle helpers phase runs rsync, codesign and plutil through it"
 
 step "Checking the app's version and code signatures"
 info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
@@ -679,7 +698,7 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 # Paths baked into the binary would publish the builder's user name and folder layout. The export's path starts with
 # the checkout's as cd gave it; with symbolic links resolved, as a build may write it, it starts with the checkout's
 # resolved path, unless build/ or build/release is a link, so the export's own resolved path is searched for too.
-for path in "$ROOT" "$(pwd -P)" "$(cd "$EXPORT" && pwd -P)"; do
+for path in "$ROOT" "$(pwd -P)" "$RESOLVED_EXPORT"; do
     ! grep -rqF -- "$path" "$APP" || die "the built app contains $path, the path of this checkout or of the export the build read; look for #file or #filePath in the sources"
 done
 ! grep -rqF -- "$HOME/" "$APP" || die "the built app contains a path under your home folder"

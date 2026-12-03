@@ -913,32 +913,96 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         self.assert_refused(result, f'the built app contains {resolved}, the path of this checkout or of the export the build '
                             'read; look for #file or #filePath in the sources')
 
+    LOG_REFUSAL = ('the build log names paths in this checkout other than the export and DerivedData, which the build '
+                   'should not have read or searched: {} (1 in all). Look for a reference in the project or the xcconfigs '
+                   'that climbs out of the project folder, or for a PATH entry inside the checkout (from direnv or a '
+                   'virtual environment, say): xcodebuild runs each script phase with PATH, and the Sparkle helpers phase '
+                   'runs rsync, codesign and plutil through it')
+
     def test_build_log_naming_paths_in_the_checkout(self):
         # Run from a link to the checkout whose name holds a space, so that the checkout's path as cd gives it, with
-        # links resolved, and with spaces escaped as Xcode writes some paths, all differ.
+        # links resolved, and with spaces escaped as Xcode writes some paths, all differ. The fake build runs in the
+        # export, four folders below the checkout.
         self.commit_sources()
         link = self.root / 'checkout link'
         link.symlink_to(self.repo)
+        real = os.path.realpath(self.repo)
+        escaped = str(link).replace(' ', '\\ ')
         up = '$(cd ../../../.. && pwd{})'
+        plain, physical, escape = up.format(''), up.format(' -P'), up.format(" | sed 's/ /\\\\ /g'")
+        export_escaped = "$(pwd | sed 's/ /\\\\ /g')"
         for written, shown in (
-                (up.format('') + '/System/Library/PrivateFrameworks/SkyLight.framework',
+                # After paths in the export, on the same line, as in the dry run's log.
+                (f'$(pwd)/src/App.swift $(pwd -P)/src/App.swift {plain}/System/Library/PrivateFrameworks/SkyLight.framework',
                  f'{link}/System/Library/PrivateFrameworks/SkyLight.framework'),
-                (up.format(' -P') + '/System', f'{os.path.realpath(self.repo)}/System'),
-                (up.format(" | sed 's/ /\\\\ /g'") + '/vendor/Other.swift', str(link).replace(' ', '\\ ') + '/vendor/Other.swift'),
-                (up.format('') + '/build/release2/x', f'{link}/build/release2/x'),
-                # Only the export and DerivedData: the run goes on to the version check.
-                (up.format('') + '/build/release/DerivedData/x ' + up.format(' -P') + '/build/release', None)):
+                (physical + '/System', f'{real}/System'),
+                (escape + '/vendor/Other.swift', escaped + '/vendor/Other.swift'),
+                # The checkout itself, as a flag gives it and as a PATH entry.
+                (f'-I{plain}', str(link)),
+                (f'export PATH\\\\=/usr/bin:{physical}/.venv/bin:/bin', f'{real}/.venv/bin'),
+                (f'export PATH\\\\=/usr/bin:{physical}:/bin', real),
+                # Folders whose names only start with the release folder's, the export's or DerivedData's.
+                (plain + '/build/release2/x', f'{link}/build/release2/x'),
+                (plain + '/build/release+1/x', f'{link}/build/release+1/x'),
+                (escape + '/build/release\\ 2/x', escaped + '/build/release\\ 2/x'),
+                (plain + '/build/release/DerivedData+1/x', f'{link}/build/release/DerivedData+1/x'),
+                ('$(pwd -P)2/x', lambda: self.build_folder() + '2/x'),
+                # Paths that climb back out of the release folder, DerivedData or the export.
+                (plain + '/build/release/../../src/a.swift', f'{link}/build/release/../../src/a.swift'),
+                (plain + '/build/release/DerivedData/../../../src/a.swift',
+                 f'{link}/build/release/DerivedData/../../../src/a.swift'),
+                (escape + '/build/release/DerivedData/a\\ b/../../../../src/a.swift',
+                 escaped + '/build/release/DerivedData/a\\ b/../../../../src/a.swift'),
+                ('$(pwd -P)/../../../../src/a.swift', lambda: self.build_folder() + '/../../../../src/a.swift'),
+                # The release folder holds only the export and DerivedData that the log may name.
+                (physical + '/build/release', f'{real}/build/release'),
+                # Only the export and DerivedData, as cd gave them, with links resolved and with spaces escaped, and
+                # folders beside the checkout: the run goes on to the version check.
+                (f'$(pwd)/src/a.swift "$(pwd -P)/src/b.swift" {export_escaped}/c.swift:1:2: {plain}/build/release/DerivedData/x '
+                 f"'{physical}/build/release/DerivedData' {escape}/build/release/DerivedData {plain}-old/src "
+                 f'{escape}\\ 2/x {plain}.bak', None)):
             with self.subTest(written=written):
                 self.record_builds(f'echo "scanning {written}"\n')
                 result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
                                         stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
                                         preexec_fn=default_signals)
                 if shown:
-                    self.assert_refused(result, 'the build log names paths in this checkout outside build/release, which the '
-                                        f'build should not have read or searched: {shown} (1 in all). Look for a reference in '
-                                        'the project or the xcconfigs that climbs out of the project folder')
+                    self.assert_refused(result, self.LOG_REFUSAL.format(shown() if callable(shown) else shown))
                 else:
                     self.assert_refused(result, "CFBundleShortVersionString is '', expected 1.1.0")
+
+    def build_folder(self):
+        """The resolved path of the folder the last fake build ran in (record_builds)."""
+        return (self.root / 'build-folder').read_text(encoding='utf-8').strip()
+
+    def test_build_log_naming_the_export_when_the_release_folder_is_a_link(self):
+        # build/release a link to another folder in the checkout: the export's and DerivedData's resolved paths are in
+        # the checkout but outside build/release, and the log may name them that way.
+        self.commit_sources()
+        other = self.repo / 'build/release-output'
+        release = self.repo / 'build/release'
+        release.rename(other)
+        release.symlink_to(other)
+        real = os.path.realpath(other)
+        for written, shown in (
+                ('CompileSwift $(pwd -P)/src/App.swift $(cd ../.. && pwd -P)/DerivedData/Build/x', None),
+                ('CompileSwift $(pwd -P)/src/App.swift $(cd ../.. && pwd -P)/src/App.swift', f'{real}/src/App.swift'),
+                ('CompileSwift $(pwd -P)/src/App.swift $(cd .. && pwd -P)/notes', lambda: os.path.dirname(self.build_folder()) + '/notes'),
+                ('$(pwd -P)2/x', lambda: self.build_folder() + '2/x')):
+            with self.subTest(written=written):
+                self.record_builds(f'echo "{written}"\n')
+                result = self.release()
+                self.assertTrue(self.build_folder().startswith(real + '/'), self.build_folder())
+                if shown:
+                    self.assert_refused(result, self.LOG_REFUSAL.format(shown() if callable(shown) else shown))
+                else:
+                    self.assert_refused(result, "CFBundleShortVersionString is '', expected 1.1.0")
+
+    def test_build_log_that_cannot_be_read(self):
+        self.commit_sources()
+        self.record_builds('chmod 000 ../../xcodebuild.log\n')
+        result = self.release()
+        self.assert_refused(result, f'could not search {os.path.realpath(self.repo)}/build/release/xcodebuild.log')
 
     def tamper_with_the_export(self, commands, status=None):
         """Puts a git in front of the fixture's that runs the shell commands in the export's folder as soon as git
