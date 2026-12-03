@@ -276,13 +276,17 @@ tag_releases() {
 }
 
 # Reads release $RELEASE_ID: RELEASE_STATE is "<draft flag> <tag>", RELEASE_ASSETS one "<asset id> <name>" line
-# per asset.
+# per asset. Every read of the release comes here, so that once one shows it isn't a draft, under whatever tag,
+# the note says it is public.
 read_release() {
     local details
     details="$(gh_api "repos/$REPO_SLUG/releases/$RELEASE_ID" --jq '"\(.draft) \(.tag_name)", (.assets[] | "\(.id) \(.name)")')" \
         || return 1
     RELEASE_STATE="$(sed -n 1p <<< "$details")"
     RELEASE_ASSETS="$(sed 1d <<< "$details")"
+    if [[ "$RELEASE_STATE" == "false "* ]]; then
+        FAILURE_NOTE="GitHub shows release $RELEASE_ID as published, under the tag ${RELEASE_STATE#false }, so it is public. Leave it in place and do not run --publish again; look at $RELEASES_PAGE and see docs/releasing.md, \"Publishing\"."
+    fi
 }
 
 # The note for a run that stops between creating the draft and seeing the release public. It can't say the
@@ -388,12 +392,7 @@ publish_release() {
             die "the request to publish $TAG failed, and GitHub still shows it as a draft"
             ;;
         unknown) die "could not tell whether $TAG is now public" ;;
-        *)
-            # Not a draft, under whatever tag, is public.
-            [[ "$RELEASE_STATE" != "false "* ]] \
-                || FAILURE_NOTE="GitHub shows release $RELEASE_ID as published, under the tag ${RELEASE_STATE#false }, so it is public. Leave it in place and do not run --publish again; look at $RELEASES_PAGE and see docs/releasing.md, \"Publishing\"."
-            die "after the request to publish $TAG, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as published for $TAG"
-            ;;
+        *) die "after the request to publish $TAG, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as published for $TAG" ;;
     esac
     FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
 

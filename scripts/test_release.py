@@ -54,6 +54,13 @@ def sent_note(tag_commit=None):
     return note
 
 
+def public_note(tag):
+    """What the script says once a read of release 1001 has shown it published, under any tag."""
+    return (f'GitHub shows release 1001 as published, under the tag {tag}, so it is public. Leave it in place and do not '
+            'run --publish again; look at https://github.com/amanthanvi/kycle/releases and see docs/releasing.md, '
+            '"Publishing".')
+
+
 def default_signals():
     # bash can't trap a signal that was ignored when it started, as SIGHUP is under nohup.
     for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
@@ -785,8 +792,19 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.simulate_verified_build()
         (self.root / 'not-a-draft').touch()
         result = self.release('--publish')
-        self.assert_refused(result, f'GitHub does not show release 1001 as a draft for {TAG}')
-        self.assert_note(result, pending_note(1001))
+        self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'false {TAG}')")
+        self.assert_note(result, public_note(TAG))
+        self.assertNotIn('delete', result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
+
+    def test_uploaded_release_is_public_under_another_tag(self):
+        self.simulate_verified_build()
+        (self.root / 'not-a-draft').touch()
+        (self.root / 'wrong-tag').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'false v9.9.9')")
+        self.assert_note(result, public_note('v9.9.9'))
+        self.assertNotIn('delete', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_shows_another_tag(self):
@@ -925,9 +943,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assert_refused(result, f"after the request to publish {TAG}, GitHub shows release 1001 as 'false v1.1.1', "
                             f'not as published for {TAG}')
         # Published under any tag, it is public.
-        self.assert_note(result, 'GitHub shows release 1001 as published, under the tag v1.1.1, so it is public. Leave it in '
-                                 'place and do not run --publish again; look at https://github.com/amanthanvi/kycle/releases '
-                                 'and see docs/releasing.md, "Publishing".')
+        self.assert_note(result, public_note('v1.1.1'))
         self.assertNotIn('delete', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
 
