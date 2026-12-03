@@ -53,8 +53,23 @@ case "$1 $2" in
         while [ "$#" -gt 2 ]; do shift; done
         cp "$@" "$FIXTURE/uploaded/"
         ;;
-    'release view') ls "$FIXTURE/uploaded" ;;
+    'release view')
+        if [ -f "$FIXTURE/signed-out" ]; then echo 'HTTP 401: Bad credentials' >&2; exit 1; fi
+        [ -d "$FIXTURE/uploaded" ] || { echo 'release not found' >&2; exit 1; }
+        if [[ " $* " == *' isDraft,tagName '* ]]; then
+            if [ -f "$FIXTURE/unpublished" ]; then echo "true $3"; else echo "false $3"; fi
+        else
+            # Byte order, as gh's `--jq sort` gives: plain `ls` follows the locale.
+            LC_ALL=C ls "$FIXTURE/uploaded"
+        fi
+        ;;
     'release download')
+        if [ "$3" = --repo ]; then
+            # No tag: the latest release's appcast.
+            while [ "$1" != --dir ]; do shift; done
+            if [ -f "$FIXTURE/stale-latest" ]; then echo older > "$2/appcast.xml"; else cp "$FIXTURE/uploaded/appcast.xml" "$2/"; fi
+            exit 0
+        fi
         while [ "$1" != --dir ]; do shift; done
         cp "$FIXTURE/uploaded/"* "$2/"
         if [ -f "$FIXTURE/corrupt" ]; then printf x >> "$2/appcast.xml"; fi
@@ -147,6 +162,29 @@ esac
         self.assert_refused(self.release('--publish'), f'GitHub already has a release or draft for {TAG}')
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view'])
 
+    def test_failed_release_lookup(self):
+        self.simulate_verified_build()
+        (self.root / 'signed-out').touch()
+        self.assert_refused(self.release('--publish'), f'could not ask GitHub whether {TAG} already has a release')
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view'])
+
+    def test_head_moved_since_the_build(self):
+        self.simulate_verified_build()
+        self.git('commit', '--allow-empty', '-m', 'Later commit')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.assert_refused(self.release('--publish'), 'current commit or assets differ from the notarized build')
+        self.assertFalse((self.root / 'gh-calls').exists())
+
+    def test_release_still_a_draft_after_publishing(self):
+        self.simulate_verified_build()
+        (self.root / 'unpublished').touch()
+        self.assert_refused(self.release('--publish'), f'GitHub does not show {TAG} as published')
+
+    def test_latest_release_serves_another_appcast(self):
+        self.simulate_verified_build()
+        (self.root / 'stale-latest').touch()
+        self.assert_refused(self.release('--publish'), 'appcast.xml is not the one just published')
+
     def test_conflicting_local_tag(self):
         self.git('commit', '--allow-empty', '-m', 'Later commit')
         self.git('tag', TAG)
@@ -159,7 +197,7 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
                          ['release view', 'release create', 'release view', 'release download', 'api --hostname',
-                          'release edit'])
+                          'release edit', 'release view', 'release download'])
 
     def test_conflicting_tag_that_appeared_during_upload(self):
         self.simulate_verified_build()
@@ -175,7 +213,8 @@ esac
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release view', 'release create', 'release view', 'release download', 'release edit'])
+                         ['release view', 'release create', 'release view', 'release download', 'release edit',
+                          'release view', 'release download'])
 
 
 if __name__ == '__main__':

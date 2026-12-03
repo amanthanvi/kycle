@@ -123,14 +123,17 @@ artifact_manifest() {
 publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" downloaded="$SCRATCH/download" assets
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" downloaded="$SCRATCH/download" assets lookup_error published
     mkdir "$snapshot" "$downloaded"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
     cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
     # Start with no release or draft for the tag, so the checks and the publish below can only find the draft made here.
-    ! gh release view "$TAG" --repo "$repo" --json isDraft >/dev/null 2>&1 \
-        || die "GitHub already has a release or draft for $TAG; delete a leftover draft before retrying"
+    # Only gh's own "release not found" counts as none: a failed lookup (signed out, offline, rate-limited) proves nothing.
+    if lookup_error="$(gh release view "$TAG" --repo "$repo" --json isDraft 2>&1 >/dev/null)"; then
+        die "GitHub already has a release or draft for $TAG; delete a leftover draft before retrying"
+    fi
+    [[ "$lookup_error" == *"release not found"* ]] || die "could not ask GitHub whether $TAG already has a release: ${lookup_error:-gh failed}"
 
     step "Creating draft and uploading both assets"
     gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
@@ -155,6 +158,18 @@ publish_release() {
     fi
     step "Publishing $TAG as the latest release"
     gh release edit "$TAG" --repo "$repo" --draft=false --latest
+
+    # Installed copies poll releases/latest/download/appcast.xml, so that is what has to serve this release.
+    step "Checking the published release"
+    published="$(gh release view "$TAG" --repo "$repo" --json isDraft,tagName --jq '"\(.isDraft) \(.tagName)"')"
+    [ "$published" = "false $TAG" ] || die "GitHub does not show $TAG as published; check the release page"
+    read_remote_refs
+    [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
+    mkdir "$SCRATCH/latest"
+    gh release download --repo "$repo" --pattern appcast.xml --dir "$SCRATCH/latest"
+    cmp -s "$snapshot/appcast.xml" "$SCRATCH/latest/appcast.xml" \
+        || die "the latest release's appcast.xml is not the one just published, so installed copies will not be offered $TAG"
+    echo "$TAG is published, tagged at $COMMIT, and its appcast.xml is the one releases/latest serves"
 }
 
 step "Checking the working tree and origin/main"
@@ -245,9 +260,12 @@ while IFS= read -r -d '' file; do
     [ "$team" = "$APP_TEAM" ] || die "$rel is signed by team '$team', not the app's team"
     grep -q '^Timestamp=' <<< "$details" || die "$rel has no secure timestamp"
     grep -q 'flags=.*runtime' <<< "$details" || die "$rel lacks the hardened runtime"
+    # Release keeps macOS library validation; only Debug signs with alt_tab_macos.entitlements (config/debug.xcconfig).
+    entitlements="$(codesign -d --entitlements - --xml "$file" 2>/dev/null)" || die "could not read the entitlements of $rel"
+    [[ "$entitlements" != *disable-library-validation* ]] || die "$rel is signed with the entitlement that turns off library validation"
     checked=$((checked + 1))
 done < <(find "$APP" -type f -print0)
-echo "codesign --verify --deep --strict: OK; $checked Mach-O files signed by the app's team with timestamp and hardened runtime"
+echo "codesign --verify --deep --strict: OK; $checked Mach-O files signed by the app's team with timestamp, hardened runtime and library validation"
 
 step "Keeping the debug symbols"
 mkdir -p "$OUT"

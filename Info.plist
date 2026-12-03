@@ -49,7 +49,7 @@
 	<key>SUPublicEDKey</key>
 	<string>$(SPARKLE_PUBLIC_ED_KEY)</string>
 	<!-- Every appcast and archive must carry a signature from SUPublicEDKey's private key (scripts/release.sh).
-	     SUSignedFeedFailureExpirationInterval stays at Sparkle's default: docs/releasing.md, "Key recovery". -->
+	     SUSignedFeedFailureExpirationInterval stays at Sparkle's default: docs/releasing.md, "Key recovery and rotation". -->
 	<key>SURequireSignedFeed</key>
 	<true/>
 	<key>SUVerifyUpdateBeforeExtraction</key>
