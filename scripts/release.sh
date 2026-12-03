@@ -85,8 +85,11 @@ SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
 
 require_clean_tree() {
     local status
-    # --untracked-files=all: status.showUntrackedFiles=no would otherwise hide untracked files.
-    status="$(git status --porcelain --untracked-files=all)" || die "could not check the working tree"
+    # --untracked-files=all: status.showUntrackedFiles=no would otherwise hide untracked files. The -c settings
+    # undo local config that has status look at less: core.checkStat=minimal with core.trustctime=false passes an
+    # edit that keeps a file's size and modification time, and an fsmonitor hook can leave changes out.
+    status="$(git -c core.checkStat=default -c core.trustctime=true -c core.fsmonitor=false \
+        status --porcelain --untracked-files=all)" || die "could not check the working tree"
     [ -z "$status" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
 }
 
@@ -132,10 +135,9 @@ first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' 
 # it shows, except under vendor/: nothing compiles them and Xcode's copy of a folder reference leaves them
 # out, but cp -R doesn't.
 # Not covered: a filter named by the tracked .gitattributes and defined in local config (Kycle's names only
-# a diff driver, which status doesn't use), git's system-wide attributes file, an fsmonitor hook that leaves
-# changes out, local config that has status compare less of each file's stat data (core.checkStat,
-# core.trustctime), environment variables that point git at another repository, work tree or index, an
-# index edited by hand, and what the build reads from outside the checkout.
+# a diff driver, which status doesn't use), git's system-wide attributes file, environment variables that
+# point git at another repository, work tree or index, an index edited by hand, and what the build reads from
+# outside the checkout.
 require_no_hidden_build_inputs() {
     local hidden attributes path tracked
     # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S.

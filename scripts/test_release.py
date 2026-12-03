@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import time
 import unittest
 
 
@@ -483,6 +484,43 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                         self.git('config', '--unset', 'attr.tree')
                     else:
                         del self.env['GIT_ATTR_SOURCE']
+
+    def test_status_set_to_look_at_less(self):
+        # With core.checkStat=minimal and core.trustctime=false, an edit that keeps a file's size and modification
+        # time reads as clean. Only whole seconds are compared, so the edit comes more than a second after the add.
+        source = self.repo / 'src/App.swift'
+        source.parent.mkdir()
+        source.write_text('let edited = 0\n')
+        os.utime(source, (1_700_000_000, 1_700_000_000))
+        self.git('add', 'src/App.swift')
+        self.git('commit', '--quiet', '-m', 'Source')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.git('config', 'core.checkStat', 'minimal')
+        self.git('config', 'core.trustctime', 'false')
+        time.sleep(1.2)
+        source.write_text('let edited = 1\n')
+        os.utime(source, (1_700_000_000, 1_700_000_000))
+        self.assertEqual(self.git('status', '--porcelain').stdout, '')
+        self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
+
+    def test_fsmonitor_hook_that_reports_nothing(self):
+        hook = self.repo.parent / 'fsmonitor-nothing'
+        hook.write_text("#!/bin/sh\nprintf 'token\\0'\n")
+        hook.chmod(0o755)
+        source = self.repo / 'src/App.swift'
+        source.parent.mkdir()
+        source.write_text('let edited = 0\n')
+        self.git('add', 'src/App.swift')
+        self.git('commit', '--quiet', '-m', 'Source')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+        self.git('config', 'core.fsmonitor', str(hook))
+        self.git('config', 'core.fsmonitorHookVersion', '2')
+        # Twice: the first status with the hook reads every file and marks it as watched.
+        self.git('status', '--porcelain')
+        self.git('status', '--porcelain')
+        source.write_text('let edited = 2\n')
+        self.assertEqual(self.git('status', '--porcelain').stdout, '')
+        self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
 
     def test_ignored_attributes_files(self):
         # An ignored .gitattributes applies to the tracked files beside and below it.
