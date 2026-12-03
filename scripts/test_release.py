@@ -134,7 +134,7 @@ esac
         self.assert_refused(self.release(), 'origin must be the GitHub repository amanthanvi/kycle')
 
     def test_malformed_version(self):
-        for version in ('1.1', '01.1.0', 'v1.1.0'):
+        for version in ('1.1', '01.1.0', 'v1.1.0', '1.1.0.1', '1.1.0-rc1'):
             with self.subTest(version=version):
                 self.assert_refused(self.release(version=version), 'version must look like 1.0.0')
         self.assert_refused(self.release(version='0.9.0'), 'version must be 1.0.0 or above')
