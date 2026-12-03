@@ -115,15 +115,27 @@
 
     const visible = () => [...list.children].filter((t) => t.offsetParent !== null);
 
+    // The selected window's title, whole: under its icon in App Icons, and in Thumbnails over its own icon and
+    // title where a narrow panel cuts the title short.
     const placeIconsTitle = () => {
-      if (panel.dataset.style !== "app-icons" || state !== "open") return;
+      if (state !== "open") return;
+      const own = selected.querySelector(".tile-title");
+      const cut = panel.dataset.style === "thumbnails" && own.scrollWidth > own.clientWidth + 0.5;
+      iconsTitle.classList.toggle("is-cut", cut);
+      if (panel.dataset.style !== "app-icons" && !cut) return;
       iconsTitle.textContent = titleOf(selected);
       const p = panel.getBoundingClientRect();
-      const r = selected.getBoundingClientRect();
       const w = iconsTitle.offsetWidth;
       const pad = parseFloat(getComputedStyle(panel).fontSize) * 0.9;
-      const left = Math.min(Math.max(r.left - p.left + r.width / 2 - w / 2, pad), p.width - pad - w);
-      iconsTitle.style.left = `${left}px`;
+      const fit = (x) => Math.min(Math.max(x, pad), p.width - pad - w);
+      if (cut) {
+        const t = own.parentElement.getBoundingClientRect();
+        iconsTitle.style.left = `${fit(t.left - p.left)}px`;
+        iconsTitle.style.top = `${t.top - p.top + (t.height - iconsTitle.offsetHeight) / 2}px`;
+        return;
+      }
+      const r = selected.getBoundingClientRect();
+      iconsTitle.style.left = `${fit(r.left - p.left + r.width / 2 - w / 2)}px`;
       // Centred in the lane under the selected icon's row.
       const lane = parseFloat(getComputedStyle(list).rowGap) || 0;
       iconsTitle.style.top = `${r.bottom - p.top + Math.max(2, (lane - iconsTitle.offsetHeight) / 2)}px`;

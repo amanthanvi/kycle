@@ -390,6 +390,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* The glass is clear, so the title gets its own backing: 4.5:1 or more whatever is behind it. */
 .icons-title { display: none; position: absolute; margin: 0; padding: 0.1em 0.5em; border-radius: 0.4em; white-space: nowrap; font-size: 0.95em; font-weight: 600; line-height: 1.3; color: var(--chip-ink); background: var(--chip); pointer-events: none; }
 [data-style="app-icons"] .icons-title { display: block; }
+/* Thumbnails on the narrowest phones: the same chip shows the selected title whole where the tile cuts it short. */
+[data-style="thumbnails"] .icons-title.is-cut { display: block; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 0.1em 0.45em rgb(0 0 0 / 0.2); }
 /* Keyboard focus in App Icons: the glass is clear and the title chip sits at the list's bottom edge, so the
    ring goes round the whole panel instead, white between two dark bands as on the capsule, which shows over
    anything. Browsers without :has() keep the list's own ring. */
