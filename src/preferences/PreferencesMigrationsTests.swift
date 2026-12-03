@@ -5,7 +5,9 @@ import XCTest
 /// Pins the `UserDefaults` transforms in `PreferencesMigrations`. These run on every app upgrade,
 /// so a regression here silently corrupts real users' settings — the highest-value safety net in
 /// the suite. Each test seeds the "old" keys in an isolated `UserDefaults` suite (injected via
-/// `PreferencesMigrations.defaults`), runs ONE migration, and asserts the resulting keys + removals.
+/// `PreferencesMigrations.defaults`), runs ONE migration, and asserts the resulting keys + removals; the two
+/// `testUpgradeFrom…` tests run the whole list (`updateToNewPreferences`). `AltTabSettingsImportTests` runs
+/// `migratePreferences()`.
 ///
 /// Groups: A version gating · B grouping→per-shortcut · C language remap · D/E/F exceptions ·
 /// G/H show-windows dropdowns · I gestures · J cursor · K menubar · L/M sizes · N shortcuts ·
