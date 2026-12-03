@@ -992,13 +992,16 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     }
 
     /// The scroll that brings a control into view is marked programmatic, so it does not move the sidebar's selection
-    /// away from the section the focus is in.
+    /// away from the section the focus is in. The sidebar is set to that section instead: the user may have scrolled
+    /// its selection to another one since the focus got there.
     private func moveFocus(from view: NSView?, forward: Bool) {
         guard let next = keyViewNeighbour(of: view, forward: forward) else { return }
         isProgrammaticScrollInProgress = true
         defer { isProgrammaticScrollInProgress = false }
         guard makeFirstResponder(next), next.isDescendant(of: sectionsDocumentView) else { return }
         next.scrollToVisible(next.bounds)
+        guard let section = sections.first(where: { next.isDescendant(of: $0.container) }), section.id != selectedSectionId else { return }
+        selectSection(section, scroll: false)
     }
 
     /// After the scroll to the heading, the section's first match is scrolled fully into view by the least distance,

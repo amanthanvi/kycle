@@ -14,7 +14,7 @@ The order Tab and Shift-Tab follow in the Settings window. `SettingsWindow` over
 - **A text field being edited.** Tab and Shift-Tab go to its field editor, which ends the edit and then asks the field, not the window, for its neighbour (`nextValidKeyView`, `previousValidKeyView`). A plain `NSTextField` names none, since the window sets no `nextKeyView`, so the edit ends and the focus stays in it. Every editable text field in Settings (the Exceptions bundle identifier and window title fields) is therefore a `SettingsTextField`, which names the loop's neighbour, as the search field and the sidebar do.
 - **A section's background.** A click on a section's background focuses its `TableGroupSetView`, which is in the section but in none of its stops. That position sits just before the section's first stop: Tab goes to the first stop (or on to the search field when the section has none), Shift-Tab to the sidebar.
 - **Outside the loop.** With no focused view, or one outside the loop and every section, Tab goes to the search field and Shift-Tab to the section's last stop.
-- **Scrolling.** A stop that receives focus is scrolled into view, and that scroll does not change the sidebar's selection.
+- **Scrolling.** A stop that receives focus is scrolled into view, and that scroll does not change the sidebar's selection: the sidebar selects the section the focus moved into. So after scrolling the sidebar's selection to another section, Tab moves on in the section holding the focus, scrolls back to it, and the sidebar follows.
 - **Not in the loop:** the "Quit" button under the sidebar, and controls in sheets and popovers, which are separate windows with their own loops.
 
 ## Test scenarios
