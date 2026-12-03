@@ -758,13 +758,32 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
     .keys-col-letters .krow { grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s2); padding: 0.7rem 0.75rem; align-items: start; }
     .keys-col-letters .krow dd { font-size: 0.875rem; line-height: 1.4; padding-top: 0.1rem; }
   }
+  /* One letter key to a row, the letter rows take the top rows' key column, so the card reads as one table with
+     one indent. */
   @container shortcuts (width < 18em) {
     .keys-col-letters { grid-template-columns: 1fr; }
     .keys-col-letters .krow:nth-child(2) { border-top: 1px solid var(--rule); }
     .keys-col-letters .krow:nth-child(even) { border-left: 0; }
+    .keys-col-letters .krow { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s3); padding: 0.7rem var(--s4); align-items: center; }
+    .keys-col-letters .krow dd { font-size: 0.9375rem; line-height: inherit; padding-top: 0; }
   }
   @container shortcuts (width < 16em) {
     .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
+  }
+}
+/* Browsers without container queries can't measure the card, so they can't tell enlarged text from a roomy card.
+   On screens up to 820px (where the card is stacked; in em, so a larger default text size counts too) they get the
+   one layout that can't clip at any text size: one column, each key above its description. */
+@supports not (width: 1cqi) {
+  @media screen and (max-width: 51.25em) {
+    .keys-col-letters { grid-template-columns: 1fr; }
+    .keys-col-letters .krow:nth-child(2) { border-top: 1px solid var(--rule); }
+    .keys-col-letters .krow:nth-child(even) { border-left: 0; }
+    .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
+  }
+  @media screen and (max-width: 520px) {
+    .keys-col-letters .krow { padding: 0.7rem var(--s4); }
+    .keys-col-letters .krow dd { font-size: 0.9375rem; line-height: inherit; padding-top: 0; }
   }
 }
 .filters { margin-top: clamp(2.5rem, 5vw, 3.5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s4) var(--s7); align-items: start; }
