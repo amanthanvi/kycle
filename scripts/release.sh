@@ -138,8 +138,10 @@ require_no_hidden_build_inputs() {
         "include them: $(first_few "$hidden"). Move or delete them; only config/local.xcconfig and .DS_Store files outside vendor/ may stay"
 }
 
+# Reads origin's main and tags: ORIGIN_MAIN, REMOTE_TAG_COMMIT (stopping if the tag is elsewhere) and
+# NEWEST_TAG, the highest other version tag here or on origin.
 read_remote_refs() {
-    local refs newest
+    local refs
     refs="$(git ls-remote origin refs/heads/main 'refs/tags/v*')" || die "could not read refs from origin"
     ORIGIN_MAIN="$(awk '$2 == "refs/heads/main" { print $1 }' <<< "$refs")"
     [ -n "$ORIGIN_MAIN" ] || die "origin has no main branch"
@@ -148,13 +150,13 @@ read_remote_refs() {
         die "remote tag $TAG points to $REMOTE_TAG_COMMIT, expected $COMMIT"
     fi
     # [.] rather than \.: awk turns \. in a -v value into a bare . that matches any character.
-    newest="$( { git tag --list 'v*' && awk '$2 ~ /^refs\/tags\// { sub(/^refs\/tags\//, "", $2); print $2 }' <<< "$refs"; } \
+    NEWEST_TAG="$( { git tag --list 'v*' && awk '$2 ~ /^refs\/tags\// { sub(/^refs\/tags\//, "", $2); print $2 }' <<< "$refs"; } \
         | awk -v target="$TAG" -v pattern="^v${NUMBER}[.]${NUMBER}[.]${NUMBER}\$" '$0 != target && $0 ~ pattern' \
         | LC_ALL=C sort -Vr | sed -n '1p')"
-    if [ -n "$newest" ]; then
-        version_gt "$VERSION" "${newest#v}" || die "version must be above the latest release tag $newest"
-    fi
 }
+
+# 0 if $VERSION is above NEWEST_TAG, as of the last read_remote_refs.
+version_is_highest() { [ -z "$NEWEST_TAG" ] || version_gt "$VERSION" "${NEWEST_TAG#v}"; }
 
 check_release_source() {
     require_clean_tree
@@ -168,6 +170,7 @@ check_release_source() {
     local_tag="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" || true)"
     [ -z "$local_tag" ] || [ "$local_tag" = "$COMMIT" ] || die "local tag $TAG points to $local_tag, expected $COMMIT"
     read_remote_refs
+    version_is_highest || die "version must be above the latest release tag $NEWEST_TAG"
     if ! git cat-file -e "$ORIGIN_MAIN^{commit}" 2>/dev/null; then
         git fetch --quiet --no-tags --no-write-fetch-head origin "$ORIGIN_MAIN" || die "could not fetch the current origin/main"
     fi
@@ -225,7 +228,7 @@ publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable higher=""
     local id_pattern='^[0-9]+ true$' latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
@@ -282,6 +285,7 @@ publish_release() {
     # tagged since the checks above (from another checkout, say) must not lose the latest release to this one.
     # That narrows the window to the one request below; it is not a lock.
     read_remote_refs
+    version_is_highest || die "version must be above the latest release tag $NEWEST_TAG"
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "origin has no tag $TAG at $COMMIT just before publishing"
     # A request gh reports as failed may still have reached GitHub, so what GitHub shows afterwards decides
     # what comes next. From the request on, GitHub may still apply it whatever it shows, so deleting the draft
@@ -309,9 +313,11 @@ publish_release() {
     FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
 
     # Something with write access could have changed the draft since it was checked, so check what is public now.
+    # The order of versions was checked before the request: a higher tag seen now is reported after the checks.
     step "Checking the published release"
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
+    version_is_highest || higher="$NEWEST_TAG"
     download_release_assets "$SCRATCH/published" "the published release $TAG"
     artifact_manifest "$SCRATCH/published" | cmp -s "$SCRATCH/publish.sha256" - || die "the published assets differ from the verified build"
     # Installed copies fetch the feed from this fixed address (src/api/Endpoints.swift) without signing in.
@@ -326,7 +332,10 @@ publish_release() {
         if cmp -s "$snapshot/appcast.xml" "$SCRATCH/latest/appcast.xml"; then latest_seen=ours; break; fi
     done
     [ "$latest_seen" = ours ] || die "on the last of 3 tries, 5 seconds apart, $latest_url $latest_seen;" \
-        "installed copies are offered $TAG only once it serves the appcast.xml just published"
+        "installed copies are offered $TAG only once it serves the appcast.xml just published${higher:+. Origin now also has the tag $higher, above $TAG, and GitHub may already call its release the latest}"
+    [ -z "$higher" ] || die "$TAG is public and tagged at $COMMIT, its assets are the notarized build's and $latest_url serves" \
+        "its appcast.xml, but origin now also has the tag $higher, above $TAG: once a release for it is published as the" \
+        "latest, installed copies are offered that one instead"
     echo "$TAG is published and tagged at $COMMIT; its assets are the notarized build's, and $latest_url serves its appcast.xml"
 }
 

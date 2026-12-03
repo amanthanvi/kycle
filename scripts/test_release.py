@@ -775,6 +775,27 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                             f'not as published for {TAG}')
         self.assert_note(result, sent_note(self.commit))
 
+    def test_higher_version_tagged_just_after_publishing(self):
+        # Origin's fourth read is the first after the release went public. The order of versions is checked
+        # before publishing only; afterwards the public release is still checked in full.
+        self.simulate_verified_build()
+        (self.root / 'later-refs').write_text(f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n')
+        result = self.release('--publish')
+        self.assert_refused(result, f"{TAG} is public and tagged at {self.commit}, its assets are the notarized build's and "
+                            f'{LATEST_APPCAST} serves its appcast.xml, but origin now also has the tag v1.2.0, above {TAG}: '
+                            'once a release for it is published as the latest, installed copies are offered that one instead')
+        self.assertIn(PUBLIC, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_higher_version_tagged_and_the_feed_serves_another_appcast(self):
+        self.simulate_verified_build()
+        (self.root / 'later-refs').write_text(f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n')
+        (self.root / 'latest-lag').write_text('3\n')
+        result = self.release('--publish')
+        self.assert_refused(result, f'{LATEST_APPCAST} served another appcast.xml; installed copies are offered {TAG} only '
+                            f'once it serves the appcast.xml just published. Origin now also has the tag v1.2.0, above {TAG}, '
+                            'and GitHub may already call its release the latest')
+
     def test_latest_release_serves_another_appcast(self):
         self.simulate_verified_build()
         (self.root / 'latest-lag').write_text('3\n')
