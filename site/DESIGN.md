@@ -180,7 +180,8 @@ full-width hairline and padded 3 to 4rem; the styles section follows search with
 openings (free and open source, shortcuts) get 4 to 6rem above them, and the benchmark follows the shortcuts
 as a continuation, 2.5 to 3rem below them with no rule. The first
 screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
-whole demo. Each section has its own anatomy: a split heading over a wide capture (search), a split
+whole plate; the style and accent controls start just below it. On screens 820px tall or less the hero's top
+padding and the space above the demo shrink, so more of the switcher shows. Each section has its own anatomy: a split heading over a wide capture (search), a split
 heading over two captures side by side, App Icons and Titles at 7:5 and the same height with one caption (styles), text with a side note (free), steps beside a table
 (install), a ruled card and a two-column list (shortcuts), figures with their conditions under them at
 every width (speed), text beside the request card (privacy), and the closing chord beside the download.
