@@ -314,6 +314,25 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
             (self.repo / path).write_text('extra\n')
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
+    def test_committed_update_key_is_read_as_xcconfig_reads_it(self):
+        # Far enough into the build to read config/base.xcconfig, with an xcodebuild that always fails.
+        sign_update = self.repo / 'vendor/Sparkle/bin/sign_update'
+        sign_update.parent.mkdir(parents=True)
+        sign_update.write_text('#!/bin/sh\nexit 1\n')
+        sign_update.chmod(0o755)
+        self.write_tool('xcodebuild', 'exit 1\n')
+        for name in ('XCODE_XCCONFIG_FILE', 'KYCLE_NOTARY_PROFILE', 'KYCLE_SPARKLE_KEY_FILE'):
+            self.env.pop(name, None)
+        (self.repo / 'config').mkdir()
+        for value, outcome in (('ab/$()/cd== // a // inside the key is written /$()/', 'the Release build failed'),
+                               ('ab$(OTHER)cd==', 'SPARKLE_PUBLIC_ED_KEY in config/base.xcconfig is not a plain base64 key')):
+            with self.subTest(value=value):
+                (self.repo / 'config/base.xcconfig').write_text(f'SPARKLE_PUBLIC_ED_KEY = {value}\nMACOSX_DEPLOYMENT_TARGET = 12.0\n')
+                self.git('add', '--all')
+                self.git('commit', '--quiet', '-m', 'Update key')
+                self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+                self.assert_refused(self.release(), outcome)
+
     def test_off_main_even_with_stale_tracking_ref(self):
         self.git('switch', '-c', 'feature')
         self.git('commit', '--allow-empty', '-m', 'Local feature')

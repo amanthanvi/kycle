@@ -354,8 +354,11 @@ fi
 
 # The key every installed copy trusts. A build that embeds another one (a stray override in the
 # gitignored config/local.xcconfig) would verify against itself and still strand those installs.
-COMMITTED_ED_PUBLIC_KEY="$(awk '/^SPARKLE_PUBLIC_ED_KEY *=/ { sub(/^[^=]*= */, ""); print; exit }' config/base.xcconfig)"
-[ -n "$COMMITTED_ED_PUBLIC_KEY" ] || die "could not read SPARKLE_PUBLIC_ED_KEY from config/base.xcconfig"
+# Read as xcconfig reads it: `//` starts a comment, and `$()`, an empty setting, is how base.xcconfig writes
+# a `//` inside the key. Any other `$(...)` would need Xcode to expand, so it is refused.
+COMMITTED_ED_PUBLIC_KEY="$(awk '/^SPARKLE_PUBLIC_ED_KEY *=/ { sub(/^[^=]*= */, ""); sub(/[[:space:]]*\/\/.*$/, ""); gsub(/[$][(][)]/, ""); sub(/[[:space:]]+$/, ""); print; exit }' config/base.xcconfig)"
+[[ "$COMMITTED_ED_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]+=*$ ]] \
+    || die "SPARKLE_PUBLIC_ED_KEY in config/base.xcconfig is not a plain base64 key once comments and \$() are removed"
 
 MIN_SYSTEM_VERSION="$(awk -F ' *= *' '$1 == "MACOSX_DEPLOYMENT_TARGET" { print $2 }' config/base.xcconfig)"
 [[ "$MIN_SYSTEM_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '$MIN_SYSTEM_VERSION')"
