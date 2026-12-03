@@ -153,7 +153,7 @@
             </div>
           </div>
         </div>
-        <figcaption class="caption" id="demo-caption">A working copy of the switcher, built from screenshots of the app. The windows and apps in it are made up.</figcaption>
+        <figcaption class="caption" id="demo-caption"><span class="js-only">Try the switcher on made-up windows. It is built from screenshots of the app.</span><span class="nojs-only">A picture of the switcher with made-up windows.</span></figcaption>
       </figure>
     </div>
   </section>
@@ -179,7 +179,7 @@
     <div class="wrap">
       <div class="head-split">
         <h2 id="styles-title" class="h2">Pictures, icons or just titles</h2>
-        <p class="lead">Thumbnails shows a picture of each window and needs the Screen Recording permission. App Icons and Titles don’t, and take less room. Each comes in small, medium, large or auto size.</p>
+        <p class="lead">Thumbnails shows a picture of each window once you grant the Screen Recording permission, and each window’s app icon until you do. App Icons and Titles don’t need it, and take less room. Each comes in small, medium, large or auto size.</p>
       </div>
       <figure class="styles-pair">
         <div class="styles-grid">
@@ -198,7 +198,7 @@
             </picture>
           </div>
         </div>
-        <figcaption class="styles-caption"><strong>App Icons</strong> shows one icon per window and names the selected one; <strong>Titles</strong> lists windows by name. Screenshots of Kycle 1.0.0. The ring takes your Mac’s accent color.</figcaption>
+        <figcaption class="styles-caption">Screenshots of Kycle 1.0.0. <strong>App Icons</strong> shows one icon per window and names the selected one; <strong>Titles</strong> lists windows by name. The ring takes your Mac’s accent color.</figcaption>
       </figure>
     </div>
   </section>
@@ -219,7 +219,7 @@
       </div>
       <aside class="note" aria-labelledby="altab-title">
         <h3 class="h3" id="altab-title">Coming from AltTab</h3>
-        <p>The first time it opens, Kycle reads your AltTab settings and uses them, including any choices the end of AltTab’s trial had switched off. It only reads them; AltTab’s own settings stay as they were. If both apps are running, Kycle offers to quit AltTab so they don’t both answer the same shortcut.</p>
+        <p>On first launch, Kycle imports the AltTab settings it supports. If AltTab’s trial switched a feature off and you left that setting alone, Kycle restores your earlier choice. It only reads AltTab’s settings; AltTab’s own settings stay as they were. If both apps are running, Kycle offers to quit AltTab so they don’t both answer the same shortcut.</p>
       </aside>
     </div>
   </section>
@@ -239,7 +239,7 @@
             <button class="btn btn-primary btn-share" type="button" data-share hidden><svg class="btn-icon" aria-hidden="true"><use href="#i-share"/></svg>Send to your Mac</button>
             <a class="btn btn-quiet" href="https://github.com/amanthanvi/kycle#build-from-source">Build it from source<svg class="btn-icon btn-icon-end" aria-hidden="true"><use href="#i-external"/></svg></a>
           </div>
-          <p class="meta">Tested on macOS 27 and built for macOS 12 and later. Nobody has tried the older versions yet, so <a href="https://github.com/amanthanvi/kycle/issues">reports are welcome</a>.</p>
+          <p class="meta">Tested on macOS 27. It is built for macOS 12 and later; the older versions have not been tested yet, so <a href="https://github.com/amanthanvi/kycle/issues">reports are welcome</a>.</p>
         </div>
       </div>
       <table class="spec perms">
@@ -284,7 +284,8 @@
           <div><dt>Apps</dt><dd>All apps, the active app, every other app, or the apps under the pointer</dd></div>
           <div><dt>Spaces</dt><dd>All Spaces, visible Spaces, or the others</dd></div>
           <div><dt>Screens</dt><dd>All screens, or the screen showing Kycle</dd></div>
-          <div><dt>Minimized, hidden and full-screen windows</dt><dd>Shown, shown at the end, or left out; the same for apps with no windows</dd></div>
+          <div><dt>Minimized and hidden windows, and apps with no windows</dt><dd>Shown, shown at the end, or left out</dd></div>
+          <div><dt>Full-screen windows</dt><dd>Shown or left out</dd></div>
           <div><dt>Order</dt><dd>Most recently used, most recently opened, alphabetical, or by Space</dd></div>
           <div><dt>When you let go</dt><dd>Bring the window to the front, keep the switcher open, or start a search</dd></div>
         </dl>
@@ -298,10 +299,10 @@
       <h2 id="speed-title" class="h2">Faster when you have a lot of windows open</h2>
       <div class="bench-grid">
       <div class="bench">
-        <p class="bench-row"><span class="bench-figure" aria-hidden="true">5<i class="en"></i>7<span class="x">×</span></span><span class="sr-only">5 to 7 times</span> <span class="bench-what">faster to draw its first frame</span> <span class="bench-default">1.3 to 1.5 times faster <span class="nw">at the default 100&nbsp;ms delay</span></span> <span class="bench-detail">5.4 to 6.9 times across the three styles, with “Delay before the switcher appears” at zero and no search typed.</span></p>
+        <p class="bench-row"><span class="bench-figure" aria-hidden="true">5<i class="en"></i>7<span class="x">×</span></span><span class="sr-only">5 to 7 times</span> <span class="bench-what">faster to draw its first frame</span> <span class="bench-default">1.3 to 1.5 times faster <span class="nw">at the default 100&nbsp;ms delay,</span> <span class="nw">with a search typed</span></span> <span class="bench-detail">5.4 to 6.9 times across the three styles, with “Delay before the switcher appears” at zero and no search typed.</span></p>
         <p class="bench-row"><span class="bench-figure" aria-hidden="true">2<i class="en"></i>6<span class="x">×</span></span><span class="sr-only">2 to 6 times</span> <span class="bench-what">faster to filter as you type</span> <span class="bench-detail">From a keystroke to the filtered frame: 2.0 times sooner in App Icons, 3.3 in Thumbnails, 5.8 in Titles.</span></p>
       </div>
-      <p class="bench-terms">Kycle 1.0.0 against Kycle’s code before the <span class="nw">speed-up,</span> on the same Mac, with 200 synthetic windows. <a href="https://github.com/amanthanvi/kycle/blob/main/docs/benchmark.md#results">How it was measured</a></p>
+      <p class="bench-terms">Kycle 1.0.0 against Kycle’s code before the <span class="nw">speed-up:</span> median times of the opens after the first open, on the same Mac, with 200 synthetic windows. <a href="https://github.com/amanthanvi/kycle/blob/main/docs/benchmark.md#results">How it was measured</a></p>
       </div>
     </div>
   </section>
@@ -309,17 +310,18 @@
   <section class="section" id="privacy" aria-labelledby="privacy-title">
     <div class="wrap two">
       <div>
-        <h2 id="privacy-title" class="h2">No telemetry. The one request is the update&nbsp;check.</h2>
+        <h2 id="privacy-title" class="h2"><span class="h2-line">No telemetry.</span> Kycle checks GitHub for&nbsp;updates.</h2>
         <p class="lead">Nothing about how you use Kycle leaves your Mac. It has no analytics, no third-party crash reporting and no networking code of its own; the update check goes through the Sparkle framework to this project’s GitHub releases.</p>
-        <p class="body-2">It checks once a week and asks before installing. You can let it install on its own, or turn the check off and check by hand. Reporting a bug from the app also checks, at most once per launch, in case a newer version already fixes it. On your Mac only, it keeps up to a year of timestamps of when you used the switcher and search, for the counts in its About window and its search tip. This website follows the same rule: nothing loads from any other server.</p>
+        <p class="body-2">By default it checks once a week and asks before installing. You can let it download and install updates on its own, or turn scheduled checks off; checking by hand still works, and starting a bug report checks too if Kycle hasn’t checked since it launched. Updates download from GitHub. If you send a bug report with Create GitHub issue, your browser opens GitHub with your title and as much of your text as fits in the address, so GitHub receives it before you press Submit.</p>
+        <p class="body-2">Kycle keeps timestamps of when you used the switcher and search on your Mac, for the counts in its About window and its shortcut hints, and removes entries older than a year when it starts. This website follows the same rule as the app: nothing loads from any other server.</p>
       </div>
       <div class="req" role="group" aria-labelledby="req-title">
-        <h3 class="h3" id="req-title">The update check, in full</h3>
+        <h3 class="h3" id="req-title">The update request</h3>
         <p class="req-url"><span class="req-verb">GET</span> <code>github.com/<wbr>amanthanvi/<wbr>kycle/<wbr>releases/<wbr>latest/<wbr>download/<wbr>appcast.xml</code></p>
         <dl class="req-list">
           <div><dt>GitHub sees</dt><dd>Your IP address, the app’s name, and the Kycle and Sparkle versions</dd></div>
           <div><dt>Then</dt><dd>GitHub redirects it to its file host, <code>release-assets.<wbr>githubusercontent.com</code>, which sees the same</dd></div>
-          <div><dt>How often</dt><dd>Once a week, and whenever you choose Check for Updates</dd></div>
+          <div><dt>How often</dt><dd>Once a week; whenever you choose Check for Updates; and when you start a bug report, if it hasn’t checked since it launched</dd></div>
           <div><dt>Turn it off</dt><dd>Settings, General: Don’t check for updates periodically</dd></div>
         </dl>
       </div>

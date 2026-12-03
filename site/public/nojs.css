@@ -1,5 +1,8 @@
 /* Loaded only without JavaScript: the demo shows the switcher open, as a still picture. */
 .plate .switcher { visibility: visible !important; }
+/* No promises the page cannot keep: the caption describes a picture, and no row lights up on a key. */
+.js-only, .kbd-only { display: none !important; }
+.nojs-only { display: inline; }
 
 /* Phones show four of the twelve tiles, and the selected one is not among them, so the ring moves to the
    second tile shown: Kycle opens on the window after the front one. */
