@@ -728,6 +728,17 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and could set a '
                             'filter that makes an edited file read as unchanged: tools/a*?[X]b/.gitattributes (1 in all)')
         (folder / '.gitattributes').unlink()
+        # One in a folder whose name starts with a colon, which git would otherwise read as pathspec magic.
+        folder = self.repo / ':colon'
+        folder.mkdir()
+        (folder / 'tool.sh').write_text('true\n', encoding='utf-8')
+        self.git('add', '--', ':(literal):colon/tool.sh')
+        self.git('commit', '--quiet', '-m', 'Tool')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        (folder / '.gitattributes').write_text('* filter=committed\n', encoding='utf-8')
+        self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and could set a '
+                            'filter that makes an edited file read as unchanged: :colon/.gitattributes (1 in all)')
+        (folder / '.gitattributes').unlink()
         # Not one below which nothing is tracked, as in npm packages.
         packaged = self.repo / 'node_modules/package/.gitattributes'
         packaged.parent.mkdir(parents=True)
