@@ -183,7 +183,10 @@ full-width hairline and padded 3 to 4rem; the styles section follows search with
 openings (free and open source, shortcuts) get 4 to 6rem above them, and the benchmark follows the shortcuts
 as a continuation, 2.5 to 3rem below them with no rule. The first
 screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
-whole plate; the style and accent controls start just below it. On desktop screens under 900px tall (what
+whole plate; the style and accent controls start just below it. The download's details sit beside its
+button in two lines wherever 27rem is left for them; where their second line needs more than is left (768 to
+859px with a mouse or trackpad, 1024 to 1099px beside a touch screen's two buttons), it wraps to a third line
+there, rather than the details dropping below the buttons. On desktop screens under 900px tall (what
 most Macs give a browser window) the hero's top padding and the space above the demo shrink and the plate gives
 up height, with the switcher sizing itself from it, down to what twelve Titles rows of at least 24px need (about
 24.6rem with a mouse or trackpad, 25.4rem on touch screens, whose status line is taller): with a mouse or

@@ -199,6 +199,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
    separator at the start of any line disappears, however the items wrap. The padding keeps focus rings and
    the touch padding of the last link inside the clip; the negative margin cancels it in the layout. */
 .meta-list { overflow: hidden; padding: 6px 6px 0.9rem; margin: -6px -6px -0.9rem; font-size: 0.875rem; line-height: 1.65; color: var(--ink-2); }
+/* It sits beside the buttons wherever 27rem is left for it (the two lines' width before "tested on 27"), and
+   where its lines need more than is left (beside a touch screen's two buttons at 1024px, say), its items wrap
+   there rather than the whole list dropping below the buttons. */
+.get > .meta-list { flex: 1 1 27rem; }
 .meta-list p { margin-left: calc(-0.75em - 3px); }
 .meta-list .file { color: var(--ink); }
 /* Each item moves to a new line whole; only an item wider than a line (enlarged text) wraps inside itself,
