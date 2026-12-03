@@ -73,10 +73,14 @@ The app keeps up to a year of local usage timestamps for its About window and it
 ## Evidence on Hand
 
 - Benchmark (pull request #18; `docs/benchmark.md#results` and the README after the docs pull request #25):
-  200 synthetic windows, against Kycle's code before the speed-up. First frame with no search typed and
-  the "Show after" delay at zero, 5.4 to 6.9 times sooner across the three styles (the page rounds to 5-7x);
-  from a search keystroke to the filtered frame, 3.3 times sooner in Thumbnails and 5.8 in Titles
-  (3-6x). At the default 100 ms delay, in Thumbnails, the first frame came 1.5 times sooner.
+  200 synthetic windows, every other preference at its default, against Kycle's code before the speed-up
+  (raw output: `comparison` → scenario → `cand` → metric → `ratioMedian`). First frame with "Delay before the
+  switcher appears" at zero and no search typed (`@0/nosearch`): 5.45 in Thumbnails, 6.14 in App Icons,
+  6.92 in Titles (the page says 5.4 to 6.9, rounded to 5-7x). The default scenarios (100 ms delay, each run
+  also types a search): first frame 1.49 in Thumbnails, 1.44 in Titles, 1.34 in App Icons (the page says
+  1.3 to 1.5 at the default delay); search keystroke to filtered frame 1.97 in App Icons, 3.31 in
+  Thumbnails, 5.83 in Titles (2.0, 3.3 and 5.8, rounded to 2-6x). The setting's label in the app is
+  "Delay before the switcher appears"; nothing in the app calls it "Show after".
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
   `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
   (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.

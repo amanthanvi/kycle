@@ -166,7 +166,7 @@ update request's addresses are set in the system monospace (ui-monospace, SF Mon
 - **Label** (0.875rem): meta lines, captions.
 - **Figures** (640, 40 to 56px, tabular lining numerals): the benchmark's two ranges, with the × in
   Second Ink and the conditions beside them. Under the first, one line in Ink at body size gives the
-  figure for the default settings, before the small print.
+  range at the default delay, before the small print.
 
 ### Named Rules
 **Keys are typography.** A key is named by a keycap, inline in the sentence, at the size of the text.
