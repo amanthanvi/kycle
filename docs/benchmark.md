@@ -18,11 +18,13 @@ faster or smaller). `--scenarios` picks a subset, `--iterations` sets the warm s
 ## Results
 
 PR #18 compared the optimized switcher with Kycle's previous switcher code on `main`, using the same
-benchmark harness and 200 synthetic windows. With a 0 ms "Show after" delay and search skipped, median
-time to first frame fell by a factor of 5.5 to 6.9 across the three styles. With the default 100 ms delay,
+benchmark harness and 200 synthetic windows. In the `@0/nosearch` scenarios (no "Show after" delay, no
+search typed), median time to first frame fell by a factor of 5.4 to 6.9 across the three styles. With the default 100 ms delay,
 median time to first frame fell by a factor of 1.5 in Thumbnails. Median time from a search keystroke
 to the filtered frame fell by a factor of 3.3 in Thumbnails and 5.8 in Titles.
-[Full results in PR #18](https://github.com/amanthanvi/kycle/pull/18).
+Each figure is the median of 40 warm summons per build, measured on a busy machine, so read the ratios
+rather than the absolute times. [Full results in PR #18](https://github.com/amanthanvi/kycle/pull/18)
+(its table rounds the Thumbnails figure, 5.45, up to 5.5).
 
 ## What a run does
 

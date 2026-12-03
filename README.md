@@ -23,13 +23,13 @@
 
 ## What it does
 
-The `cmd+tab` switcher in macOS moves between apps. Kycle moves between windows. With the default settings, hold `option` and press `tab` to open the switcher in Thumbnails style. Press `tab` again to move along, then release `option` to bring that window forward.
+The `cmd+tab` switcher in macOS moves between apps. Kycle moves between windows. With the default settings, hold `option` and press `tab`, and your windows appear as thumbnails. Press `tab` again to move along, then release `option` to bring that window forward.
 
 - Search. Press `S` while the switcher is open and type part of a window title or app name.
 - Act on a window without leaving the switcher. `W` closes it, `M` minimizes it, `F` makes it fullscreen, `Q` quits its app and `H` hides it.
 - A second shortcut, `option` plus the key above `tab`, shows only the windows of the app you are in. You can set up nine shortcuts, each with its own keys and its own filter for apps, Spaces and screens.
 - Move the selection with `tab`, the arrow keys or a click. Vim-style keys and a trackpad swipe are in Settings.
-- In a benchmark with 200 synthetic windows, a 0 ms "Show after" delay and search skipped, the median time to the switcher's first frame fell by a factor of 5.5 to 6.9 compared with the previous Kycle build. In a separate Thumbnails run at the default 100 ms delay, it fell by a factor of 1.5. [Benchmark results and method](docs/benchmark.md#results).
+- It stays quick with many windows. In a benchmark with 200 synthetic windows, no search and the "Show after" delay at 0 ms, the median time to the switcher's first frame was 5.4 to 6.9 times shorter than with Kycle's code before the speed-up. At the default 100 ms delay (Thumbnails style), it was 1.5 times shorter. [Benchmark results and method](docs/benchmark.md#results).
 
 <p align="center">
   <picture>
@@ -85,7 +85,7 @@ The screenshots are of Kycle 1.0.0. The apps and windows in them are made up for
 | Accessibility ("Device Control and Data Access" on macOS 27) | Required. Kycle uses it to list windows, focus, close and minimize them, and receive your shortcuts. |
 | Screen Recording | Optional. Kycle uses it only to show pictures of windows: the Thumbnails style and the preview of the selected window. |
 
-Kycle then runs in the menu bar and starts at login. By default, it checks for updates once a week and asks before installing them. You can choose "Auto-install updates periodically" in Settings, and Kycle can also import that choice from AltTab. Turning off scheduled checks still lets you check manually. Starting a bug report in Kycle can also check for an update if there is no result from the current launch.
+Kycle then runs in the menu bar and starts at login. By default, it checks for updates once a week and asks before installing them. You can choose "Auto-install updates periodically" in Settings, or tick "Automatically download and install updates in the future" when an update is offered. If AltTab was set to install updates automatically, Kycle adopts that setting too. Turning off scheduled checks still lets you check manually. Starting a bug report in Kycle also checks for an update, unless Kycle has already checked since it was launched.
 
 If AltTab is installed, Kycle adopts its settings on first launch, including choices that AltTab's trial expiry had downgraded. It only reads AltTab's settings and never changes them.
 
@@ -95,17 +95,17 @@ Kycle 1.0.0 was tested on macOS 27. It should run on macOS 12 and later, and nob
 
 - The GPL-3.0 licence protects your freedom to use, study, change and share Kycle. See [LICENCE.md](LICENCE.md).
 - Kycle will always be available at no charge. There is no paid tier, trial, licence key or account, and Kycle will not add one.
-- Every feature is in the one download. That includes search in the switcher, the App Icons and Titles styles, Auto size, additional shortcut sets, and opening search on release, all features of [AltTab Pro](https://alt-tab.app/pricing).
+- Every feature is in the one download. That includes the features AltTab 11.10.2 reserves for its paid [Pro tier](https://alt-tab.app/pricing): search in the switcher, the App Icons and Titles styles, Auto size, additional shortcut sets, and opening search on release.
 
 ## Privacy
 
-Nothing about how you use Kycle leaves your Mac. There is no telemetry, no analytics and no third-party crash reporting, and Kycle contains no networking code of its own.
+Kycle does not send your usage, settings or window details anywhere. There is no telemetry, no analytics and no third-party crash reporting, and Kycle contains no networking code of its own.
 
-Kycle does keep a local history: timestamps for switcher use, use of extra shortcuts, and the first search in each switcher session, in a separate preferences store on your Mac. On launch, it removes entries older than 365 days. The About tab uses this history to show usage counts, and the search hint uses it to decide when to appear.
+Kycle does keep a local usage history, in a separate preferences file on your Mac (`com.amanthanvi.kycle.usage`): the time of each switcher shortcut press or swipe, whether it was one of the extra shortcuts, and the time of the first search in each switcher session. It stores only these times, not what you searched for or which windows you picked. On launch, it removes entries older than 365 days. The About Kycle window uses this history for its usage counts, and the search hint uses it to decide when to appear.
 
-The bundled [Sparkle](https://sparkle-project.org) framework checks for updates on GitHub, which redirects the update feed request to its release asset host. Those requests expose your IP address and a user agent with the app name and the Kycle and Sparkle versions. System profiling is off. Sparkle also downloads updates from GitHub releases.
+The bundled [Sparkle](https://sparkle-project.org) framework checks for updates on GitHub, which redirects the update feed request to its release asset host. From those requests GitHub sees your IP address and a user agent with the app name and the Kycle and Sparkle versions. Sparkle's optional system profile (Mac model, macOS version, processor and so on) is turned off. Sparkle also downloads updates from GitHub releases.
 
-When you choose "Create GitHub issue" in the feedback window, your browser opens a GitHub page whose address includes the draft title and text. GitHub receives the text in that address when the page opens, before you submit the issue. Kycle copies a debug profile to your clipboard for you to paste if you want to share it. If the draft is too long to fit in the address, Kycle also copies the full body of your report to your clipboard.
+When you choose "Create GitHub issue" in the feedback window, your browser opens a GitHub page whose address includes the draft title and text. GitHub receives the text in that address when the page opens, before you submit the issue. Kycle copies a debug profile (versions, settings and hardware) to your clipboard, replacing what was there, for you to paste if you want to share it. If the draft is too long to fit in the address, Kycle also copies the full body of your report to your clipboard.
 
 ## Where Kycle comes from
 

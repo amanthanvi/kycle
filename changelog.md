@@ -4,7 +4,7 @@ Kycle releases are listed first. The older entries are the history of [AltTab](h
 
 ## [Kycle 1.0.0](https://github.com/amanthanvi/kycle/releases/tag/v1.0.0) (2026-11-30)
 
-First Kycle release.
+First Kycle release, forked from AltTab 11.10.2. [NOTICE.md](NOTICE.md) lists what changed.
 
 ## [11.10.2](https://github.com/lwouis/alt-tab-macos/compare/v11.10.1...v11.10.2) (2026-11-16)
 
