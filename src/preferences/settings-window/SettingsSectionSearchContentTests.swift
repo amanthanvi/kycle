@@ -208,6 +208,22 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertNil(SettingsSectionSearchContent.firstInReadingOrder([], rightToLeft: false))
     }
 
+    /// Frames 4 points apart in turn: the first and the second are within the tolerance of each other, and the second and
+    /// the third, but not the first and the third. The first match does not depend on the order the matches come in:
+    /// the topmost frame's row is the frames within the tolerance of it, and the leading one of those comes first.
+    func testTheFirstMatchDoesNotDependOnTheOrderMatchesComeIn() {
+        let a = CGRect(x: 30, y: 0, width: 20, height: 20)
+        let b = CGRect(x: 20, y: 4, width: 20, height: 20)
+        let c = CGRect(x: 10, y: 8, width: 20, height: 20)
+        let orders = [[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]]
+        for (rightToLeft, expected) in [(false, b), (true, a)] {
+            for order in orders {
+                let first = SettingsSectionSearchContent.firstInReadingOrder(order.map { [$0] }, rightToLeft: rightToLeft).map { order[$0] }
+                XCTAssertEqual(first, expected, "\(order.map(\.minX)) right to left: \(rightToLeft)")
+            }
+        }
+    }
+
     private func target(for label: NSTextField) -> SettingsSearchHighlightTarget {
         SettingsSearchHighlight.highlightTarget(label)!
     }

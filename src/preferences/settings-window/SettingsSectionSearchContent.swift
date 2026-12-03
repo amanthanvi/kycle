@@ -76,24 +76,30 @@ final class SettingsSectionSearchContent {
         return CGRect(x: frame.minX, y: container.bounds.height - frame.maxY, width: frame.width, height: frame.height)
     }
 
-    /// Two frames whose top edges or centres are this close sit on one row: a label and the taller control beside it.
+    /// A frame whose top edge or centre is this close to the topmost frame's sits on its row: a label and the taller
+    /// control beside it.
     static let rowTolerance: CGFloat = 4
 
-    /// The index of the position a reader reaches first (`readingPosition`), compared level by level: the higher row,
-    /// then on one row the leading edge, which is the right one in a right-to-left language. On a full tie, the earlier.
+    /// The index of the position a reader reaches first (`readingPosition`): of the topmost frame's row, the leading frame,
+    /// which is the right one in a right-to-left language. The row is measured from the topmost frame alone, since
+    /// "within the tolerance" chains: with frames 4 points apart in turn, the first and the third are not on one row.
+    /// Positions are compared level by level: matches whose frames are the same at one level, the rows of one list, are
+    /// told apart at the next. On a full tie, the earlier.
     static func firstInReadingOrder(_ positions: [[CGRect]], rightToLeft: Bool) -> Int? {
-        positions.indices.min { comesFirst(positions[$0], positions[$1], rightToLeft: rightToLeft) }
+        firstOnTopRow(among: Array(positions.indices), positions, level: 0, rightToLeft: rightToLeft)
     }
 
-    private static func comesFirst(_ a: [CGRect], _ b: [CGRect], rightToLeft: Bool) -> Bool {
-        for (frameA, frameB) in zip(a, b) {
-            let oneRow = abs(frameA.minY - frameB.minY) <= rowTolerance || abs(frameA.midY - frameB.midY) <= rowTolerance
-            guard oneRow else { return frameA.minY < frameB.minY }
-            let leadingA = rightToLeft ? -frameA.maxX : frameA.minX
-            let leadingB = rightToLeft ? -frameB.maxX : frameB.minX
-            guard leadingA == leadingB else { return leadingA < leadingB }
+    private static func firstOnTopRow(among candidates: [Int], _ positions: [[CGRect]], level: Int, rightToLeft: Bool) -> Int? {
+        if let container = candidates.first(where: { positions[$0].count <= level }) { return container }
+        func frame(_ index: Int) -> CGRect { positions[index][level] }
+        func leading(_ index: Int) -> CGFloat { rightToLeft ? -frame(index).maxX : frame(index).minX }
+        guard let topmost = candidates.min(by: { (frame($0).minY, leading($0)) < (frame($1).minY, leading($1)) }) else { return nil }
+        let row = candidates.filter {
+            abs(frame($0).minY - frame(topmost).minY) <= rowTolerance || abs(frame($0).midY - frame(topmost).midY) <= rowTolerance
         }
-        return false
+        guard let first = row.min(by: { (leading($0), frame($0).minY) < (leading($1), frame($1).minY) }) else { return nil }
+        let sameFrame = row.filter { frame($0) == frame(first) }
+        return sameFrame.count > 1 ? firstOnTopRow(among: sameFrame, positions, level: level + 1, rightToLeft: rightToLeft) : first
     }
 
     func highlightMatches(_ query: String) {
