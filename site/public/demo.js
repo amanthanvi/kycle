@@ -39,8 +39,11 @@
   const shareUrl = "https://kycle.app/";
   const canShare = typeof navigator.share === "function" || !!(navigator.clipboard && navigator.clipboard.writeText);
   const gets = [...document.querySelectorAll("[data-get]")];
+  const topDownload = document.querySelector(".top-download");
   const applyTouch = () => {
     const on = touch.matches && canShare;
+    // The header's Download steps back too, so it never outranks Send to your Mac below it.
+    if (topDownload) topDownload.classList.toggle("btn-quiet", on);
     gets.forEach((g) => {
       g.querySelector("[data-share]").hidden = !on;
       g.querySelector("[data-download]").classList.toggle("btn-quiet", on);
