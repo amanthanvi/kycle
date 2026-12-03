@@ -61,6 +61,24 @@ final class NativeCommandTabPolicyTests: XCTestCase {
                       "a development build carrying the release identifier finds only itself")
     }
 
+    /// A development build whose lookup of the installed Kycle does not answer within the bound turns ⌘⇥ back on, as a
+    /// crash does, without waiting for the lookup any longer; one that answers in time is heard.
+    func testADevelopmentBuildWhoseLookupTimesOutRestores() {
+        let stuck = DispatchSemaphore(value: 0)
+        let start = Date()
+        XCTAssertTrue(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: {
+            NativeCommandTabPolicy.lookUp(within: 0.1) { () -> [Int32] in
+                _ = stuck.wait(timeout: .now() + 3)
+                return [100]
+            }
+        }))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
+        stuck.signal()
+        XCTAssertFalse(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: {
+            NativeCommandTabPolicy.lookUp(within: 2) { [100] }
+        }))
+    }
+
     /// A crash turns ⌘⇥ back on without asking LaunchServices who else runs.
     func testACrashRestoresWithoutLookingForTheInstalledKycle() {
         var asked = false

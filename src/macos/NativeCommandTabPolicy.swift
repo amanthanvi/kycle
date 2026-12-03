@@ -43,10 +43,33 @@ enum NativeCommandTabPolicy {
     /// A crash turns ⌘⇥ back on without asking who else runs: the crash may have stopped a thread inside
     /// LaunchServices, so the lookup could hang instead of crashing. On is the safer default: a ⌘⇥ left off with
     /// nothing bound to it stays dead, while an installed Kycle that claims it writes it again.
+    ///
+    /// `releaseProcessIdentifiers` is nil when the lookup did not answer within its bound (`lookUp(within:)`): the
+    /// development build then restores, as on a crash.
     static func developmentBuildRestoresOnExit(isCrashing: Bool, ownProcessIdentifier: Int32,
-                                               releaseProcessIdentifiers: () -> [Int32]) -> Bool {
-        isCrashing || releaseProcessIdentifiers().allSatisfy { $0 == ownProcessIdentifier }
+                                               releaseProcessIdentifiers: () -> [Int32]?) -> Bool {
+        guard !isCrashing, let releaseProcessIdentifiers = releaseProcessIdentifiers() else { return true }
+        return releaseProcessIdentifiers.allSatisfy { $0 == ownProcessIdentifier }
     }
+
+    /// `lookup`'s answer, made on another thread and waited for at most `bound`; nil when it has not answered by then. An
+    /// exit path asks LaunchServices this way, so a lookup that hangs costs it the bound and no more. The lookup is left
+    /// to finish or not on its own thread.
+    static func lookUp<Answer>(within bound: TimeInterval, _ lookup: @escaping () -> Answer) -> Answer? {
+        let box = LookUpAnswer<Answer>()
+        let answered = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async {
+            box.answer = lookup()
+            answered.signal()
+        }
+        guard answered.wait(timeout: .now() + bound) == .success else { return nil }
+        return box.answer
+    }
+}
+
+/// Hands `NativeCommandTabPolicy.lookUp`'s answer from the lookup's thread to the waiting one, after its semaphore.
+private final class LookUpAnswer<Answer> {
+    var answer: Answer?
 }
 
 /// Makes an exit path's write to the setting the last one, without letting an exit path wait on a write that does not
@@ -108,7 +131,8 @@ final class NativeCommandTabWrites {
 
     /// Waits up to `bound` for the writes under way, then runs `write`. A write still under way after the bound may land
     /// before or after this one. Every exit path that writes calls this, a second one included. It polls with
-    /// `nanosleep`, since a lock, a semaphore or a dispatch group is not safe in a signal handler.
+    /// `nanosleep`, since a lock, a semaphore or a dispatch group is not safe in a signal handler. `write` itself runs
+    /// without a bound: it is what gives ⌘⇥ back.
     func writeAtExit(waitingAtMost bound: TimeInterval, _ write: () -> Void) {
         let deadline = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + UInt64(bound * 1_000_000_000)
         var pause = timespec(tv_sec: 0, tv_nsec: 1_000_000)
