@@ -60,7 +60,7 @@ tested on macOS 27 only.
 Updates and privacy, as the site states them: no telemetry, and nothing about use leaves the Mac. By
 default Sparkle checks GitHub once a week and asks before installing; an optional mode downloads and
 installs updates on its own; with scheduled checks off, manual checks remain, and starting a bug report
-checks if Kycle hasn't checked since it launched (`src/secondary-windows/FeedbackWindow.swift`). Updates
+checks unless a check is running or has finished since Kycle launched (`src/secondary-windows/FeedbackWindow.swift`). Updates
 download from GitHub, which redirects the appcast request to its file host
 (release-assets.githubusercontent.com). "Create GitHub issue" opens GitHub in the browser with the report's
 title and as much of its text as fits in the address, so GitHub receives it before the visitor submits.
