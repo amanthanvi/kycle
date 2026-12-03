@@ -410,6 +410,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 
 /* Sections */
 .section { padding-block: var(--section); border-top: 1px solid var(--rule); }
+/* Two chapter breaks (what you get, then how it works), and the benchmark read as part of the shortcuts. */
+#free, #shortcuts { padding-top: clamp(4rem, 8vw, 6rem); }
+#shortcuts { padding-bottom: 0; }
+#speed { border-top: 0; padding-top: clamp(2.5rem, 4vw, 3rem); }
 .section-follow { border-top: 0; padding-top: 0; }
 .hero + .section { margin-top: var(--section); }
 .h2 { font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; }
