@@ -80,9 +80,7 @@ class PreferencesMigrations {
             ("7.0.0", migratePreferencesIndexes),
             ("6.43.0", migrateExceptions),
             ("6.28.1", migrateMinMaxWindowsWidthInRow),
-            // AltTab 6.27.1 also removed its own legacy login item. That step is left out: only imported settings are this
-            // old, and run from Kycle it could only find Kycle's own item, which `LoginItem` takes over at launch and,
-            // unlike the step, turns "Start at login" on for.
+            // AltTab's 6.27.1 login item step is left out: "No login item step" in PreferencesMigrationsSpecs.md
             // "Show windows from:" got the "Active Space" option removed
             ("6.23.0", migrateShowWindowsFrom),
             // nextWindowShortcut used to be able to have modifiers already present in holdShortcut; we remove these

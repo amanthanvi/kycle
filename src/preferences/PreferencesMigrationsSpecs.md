@@ -1,6 +1,6 @@
 # PreferencesMigrations — Specs
 
-> **Line coverage:** `PreferencesMigrations.swift` 49% — the per-migration transforms are covered; the `migratePreferences`/`updateToNewPreferences` orchestrator is intentionally excluded. _refreshed 2026-05-27 by `/coverage-explore`_
+> **Line coverage:** `PreferencesMigrations.swift` 49% — the per-migration transforms are covered; the `migratePreferences`/`updateToNewPreferences` orchestrator and `migrateLoginItem` are intentionally excluded (see "Not covered" below). _refreshed 2026-05-27 by `/coverage-explore`_
 
 ## Summary
 
