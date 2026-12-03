@@ -3,6 +3,8 @@
 /* No promises the page cannot keep: the caption describes a picture, and no row lights up on a key. */
 .js-only, .kbd-only { display: none !important; }
 .nojs-only { display: inline; }
+/* Without the script nothing can tell which background titles are covered, so only the front one shows. */
+.dwin:not(.is-front) .wt { visibility: hidden; }
 
 /* Plates up to 720px wide show four of the twelve tiles, and the selected one is not among them, so the ring
    moves to the second tile shown: Kycle opens on the window after the front one. */

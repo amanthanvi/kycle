@@ -226,9 +226,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .demo-status { position: relative; z-index: 50; flex: none; display: flex; align-items: center; text-wrap: pretty; height: var(--bar); padding: 0 1.25rem; font-size: 0.9375rem; line-height: 1.4; color: rgb(255 255 255 / 0.94); pointer-events: none; }
 .demo-status[hidden] { display: none; }
 .demo-status .key { font-size: 0.78em; color: #fff; background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.42); box-shadow: none; }
-.stage { position: relative; flex: 1; min-height: 0; transition: opacity 200ms ease-out; }
+.stage { position: relative; flex: 1; min-height: 0; transition: opacity 200ms ease-out, visibility 0s; }
 /* With the script, the desktop appears only once its pictures have decoded, never as empty frames. */
-.js .plate:not(.is-ready) .stage { opacity: 0; }
+.js .plate:not(.is-ready) .stage { opacity: 0; visibility: hidden; } /* hidden, so nothing in it takes focus */
 
 /* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
 @supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); --plate-h: clamp(27rem, 40cqi, 29rem); } }
@@ -278,6 +278,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 }
 /* Below 900px wide the windows overlap too much for every title to read: only the front one keeps its title. */
 @media (max-width: 899px) { .dwin:not(.is-front) .wt { visibility: hidden; } }
+/* Wider, a background title stays only where nothing covers it (demo.js marks the rest). */
+.dwin .wt.is-covered { visibility: hidden; }
 
 /* Covers the desktop and the status line while the switcher is closed: a click anywhere on them opens the
    switcher. The capsule sits at the right end of the status line, so it never covers a window; the status

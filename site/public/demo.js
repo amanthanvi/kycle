@@ -137,6 +137,22 @@
     tiles.forEach((t) => t.setAttribute("aria-selected", String(t === selected)));
     select(selected);
 
+    // A background window's title is hidden where a window above it, or the open panel, covers any of it, so
+    // the desktop never shows a title cut mid-word. The front window's title is always whole.
+    const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const markCovered = () => {
+      const wins = [...desk.values()];
+      const open = plate.dataset.state === "open" ? panel.getBoundingClientRect() : null;
+      for (const w of wins) {
+        const t = w.querySelector(".wt");
+        if (w.classList.contains("is-front")) { t.classList.remove("is-covered"); continue; }
+        const r = t.getBoundingClientRect();
+        const z = +w.style.zIndex || 0;
+        const covered = (open && meets(open, r)) || wins.some((o) => o !== w && (+o.style.zIndex || 0) > z && meets(o.getBoundingClientRect(), r));
+        t.classList.toggle("is-covered", covered);
+      }
+    };
+
     // Most recently used first, as the app orders them; the first one is the window in front.
     const applyOrder = () => {
       order.forEach((id, i) => {
@@ -145,6 +161,7 @@
         w.style.zIndex = String(order.length - i);
         w.classList.toggle("is-front", i === 0);
       });
+      markCovered();
     };
     applyOrder();
 
@@ -156,6 +173,8 @@
     };
     const openLine = () => {
       if (touch.matches) return ["Tap a window to switch to it."];
+      // During the intro the page holds the keys, so the line describes rather than instructs.
+      if (mode === "intro") return [OPT, " is held. Each ", TAB, " moves the ring; letting go switches."];
       if (mode === "chord") return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
       return ["Click a window, or use the arrow keys and ", RET, ". ", ESC, " closes it."];
     };
@@ -165,7 +184,8 @@
     const pillKeys = hit.querySelector(".pill-keys");
     const pillText = hit.querySelector(".pill-text");
     const applyPill = () => {
-      pillKeys.hidden = touch.matches;
+      // Once plain Tab has been seen, the page no longer answers ⌥⇥, so the capsule stops showing the chord.
+      pillKeys.hidden = touch.matches || plainTabSeen;
       pillText.textContent = touch.matches ? "Tap to open the switcher" : "Try it";
       if (touch.matches) hit.removeAttribute("aria-label");
       else hit.setAttribute("aria-label", "Try it: open the switcher");
@@ -178,6 +198,7 @@
       plate.dataset.state = "open";
       hit.hidden = true;
       placeIconsTitle();
+      markCovered();
       if (how !== "intro") say(openLine());
     };
     // When the switcher closes, the capsule comes back 600 ms later, so a window that came to the front is seen
@@ -193,6 +214,7 @@
       const listHadFocus = document.activeElement === list;
       plate.dataset.state = "closed";
       hit.hidden = false;
+      markCovered();
       if (listHadFocus) (returnFocus && returnFocus.isConnected && returnFocus.offsetParent !== null ? returnFocus : hit).focus({ preventScroll: true });
     };
     const switchTo = (tile, quiet = false) => {
@@ -254,7 +276,7 @@
     };
     const playIntro = () => {
       const at = (ms, fn) => intro.push(setTimeout(fn, ms));
-      at(0, () => { press("Alt", true); press("Tab", true); selectSecond(); mode = "chord"; say(openLine(), false); });
+      at(0, () => { press("Alt", true); press("Tab", true); selectSecond(); mode = "intro"; say(openLine(), false); });
       at(100, () => show("intro"));
       at(160, () => press("Tab", false));
       at(800, () => { press("Tab", true); step(1); });
@@ -276,12 +298,15 @@
       const a = document.activeElement;
       return !plainTabSeen && plateInView() && (!a || a === document.body || hero.contains(a));
     };
+    // A new chord starts from the window behind the front one (⇧ starts from the last), even if the panel is
+    // already open, as it is with reduced motion: that panel is a preview, not a chord in progress.
+    const startChord = (back) => { const v = visible(); select(back ? v[v.length - 1] : v[1] || v[0]); };
     const chordTab = (back) => {
       stopIntro();
       if (holding) return step(back ? -1 : 1);
       holding = true;
-      if (state === "open") { mode = "chord"; step(back ? -1 : 1); say(openLine()); return; }
-      selectSecond();
+      startChord(back);
+      if (state === "open") { mode = "chord"; say(openLine()); return; }
       clearTimeout(showTimer);
       showTimer = setTimeout(() => { if (holding) show("chord"); }, 100);
     };
@@ -290,7 +315,7 @@
       if (e.metaKey || e.ctrlKey) return;
       if (e.key === "Tab") {
         if (e.altKey && (holding || chordAllowed())) { e.preventDefault(); chordTab(e.shiftKey); return; }
-        if (!e.altKey) plainTabSeen = true;
+        if (!e.altKey && !plainTabSeen) { plainTabSeen = true; applyPill(); }
         return;
       }
       if (holding) {
@@ -332,6 +357,11 @@
       if (!e.target.closest(".switcher")) { stopIntro(); cancel(); }
     });
     plate.addEventListener("pointerdown", stopIntro);
+    // Any key, keyboard focus inside the demo, or a pointer anywhere while the intro plays ends it for good, so
+    // it never changes the selection, switches or moves focus under the visitor.
+    addEventListener("keydown", (e) => { if (e.isTrusted) stopIntro(); }, true);
+    demo.addEventListener("focusin", stopIntro);
+    addEventListener("pointerdown", () => { if (intro.length) stopIntro(); }, true);
 
     // The app's own choices: style and accent. Changing one shows the switcher, so the change is visible.
     const radio = (group, attr, apply) => {
@@ -365,6 +395,7 @@
     new ResizeObserver(() => {
       if (selected.offsetParent === null) selectSecond();
       placeIconsTitle();
+      markCovered();
     }).observe(plate);
 
     const refreshLine = () => { applyPill(); if (!holding && !intro.length && state === "open") say(openLine(), false); };
@@ -382,24 +413,27 @@
     }
 
     // The desktop is shown only once its pictures have decoded (or after 6 s, whatever arrived), and the intro
-    // starts 1.2 s after the plate is half in view and ready, once, unless the visitor has already used the demo.
+    // starts 1.2 s after the plate is ready and in view (half of it; on plates of 600px or less, where the
+    // switcher fills the plate, 95%), once, unless the visitor has already used the demo.
     const pictures = [...plate.querySelectorAll(".dwin img")].map((img) => (img.decode ? img.decode() : Promise.resolve()).catch(() => {}));
     const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     Promise.race([Promise.all([...pictures, fonts]), new Promise((r) => setTimeout(r, 6000))]).then(() => {
       plate.classList.add("is-ready");
+      markCovered();
       if (introDone || reduceMotion.matches) return;
+      const need = () => (plate.offsetWidth <= 600 ? 0.95 : 0.5);
       const io = new IntersectionObserver((entries) => {
         const e = entries[entries.length - 1];
         clearTimeout(introPlanned);
         if (introDone) { io.disconnect(); return; }
-        if (!e.isIntersecting || e.intersectionRatio < 0.5) return;
+        if (!e.isIntersecting || e.intersectionRatio < need()) return;
         introPlanned = setTimeout(() => {
           io.disconnect();
           if (introDone || state !== "closed" || holding || reduceMotion.matches) return;
           introDone = true;
           playIntro();
         }, 1200);
-      }, { threshold: [0, 0.5, 1] });
+      }, { threshold: [0, 0.5, 0.95, 1] });
       io.observe(plate);
     });
     reduceMotion.addEventListener("change", () => {
