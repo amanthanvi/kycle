@@ -26,7 +26,7 @@ colors:
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem)"
+    fontSize: "min(clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem), 15vw)"
     fontWeight: 680
     lineHeight: 1.14
     letterSpacing: "-0.026em"
@@ -182,12 +182,22 @@ as a continuation, 2.5 to 3rem below them with no rule. The first
 screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
 whole demo. Each section has its own anatomy: a split heading over a wide capture (search), a split
 heading over two captures side by side, App Icons and Titles at 7:5 and the same height with one caption (styles), text with a side note (free), steps beside a table
-(install), a ruled card and a two-column list (shortcuts), figures with their conditions (speed), text
-beside the request card (privacy), and the closing chord beside the download.
+(install), a ruled card and a two-column list (shortcuts), figures with their conditions under them at
+every width (speed), text beside the request card (privacy), and the closing chord beside the download.
+The header lists Styles, Install, Shortcuts, Privacy and Source in page order; below 861px it keeps Install
+and Source, and the demo's caption ends with a link to the shortcuts instead. From 601 to 899px the two
+style captures stack at the caption's width (34rem), so their edges line up.
 
-Phones get their own composition: full-width actions, the header keeps Install and Source, the demo
-shows four windows at 12px or larger, captions talk about tapping, and the search and Titles captures
-are cropped from the press kit so their text stays readable.
+Phones get their own composition: full-width actions with "Build it from source" as a plain link under
+them, the header keeps Install and Source, the demo shows four windows at 12px or larger (two by two in
+Thumbnails), captions talk about tapping, and the three captures are cropped from the press kit so their
+text stays readable.
+
+Nothing scrolls sideways with text enlarged to 200% from 320 to 1440px wide, or with WCAG text spacing at
+320px: the header, controls and long words wrap, and the two big headlines are capped at 15vw. "Hold ⌥" and
+"press ⇥" never break; "to see your open windows" may.
+
+On paper the shortcut card prints on one sheet of US Letter or A4, in two columns, with its attribution.
 
 ## Elevation & Depth
 
@@ -206,8 +216,9 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 - **Primary:** ink fill, paper text, 2.875rem high (3rem and full width on phones), 0.6rem radius,
   600 weight at wdth 104. Hover lifts the fill one step and adds a soft shadow; press scales to 0.97.
 - **Quiet:** transparent with a Strong Rule border; hover fills with Panel Stock.
-- On touch screens the primary action is "Send to your Mac" (the share sheet, or copying the link),
-  and Download becomes the quiet button beside it.
+- On touch screens the primary action is "Send to your Mac", and Download becomes the quiet button after
+  it (in that order in the markup too). It opens the share sheet; if sharing fails for any reason but the
+  visitor closing it, it copies the link, and a status line under the buttons says what happened.
 
 ### Keycaps
 - White face (dark #1f1928), 1px edge with a 2px bottom, legend at 0.8em. Pressed: down 1px, bottom
@@ -224,36 +235,57 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   (12px, the system font); the front window has coloured traffic lights, a dark title and a deep
   shadow, the others grey lights, a grey title and a light shadow. The title bar leaves room for the
   lights on the left only. Below 900px only the front window's title shows, because the windows overlap
-  too much for the rest to read. Every window that can come to the front sits where its whole title
+  too much for the rest to read; at any width a background window's title is hidden while another window
+  or the open switcher covers any of it (without JavaScript, only the front title shows). Every window that can come to the front sits where its whole title
   shows, from 320px up; on phones that is the four windows the switcher lists there. Windows are drawn
   at 0.0174 of the plate's width per point (never under 0.17px), 0.03 on phones (never under 0.135px).
-  The desktop stays hidden until its pictures have decoded, so it never shows empty frames.
+  The desktop stays hidden (not only transparent, so nothing in it can take focus) until its pictures
+  have decoded, so it never shows empty frames.
+- The open switcher always sits inside the stage under the status line with at least 8px to spare, at every
+  width from 320 to 2560px and in every style: thumbnails are sized by the height left as well as the width,
+  Titles rows give up padding before the panel grows, and plates from 601 to 720px list the four windows a
+  phone lists, two by two.
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
   from `src/debug/DemoSceneArt.swift`. No animation anywhere: the panel appears 100ms after ⌥⇥, the
   ring jumps, and letting go brings the chosen window to the front.
 - It answers the real chord only while the demo is on screen and focus is on the page or the hero,
-  never plain Tab, and stops after the first plain Tab. Arrows move the selection; Return switches;
-  esc closes and returns focus. Click and tap act on release, so a swipe scrolls.
-- The line across the top of the plate (60px high) reports what happened ("…is in front.") on the left
+  never plain Tab, and stops after the first plain Tab; from then the capsule drops its keycaps and says
+  only "Try it". Every chord starts from the window behind the front one (with ⇧, from the last), even when
+  the panel is already open. ⇧ on its own steps back, Arrows move the selection, Return switches, esc closes
+  and returns focus. Click and tap act on release, so a swipe scrolls.
+- In App Icons the selected window's title has its own lane under its row of icons, as in the app, on a
+  chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it.
+- The hover ring is drawn 0.15em inside its tile, so it never touches the selection ring beside it. Focus
+  rings are drawn on :focus and removed after a click only where :focus-visible is known.
+- The line across the top of the plate (60px high; 72px on touch screens, 58px on phones) reports what happened ("…is in front.") on the left
   and, while the switcher is closed, a capsule at its right end invites a try: the ⌥ and ⇥ keycaps and
   "Try it", or "Tap to open the switcher" on touch screens. Up there it never covers a window and is on
   the first screen wherever the plate's top is; the status text keeps clear of it. On phones (plates up
   to 600px wide) the capsule is centred just under the line instead, above the four windows a phone can
-  switch to. It is dark and translucent (white text at 7:1 or more over what is behind it), 48px high,
-  with 16px text. It goes while the switcher is open, when the line says how to use it, and comes back
+  switch to. It is dark and translucent (white text at 7:1 or more over what is behind it): 40px high with
+  15px text and 10px from the plate's top and right edges, or 48px with 16px text and 12px on touch screens,
+  so its focus ring is always whole. It goes while the switcher is open, when the line says how to use it, and comes back
   600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus).
   Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
-- The one authored motion: once the desktop is ready and the plate is half in view, motion allowed,
-  after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps at 0.8s and 1.5s, and
-  letting go at 2.4s brings the chosen window to the front. It plays once, and not at all if the
-  visitor has already used the demo. With reduced motion or without JavaScript the switcher is shown
-  open and still.
+- The one authored motion: once the desktop is ready and the plate is half in view (95% on plates up to
+  600px wide), motion allowed, after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps
+  at 0.8s and 1.5s, and letting go at 2.4s brings the chosen window to the front. Meanwhile the line
+  describes rather than instructs ("⌥ is held. Each ⇥ moves the ring; letting go switches."). It plays
+  once, and not at all if the visitor has already used the demo; any key, press or focus in the demo from
+  the visitor stops it for good. With reduced motion or without JavaScript the switcher is shown open and
+  still; without JavaScript the caption calls it a picture, and the shortcut card makes no promise to
+  light up.
 
 ### Captures
 - Real screenshots of Kycle 1.0.0 sit on Panel Stock in a hairline frame, light or dark to match the page.
   Search is shown whole; App Icons and Titles are crops at a size where their titles read, in frames of
   the same height that mirror each other: App Icons sits on the paper with the panel's real rounded right
-  end in view and runs off the left, Titles runs off the right and bottom. Phones get tighter crops.
+  end in view and runs off the left, Titles runs off the right and bottom. Phones get tighter crops in
+  14px frames: Search and Titles start at the panel's real top-left corner, 14px in, and run off the right
+  and bottom; App Icons starts at the panel's real top edge, 14px down, and runs off both sides and the
+  bottom (a corner would shrink the selected title past reading). The phone Search crop moves the search
+  field to the middle on its own outline, so no seam shows. A changed image gets a new file name, because
+  images are cached for a week.
 
 ## Do's and Don'ts
 

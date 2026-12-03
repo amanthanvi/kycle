@@ -32,7 +32,7 @@ understands what it does in one screen, trusts it enough to grant Accessibility,
 ## Positioning
 
 Every feature included with no paid tier, trial, licence key or account, under GPL-3.0; no telemetry,
-the only network request is the update check; measured faster than Kycle's code before the speed-up,
+and Kycle talks to GitHub only for updates; measured faster than Kycle's code before the speed-up,
 with 200 synthetic windows. Not affiliated with or endorsed by AltTab.
 
 ## Operating Context
@@ -46,18 +46,24 @@ Visitors on phones cannot install it, so the site offers to send the page to the
 
 Three styles (Thumbnails, App Icons, Titles), light and dark, search by window title or app name, up
 to nine shortcut sets (the second default uses the key above Tab, backtick on a US layout),
-per-shortcut filters (screens: all screens or the screen showing Kycle), window actions from the
-switcher (close, minimize, fullscreen, hide, quit), drag a file onto a thumbnail, imports AltTab's
-settings on first launch. Some kinds of window are left out of the switcher, so the site says "your
+per-shortcut filters (screens: all screens or the screen showing Kycle; minimized and hidden windows and
+apps with no windows: shown, shown at the end or left out; full-screen windows: shown or left out), window
+actions from the switcher (close, minimize, fullscreen, hide, quit), drag a file onto a thumbnail, and on
+first launch imports the AltTab settings it supports (restoring a choice AltTab's trial switched off, if
+the visitor left that setting alone). Thumbnails shows each window's app icon until Screen Recording is
+granted. Some kinds of window are left out of the switcher, so the site says "your
 open windows", not "every window". Signed and notarized, Apple silicon and Intel, macOS 12 or later,
 tested on macOS 27 only.
 
 Updates and privacy, as the site states them: no telemetry, and nothing about use leaves the Mac. By
-default Sparkle checks GitHub once a week and asks before installing; an optional mode installs updates
-on its own; with scheduled checks off, manual checks remain, and reporting a bug from the app checks
-at most once per launch (none if a check already answered since launch; `src/secondary-windows/FeedbackWindow.swift`). GitHub redirects the appcast request to its file host (release-assets.githubusercontent.com).
-The app keeps up to a year of local usage timestamps for its About window and its search tip
-(`src/util/UsageStats.swift`).
+default Sparkle checks GitHub once a week and asks before installing; an optional mode downloads and
+installs updates on its own; with scheduled checks off, manual checks remain, and starting a bug report
+checks if Kycle hasn't checked since it launched (`src/secondary-windows/FeedbackWindow.swift`). Updates
+download from GitHub, which redirects the appcast request to its file host
+(release-assets.githubusercontent.com). "Create GitHub issue" opens GitHub in the browser with the report's
+title and as much of its text as fits in the address, so GitHub receives it before the visitor submits.
+The app keeps timestamps of switcher and search use for the counts in its About window and its shortcut
+hints, and removes entries older than a year when it starts (`src/util/UsageStats.swift`).
 
 ## Brand Commitments
 
@@ -78,9 +84,10 @@ The app keeps up to a year of local usage timestamps for its About window and it
   switcher appears" at zero and no search typed (`@0/nosearch`): 5.45 in Thumbnails, 6.14 in App Icons,
   6.92 in Titles (the page says 5.4 to 6.9, rounded to 5-7x). The default scenarios (100 ms delay, each run
   also types a search): first frame 1.49 in Thumbnails, 1.44 in Titles, 1.34 in App Icons (the page says
-  1.3 to 1.5 at the default delay); search keystroke to filtered frame 1.97 in App Icons, 3.31 in
+  1.3 to 1.5 times faster at the default delay, with a search typed); search keystroke to filtered frame 1.97 in App Icons, 3.31 in
   Thumbnails, 5.83 in Titles (2.0, 3.3 and 5.8, rounded to 2-6x). The setting's label in the app is
-  "Delay before the switcher appears"; nothing in the app calls it "Show after".
+  "Delay before the switcher appears"; nothing in the app calls it "Show after". The figures are medians
+  of the opens after the first open, and the page says so.
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
   `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
   (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.
