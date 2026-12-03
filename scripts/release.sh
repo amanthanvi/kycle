@@ -93,19 +93,30 @@ first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' 
 # skip-worktree; it trusts a clean filter, which attributes from outside the commit can set up to make an
 # edited file read as unchanged; and it skips ignored files, which the build can still read where it takes
 # whatever a folder holds:
-# SwiftPM compiles every source under vendor/Sparkle and vendor/ShortcutRecorder; resources/ has a folder
-# reference and asset catalogs; a header beside an importing file shadows one elsewhere (src/, and the top
-# level, where alt-tab-macos-Bridging-Header.h imports ObjCExceptionCatcher.h); config/ holds the
-# xcconfigs; and a scheme in the project's ignored xcuserdata/ can stand in for the shared Release scheme.
+# - vendor/: SwiftPM compiles every source under vendor/Sparkle and vendor/ShortcutRecorder, and
+#   copy_sparkle_helpers.sh copies vendor/Sparkle/Helpers/Updater.app whole with cp -R;
+# - resources/ has a folder reference and asset catalogs, src/ headers (one beside an importing file shadows
+#   one elsewhere), config/ the xcconfigs;
+# - the top level holds alt-tab-macos-Bridging-Header.h, so a header there shadows the ObjCExceptionCatcher.h
+#   it imports and can include anything else. Headers, module maps and API notes are refused there, and C,
+#   Objective-C and Swift sources in case the tracked project names one; nothing else there is read by the
+#   build, such as the codesign.* files scripts/codesign/setup_local.sh leaves;
+# - in alt-tab-macos.xcodeproj, a scheme in the ignored xcuserdata/ can stand in for the shared Release
+#   scheme. The rest of what Xcode writes there (scheme order and visibility, window state,
+#   IDEWorkspaceChecks.plist) holds no build settings.
 # Not scanned: build/ and DerivedData/, which hold outputs, and scripts/, of which the build runs only the
 # tracked copy_sparkle_helpers.sh. config/local.xcconfig is allowed: the check before the build lets it
 # set only CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM. So are the .DS_Store files Finder leaves in any folder
 # it shows, except under vendor/: nothing compiles them and Xcode's copy of a folder reference leaves them
-# out, but copy_sparkle_helpers.sh copies vendor/Sparkle/Helpers/Updater.app whole with cp -R.
+# out, but cp -R doesn't.
+# Not covered: a filter named by the tracked .gitattributes and defined in local config (Kycle's names only
+# a diff driver, which status doesn't use), an fsmonitor hook that leaves changes out, and what the build
+# reads from outside the checkout.
 require_no_hidden_build_inputs() {
     local hidden attributes
     # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S.
-    hidden="$(git ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" || die "could not list the tracked files"
+    hidden="$(git -c core.quotePath=false ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" \
+        || die "could not list the tracked files"
     [ -z "$hidden" ] || die "git is set to ignore changes to these tracked files (assume-unchanged or skip-worktree)," \
         "so the clean-tree check can't see them: $(first_few "$hidden"). Clear that with" \
         "git update-index --no-assume-unchanged --no-skip-worktree <file>"
@@ -115,8 +126,12 @@ require_no_hidden_build_inputs() {
         [ ! -s "$attributes" ] || die "git reads attributes from $attributes, which is not part of the commit, and they" \
             "could set a filter that makes an edited file read as unchanged; empty it (or unset core.attributesFile) to release"
     done
-    hidden="$( { git ls-files --others --ignored --exclude-standard -- alt-tab-macos.xcodeproj config resources src vendor \
-                 && git ls-files --others --ignored --exclude-standard --directory | awk '!/\//'; } \
+    # core.quotePath=false: paths as written, not quoted and escaped, for the comparisons below.
+    hidden="$( { git -c core.quotePath=false ls-files --others --ignored --exclude-standard -- config resources src vendor \
+                 && git -c core.quotePath=false ls-files --others --ignored --exclude-standard -- alt-tab-macos.xcodeproj \
+                     | awk 'tolower($0) ~ /[.]xcscheme$/' \
+                 && git -c core.quotePath=false ls-files --others --ignored --exclude-standard --directory \
+                     | awk '!/\// && (tolower($0) ~ /[.](h|hh|hpp|hxx|inc|modulemap|apinotes|c|cc|cpp|cxx|m|mm|swift)$/ || tolower($0) == "module.map")'; } \
         | awk '$0 != "config/local.xcconfig" && !($0 ~ /(^|\/)[.]DS_Store$/ && $0 !~ /^vendor\//)')" \
         || die "could not list the ignored files"
     [ -z "$hidden" ] || die "these files are ignored by git but sit where the build reads its sources, so a release could" \

@@ -343,6 +343,10 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         for path, rules in (('vendor/Sparkle/Sources/Sparkle/Extra.m', '.git/info/exclude'),
                             ('src/Extra.h', 'core.excludesFile'),
                             ('ObjCExceptionCatcher.h', '.git/info/exclude'),
+                            ('module.modulemap', 'core.excludesFile'),
+                            ('Extra.swift', '.git/info/exclude'),
+                            # Named as written, not quoted.
+                            ('Ünïcode.h', 'core.excludesFile'),
                             ('resources/native-illustrations/extra.svg', 'core.excludesFile'),
                             ('config/extra.xcconfig', '.git/info/exclude'),
                             ('alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/Release.xcscheme', '.git/info/exclude'),
@@ -366,9 +370,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                     rules_file.write_text('')
 
     def test_ignored_files_the_build_does_not_read(self):
-        (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n/DerivedData/\n__pycache__/\n.DS_Store\n')
+        (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n/DerivedData/\n__pycache__/\n.DS_Store\n'
+                                                     'codesign.*\nxcuserdata/\nIDEWorkspaceChecks.plist\n')
         for path in ('config/local.xcconfig', 'DerivedData/Build/x.o', 'scripts/__pycache__/x.pyc', 'build/other/x',
-                     '.DS_Store', 'src/.DS_Store', 'resources/native-illustrations/.DS_Store'):
+                     '.DS_Store', 'src/.DS_Store', 'resources/native-illustrations/.DS_Store', 'src/Ünïcode/.DS_Store',
+                     # What scripts/codesign/setup_local.sh leaves.
+                     'codesign.conf', 'codesign.crt', 'codesign.key', 'codesign.p12',
+                     # What Xcode writes when the project is opened.
+                     'alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/xcschememanagement.plist',
+                     'alt-tab-macos.xcodeproj/project.xcworkspace/xcuserdata/me.xcuserdatad/UserInterfaceState.xcuserstate',
+                     'alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist'):
             (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / path).write_text('extra\n')
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
