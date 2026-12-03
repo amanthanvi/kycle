@@ -16,7 +16,7 @@
   @media (forced-colors: active) { .plate #t-budget { outline-color: Highlight; box-shadow: none; } }
 }
 @supports not (width: 1cqi) {
-  @media (max-width: 640px) {
+  @media (max-width: 819px) {
     .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
   }
 }

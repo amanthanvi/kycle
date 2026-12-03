@@ -753,6 +753,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 }
 
 @media (forced-colors: active) {
+  /* App Icons' ring round the panel loses its dark bands here, so a Canvas band backs it over the artwork. */
+  @supports selector(:has(*)) {
+    .switcher[data-style="app-icons"]:has(.tiles:focus-visible:not(.is-pointer))::after { content: ""; position: absolute; inset: -7px; border: 7px solid Canvas; border-radius: calc(1.85em + 7px); pointer-events: none; }
+  }
   .tile.is-selected { outline-color: Highlight; box-shadow: none; }
   .switcher, .key, .seg button[aria-checked="true"] { forced-color-adjust: auto; }
   .seg button[aria-checked="true"] { border-color: Highlight; color: Highlight; }
