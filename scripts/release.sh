@@ -35,6 +35,8 @@ SPARKLE_KEY_ACCOUNT="kycle"
 # before the first release are build 12.0.0, so 1.0.0 has to be above that for the updater to offer it.
 BUILD_MAJOR_OFFSET=12
 
+# CDPATH would send a relative cd, this one or one below, to another folder (and print it).
+unset CDPATH
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
@@ -528,8 +530,9 @@ TAG_NOTE=""
 FAILURE_NOTE=""
 cleanup() {
     local status=$?
-    [ -z "$SCRATCH" ] || rm -rf "$SCRATCH"
-    [ "$LOCKED" = no ] || rm -rf "$LOCK"
+    # || true: under set -e, bash 3.2 ends the trap at a failed command, which would leave the lock and the note.
+    [ -z "$SCRATCH" ] || rm -rf "$SCRATCH" || true
+    [ "$LOCKED" = no ] || rm -rf "$LOCK" || true
     # Last, and unable to end the trap: after a hangup, stderr may be gone.
     if [ "$status" -ne 0 ] && [ -n "$FAILURE_NOTE" ]; then printf '%s\n' "$FAILURE_NOTE" >&2 || true; fi
 }
@@ -626,7 +629,7 @@ check_export "Something changed the export during the build, and the build may h
     ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/ \
     ./vendor/Sparkle/.swiftpm/ ./vendor/Sparkle/.swiftpm/xcode/ ./vendor/ShortcutRecorder/.swiftpm/ ./vendor/ShortcutRecorder/.swiftpm/xcode/
 if [ ${#LOCAL_SETTINGS[@]} -gt 0 ]; then
-    [ "$(shasum -a 256 < "$EXPORT/config/local.xcconfig")" = "$LOCAL_SETTINGS_SUM" ] \
+    { [ -f "$EXPORT/config/local.xcconfig" ] && [ "$(shasum -a 256 < "$EXPORT/config/local.xcconfig")" = "$LOCAL_SETTINGS_SUM" ]; } \
         || die "the export's copy of config/local.xcconfig is not as it was checked before the build. Something changed it" \
             "during the build, and the build may have read the change"
 fi

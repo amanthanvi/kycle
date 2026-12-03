@@ -213,6 +213,14 @@ case "$call" in
         if [ "$tag $repo $draft $target" != "v1.1.0 github.com/amanthanvi/kycle yes $("$REAL_GIT" -C "$FIXTURE/repo" rev-parse HEAD)" ]; then
             echo "unexpected release create: $tag $repo $draft $target" >&2; exit 1
         fi
+        # A folder in the scratch folder, or the lock, that the cleanup can't remove.
+        for kind in scratch lock; do
+            [ -f "$FIXTURE/unremovable-$kind" ] || continue
+            if [ "$kind" = lock ]; then folder="$FIXTURE/repo/build/release/lock"; else
+                folder="$(ls -d "$FIXTURE"/repo/build/release/scratch.*)/stuck"; mkdir "$folder"; touch "$folder/file"; fi
+            chmod 500 "$folder"
+            echo "$folder" >> "$FIXTURE/unremovable"
+        done
         if [ -f "$FIXTURE/create-fails" ]; then echo 'HTTP 502: Bad Gateway' >&2; exit 1; fi
         mkdir "$FIXTURE/uploaded"
         while IFS= read -r asset; do [ -z "$asset" ] || cp "$asset" "$FIXTURE/uploaded/"; done <<< "$assets"
@@ -765,17 +773,45 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
                 self.assert_refused(self.release(), f'the export of commit {self.commit} holds paths that the commit '
                                     f"doesn't: {shown} (1 in all)")
 
+    def test_settings_check_reads_the_exports_copy(self):
+        # A cp that adds a third setting to the copy it writes into the export: the check must read that copy, which
+        # is what the build reads, not the checkout's file.
+        self.commit_sources()
+        (self.repo / 'config/local.xcconfig').write_text('DEVELOPMENT_TEAM = TEAMID\n', encoding='utf-8')
+        self.write_tool('cp', r'''
+/bin/cp "$@"
+case "${@: -1}" in */export/config/local.xcconfig) printf 'OTHER_SWIFT_FLAGS = -DEXTRA\n' >> "${@: -1}" ;; esac
+''')
+        self.record_builds()
+        self.assert_refused(self.release(), 'config/local.xcconfig sets more than CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM '
+                            '(OTHER_SWIFT_FLAGS)')
+        self.assertFalse((self.root / 'build-folder').exists())
+
+    def test_cdpath_does_not_move_the_run(self):
+        # With CDPATH set, a relative cd goes to the first folder in it that has the name, and prints its path.
+        self.commit_sources()
+        decoy = self.root / 'decoy'
+        (decoy / 'scripts').mkdir(parents=True)
+        (decoy / '.git/objects').mkdir(parents=True)
+        self.env['CDPATH'] = str(decoy)
+        self.record_builds()
+        result = self.release()
+        self.assert_built_from_the_commit(result)
+        self.assertNotIn(str(decoy), result.stdout + result.stderr)
+
     def test_local_settings_changed_during_the_build(self):
         # The copy in the export is checked before the build, and must still be that after it.
         self.commit_sources()
         (self.repo / 'config/local.xcconfig').write_text('DEVELOPMENT_TEAM = TEAMID\n', encoding='utf-8')
         for during_build in ('printf "OTHER_SWIFT_FLAGS = -DEXTRA\\n" >> config/local.xcconfig',
-                             'printf "DEVELOPMENT_TEAM = OTHER\\n" > config/local.xcconfig'):
+                             'printf "DEVELOPMENT_TEAM = OTHER\\n" > config/local.xcconfig', 'rm config/local.xcconfig'):
             with self.subTest(during_build=during_build):
                 self.record_builds(during_build)
-                self.assert_refused(self.release(), "the export's copy of config/local.xcconfig is not as it was checked "
+                result = self.release()
+                self.assert_refused(result, "the export's copy of config/local.xcconfig is not as it was checked "
                                     'before the build. Something changed it during the build, and the build may have read '
                                     'the change')
+                self.assertNotIn('No such file', result.stderr)
         # Allowed as a file only.
         self.record_builds('rm config/local.xcconfig && mkdir config/local.xcconfig')
         self.assert_refused(self.release(), f"the export of commit {self.commit} holds paths that the commit doesn't: "
@@ -1111,6 +1147,22 @@ exec '{fixture}' "$@"
         result = self.release('--publish')
         self.assert_refused(result, 'HTTP 502: Bad Gateway')
         self.assert_note(result, pending_note())
+
+    def test_cleanup_goes_on_past_a_folder_it_cannot_remove(self):
+        # Under set -e, bash 3.2 ends the EXIT trap at a failed command: the lock would stay and the note go unprinted.
+        for kind in ('scratch', 'lock'):
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.simulate_verified_build()
+                (self.root / 'create-fails').touch()
+                (self.root / f'unremovable-{kind}').touch()
+                stuck = self.root / 'unremovable'
+                self.addCleanup(lambda stuck=stuck: [os.chmod(line, 0o700) for line in stuck.read_text(encoding='utf-8').split()])
+                result = self.release('--publish')
+                self.assert_refused(result, 'HTTP 502: Bad Gateway')
+                self.assert_note(result, pending_note())
+                if kind == 'scratch':
+                    self.assertFalse((self.repo / 'build/release/lock').exists())
 
     def test_cleans_up_when_the_note_cannot_be_printed(self):
         # After a hangup the terminal, and with it stderr, may be gone.
