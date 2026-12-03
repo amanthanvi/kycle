@@ -256,20 +256,20 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertNil(SettingsSearchHighlight.targetOrPlace(nil, for: NSButton(), texts: [""]))
     }
 
-    /// A click on the sidebar row already selected brings its first match back while a query is active. Not with no
-    /// query, not for a click on another row (the selection change scrolls), one that cleared the selection, or one
-    /// below the rows.
+    /// A click released on the sidebar row selected once it is over brings its first match back while a query is
+    /// active. Not with no query, not for a click released on a row that is not the selected one or below the rows,
+    /// and not in a sidebar the query left with no rows.
     func testAClickOnTheSelectedSidebarRowBringsTheFirstMatchBack() {
-        func scrolls(_ clicked: Int, _ before: Int, _ after: Int, _ query: String) -> Bool {
-            SettingsSectionSearchContent.reselectionScrollsToFirstMatch(clickedRow: clicked, selectedRowBefore: before,
-                                                                        selectedRowAfter: after, query: query)
+        func scrolls(_ clicked: Int, _ selected: Int, _ query: String) -> Bool {
+            SettingsSectionSearchContent.clickScrollsToFirstMatch(clickedRow: clicked, selectedRow: selected,
+                                                                  query: query)
         }
-        XCTAssertTrue(scrolls(2, 2, 2, "anim"))
-        XCTAssertFalse(scrolls(2, 2, 2, ""), "no query: nothing, as on main")
-        XCTAssertFalse(scrolls(2, 2, 2, "  "), "a blank query is no query")
-        XCTAssertFalse(scrolls(3, 2, 3, "anim"), "another row: the selection change scrolls")
-        XCTAssertFalse(scrolls(2, 2, -1, "anim"), "the click cleared the selection")
-        XCTAssertFalse(scrolls(-1, 2, 2, "anim"), "below the rows")
+        XCTAssertTrue(scrolls(2, 2, "anim"))
+        XCTAssertFalse(scrolls(2, 2, ""), "no query: nothing, as on main")
+        XCTAssertFalse(scrolls(2, 2, "  "), "a blank query is no query")
+        XCTAssertFalse(scrolls(3, 2, "anim"), "released on a row that is not the selected one")
+        XCTAssertFalse(scrolls(-1, 2, "anim"), "released below the rows")
+        XCTAssertFalse(scrolls(-1, -1, "anim"), "no rows: a click arrives on row -1 with none selected")
     }
 
     private func target(for label: NSTextField) -> SettingsSearchHighlightTarget {

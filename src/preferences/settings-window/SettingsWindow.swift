@@ -133,10 +133,7 @@ private final class SettingsFlippedView: NSView {
 private final class SidebarTableView: NSTableView {
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
-        let selectedRowBefore = selectedRow
         super.mouseDown(with: event)
-        let clickedRow = row(at: convert(event.locationInWindow, from: nil))
-        (window as? SettingsWindow)?.sidebarClicked(row: clickedRow, selectedRowBefore: selectedRowBefore)
     }
 
     // Here and in `SidebarSearchField`: AppKit's own walker would find the inner parts of the search field, the
@@ -403,6 +400,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         sidebarTableView.style = .sourceList
         sidebarTableView.delegate = self
         sidebarTableView.dataSource = self
+        sidebarTableView.target = self
+        sidebarTableView.action = #selector(sidebarClicked(_:))
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(rawValue: "SettingsSidebarColumn"))
         column.resizingMask = .autoresizingMask
         sidebarTableView.addTableColumn(column)
@@ -1175,14 +1174,22 @@ extension SettingsWindow: NSTableViewDataSource, NSTableViewDelegate {
         return cell
     }
 
-    /// From `SidebarTableView.mouseDown`: a click on the row already selected sends no selection change, so it is
-    /// handled here (`SettingsSectionSearchContent.reselectionScrollsToFirstMatch`).
-    fileprivate func sidebarClicked(row: Int, selectedRowBefore: Int) {
-        let scrolls = SettingsSectionSearchContent.reselectionScrollsToFirstMatch(
-            clickedRow: row, selectedRowBefore: selectedRowBefore, selectedRowAfter: sidebarTableView.selectedRow,
-            query: searchQuery)
+    /// The sidebar's action, sent when a click is released, with `clickedRow` the row it was released on (-1 below the
+    /// rows): a click on the row already selected sends no selection change, so it is handled here
+    /// (`SettingsSectionSearchContent.clickScrollsToFirstMatch`).
+    @objc private func sidebarClicked(_ sender: NSTableView) {
+        let row = sender.clickedRow
+        let scrolls = SettingsSectionSearchContent.clickScrollsToFirstMatch(
+            clickedRow: row, selectedRow: sender.selectedRow, query: searchQuery)
         guard scrolls, row < visibleSections.count else { return }
         selectSection(visibleSections[row], scroll: true, selectInSidebar: false)
+    }
+
+    /// A Cmd-click on the selected row keeps it selected, so a shown section always has its row selected. Not
+    /// `allowsEmptySelection = false`: with it, `reloadData` selects the first row and posts a selection change, which
+    /// would make `applySearch` keep that row's section rather than the one selected.
+    func tableView(_ tableView: NSTableView, selectionIndexesForProposedSelection proposed: IndexSet) -> IndexSet {
+        proposed.isEmpty ? tableView.selectedRowIndexes : proposed
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
