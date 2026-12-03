@@ -975,7 +975,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         guard let section = sections.first(where: { $0.id == sectionId }) else { return }
         if !visibleSections.contains(where: { $0.id == sectionId }) {
             searchField.stringValue = ""
-            applySearch("")
+            applySearch("", scroll: false)
         }
         selectSection(section, scroll: true)
     }
@@ -1077,7 +1077,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         lastContentScrollY = targetY
     }
 
-    private func applySearch(_ query: String) {
+    /// `scroll: false` when the caller selects and scrolls to a section of its own right after (`navigateToSection`).
+    private func applySearch(_ query: String, scroll: Bool = true) {
         searchQuery = query
         Popover.shared.updateSearchContext(query) { query, text in
             SettingsSearch.match(query, in: text)?.ranges ?? []
@@ -1103,7 +1104,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             sidebarTableView.deselectAll(nil)
             return
         }
-        selectSection(visibleSections.first { $0.id == selectedSectionId } ?? visibleSections[0], scroll: true)
+        selectSection(visibleSections.first { $0.id == selectedSectionId } ?? visibleSections[0], scroll: scroll)
     }
 
     override func close() {
