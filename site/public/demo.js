@@ -3,29 +3,124 @@
   const root = document.documentElement;
   root.classList.add("js");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const touch = matchMedia("(hover: none) and (pointer: coarse)");
 
   const header = document.querySelector(".top");
   const onScroll = () => header.classList.toggle("is-stuck", scrollY > 8);
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // The demo switcher. Like the app, a selection change is instant: the ring moves, nothing else does.
-  const figure = document.querySelector(".plate-figure");
-  const panel = figure && figure.querySelector(".switcher");
-  if (panel) {
+  // A keycap for the status line, built the way the page writes them.
+  const cap = (symbol, name) => {
+    const k = document.createElement("kbd");
+    k.className = "key";
+    if (symbol) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("aria-hidden", "true");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", `#k-${symbol}`);
+      svg.append(use);
+      const label = document.createElement("span");
+      label.className = "sr-only";
+      label.textContent = name;
+      k.append(svg, label);
+    } else {
+      k.classList.add("key-word");
+      k.textContent = name;
+    }
+    return k;
+  };
+  const OPT = () => cap("option", "Option");
+  const TAB = () => cap("tab", "Tab");
+  const RET = () => cap("return", "Return");
+  const ESC = () => cap(null, "esc");
+
+  // On a phone or tablet the download goes nowhere useful, so offer to send the page to a Mac first.
+  const shareUrl = "https://kycle.app/";
+  const canShare = typeof navigator.share === "function" || !!(navigator.clipboard && navigator.clipboard.writeText);
+  const gets = [...document.querySelectorAll("[data-get]")];
+  const applyTouch = () => {
+    const on = touch.matches && canShare;
+    gets.forEach((g) => {
+      const share = g.querySelector("[data-share]");
+      const download = g.querySelector("[data-download]");
+      const note = g.querySelector("[data-share-note]");
+      share.hidden = !on;
+      download.classList.toggle("btn-quiet", on);
+      if (note) note.hidden = !on;
+    });
+  };
+  gets.forEach((g) => {
+    const share = g.querySelector("[data-share]");
+    const label = share.lastChild;
+    const text = label.textContent;
+    share.addEventListener("click", async () => {
+      if (typeof navigator.share === "function") {
+        try { await navigator.share({ title: "Kycle", text: "Kycle, a free window switcher for macOS", url: shareUrl }); } catch (e) { /* dismissed */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        label.textContent = "Link copied";
+      } catch (e) {
+        label.textContent = "kycle.app";
+      }
+      setTimeout(() => { label.textContent = text; }, 2400);
+    });
+  });
+  applyTouch();
+  touch.addEventListener("change", applyTouch);
+
+  // The demo: a small desktop with the switcher over it. Like the app, nothing animates: the panel appears
+  // 100 ms after the chord, the ring jumps, and on release the chosen window is simply in front.
+  const demo = document.querySelector(".demo");
+  const plate = demo && demo.querySelector(".plate");
+  if (plate) {
+    const panel = plate.querySelector(".switcher");
     const list = panel.querySelector(".tiles");
+    const hit = plate.querySelector(".desk-hit");
+    const bar = demo.querySelector(".demo-bar");
+    const status = plate.querySelector(".demo-status");
+    const iconsTitle = panel.querySelector(".icons-title");
+    const hero = document.querySelector(".hero");
     const tiles = [...list.querySelectorAll(".tile")];
-    const status = document.getElementById("demo-status");
-    const visible = () => tiles.filter((t) => t.offsetParent !== null);
-    let selected = tiles.find((t) => t.classList.contains("is-selected")) || tiles[0];
+    const desk = new Map([...plate.querySelectorAll(".dwin")].map((w) => [w.dataset.win, w]));
+    const titleOf = (t) => t.querySelector(".tile-title").textContent;
+    const heroKeys = Object.fromEntries([...document.querySelectorAll(".hero-title [data-key]")].map((k) => [k.dataset.key, k]));
+    const press = (key, down) => heroKeys[key] && heroKeys[key].classList.toggle("is-down", down);
+
+    let order = tiles.map((t) => t.dataset.win);
+    let selected = tiles.find((t) => t.classList.contains("is-selected")) || tiles[1];
+    let state = "open";
+    let mode = "pointer";
+    let holding = false;
+    let showTimer = 0;
+    let returnFocus = null;
+    let plainTabSeen = false;
+    let intro = [];
 
     list.tabIndex = 0;
     list.setAttribute("role", "listbox");
-    list.setAttribute("aria-label", "Demo switcher, open windows");
+    list.setAttribute("aria-label", "Open windows in the demo switcher");
+    list.setAttribute("aria-describedby", "demo-status");
     tiles.forEach((t) => {
       t.setAttribute("role", "option");
-      t.setAttribute("aria-label", `${t.querySelector(".tile-title").textContent}, ${t.dataset.app}`);
+      t.setAttribute("aria-label", `${titleOf(t)}, ${t.dataset.app}`);
     });
+
+    const visible = () => [...list.children].filter((t) => t.offsetParent !== null);
+
+    const placeIconsTitle = () => {
+      if (panel.dataset.style !== "app-icons" || state !== "open") return;
+      iconsTitle.textContent = titleOf(selected);
+      const p = panel.getBoundingClientRect();
+      const r = selected.getBoundingClientRect();
+      const w = iconsTitle.offsetWidth;
+      const pad = parseFloat(getComputedStyle(panel).fontSize) * 0.9;
+      const left = Math.min(Math.max(r.left - p.left + r.width / 2 - w / 2, pad), p.width - pad - w);
+      iconsTitle.style.left = `${left}px`;
+      iconsTitle.style.top = `${r.bottom - p.top + 2}px`;
+    };
 
     const select = (tile) => {
       if (!tile) return;
@@ -35,9 +130,70 @@
       tile.classList.add("is-selected");
       tile.setAttribute("aria-selected", "true");
       list.setAttribute("aria-activedescendant", tile.id);
+      placeIconsTitle();
     };
     tiles.forEach((t) => t.setAttribute("aria-selected", String(t === selected)));
     select(selected);
+
+    // Most recently used first, as the app orders them; the first one is the window in front.
+    const applyOrder = () => {
+      order.forEach((id, i) => {
+        list.append(tiles.find((t) => t.dataset.win === id));
+        const w = desk.get(id);
+        w.style.zIndex = String(order.length - i);
+        w.classList.toggle("is-front", i === 0);
+      });
+    };
+    applyOrder();
+
+    const say = (parts, live = true) => {
+      status.setAttribute("aria-live", live ? "polite" : "off");
+      const line = document.createElement("span");
+      line.append(...parts.map((p) => (typeof p === "function" ? p() : p)));
+      status.replaceChildren(line);
+    };
+    const idleLine = () => (touch.matches
+      ? ["Tap the desktop to open the switcher."]
+      : ["Hold ", OPT, " and press ", TAB, " to open the switcher, or click the desktop."]);
+    const openLine = () => {
+      if (touch.matches) return ["Tap a window to switch to it."];
+      if (mode === "chord") return ["Press ", TAB, " to move along, and let go of ", OPT, " to switch."];
+      return ["Click a window, or use the arrow keys and ", RET, ". ", ESC, " closes it."];
+    };
+    const frontLine = (title, yourTurn) => [`“${title}” is in front. `, ...(touch.matches
+      ? ["Tap to switch again."]
+      : yourTurn ? ["Your turn: hold ", OPT, " and press ", TAB, "."] : ["Hold ", OPT, " and press ", TAB, " to switch again."])];
+
+    const show = (how) => {
+      mode = how;
+      state = "open";
+      plate.dataset.state = "open";
+      hit.hidden = true;
+      placeIconsTitle();
+      if (how !== "intro") say(openLine());
+    };
+    const hide = () => {
+      state = "closed";
+      holding = false;
+      clearTimeout(showTimer);
+      const listHadFocus = document.activeElement === list;
+      plate.dataset.state = "closed";
+      hit.hidden = false;
+      if (listHadFocus) (returnFocus && returnFocus.isConnected && returnFocus.offsetParent !== null ? returnFocus : hit).focus({ preventScroll: true });
+    };
+    const switchTo = (tile, yourTurn = false) => {
+      const id = tile.dataset.win;
+      order = [id, ...order.filter((x) => x !== id)];
+      applyOrder();
+      hide();
+      say(frontLine(titleOf(tile), yourTurn), !yourTurn);
+    };
+    const cancel = () => {
+      hide();
+      say(["Closed without switching. ", ...idleLine()]);
+    };
+    // Opening selects the window behind the front one, as ⌥⇥ does.
+    const selectSecond = () => { const v = visible(); select(v[1] || v[0]); };
 
     const step = (by) => {
       const v = visible();
@@ -54,111 +210,209 @@
         return dir > 0 ? b.top >= r.bottom - 2 : b.bottom <= r.top + 2;
       });
       if (!rows.length) return step(dir);
-      const edge = dir > 0 ? Math.min(...rows.map((t) => t.getBoundingClientRect().top)) : Math.max(...rows.map((t) => t.getBoundingClientRect().top));
+      const tops = rows.map((t) => t.getBoundingClientRect().top);
+      const edge = dir > 0 ? Math.min(...tops) : Math.max(...tops);
       const row = rows.filter((t) => Math.abs(t.getBoundingClientRect().top - edge) < 4);
-      row.sort((a, b) => {
-        const ca = a.getBoundingClientRect(), cb = b.getBoundingClientRect();
-        return Math.abs(ca.left + ca.width / 2 - cx) - Math.abs(cb.left + cb.width / 2 - cx);
-      });
+      const dist = (t) => { const b = t.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - cx); };
+      row.sort((a, b) => dist(a) - dist(b));
       select(row[0]);
     };
+    const arrow = (key) => {
+      const grid = panel.dataset.style !== "titles";
+      if (key === "ArrowRight") return grid ? step(1) : undefined;
+      if (key === "ArrowLeft") return grid ? step(-1) : undefined;
+      if (key === "ArrowDown") return grid ? vertical(1) : step(1);
+      if (key === "ArrowUp") return grid ? vertical(-1) : step(-1);
+    };
+
+    // One authored moment: the headline's keys press themselves and the switch completes, once, on load.
+    const stopIntro = () => {
+      if (!intro.length) return;
+      intro.forEach(clearTimeout);
+      intro = [];
+      press("Alt", false);
+      press("Tab", false);
+      if (state === "open") { mode = "pointer"; say(openLine()); }
+    };
+    const playIntro = () => {
+      const at = (ms, fn) => intro.push(setTimeout(fn, ms));
+      at(0, () => { press("Alt", true); press("Tab", true); selectSecond(); mode = "chord"; say(openLine(), false); });
+      at(100, () => show("intro"));
+      at(140, () => press("Tab", false));
+      at(560, () => { press("Tab", true); step(1); });
+      at(700, () => press("Tab", false));
+      at(1000, () => { press("Tab", true); step(1); });
+      at(1140, () => press("Tab", false));
+      at(1700, () => { intro = []; press("Alt", false); switchTo(selected, true); });
+    };
+
+    // The real chord: ⌥ held and ⇥ pressed, only while the demo is on screen and focus is not somewhere
+    // else on the page. Plain Tab always moves focus; after the first plain Tab the page stops answering
+    // ⌥⇥ too, because Safari uses it to move between links.
+    const plateInView = () => {
+      const r = plate.getBoundingClientRect();
+      const seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      return seen >= r.height * 0.4;
+    };
+    const chordAllowed = () => {
+      const a = document.activeElement;
+      return !plainTabSeen && plateInView() && (!a || a === document.body || hero.contains(a));
+    };
+    const chordTab = (back) => {
+      stopIntro();
+      if (holding) return step(back ? -1 : 1);
+      holding = true;
+      if (state === "open") { mode = "chord"; step(back ? -1 : 1); say(openLine()); return; }
+      selectSecond();
+      clearTimeout(showTimer);
+      showTimer = setTimeout(() => { if (holding) show("chord"); }, 100);
+    };
+
+    addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey) return;
+      if (e.key === "Tab") {
+        if (e.altKey && (holding || chordAllowed())) { e.preventDefault(); chordTab(e.shiftKey); return; }
+        if (!e.altKey) plainTabSeen = true;
+        return;
+      }
+      if (holding) {
+        if (e.key.startsWith("Arrow")) { e.preventDefault(); if (state === "open") arrow(e.key); return; }
+        if (e.key === "Enter") { e.preventDefault(); switchTo(selected); return; }
+        if (e.key === "Escape") { e.preventDefault(); cancel(); return; }
+        return;
+      }
+      if (e.key === "Escape" && state === "open" && demo.contains(document.activeElement)) { e.preventDefault(); stopIntro(); cancel(); }
+    });
+    addEventListener("keyup", (e) => {
+      if (e.key !== "Alt" || !holding) return;
+      holding = false;
+      clearTimeout(showTimer);
+      switchTo(selected);
+    });
+    addEventListener("blur", () => { if (holding) cancel(); });
 
     list.addEventListener("keydown", (e) => {
-      if (e.metaKey || e.ctrlKey) return;
-      const style = panel.dataset.style;
-      const horizontal = style !== "titles";
-      switch (e.key) {
-        case "Tab": e.preventDefault(); step(e.shiftKey ? -1 : 1); break;
-        case "ArrowRight": if (horizontal) { e.preventDefault(); step(1); } break;
-        case "ArrowLeft": if (horizontal) { e.preventDefault(); step(-1); } break;
-        case "ArrowDown": e.preventDefault(); horizontal ? vertical(1) : step(1); break;
-        case "ArrowUp": e.preventDefault(); horizontal ? vertical(-1) : step(-1); break;
-        case "Enter": e.preventDefault(); status.textContent = `${selected.querySelector(".tile-title").textContent} would come to the front.`; break;
-        case "Escape": e.preventDefault(); list.blur(); status.textContent = "Left the demo switcher."; break;
-      }
-    });
-    list.addEventListener("pointerdown", (e) => {
-      const t = e.target.closest(".tile");
-      if (t) select(t);
+      if (holding || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key.startsWith("Arrow")) { e.preventDefault(); stopIntro(); arrow(e.key); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); const v = visible(); select(e.key === "Home" ? v[0] : v[v.length - 1]); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stopIntro(); switchTo(selected); }
     });
 
-    // Controls: style, theme and accent, the choices the app offers in Settings and System Settings.
-    const controls = figure.querySelector(".demo-controls");
-    controls.hidden = false;
-    figure.querySelector(".caption-static").hidden = true;
-    figure.querySelector(".caption-live").hidden = false;
-    const pageDark = matchMedia("(prefers-color-scheme: dark)");
+    // Pointer and touch act on click, so a swipe that starts on a window scrolls the page instead.
+    plate.addEventListener("click", (e) => {
+      if (e.target === hit) {
+        stopIntro();
+        returnFocus = hit;
+        selectSecond();
+        show("pointer");
+        list.focus({ preventScroll: true });
+        return;
+      }
+      if (state !== "open") return;
+      const t = e.target.closest(".tile");
+      if (t) { stopIntro(); select(t); switchTo(t); return; }
+      if (!e.target.closest(".switcher")) { stopIntro(); cancel(); }
+    });
+    plate.addEventListener("pointerdown", stopIntro);
+
+    // The app's own choices: style and accent. Changing one shows the switcher, so the change is visible.
     const radio = (group, attr, apply) => {
       const buttons = [...group.querySelectorAll("button")];
       const set = (b) => {
         buttons.forEach((x) => { x.setAttribute("aria-checked", String(x === b)); x.tabIndex = x === b ? 0 : -1; });
         apply(b.dataset[attr]);
+        stopIntro();
+        if (state !== "open") { returnFocus = b; selectSecond(); show("pointer"); }
+        if (selected.offsetParent === null) selectSecond();
+        placeIconsTitle();
       };
-      buttons.forEach((b) => b.addEventListener("click", () => set(b)));
+      buttons.forEach((b) => {
+        b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1;
+        b.addEventListener("click", () => set(b));
+      });
       group.addEventListener("keydown", (e) => {
-        const i = buttons.findIndex((b) => b.getAttribute("aria-checked") === "true");
         const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
         if (!d) return;
         e.preventDefault();
+        const i = buttons.findIndex((b) => b.getAttribute("aria-checked") === "true");
         const next = buttons[(i + d + buttons.length) % buttons.length];
         set(next);
         next.focus();
       });
-      return { buttons, set };
     };
-    const [styleGroup, themeGroup] = controls.querySelectorAll(".seg");
-    const styles = radio(styleGroup, "style", (v) => {
-      panel.dataset.style = v;
-      if (selected.offsetParent === null) select(visible()[0]);
-    });
-    const themes = radio(themeGroup, "theme", (v) => { panel.dataset.theme = v; });
-    radio(controls.querySelector(".swatches"), "accent", (v) => { panel.dataset.accent = v; });
-    themes.buttons.forEach((b) => { b.setAttribute("aria-checked", String(b.dataset.theme === (pageDark.matches ? "dark" : "light"))); });
-    themes.buttons.forEach((b) => (b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1));
-    styles.buttons.forEach((b) => (b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1));
-    controls.querySelectorAll(".swatches button").forEach((b) => (b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1));
+    radio(bar.querySelector(".seg"), "style", (v) => { panel.dataset.style = v; });
+    radio(bar.querySelector(".swatches"), "accent", (v) => { panel.dataset.accent = v; });
 
-    // One authored moment: the headline's keys press themselves once and the ring follows.
-    const heroKeys = Object.fromEntries([...document.querySelectorAll(".hero-title [data-key]")].map((k) => [k.dataset.key, k]));
-    const play = () => {
-      const at = (ms, fn) => setTimeout(fn, ms);
-      const down = (k, on) => heroKeys[k] && heroKeys[k].classList.toggle("is-down", on);
-      at(0, () => down("Alt", true));
-      at(380, () => { down("Tab", true); step(1); });
-      at(520, () => down("Tab", false));
-      at(900, () => { down("Tab", true); step(1); });
-      at(1040, () => down("Tab", false));
-      at(1500, () => down("Alt", false));
-    };
-    if (!reduceMotion.matches && "IntersectionObserver" in window) {
+    // A narrower plate shows fewer windows; keep the selection on one that is still there.
+    new ResizeObserver(() => {
+      if (selected.offsetParent === null) selectSecond();
+      placeIconsTitle();
+    }).observe(plate);
+
+    const refreshLine = () => { if (!holding && !intro.length) say(state === "open" ? openLine() : idleLine(), false); };
+    touch.addEventListener("change", refreshLine);
+
+    bar.hidden = false;
+    status.hidden = false;
+    plate.dataset.live = "";
+    if (reduceMotion.matches) {
+      show("pointer");
+      say(openLine(), false);
+    } else {
+      hide();
+      say(idleLine(), false);
+      let decided = false;
       const io = new IntersectionObserver((entries) => {
-        if (!entries[0].isIntersecting) return;
+        if (decided) return;
+        decided = true;
         io.disconnect();
-        setTimeout(() => { if (document.activeElement !== list) play(); }, 700);
-      }, { threshold: 0.6 });
-      io.observe(panel);
+        const e = entries[0];
+        if (!e.isIntersecting || e.intersectionRatio < 0.5) return;
+        const go = () => setTimeout(() => { if (state === "closed" && !holding && !reduceMotion.matches) playIntro(); }, 350);
+        document.fonts && document.fonts.ready ? document.fonts.ready.then(go) : go();
+      }, { threshold: [0, 0.5, 1] });
+      io.observe(plate);
     }
+    reduceMotion.addEventListener("change", () => {
+      stopIntro();
+      if (reduceMotion.matches && state === "closed") { show("pointer"); say(openLine(), false); }
+    });
   }
 
-  // The shortcut card lights the row for a key pressed anywhere on the page.
+  // The shortcut card lights the row for a key pressed anywhere on the page, for as long as it is held.
   const rows = [...document.querySelectorAll(".krow")];
   const heroCaps = [...document.querySelectorAll(".hero-title [data-key]")];
-  const timers = new Map();
-  const light = (row) => {
-    row.classList.add("is-lit");
-    clearTimeout(timers.get(row));
-    timers.set(row, setTimeout(() => row.classList.remove("is-lit"), 650));
+  const lit = new Map();
+  const codeFor = (e) => {
+    if (e.key === "Tab") return e.altKey ? "AltTab" : "";
+    if (e.key === "Shift" || e.key === "Escape" || e.key === "Enter") return e.key;
+    return e.code;
   };
-  const codeFor = (e) => (e.key === "Shift" ? "Shift" : e.key === "Escape" ? "Escape" : e.key === "Enter" ? "Enter" : e.key === "Tab" ? "Tab" : e.code);
+  const rowsFor = (code) => rows.filter((r) => code && r.dataset.keys.split(" ").includes(code));
+  const on = (code) => rowsFor(code).forEach((r) => { r.classList.add("is-lit"); lit.set(r, performance.now()); });
+  const off = (code, hold = 0) => rowsFor(code).forEach((r) => {
+    const since = performance.now() - (lit.get(r) || 0);
+    setTimeout(() => { if (lit.get(r) && performance.now() - lit.get(r) >= hold) { r.classList.remove("is-lit"); lit.delete(r); } }, Math.max(0, hold - since));
+  });
+  const held = new Map();
   addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.repeat) return;
-    const code = codeFor(e);
-    rows.forEach((r) => { if (r.dataset.keys.split(" ").includes(code)) light(r); });
+    if (e.metaKey || e.ctrlKey) return;
     heroCaps.forEach((k) => { if (k.dataset.key === e.key) k.classList.add("is-down"); });
+    if (e.repeat) return;
+    const code = codeFor(e);
+    held.set(e.code, code);
+    on(code);
   });
   addEventListener("keyup", (e) => {
-    if (e.key === "Alt") rows.forEach((r) => { if (r.dataset.keys.split(" ").includes("AltUp")) light(r); });
     heroCaps.forEach((k) => { if (k.dataset.key === e.key) k.classList.remove("is-down"); });
+    off(held.get(e.code) || codeFor(e), 280);
+    held.delete(e.code);
+    if (e.key === "Alt") { on("AltUp"); off("AltUp", 650); }
   });
-  addEventListener("blur", () => heroCaps.forEach((k) => k.classList.remove("is-down")));
+  addEventListener("blur", () => {
+    heroCaps.forEach((k) => k.classList.remove("is-down"));
+    rows.forEach((r) => r.classList.remove("is-lit"));
+    lit.clear();
+    held.clear();
+  });
 })();
