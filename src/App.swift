@@ -603,6 +603,9 @@ extension App: NSApplicationDelegate {
         // `registerDefaults()` (they read raw plist values), which `initialize()` already guarantees.
         // This only touches UserDefaults + TIS (main-thread), so it depends on nothing below.
         Preferences.initialize()
+        // As early as it can be: a re-apply reads preferences (the hold shortcut). Before the alert below, which a copy
+        // can sit on for as long as the user leaves it.
+        RunningApplicationsEvents.observeQuitsForNativeCommandTab()
         #if DEBUG
         BenchmarkRunner.prepareIfNeeded()
         #endif
@@ -624,7 +627,6 @@ extension App: NSApplicationDelegate {
         WindowServerEvents.observe()
         AXUIElement.setGlobalTimeout()
         PreferencesPersistenceCheck.runInBackground()
-        RunningApplicationsEvents.observeQuitsForNativeCommandTab()
         SystemPermissions.ensurePermissionsAreGranted()
     }
 

@@ -16,10 +16,10 @@ class RunningApplicationsEvents {
         appsObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.old, .new], changeHandler: { (_, change) in handleEvent(change) })
     }
 
-    /// From launch, before the permission gate, unlike `observe`: a Kycle still waiting for its permissions has no
-    /// shortcut registered, so writing its own state turns the native ⌘⇥ on. A development build that quits leaves ⌘⇥
-    /// to any release process it finds (`NativeCommandTabPolicy.developmentBuildRestoresOnExit`), including this one
-    /// before it can switch.
+    /// From launch, before the "Move to Applications" alert and the permission gate, unlike `observe`: a Kycle still on
+    /// either has no shortcut registered, so writing its own state turns the native ⌘⇥ on. A development build that quits
+    /// leaves ⌘⇥ to any release process it finds (`NativeCommandTabPolicy.developmentBuildRestoresOnExit`), including
+    /// this one before it can switch.
     static func observeQuitsForNativeCommandTab() {
         quitObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.old]) { _, change in
             guard let quit = change.oldValue else { return }
