@@ -418,6 +418,84 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, [])
     }
 
+    /// A restore stopped between its two keys on another thread (TERM's, on the signal queue, or a crash handler's) while
+    /// another thread reaches an exit that gives nothing back: that exit returns only once the restore has finished.
+    func testAnExitThatLeavesTheSettingAloneWaitsForARestoreUnderWay() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let restore = startRestoreStoppedBetweenItsKeys(gate, writes)
+        let returned = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            gate.closeWithoutWriting(waitingAtMost: 10)
+            writes.record("exit returned")
+            returned.signal()
+        }
+        let returnedEarly = returned.wait(timeout: .now() + 0.2) == .success
+        XCTAssertFalse(returnedEarly, "the exit returned between the restore's two keys")
+        restore.release.signal()
+        if !returnedEarly { XCTAssertEqual(returned.wait(timeout: .now() + 2), .success) }
+        wait(for: [restore.finished], timeout: 2)
+        XCTAssertEqual(writes.all, ["⌘⇥ on", "⌘⇧⇥ on", "exit returned"])
+    }
+
+    /// A restore that never finishes holds that exit only up to its bound.
+    func testAnExitThatLeavesTheSettingAloneWaitsForARestoreOnlyUpToTheBound() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let restore = startRestoreStoppedBetweenItsKeys(gate, writes)
+        let start = Date()
+        gate.closeWithoutWriting(waitingAtMost: 0.1)
+        let waited = Date().timeIntervalSince(start)
+        XCTAssertGreaterThanOrEqual(waited, 0.1)
+        XCTAssertLessThan(waited, 2)
+        XCTAssertEqual(writes.all, ["⌘⇥ on"])
+        restore.release.signal()
+        wait(for: [restore.finished], timeout: 2)
+    }
+
+    /// A restore that begins once an exit that gives nothing back has begun writes nothing, whether that exit is still
+    /// waiting (here for another restore) or has returned: it may have found no write under way and let the process end,
+    /// which would cut the restore between its two keys.
+    func testARestoreThatBeginsOnceAnExitThatLeavesTheSettingAloneBeganWritesNothing() {
+        let gate = NativeCommandTabWrites()
+        let writes = Writes()
+        let restore = startRestoreStoppedBetweenItsKeys(gate, writes)
+        let returned = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            gate.closeWithoutWriting(waitingAtMost: 10)
+            returned.signal()
+        }
+        XCTAssertNotEqual(returned.wait(timeout: .now() + 0.2), .success, "the exit is still waiting for the restore")
+        gate.close()
+        gate.writeAtExit(waitingAtMost: 1) { writes.record("a restore begun while the exit waits") }
+        restore.release.signal()
+        XCTAssertEqual(returned.wait(timeout: .now() + 2), .success)
+        wait(for: [restore.finished], timeout: 2)
+        gate.close()
+        gate.writeAtExit(waitingAtMost: 1) { writes.record("a restore begun after the exit returned") }
+        XCTAssertEqual(writes.all, ["⌘⇥ on", "⌘⇧⇥ on"])
+    }
+
+    /// An exit path's write that stops between its two keys, released by the test.
+    private func startRestoreStoppedBetweenItsKeys(_ gate: NativeCommandTabWrites, _ writes: Writes)
+        -> (release: DispatchSemaphore, finished: XCTestExpectation) {
+        let betweenKeys = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+        let finished = expectation(description: "the restore finished")
+        DispatchQueue.global().async {
+            gate.close()
+            gate.writeAtExit(waitingAtMost: 1) {
+                writes.record("⌘⇥ on")
+                betweenKeys.signal()
+                _ = release.wait(timeout: .now() + 5)
+                writes.record("⌘⇧⇥ on")
+            }
+            finished.fulfill()
+        }
+        XCTAssertEqual(betweenKeys.wait(timeout: .now() + 2), .success)
+        return (release, finished)
+    }
+
     /// The identifiers are copies of the build settings; this fails if the two drift apart, or if the Release
     /// configuration stops taking its identifier from `base.xcconfig`.
     func testTheIdentifiersMatchTheBuildConfigurations() throws {

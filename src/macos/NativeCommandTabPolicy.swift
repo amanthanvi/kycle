@@ -88,14 +88,17 @@ final class NativeCommandTabWrites {
     /// these is stuck. A crash must not linger; a quit has the five-second capture drain after it.
     static let quitWait: TimeInterval = 1
     static let crashWait: TimeInterval = 0.25
-    /// `words[0]` counts the writes registered and not yet finished, `words[1]` is 1 once an exit path began. Both are
-    /// only read and written through `AtomicWord.h`, whose operations are sequentially consistent: a write raises the
-    /// count before it reads the flag, and an exit path sets the flag before it reads the count, so when the two meet,
-    /// either the write sees the flag and drops itself, or the exit path sees the count and waits for it. Nothing here
-    /// takes a lock, which the crash handler, a signal handler, must not do.
-    private let words = UnsafeMutablePointer<Int>.allocate(capacity: 2)
+    /// `words[0]` counts the writes made while running that are registered and not yet finished, `words[1]` is 1 once an
+    /// exit path began; `words[2]` counts the exit paths' own writes registered and not yet finished, `words[3]` is 1 once
+    /// an exit that writes nothing began. All four are only read and written through `AtomicWord.h`, whose operations
+    /// are sequentially consistent: a write raises its count before it reads its flag, and the exit sets the flag before
+    /// it reads the count, so when the two meet, either the write sees the flag and drops itself, or the exit sees the
+    /// count and waits for it. Nothing here takes a lock, which the crash handler, a signal handler, must not do.
+    private let words = UnsafeMutablePointer<Int>.allocate(capacity: 4)
     private var underWay: UnsafeMutablePointer<Int> { words }
     private var exitBegan: UnsafeMutablePointer<Int> { words + 1 }
+    private var exitWritesUnderWay: UnsafeMutablePointer<Int> { words + 2 }
+    private var exitWithoutWritingBegan: UnsafeMutablePointer<Int> { words + 3 }
     /// Runs in a write between raising the count and reading the flag, where a test pauses it.
     private let afterRegistering: () -> Void
     /// The writes made while the process runs: they are WindowServer calls, kept off the main thread
@@ -103,7 +106,7 @@ final class NativeCommandTabWrites {
     private let queue = DispatchQueue(label: "native-command-tab", qos: .userInitiated)
 
     init(afterRegistering: @escaping () -> Void = {}) {
-        words.initialize(repeating: 0, count: 2)
+        words.initialize(repeating: 0, count: 4)
         self.afterRegistering = afterRegistering
     }
 
@@ -135,29 +138,42 @@ final class NativeCommandTabWrites {
         AtomicWordStore(exitBegan, 1)
     }
 
-    /// Waits up to `bound` for the writes under way, then runs `write`. A write still under way after the bound may land
-    /// before or after this one. Every exit path that writes calls this, a second one included. `write` itself runs
-    /// without a bound: it is what gives ⌘⇥ back.
+    /// Waits up to `bound` for the writes made while running that are under way, then runs `write`. A write still under
+    /// way after the bound may land before or after this one. Every exit path that writes calls this, a second one
+    /// included; it does not wait for another exit path's write. `write` itself runs without a bound: it is what gives
+    /// ⌘⇥ back. It is registered while it runs, for an exit that writes nothing to wait for, and dropped if such an exit
+    /// began first, which may already be ending the process.
     func writeAtExit(waitingAtMost bound: TimeInterval, _ write: () -> Void) {
-        waitForWritesUnderWay(atMost: bound)
+        waitForWritesUnderWay(atMost: bound, includingExitWrites: false)
+        _ = AtomicWordAdd(exitWritesUnderWay, 1)
+        defer { _ = AtomicWordAdd(exitWritesUnderWay, -1) }
+        guard AtomicWordLoad(exitWithoutWritingBegan) == 0 else { return }
         write()
     }
 
-    /// For an exit path that does not give ⌘⇥ back: closes, then waits up to `bound` for the writes under way, so that
-    /// the process does not end between the calls of one write. It writes nothing.
+    /// For an exit path that does not give ⌘⇥ back: closes, then waits up to `bound` for the writes under way, an exit
+    /// path's included, so that the process does not end between the calls of one write. It writes nothing.
     func closeWithoutWriting(waitingAtMost bound: TimeInterval) {
         close()
-        waitForWritesUnderWay(atMost: bound)
+        AtomicWordStore(exitWithoutWritingBegan, 1)
+        waitForWritesUnderWay(atMost: bound, includingExitWrites: true)
     }
 
     /// The crash handler runs this, so it reads the time with `clock_gettime` and pauses with `poll`, both on POSIX's
     /// list of calls safe in a signal handler, though neither is on the shorter list in macOS's `sigaction(2)`; a lock, a
     /// semaphore or a dispatch group is on neither.
-    private func waitForWritesUnderWay(atMost bound: TimeInterval) {
+    private func waitForWritesUnderWay(atMost bound: TimeInterval, includingExitWrites: Bool) {
         let deadline = Self.monotonicNanoseconds() + UInt64(bound * 1_000_000_000)
-        while AtomicWordLoad(underWay) > 0, Self.monotonicNanoseconds() < deadline {
+        while writesUnderWay(includingExitWrites), Self.monotonicNanoseconds() < deadline {
             _ = poll(nil, 0, 1)
         }
+    }
+
+    /// Without `||` and `&&`, whose right side is a closure that a Debug build retains `self` for.
+    private func writesUnderWay(_ includingExitWrites: Bool) -> Bool {
+        if AtomicWordLoad(underWay) > 0 { return true }
+        guard includingExitWrites else { return false }
+        return AtomicWordLoad(exitWritesUnderWay) > 0
     }
 
     private static func monotonicNanoseconds() -> UInt64 {
