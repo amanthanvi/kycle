@@ -188,7 +188,7 @@ publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed tag_note="" try latest_seen
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed tag_note="" try latest_seen immutable
     local id_pattern='^[0-9]+ true$' latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     # What a stopped run tells the maintainer. The draft note only right after GitHub has shown the release
     # as a draft; whenever it might be public, the note that covers both.
@@ -198,6 +198,15 @@ publish_release() {
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
     cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
+    # Immutable releases keep a published release's assets and tag as the checks after publishing found them
+    # (docs/releasing.md, "Repository settings"). GitHub answers only accounts with admin access.
+    immutable="$(gh_api "repos/$REPO_SLUG/immutable-releases" --jq .enabled 2>"$SCRATCH/immutable-error")" || immutable=unknown
+    case "$immutable" in
+        true) ;;
+        false) die "immutable releases are off for $REPO_SLUG; turn them on in Settings > General > Releases before publishing (docs/releasing.md, \"Repository settings\")" ;;
+        *) warn "Could not ask GitHub whether immutable releases are on for $REPO_SLUG: $(cat "$SCRATCH/immutable-error")" \
+                "Publishing anyway. Check that they are on in Settings > General > Releases." ;;
+    esac
     # Start with no release or draft for the tag, so the draft made below is the only one.
     # A failed lookup (signed out, offline, rate-limited) proves nothing.
     existing="$(tag_releases 2>"$SCRATCH/lookup-error")" \

@@ -21,8 +21,9 @@ ASSETS = ('Kycle-1.1.0.tar.xz', 'appcast.xml')
 OTHER_COMMIT = 'a' * 40
 LATEST_APPCAST = 'https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml'
 # GitHub calls up to the draft's verification, and from publishing to the end.
-DRAFT_CALLS = ['api GET releases', 'release create', 'api GET releases', 'api GET releases/1001',
+DRAFT_CALLS = ['api GET immutable-releases', 'api GET releases', 'release create', 'api GET releases', 'api GET releases/1001',
                'api GET releases/assets/11', 'api GET releases/assets/12']
+LOOKUP_CALLS = DRAFT_CALLS[:2]
 # What the script says is left on GitHub when it stops.
 DRAFT_LEFT = f'A draft for {TAG} is left on GitHub; it is not public. Inspect it at https://github.com/amanthanvi/kycle/releases and delete it before running --publish again.'
 PUBLIC = f'{TAG} is public. Leave it in place and do not run --publish again'
@@ -133,6 +134,12 @@ case "$call" in
         if [ -f "$FIXTURE/second-draft" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true}]'; fi
         if [ -f "$FIXTURE/published-twin" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'; fi
         if [ -f "$FIXTURE/extra-asset" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
+        ;;
+    'api GET immutable-releases')
+        if [ -f "$FIXTURE/immutable-unknown" ]; then http_error 404 'Not Found'; fi
+        enabled=true
+        if [ -f "$FIXTURE/immutable-off" ]; then enabled=false; fi
+        respond <<< "{\"enabled\": $enabled, \"enforced_by_owner\": false}"
         ;;
     'api GET releases')
         pages="$("$JQ" -c '.[] | [.]' "$FIXTURE/releases.json")"
@@ -424,7 +431,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'second-draft').touch()
         self.assert_refused(self.release('--publish'),
                             f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 true')
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:3])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_listing_shows_a_published_release_for_the_tag(self):
         self.simulate_verified_build()
@@ -438,14 +445,14 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.simulate_verified_build()
         self.add_release(900, draft=True)
         self.assert_refused(self.release('--publish'), f'GitHub already has a draft for {TAG}')
-        self.assertEqual(self.github_calls(), ['api GET releases'])
+        self.assertEqual(self.github_calls(), LOOKUP_CALLS)
 
     def test_release_already_public(self):
         self.simulate_verified_build()
         self.add_release(900, draft=False)
         self.add_release(901, draft=True)
         self.assert_refused(self.release('--publish'), f'GitHub already has a published release {TAG}; leave it in place')
-        self.assertEqual(self.github_calls(), ['api GET releases'])
+        self.assertEqual(self.github_calls(), LOOKUP_CALLS)
 
     def test_uploaded_release_is_not_a_draft(self):
         self.simulate_verified_build()
@@ -454,7 +461,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assert_refused(result, f'GitHub does not show release 1001 as a draft for {TAG}')
         self.assertIn(UNSURE, result.stderr)
         self.assertNotIn(DRAFT_LEFT, result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_shows_another_tag(self):
         self.simulate_verified_build()
@@ -462,7 +469,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         result = self.release('--publish')
         self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'true v9.9.9')")
         self.assertIn(UNSURE, result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_has_an_extra_asset(self):
         self.simulate_verified_build()
@@ -470,7 +477,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         result = self.release('--publish')
         self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets')
         self.assertIn(DRAFT_LEFT, result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_new_tag_did_not_appear(self):
         self.simulate_verified_build()
@@ -489,12 +496,28 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assertIn(PUBLIC, result.stderr)
         self.assertNotIn('delete', result.stderr)
 
+    def test_immutable_releases_off(self):
+        self.simulate_verified_build()
+        (self.root / 'immutable-off').touch()
+        self.assert_refused(self.release('--publish'), 'immutable releases are off for amanthanvi/kycle; turn them on in '
+                            'Settings > General > Releases before publishing')
+        self.assertEqual(self.github_calls(), LOOKUP_CALLS[:1])
+
+    def test_immutable_releases_setting_unreadable(self):
+        self.simulate_verified_build()
+        (self.root / 'immutable-unknown').touch()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Could not ask GitHub whether immutable releases are on for amanthanvi/kycle: gh: Not Found (HTTP 404)',
+                      result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
     def test_failed_release_lookup(self):
         self.simulate_verified_build()
         (self.root / 'signed-out').touch()
         self.assert_refused(self.release('--publish'),
                             f'could not ask GitHub whether {TAG} already has a release: gh: Bad credentials (HTTP 401)')
-        self.assertEqual(self.github_calls(), ['api GET releases'])
+        self.assertEqual(self.github_calls(), LOOKUP_CALLS)
 
     def test_head_moved_since_the_build(self):
         self.simulate_verified_build()
