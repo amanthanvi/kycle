@@ -11,10 +11,13 @@
 set -euo pipefail
 . "$(dirname "$0")/lib/common.sh"
 
-UPSTREAM_VERSION="2.9.1"
+UPSTREAM_VERSION="2.10.1"
+UPSTREAM_COMMIT="ab7d71291238df6e0492143b120c9b696a35f603"
+# GitHub REST release asset 673946481, `digest` from releases/tags/2.10.1; confirmed with shasum -a 256.
+RELEASE_SHA256="1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
 RELEASE_URL="https://github.com/sparkle-project/Sparkle/releases/download/${UPSTREAM_VERSION}/Sparkle-${UPSTREAM_VERSION}.tar.xz"
 GIT_URL="https://github.com/sparkle-project/Sparkle.git"
-DEST="vendor/Sparkle"
+VENDOR_DEST="vendor/Sparkle"
 
 # Exact .m files the upstream "Sparkle" framework target compiles. Extracted from
 # Sparkle.xcodeproj's PBXSourcesBuildPhase for that target. 67 files, sorted.
@@ -88,14 +91,28 @@ SPARKLE_LIB_SOURCES=(
     Sparkle/SUWKWebView.m
 )
 
-require_update_flag "${1:-}" "$0" "refreshes $DEST to Sparkle $UPSTREAM_VERSION (source library + prebuilt helpers)"
-mktempdir
+require_update_flag "${1:-}" "$0" "refreshes $VENDOR_DEST to Sparkle $UPSTREAM_VERSION (source library + prebuilt helpers)"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/sparkle.XXXXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
 
-git_clone_tag "$GIT_URL" "$UPSTREAM_VERSION" "$TMP/src"
-fetch_extract "$RELEASE_URL" "$TMP"
+echo "→ fetching Sparkle source @ $UPSTREAM_COMMIT"
+git init --quiet "$TMP/src"
+git -C "$TMP/src" fetch --quiet --depth=1 --no-tags "$GIT_URL" "$UPSTREAM_COMMIT"
+[ "$(git -C "$TMP/src" rev-parse 'FETCH_HEAD^{commit}')" = "$UPSTREAM_COMMIT" ] || { echo "ERROR: Sparkle commit mismatch" >&2; exit 1; }
+git -C "$TMP/src" checkout --quiet --detach "$UPSTREAM_COMMIT"
+
+ARCHIVE="$TMP/${RELEASE_URL##*/}"
+echo "→ downloading ${ARCHIVE##*/}"
+curl -fsSL "$RELEASE_URL" -o "$ARCHIVE"
+printf '%s  %s\n' "$RELEASE_SHA256" "$ARCHIVE" | shasum -a 256 --check
+tar -xf "$ARCHIVE" -C "$TMP"
 PREBUILT_FW="$TMP/Sparkle.framework"
 
+DEST="$TMP/vendor"
 rebuild_dest "$DEST" Sources/Sparkle/include/Sparkle Sources/Sparkle/internal Sources/Sparkle/ed25519 Helpers bin
+if [ -d "$VENDOR_DEST/patches" ]; then
+    cp -R "$VENDOR_DEST/patches" "$DEST/"
+fi
 
 # Headers split:
 #   - The 23 public-API headers (from the prebuilt framework's Headers/) go in include/Sparkle/.
@@ -143,14 +160,26 @@ for src in "${SPARKLE_LIB_SOURCES[@]}"; do
     cp "$TMP/src/$src" "$DEST/Sources/Sparkle/"
 done
 
-# 3. Copy the 3 xibs (compiled to .nib at SPM build time).
-cp "$TMP/src/Sparkle/SUStatus.xib"                   "$DEST/Sources/Sparkle/"
+# 3. Copy the xibs (compiled to .nib at SPM build time).
 cp "$TMP/src/Sparkle/SUUpdateAlert.xib"              "$DEST/Sources/Sparkle/"
 cp "$TMP/src/Sparkle/SUUpdatePermissionPrompt.xib"   "$DEST/Sources/Sparkle/"
 
-# 4. Copy lprojs we ship + Base.lproj.
-cp -R "$TMP/src/Sparkle/Base.lproj" "$DEST/Sources/Sparkle/"
-copy_kept_lprojs "$TMP/src/Sparkle" "$DEST/Sources/Sparkle"
+# 4. Refresh English from upstream. The other tracked catalogs are Kycle's completed translations.
+# Keep those catalogs and canonical locale names for Sparkle, including Indonesian, absent upstream.
+for locale in resources/l10n/*.lproj; do
+    name="$(basename "$locale")"
+    catalog="$VENDOR_DEST/Sources/Sparkle/$name"
+    case "$name" in
+        en.lproj) catalog="$TMP/src/Sparkle/Base.lproj" ;;
+        *)
+            if [ ! -d "$catalog" ]; then
+                catalog="$TMP/src/Sparkle/$name"
+                [[ "$name" != zh-*.lproj ]] || catalog="$TMP/src/Sparkle/${name/zh-/zh_}"
+            fi
+            ;;
+    esac
+    cp -R "$catalog" "$DEST/Sources/Sparkle/$name"
+done
 
 # 5. Copy release-notes CSS from top-level Resources/.
 cp "$TMP/src/Resources/ReleaseNotesColorStyle.css" "$DEST/Sources/Sparkle/"
@@ -209,7 +238,7 @@ import PackageDescription
 let package = Package(
     name: "Sparkle",
     defaultLocalization: "en",
-    platforms: [.macOS(.v10_13)],
+    platforms: [.macOS(.v12)],
     products: [
         .library(name: "Sparkle", type: .dynamic, targets: ["Sparkle"]),
     ],
@@ -218,7 +247,6 @@ let package = Package(
             name: "Sparkle",
             path: "Sources/Sparkle",
             resources: [
-                .process("SUStatus.xib"),
                 .process("SUUpdateAlert.xib"),
                 .process("SUUpdatePermissionPrompt.xib"),
                 .process("ReleaseNotesColorStyle.css"),
@@ -254,8 +282,8 @@ let package = Package(
                 .define("GENERATE_APPCAST_BUILD_LEGACY_DSA_SUPPORT", to: "0"),
                 // String constants the library references at runtime. We don't embed XPC services.
                 .define("SPARKLE_BUNDLE_IDENTIFIER", to: "\"org.sparkle-project.Sparkle\""),
-                .define("CURRENT_PROJECT_VERSION", to: "\"2054\""),
-                .define("MARKETING_VERSION", to: "\"2.9.1\""),
+                .define("CURRENT_PROJECT_VERSION", to: "\"2065\""),
+                .define("MARKETING_VERSION", to: "\"2.10.1\""),
                 .define("SPARKLE_RELAUNCH_TOOL_NAME", to: "\"Autoupdate\""),
                 .define("SPARKLE_INSTALLER_PROGRESS_TOOL_NAME", to: "\"Updater\""),
                 .define("SPARKLE_INSTALLER_PROGRESS_TOOL_BUNDLE_ID", to: "\"org.sparkle-project.Sparkle.Updater\""),
@@ -285,4 +313,7 @@ let package = Package(
 EOF
 
 write_upstream "$DEST" "$UPSTREAM_VERSION" "$RELEASE_URL"
-done_msg "$DEST" "$UPSTREAM_VERSION"
+printf 'COMMIT=%s\nSHA256=%s\n' "$UPSTREAM_COMMIT" "$RELEASE_SHA256" >> "$DEST/UPSTREAM"
+rm -rf "$VENDOR_DEST"
+mv "$DEST" "$VENDOR_DEST"
+done_msg "$VENDOR_DEST" "$UPSTREAM_VERSION"

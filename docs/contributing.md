@@ -23,6 +23,8 @@ The project has minimal dependency on Xcode-only features. Some pieces keep thei
 
 Dependencies are vendored under `vendor/` and consumed as local Swift Package Manager packages. Each has an update script under `vendor/scripts/`. There is no remote dependency resolution at build time.
 
+To refresh Sparkle, resolve the stable release tag to a full source commit and record the `.tar.xz` asset's `digest` from the GitHub release API in `vendor/scripts/update_sparkle.sh`. Run that script with `--update` so the framework, helpers and signing tool move together. It verifies the commit and compares `shasum -a 256` to the recorded digest before extraction. Review the release notes and the Kycle translation catalogs, then run `python3 scripts/l10n/validate_localizations.py`. Sparkle 2.10.x requires macOS 12, which matches Kycle. Kycle publishes plain `.app` archives, which Sparkle's package rollback advisory explicitly excludes. [Sparkle releases](https://github.com/sparkle-project/Sparkle/releases) · [Package advisory](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-gcjm-h3jh-p2vc)
+
 ## Merging fixes from upstream AltTab
 
 Kycle keeps AltTab's full git history, so upstream bug fixes can be merged rather than re-implemented. Add upstream as a remote once per clone, then merge its `master`:
