@@ -242,7 +242,12 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 - Strong Rule border, 14px radius, rows split by hairlines: the shortcut card and the update request.
   A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms). Each lit row has its
   own timer, so a row always goes out and a newer press is never cut short; ⌥⇧⇥ lights only ⇧. Side by side, the
-  card's two columns share its rows, so the hairlines run straight across the divider.
+  card's two columns share its rows, so the hairlines run straight across the divider. The card also follows its
+  own width measured in its own text size, so enlarged text stacks what no longer fits side by side, as a narrower
+  screen does: the two columns (where 820px puts them at the default size), then the letter keys one to a row
+  (under 18em, which at the default size is the narrowest phones), then each key above its description (under
+  16em). No word of a description runs past its row at any width with text at 100%, 150% or 200%; the S row
+  ("Search titles and app names; let go of ⌥ to type") wraps anywhere but between "of" and its keycap.
 
 ### The demo
 - A desktop of the twelve windows from the app's demo scene (`src/debug/DemoScene.swift`), with their

@@ -685,8 +685,6 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
 .krow dt .key + .key { margin-left: 0; }
 .krow dd { margin: 0; }
 .krow dd .key { font-size: 0.8em; }
-/* In the phone's narrow letter cells the S row's "let go of ⌥ to type" may break, so no word is left alone. */
-@media (max-width: 600px) { .keys-col-letters .nw { white-space: normal; } }
 .krow.is-lit { background: var(--sel); transition-duration: 0ms; }
 .krow.is-lit dt .key { border-color: var(--spot); color: var(--spot-ink); }
 .arrows { display: inline-flex; align-items: flex-end; gap: 2px; }
@@ -716,6 +714,34 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
   .krow dd { font-size: 0.9375rem; }
   .keys-col-letters .krow { grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s2); padding: 0.7rem 0.75rem; align-items: start; }
   .keys-col-letters .krow dd { font-size: 0.875rem; line-height: 1.4; padding-top: 0.1rem; }
+}
+/* The card also follows its own width measured in its own text size, so enlarged text stacks what no longer fits
+   side by side, as a narrower screen does: the two columns (where 820px puts them at the default size), the tighter
+   rows (520px), then the letter keys one to a row, then each key above its description. Print keeps two columns. */
+#shortcuts .wrap { container: shortcuts / inline-size; }
+@media screen {
+  @container shortcuts (width < 44.3em) {
+    .card { grid-template-columns: 1fr; grid-template-rows: none; }
+    .keys-col { display: block; grid-row: auto; grid-template-rows: none; }
+    .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
+    .keys-col-letters { display: grid; grid-template-columns: 1fr 1fr; }
+    .keys-col-letters .krow:nth-child(2) { border-top: 0; }
+    .keys-col-letters .krow:nth-child(even) { border-left: 1px solid var(--rule); }
+  }
+  @container shortcuts (width < 28.1em) {
+    .krow { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s3); padding: 0.7rem var(--s4); }
+    .krow dd { font-size: 0.9375rem; }
+    .keys-col-letters .krow { grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s2); padding: 0.7rem 0.75rem; align-items: start; }
+    .keys-col-letters .krow dd { font-size: 0.875rem; line-height: 1.4; padding-top: 0.1rem; }
+  }
+  @container shortcuts (width < 18em) {
+    .keys-col-letters { grid-template-columns: 1fr; }
+    .keys-col-letters .krow:nth-child(2) { border-top: 1px solid var(--rule); }
+    .keys-col-letters .krow:nth-child(even) { border-left: 0; }
+  }
+  @container shortcuts (width < 16em) {
+    .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
+  }
 }
 .filters { margin-top: clamp(2.5rem, 5vw, 3.5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s4) var(--s7); align-items: start; }
 .filters .body-2 { margin-top: var(--s3); }
