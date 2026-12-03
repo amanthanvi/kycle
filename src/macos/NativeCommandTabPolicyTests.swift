@@ -8,22 +8,33 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     /// other apps quitting change nothing.
     func testAltTabQuittingMakesKycleReapplyItsState() {
         let altTab = AltTabSettingsImport.bundleIdentifier
-        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["com.apple.Safari", altTab, nil], ownBundleIdentifier: kycle), [altTab])
-        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["com.apple.Safari", nil], ownBundleIdentifier: kycle), [])
-        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [], ownBundleIdentifier: kycle), [])
-        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [altTab], ownBundleIdentifier: altTab), [],
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["com.apple.Safari", altTab, nil], ownBundleIdentifier: kycle, hasShortcuts: true), [altTab])
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["com.apple.Safari", nil], ownBundleIdentifier: kycle, hasShortcuts: true), [])
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [], ownBundleIdentifier: kycle, hasShortcuts: true), [])
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [altTab], ownBundleIdentifier: altTab, hasShortcuts: true), [],
                        "a build still carrying AltTab's identifier saw itself quit")
     }
 
     /// Another Kycle quitting, in either order, makes the one left write its own state again: the one that quit
     /// wrote the setting for shortcuts this one cannot see.
     func testAnotherKycleQuittingMakesTheOneLeftReapplyItsState() {
-        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [development], ownBundleIdentifier: kycle), [development], "a development build quit")
-        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [kycle], ownBundleIdentifier: development), [kycle], "the installed app quit")
-        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [development], ownBundleIdentifier: development), [development],
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [development], ownBundleIdentifier: kycle, hasShortcuts: true), [development], "a development build quit")
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [kycle], ownBundleIdentifier: development, hasShortcuts: true), [kycle], "the installed app quit")
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [development], ownBundleIdentifier: development, hasShortcuts: true), [development],
                        "another development build quit")
-        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["\(development).perf"], ownBundleIdentifier: kycle), [],
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: ["\(development).perf"], ownBundleIdentifier: kycle, hasShortcuts: true), [],
                        "a benchmark build never writes the setting")
+    }
+
+    /// A Kycle with no shortcut registered yet, still waiting for its permissions, has both keys on as its state: an
+    /// AltTab quit, which turns them on itself, is no cause for it, while another Kycle quitting still is.
+    func testAKycleWithNoShortcutReappliesOnlyAfterAnotherKycleQuits() {
+        let altTab = AltTabSettingsImport.bundleIdentifier
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [altTab], ownBundleIdentifier: kycle, hasShortcuts: false), [],
+                       "its write would race a Kycle that claims ⌘⇥")
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [development], ownBundleIdentifier: kycle, hasShortcuts: false), [development])
+        XCTAssertEqual(NativeCommandTabPolicy.reapplyCauses(amongQuit: [altTab, development, nil], ownBundleIdentifier: kycle, hasShortcuts: false),
+                       [development])
     }
 
     /// A development build leaves ⌘⇥ to the installed Kycle while that one runs.

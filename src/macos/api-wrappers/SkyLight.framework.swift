@@ -127,12 +127,18 @@ func restoreNativeCommandTabOnExit(isCrashing: Bool) {
 /// For the running-applications observer, with the apps that quit: AltTab or another Kycle may have left the setting
 /// wrong for this instance's shortcuts (`NativeCommandTabPolicy.reapplyCauses`). The identifiers are
 /// LaunchServices reads, thread safe per `NSWorkspace.h` (`src/main-thread-ipc.md`), so they are read off the main thread.
+/// The candidates are picked there as if shortcuts were registered, so a quit batch with none never reaches the main
+/// thread; `ControlsTab.shortcuts` is main-thread state, so the causes are decided on it.
 func reapplyNativeCommandTab(afterQuitOf apps: [NSRunningApplication]) {
     DispatchQueue.global(qos: .userInitiated).async {
-        let causes = NativeCommandTabPolicy.reapplyCauses(amongQuit: apps.map(\.bundleIdentifier), ownBundleIdentifier: App.bundleIdentifier)
-        guard !causes.isEmpty else { return }
+        let candidates = NativeCommandTabPolicy.reapplyCauses(amongQuit: apps.map(\.bundleIdentifier), ownBundleIdentifier: App.bundleIdentifier,
+                                                              hasShortcuts: true)
+        guard !candidates.isEmpty else { return }
         DispatchQueue.main.async {
             guard !nativeCommandTabWrites.hasExitBegun else { return }
+            let causes = NativeCommandTabPolicy.reapplyCauses(amongQuit: candidates, ownBundleIdentifier: App.bundleIdentifier,
+                                                              hasShortcuts: !ControlsTab.shortcuts.isEmpty)
+            guard !causes.isEmpty else { return }
             Logger.info { "\(causes) quit; applying Kycle's command+tab state again" }
             ControlsTab.toggleNativeCommandTabIfNeeded()
         }

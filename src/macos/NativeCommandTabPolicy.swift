@@ -14,13 +14,15 @@ enum NativeCommandTabPolicy {
     /// The apps among those that just quit that may have left the setting wrong for this instance's shortcuts, so this
     /// instance writes its own state again when there is any:
     /// - AltTab turns both keys back on whenever it quits (`setNativeCommandTabEnabled(true)` in its
-    ///   `applicationWillTerminate`, AltTab 11.10.2 `src/App.swift`), including when Kycle asked it to.
+    ///   `applicationWillTerminate`, AltTab 11.10.2 `src/App.swift`), including when Kycle asked it to. Not a cause for
+    ///   an instance with no shortcut registered (still waiting for its permissions): its state is both keys on, which
+    ///   AltTab just wrote, and writing it again would race another Kycle that claims ⌘⇥.
     /// - Another Kycle (the installed app and a development build, whichever quits first) wrote the setting for its
     ///   own shortcuts, which this one cannot see, and may turn it back on as it quits. This process is never among
     ///   the apps that quit, so a Kycle identifier there is always another instance.
-    static func reapplyCauses(amongQuit bundleIdentifiers: [String?], ownBundleIdentifier: String) -> [String] {
+    static func reapplyCauses(amongQuit bundleIdentifiers: [String?], ownBundleIdentifier: String, hasShortcuts: Bool) -> [String] {
         bundleIdentifiers.compactMap { $0 }.filter {
-            kycleBundleIdentifiers.contains($0) || AltTabRunningNoticePolicy.isAltTab($0, ownBundleIdentifier: ownBundleIdentifier)
+            kycleBundleIdentifiers.contains($0) || (hasShortcuts && AltTabRunningNoticePolicy.isAltTab($0, ownBundleIdentifier: ownBundleIdentifier))
         }
     }
 
