@@ -1270,6 +1270,17 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         self.git('reset', '--quiet', '--hard', 'HEAD~1')
         self.assert_refused(self.release(), f'local tag {TAG} points to')
 
+    def test_local_tag_that_is_not_a_commit(self):
+        # Refused, not taken for a missing tag: a tag for the version must be the release commit.
+        tree = self.git('rev-parse', 'HEAD^{tree}').stdout.strip()
+        for args in ((TAG, tree), ('--annotate', '--message', 'Tree', TAG, tree)):
+            with self.subTest(args=args):
+                self.git('tag', *args)
+                try:
+                    self.assert_refused(self.release(), f'local tag {TAG} points to no commit, expected {self.commit}')
+                finally:
+                    self.git('tag', '--delete', TAG)
+
     def test_verified_draft_is_published_after_tag_creation(self):
         self.simulate_verified_build()
         result = self.release('--publish')

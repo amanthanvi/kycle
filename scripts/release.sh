@@ -332,8 +332,12 @@ check_release_source() {
         "https://github.com/$REPO_SLUG"|"https://github.com/$REPO_SLUG.git"|"git@github.com:$REPO_SLUG"|"git@github.com:$REPO_SLUG.git"|"ssh://git@github.com/$REPO_SLUG"|"ssh://git@github.com/$REPO_SLUG.git") ;;
         *) die "origin must be the GitHub repository $REPO_SLUG" ;;
     esac
-    local_tag="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" || true)"
-    [ -z "$local_tag" ] || [ "$local_tag" = "$COMMIT" ] || die "local tag $TAG points to $local_tag, expected $COMMIT"
+    # One that exists must be the release commit; one that points at a tree or a blob is refused, not taken as absent.
+    if git rev-parse --verify --quiet "refs/tags/$TAG" > /dev/null; then
+        local_tag="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" 2>/dev/null)" \
+            || die "local tag $TAG points to no commit, expected $COMMIT"
+        [ "$local_tag" = "$COMMIT" ] || die "local tag $TAG points to $local_tag, expected $COMMIT"
+    fi
     read_remote_refs
     version_is_highest || die "version must be above the latest release tag $NEWEST_TAG"
     if ! git cat-file -e "$ORIGIN_MAIN^{commit}" 2>/dev/null; then
