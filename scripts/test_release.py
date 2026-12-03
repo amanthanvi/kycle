@@ -366,16 +366,24 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                             # Only the exact names that may stay do.
                             ('src/notes.DS_Store', 'core.excludesFile'),
                             ('src/local.xcconfig', '.git/info/exclude'),
-                            ('config/old/local.xcconfig', 'core.excludesFile')):
+                            ('config/old/local.xcconfig', 'core.excludesFile'),
+                            # Paths git quotes even with core.quotePath=false, shown quoted.
+                            ('src/Bob"s folder/Extra.h', '.git/info/exclude'),
+                            ('src/back\\slash/Extra.h', 'core.excludesFile'),
+                            ('src/new\nline/Extra.h', '.git/info/exclude')):
             with self.subTest(path=path, rules=rules):
                 hidden = self.repo / path
                 hidden.parent.mkdir(parents=True, exist_ok=True)
                 hidden.write_text('extra\n')
                 rules_file = excludes if rules == 'core.excludesFile' else self.repo / rules
-                rules_file.write_text(f'/{path}\n')
+                # A rule can't hold a newline, and a backslash in one escapes the next character.
+                rules_file.write_text('Extra.h\n' if any(c in path for c in '\\\n"') else f'/{path}\n')
+                shown = path
+                if any(c in path for c in '\\\n"'):
+                    shown = '"' + path.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n') + '"'
                 try:
                     self.assert_refused(self.release(), f'these files are ignored by git but sit where the build reads its '
-                                        f'sources, so a release could include them: {path} (1 in all)')
+                                        f'sources, so a release could include them: {shown} (1 in all)')
                 finally:
                     hidden.unlink()
                     rules_file.write_text('')
@@ -385,6 +393,8 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                                                      'codesign.*\nxcuserdata/\nIDEWorkspaceChecks.plist\n')
         for path in ('config/local.xcconfig', 'DerivedData/Build/x.o', 'scripts/__pycache__/x.pyc', 'build/other/x',
                      '.DS_Store', 'src/.DS_Store', 'resources/native-illustrations/.DS_Store', 'src/Ünïcode/.DS_Store',
+                     # Paths git quotes even with core.quotePath=false.
+                     'src/Bob"s folder/.DS_Store', 'src/back\\slash/.DS_Store', 'src/new\nline/.DS_Store',
                      # What scripts/codesign/setup_local.sh leaves.
                      'codesign.conf', 'codesign.crt', 'codesign.key', 'codesign.p12',
                      # What Xcode writes when the project is opened.

@@ -86,6 +86,24 @@ require_clean_tree() {
     [ -z "$status" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
 }
 
+# $1 for a message: as it is, or, if it holds a double quote, a backslash or a control character, quoted and
+# escaped as git quotes a path (control characters other than newline and tab become ?). Not printf %q:
+# bash 3.2's escapes the bytes of non-ASCII letters.
+shown_path() {
+    local path="$1" bs="\\" dq='"' nl=$'\n' tab=$'\t'
+    case "$path" in
+        *[\"\\[:cntrl:]]*) ;;
+        *) printf '%s\n' "$path"; return ;;
+    esac
+    # Unquoted replacements: bash 3.2 keeps quotes there as part of the text.
+    path=${path//"$bs"/$bs$bs}
+    path=${path//"$dq"/$bs$dq}
+    path=${path//"$nl"/${bs}n}
+    path=${path//"$tab"/${bs}t}
+    path=${path//[[:cntrl:]]/?}
+    printf '"%s"\n' "$path"
+}
+
 # Names the first few lines of $1 and how many there are.
 first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' -)" "$(wc -l <<< "$1" | tr -d ' ')"; }
 
@@ -113,7 +131,7 @@ first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' 
 # a diff driver, which status doesn't use), git's system-wide attributes file, an fsmonitor hook that leaves
 # changes out, and what the build reads from outside the checkout.
 require_no_hidden_build_inputs() {
-    local hidden attributes
+    local hidden attributes path
     # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S.
     hidden="$(git -c core.quotePath=false ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" \
         || die "could not list the tracked files"
@@ -126,14 +144,37 @@ require_no_hidden_build_inputs() {
         [ ! -s "$attributes" ] || die "git reads attributes from $attributes, which is not part of the commit, and they" \
             "could set a filter that makes an edited file read as unchanged; empty it (or unset core.attributesFile) to release"
     done
-    # core.quotePath=false: paths as written, not quoted and escaped, for the comparisons below.
-    hidden="$( { git -c core.quotePath=false ls-files --others --ignored --exclude-standard -- config resources src vendor \
-                 && git -c core.quotePath=false ls-files --others --ignored --exclude-standard -- alt-tab-macos.xcodeproj \
-                     | awk 'tolower($0) ~ /[.]xcscheme$/' \
-                 && git -c core.quotePath=false ls-files --others --ignored --exclude-standard --directory \
-                     | awk '!/\// && (tolower($0) ~ /[.](h|hh|hpp|hxx|inc|modulemap|apinotes|c|cc|cpp|cxx|m|mm|swift)$/ || tolower($0) == "module.map")'; } \
-        | awk '$0 != "config/local.xcconfig" && !($0 ~ /(^|\/)[.]DS_Store$/ && $0 !~ /^vendor\//)')" \
+    # Even with core.quotePath=false, git quotes a path holding a double quote, a backslash or a control
+    # character, so the paths are listed with -z, compared as they are and quoted only for the message. They are
+    # read with read -d '', since BSD awk can't split records on NUL.
+    { git ls-files -z --others --ignored --exclude-standard -- config resources src vendor > "$SCRATCH/ignored-folders" \
+        && git ls-files -z --others --ignored --exclude-standard -- alt-tab-macos.xcodeproj > "$SCRATCH/ignored-project" \
+        && git ls-files -z --others --ignored --exclude-standard --directory > "$SCRATCH/ignored-top"; } \
         || die "could not list the ignored files"
+    hidden=""
+    while IFS= read -r -d '' path; do
+        case "$path" in
+            config/local.xcconfig) continue ;;
+            vendor/*) ;;
+            .DS_Store | */.DS_Store) continue ;;
+        esac
+        hidden="$hidden$(shown_path "$path")"$'\n'
+    done < "$SCRATCH/ignored-folders"
+    # Whatever the case of the name, as macOS file systems usually ignore it.
+    shopt -s nocasematch
+    while IFS= read -r -d '' path; do
+        case "$path" in *.xcscheme) hidden="$hidden$(shown_path "$path")"$'\n' ;; esac
+    done < "$SCRATCH/ignored-project"
+    # Directories end with a slash.
+    while IFS= read -r -d '' path; do
+        case "$path" in
+            */*) ;;
+            *.h | *.hh | *.hpp | *.hxx | *.inc | *.modulemap | *.apinotes | *.c | *.cc | *.cpp | *.cxx | *.m | *.mm | *.swift | module.map)
+                hidden="$hidden$(shown_path "$path")"$'\n' ;;
+        esac
+    done < "$SCRATCH/ignored-top"
+    shopt -u nocasematch
+    hidden="${hidden%$'\n'}"
     [ -z "$hidden" ] || die "these files are ignored by git but sit where the build reads its sources, so a release could" \
         "include them: $(first_few "$hidden"). Move or delete them; only config/local.xcconfig and .DS_Store files outside vendor/ may stay"
 }
