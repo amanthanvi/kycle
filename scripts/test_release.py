@@ -154,6 +154,8 @@ case "$call" in
         ;;
     'api GET releases/assets/'*)
         [ "$header" = 'Accept: application/octet-stream' ] || exit 1
+        # Reads stdin, as a gh that prompted or took input would.
+        cat > /dev/null
         name="$(LC_ALL=C ls "$FIXTURE/uploaded" | sed -n "$((${endpoint##*/} - 10))p")"
         cat "$FIXTURE/uploaded/$name"
         if [ -f "$FIXTURE/corrupt" ] && [ "$name" = appcast.xml ]; then printf x; fi
@@ -212,7 +214,7 @@ fi
 
     def release(self, *args, version='1.1.0'):
         return subprocess.run(['bash', 'scripts/release.sh', version, *args], cwd=self.repo,
-                              env=self.env, capture_output=True, text=True)
+                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
 
     def simulate_verified_build(self):
         manifest = [f'commit {self.commit}']

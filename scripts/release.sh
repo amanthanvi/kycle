@@ -178,8 +178,9 @@ download_release_assets() {
     local id name
     [ "$(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | LC_ALL=C sort)" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] || return 1
     mkdir "$1" || return 1
+    # </dev/null: the loop reads its lines from stdin, and gh must not take them.
     while read -r id name; do
-        gh_api -H 'Accept: application/octet-stream' "repos/$REPO_SLUG/releases/assets/$id" > "$1/$name" || return 1
+        gh_api -H 'Accept: application/octet-stream' "repos/$REPO_SLUG/releases/assets/$id" < /dev/null > "$1/$name" || return 1
     done <<< "$RELEASE_ASSETS"
 }
 
