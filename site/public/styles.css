@@ -105,7 +105,8 @@ p, dd, figcaption { text-wrap: pretty; }
 h1, h2, h3 { margin: 0; text-wrap: balance; }
 code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em; }
 .nw { white-space: nowrap; }
-.file { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; letter-spacing: -0.01em; }
+/* A file name may break anywhere rather than push the page sideways when text is enlarged. */
+.file { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -148,10 +149,11 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   @media (prefers-color-scheme: dark) { .top { background-color: color-mix(in srgb, var(--paper) 84%, transparent); } }
 }
 .top.is-stuck { border-bottom-color: var(--rule); }
-.top-row { display: flex; align-items: center; gap: var(--s5); height: 3.75rem; }
+/* One row at normal text sizes; with enlarged text the links and the button wrap instead of running off. */
+.top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s5); min-height: 3.75rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; text-decoration: none; font-weight: 700; font-stretch: 112%; font-size: 1.125rem; letter-spacing: -0.01em; }
 .brand img { width: 1.75rem; height: 1.75rem; }
-.top-nav { display: flex; gap: var(--s1) var(--s5); margin-left: auto; font-size: 0.9375rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin-left: auto; font-size: 0.9375rem; }
 .top-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; text-decoration: none; color: var(--ink-2); }
 @media (hover: hover) { .top-nav a:hover { color: var(--ink); } }
 @media (max-width: 860px) { .top-nav .nav-wide { display: none; } }
@@ -183,7 +185,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Hero */
 .hero { padding-top: clamp(1.75rem, 2.6vw, 2.25rem); }
 .hero-title {
-  font-size: clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem);
+  /* The cap at 15vw only matters with enlarged text on narrow screens, where it keeps every word on the page. */
+  font-size: min(clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem), 15vw);
   line-height: 1.14; font-weight: 680; font-stretch: 108%;
   letter-spacing: -0.026em;
 }
@@ -444,11 +447,11 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .demo-bar { grid-column: 2; grid-row: 2; margin-top: var(--s3); }
 .demo-bar[hidden] { display: none; }
 .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
-.seg { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--rule-2); border-radius: 0.65rem; background: var(--paper-2); }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; gap: 2px; border: 1px solid var(--rule-2); border-radius: 0.65rem; background: var(--paper-2); }
 .seg button { min-height: 2.25rem; font: 500 0.875rem/1 "Archivo", system-ui, sans-serif; color: var(--ink-2); background: transparent; border: 1px solid transparent; border-radius: 0.45rem; padding: 0 0.8rem; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
 @media (hover: hover) { .seg button:hover { color: var(--ink); } }
 .seg button[aria-checked="true"] { background: var(--key-face); color: var(--ink); font-weight: 600; border-color: var(--ink-2); box-shadow: 0 1px 2px var(--key-shadow); }
-.swatches { display: inline-flex; align-items: center; gap: 0.15rem; }
+.swatches { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; }
 .swatches-label { font-size: 0.875rem; color: var(--ink-2); margin-right: 0.35rem; }
 .swatches button { position: relative; width: 2rem; height: 2rem; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
 .swatches button::before { content: ""; position: absolute; inset: 0.4rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
@@ -476,7 +479,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 #speed { border-top: 0; padding-top: clamp(2.5rem, 4vw, 3rem); }
 .section-follow { border-top: 0; padding-top: 0; }
 .hero + .section { margin-top: var(--section); }
-.h2 { font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; }
+.h2 { font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
 .h2 .key { font-size: 0.66em; }
 .h2-line { display: block; }
 /* Text for pages with or without the script; nojs.css swaps them. */
@@ -504,10 +507,11 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
    the left edge, the mirror of Titles, which runs off the right and the bottom. It takes the Titles frame's height.
    Phones get a tighter detail crop, where the selected title still reads. */
 @media (min-width: 601px) {
-  .shot-obj { --obj-pad: clamp(0.875rem, 2vw, 1.5rem); position: relative; overflow: hidden; padding: 0; min-height: 14rem; }
+  .shot-obj { --obj-pad: clamp(0.875rem, 2vw, 1.5rem); position: relative; overflow: hidden; padding: 0; }
   .shot-obj img.capture { position: absolute; top: var(--obj-pad); bottom: var(--obj-pad); right: var(--obj-pad); width: auto; height: calc(100% - 2 * var(--obj-pad)); max-width: none; }
 }
 @media (min-width: 601px) and (max-width: 899px) { .shot-obj { aspect-ratio: 2.1; } }
+@media (min-width: 900px) { .shot-obj { min-height: 14rem; } }
 @media (max-width: 600px) { .shot-obj { padding: clamp(0.75rem, 1.4vw, 1.25rem) 0; overflow: hidden; } .shot-obj img.capture { filter: none; } }
 .shot-titles { padding: clamp(0.875rem, 2vw, 1.5rem) 0 0 clamp(0.875rem, 2vw, 1.5rem); overflow: hidden; place-items: start; }
 .shot-titles img.capture { filter: none; }
@@ -523,7 +527,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Free and open source */
 .two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s7) clamp(var(--s7), 6vw, var(--s9)); align-items: start; }
 #free .two { align-items: center; }
-@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
 .note { max-width: 36rem; border: 1px solid var(--rule-2); border-radius: 14px; padding: var(--s5); background: var(--paper-2); }
 .note p { margin-top: var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
 .ticks { list-style: none; margin: var(--s5) 0 0; padding: 0; max-width: 40rem; }
@@ -534,7 +538,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .ticks li::before { content: ""; width: 0.8rem; height: 0.45rem; flex: none; border-left: 2px solid var(--spot); border-bottom: 2px solid var(--spot); transform: translateY(-0.22rem) rotate(-45deg); }
 
 /* Install */
-.install { display: grid; gap: var(--s7) clamp(2.5rem, 6vw, 5rem); }
+.install { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s7) clamp(2.5rem, 6vw, 5rem); }
 @media (min-width: 960px) { .install { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .install .perms { margin-top: 0.6rem; } }
 .steps { list-style: none; margin: var(--s5) 0 0; padding: 0; counter-reset: step; max-width: 34rem; }
 .steps li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); padding: 0.85rem 0; border-top: 1px solid var(--rule); counter-increment: step; }
@@ -544,7 +548,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .spec caption { text-align: left; padding-bottom: var(--s3); }
 .spec th, .spec td { text-align: left; vertical-align: top; padding: 0.9rem 0; border-top: 1px solid var(--rule); }
 .spec tr:last-child th, .spec tr:last-child td { border-bottom: 1px solid var(--rule); }
-.spec th { width: 30%; padding-right: var(--s6); font-weight: 600; }
+.spec th { width: 30%; padding-right: var(--s6); font-weight: 600; hyphens: auto; overflow-wrap: break-word; }
 .spec td { color: var(--ink-2); }
 @media (max-width: 640px) {
   .spec th, .spec td { display: block; width: auto; }
@@ -618,6 +622,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .bench-terms { max-width: 34rem; font-size: 0.9375rem; color: var(--ink-2); }
 @media (max-width: 640px) { .bench { grid-template-columns: 1fr; } .bench-row + .bench-row { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; } }
 .bench-default { display: block; max-width: 26rem; color: var(--ink); }
+/* Its phrases stay whole where the column has room; with enlarged text they wrap like any other words. */
+.bench-row { container-type: inline-size; }
+.bench-default .nw { white-space: normal; }
+@container (min-width: 15em) { .bench-default .nw { white-space: nowrap; } }
 .bench-detail { display: block; max-width: 26rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
 
 /* Privacy */
@@ -636,7 +644,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* The close: the page ends on the chord it opened with */
 .coda { border-top: 1px solid var(--rule); padding-block: clamp(3rem, 7vw, 5.5rem); }
 .coda-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s5) var(--s7); }
-.coda-title { font-size: clamp(2.25rem, 1.4rem + 3.1vw, 3.875rem); line-height: 1.14; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
+.coda-title { font-size: min(clamp(2.25rem, 1.4rem + 3.1vw, 3.875rem), 15vw); line-height: 1.14; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
 .coda-get .meta { margin-top: var(--s3); }
 
 /* Footer */
