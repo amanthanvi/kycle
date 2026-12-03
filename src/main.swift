@@ -80,7 +80,7 @@ func printStackTrace() {
 /// What must happen however the process ends: the native command+tab comes back, and in-flight captures
 /// finish.
 fileprivate func emergencyCleanup(_ logs: Any?...) {
-    setNativeCommandTabEnabled(true)
+    restoreNativeCommandTabOnExit()
     print(logs)
     printStackTrace()
     makeSureAllCapturesAreFinished()

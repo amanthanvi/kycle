@@ -25,6 +25,18 @@ enum AltTabRunningNotice {
         evaluate(apps)
     }
 
+    /// Called by the running-applications observer with the apps that quit. AltTab's quit turns the native
+    /// command+tab back on for the whole session, so Kycle writes its own state again (`NativeCommandTabPolicy`).
+    static func appsQuit(_ apps: [NSRunningApplication]) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard NativeCommandTabPolicy.reappliesAfterQuitOf(apps.map(\.bundleIdentifier), ownBundleIdentifier: App.bundleIdentifier) else { return }
+            DispatchQueue.main.async {
+                Logger.info { "AltTab quit; applying Kycle's command+tab state again" }
+                ControlsTab.toggleNativeCommandTabIfNeeded()
+            }
+        }
+    }
+
     /// Called when a switcher session or onboarding ends, which is what a `.later` verdict waits for.
     static func obstacleCleared() {
         guard isPending else { return }

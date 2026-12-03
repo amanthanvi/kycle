@@ -101,6 +101,18 @@ func setNativeCommandTabEnabled(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey
     }
 }
 
+/// For the exit paths (`applicationWillTerminate`, main.swift's `emergencyCleanup`): the setting outlives the process,
+/// so quitting gives command+tab back to macOS, except from a development build while the installed Kycle runs
+/// (`NativeCommandTabPolicy`).
+func restoreNativeCommandTabOnExit() {
+    #if DEBUG
+    let installed = NSRunningApplication.runningApplications(withBundleIdentifier: NativeCommandTabPolicy.releaseBundleIdentifier)
+    guard NativeCommandTabPolicy.developmentBuildRestoresOnExit(ownProcessIdentifier: getpid(),
+        releaseProcessIdentifiers: installed.map(\.processIdentifier)) else { return }
+    #endif
+    setNativeCommandTabEnabled(true)
+}
+
 /// get the display UUID with the active menubar (other menubar are dimmed)
 @_silgen_name("CGSCopyActiveMenuBarDisplayIdentifier")
 func CGSCopyActiveMenuBarDisplayIdentifier(_ cid: CGSConnectionID) -> ScreenUuid

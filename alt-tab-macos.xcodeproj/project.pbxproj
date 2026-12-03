@@ -454,6 +454,9 @@
 		CB4B59CD0342F202C9012ABC /* LoginItemPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7486381A564F506106EAF5DF /* LoginItemPolicy.swift */; };
 		64A723C6BB62EF4091ACE7C2 /* LoginItemPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7486381A564F506106EAF5DF /* LoginItemPolicy.swift */; };
 		BEB6F217F91DA4FCFBB480B5 /* LoginItemPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE799281B8888A65FF6C778 /* LoginItemPolicyTests.swift */; };
+		C790458BE67769887A91C058 /* NativeCommandTabPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59F16DBE956B01EAAC93376 /* NativeCommandTabPolicy.swift */; };
+		3758B6BBC184FE63CB96B2AA /* NativeCommandTabPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59F16DBE956B01EAAC93376 /* NativeCommandTabPolicy.swift */; };
+		F0719CFD2445BCF0C0A2467F /* NativeCommandTabPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A205E2FB3A3CB1E292F0ED /* NativeCommandTabPolicyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -886,6 +889,9 @@
 		7486381A564F506106EAF5DF /* LoginItemPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemPolicy.swift; sourceTree = "<group>"; };
 		509036F4602920EAA20331B3 /* LoginItemPolicySpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LoginItemPolicySpecs.md; sourceTree = "<group>"; };
 		7AE799281B8888A65FF6C778 /* LoginItemPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemPolicyTests.swift; sourceTree = "<group>"; };
+		F59F16DBE956B01EAAC93376 /* NativeCommandTabPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCommandTabPolicy.swift; sourceTree = "<group>"; };
+		DB0D731FD55E673C9F932A4E /* NativeCommandTabPolicySpecs.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = NativeCommandTabPolicySpecs.md; sourceTree = "<group>"; };
+		78A205E2FB3A3CB1E292F0ED /* NativeCommandTabPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCommandTabPolicyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1252,6 +1258,9 @@
 				7486381A564F506106EAF5DF /* LoginItemPolicy.swift */,
 				509036F4602920EAA20331B3 /* LoginItemPolicySpecs.md */,
 				7AE799281B8888A65FF6C778 /* LoginItemPolicyTests.swift */,
+				F59F16DBE956B01EAAC93376 /* NativeCommandTabPolicy.swift */,
+				DB0D731FD55E673C9F932A4E /* NativeCommandTabPolicySpecs.md */,
+				78A205E2FB3A3CB1E292F0ED /* NativeCommandTabPolicyTests.swift */,
 				AA0C8A000000000000000001 /* AXCallScheduler.swift */,
 				AA0C8A0000000000000000B1 /* CGSCallScheduler.swift */,
 				AA0C8A0000000000000000B2 /* ProcessCallScheduler.swift */,
@@ -2027,6 +2036,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F0719CFD2445BCF0C0A2467F /* NativeCommandTabPolicyTests.swift in Sources */,
+				3758B6BBC184FE63CB96B2AA /* NativeCommandTabPolicy.swift in Sources */,
 				BEB6F217F91DA4FCFBB480B5 /* LoginItemPolicyTests.swift in Sources */,
 				64A723C6BB62EF4091ACE7C2 /* LoginItemPolicy.swift in Sources */,
 				102427568A9D474BE2DFBF28 /* SegmentSymbolTests.swift in Sources */,
@@ -2203,6 +2214,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C790458BE67769887A91C058 /* NativeCommandTabPolicy.swift in Sources */,
 				CB4B59CD0342F202C9012ABC /* LoginItemPolicy.swift in Sources */,
 				CDEFF4734BFF97A6FFE04CC9 /* SegmentSymbol.swift in Sources */,
 				E5761D97BCDCA173B6A185FD /* ShowSwitch.swift in Sources */,
