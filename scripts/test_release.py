@@ -476,6 +476,32 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                     else:
                         del self.env['GIT_ATTR_SOURCE']
 
+    def test_ignored_attributes_files(self):
+        # An ignored .gitattributes applies to the tracked files beside and below it.
+        (self.repo / '.git/info/exclude').write_text('.gitattributes\n/node_modules/\n')
+        for path in ('.gitattributes', 'scripts/.gitattributes', 'scripts/Bob"s folder/.gitattributes'):
+            with self.subTest(path=path):
+                attributes = self.repo / path
+                attributes.parent.mkdir(parents=True, exist_ok=True)
+                attributes.write_text('* filter=committed\n')
+                if '"' in path:
+                    tracked = attributes.parent / 'tool.sh'
+                    tracked.write_text('true\n')
+                    self.git('add', str(tracked.relative_to(self.repo)))
+                    self.git('commit', '--quiet', '-m', 'Tool')
+                    self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n')
+                shown = '"scripts/Bob\\"s folder/.gitattributes"' if '"' in path else path
+                try:
+                    self.assert_refused(self.release(), f'these ignored .gitattributes files apply to tracked files, and could '
+                                        f'set a filter that makes an edited file read as unchanged: {shown} (1 in all)')
+                finally:
+                    attributes.unlink()
+        # Not one below which nothing is tracked, as in npm packages.
+        packaged = self.repo / 'node_modules/package/.gitattributes'
+        packaged.parent.mkdir(parents=True)
+        packaged.write_text('* filter=committed\n')
+        self.assert_refused(self.release(), 'sign_update is missing or not executable')
+
     def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):
         # Far enough into a build to read the xcconfigs, with an xcodebuild that always fails.
         sign_update = self.repo / 'vendor/Sparkle/bin/sign_update'

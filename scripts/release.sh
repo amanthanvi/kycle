@@ -152,6 +152,22 @@ require_no_hidden_build_inputs() {
     from_tree="$from_tree an edited file read as unchanged; unset it to release"
     [ -z "$(git config attr.tree || true)" ] || die "attr.tree is set, so $from_tree"
     [ -z "${GIT_ATTR_SOURCE+set}" ] || die "GIT_ATTR_SOURCE is set, so $from_tree"
+    # An ignored .gitattributes applies to the tracked files beside and below it; one with none there (in an
+    # npm package, say) changes nothing git status checks.
+    git ls-files -z --others --ignored --exclude-standard -- ':(glob)**/.gitattributes' > "$SCRATCH/ignored-attributes" \
+        || die "could not list the ignored .gitattributes files"
+    hidden=""
+    while IFS= read -r -d '' path; do
+        if [ "$path" = .gitattributes ]; then
+            tracked="$(git ls-files | sed -n 1p)"
+        else
+            tracked="$(git ls-files -- ":(literal)${path%.gitattributes}" | sed -n 1p)"
+        fi
+        [ -z "$tracked" ] || hidden="$hidden$(shown_path "$path")"$'\n'
+    done < "$SCRATCH/ignored-attributes"
+    hidden="${hidden%$'\n'}"
+    [ -z "$hidden" ] || die "these ignored .gitattributes files apply to tracked files, and could set a filter that makes" \
+        "an edited file read as unchanged: $(first_few "$hidden"). Delete them or move them out of the checkout"
     # Even with core.quotePath=false, git quotes a path holding a double quote, a backslash or a control
     # character, so the paths are listed with -z, compared as they are and quoted only for the message. They are
     # read with read -d '', since BSD awk can't split records on NUL.
