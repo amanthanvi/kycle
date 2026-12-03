@@ -78,7 +78,7 @@ That creates the `v1.0.0` tag on GitHub and uploads both files. Publish it as a 
 
 ## How installed copies find the update
 
-The app's feed URL is `https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml`, and GitHub redirects it to the `appcast.xml` attached to the latest release. Sparkle then:
+The app's feed URL is `https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml`. GitHub redirects the request to the latest release's `appcast.xml` on its release asset host. Sparkle then:
 
 1. compares the item's `sparkle:version` with the installed `CFBundleVersion`, and skips the update if the Mac's macOS is older than `sparkle:minimumSystemVersion`;
 2. downloads the archive from the enclosure URL, which points at that same release;

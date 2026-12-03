@@ -15,6 +15,15 @@ per metric, and `comparison` gives `base / cand` ratios of the medians and p95s 
 faster or smaller). `--scenarios` picks a subset, `--iterations` sets the warm summons per run (default 20),
 `--launch-runs` the launches per round of the launch scenarios (default 20).
 
+## Results
+
+PR #18 compared the optimized switcher with Kycle's previous switcher code on `main`, using the same
+benchmark harness and 200 synthetic windows. With a 0 ms "Show after" delay and search skipped, median
+time to first frame fell by a factor of 5.5 to 6.9 across the three styles. With the default 100 ms delay,
+median time to first frame fell by a factor of 1.5 in Thumbnails. At that delay, median time from a
+search keystroke to the filtered frame fell by a factor of 3.3 in Thumbnails and 5.8 in Titles.
+[Full results in PR #18](https://github.com/amanthanvi/kycle/pull/18).
+
 ## What a run does
 
 `bench.py` starts the built binary directly (so it inherits the terminal's Accessibility and Screen Recording
