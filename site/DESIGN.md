@@ -307,8 +307,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   and, while the switcher is closed, a capsule at its right end invites a try: the ⌥ and ⇥ keycaps and
   "Try it", or "Tap to open the switcher" on touch screens. Up there it never covers a window and is on
   the first screen wherever the plate's top is; the status text keeps clear of it. On phones (plates up
-  to 600px wide) the capsule is centred just under the line instead, above the four windows a phone can
-  switch to. It is dark and translucent (white text at 7:1 or more over what is behind it): 40px high with
+  to 600px wide) the capsule is centred just under the line instead, on bare dusk above the four windows a
+  phone can switch to (no window starts above 16% of the stage there). It is dark and translucent (white text at 7:1 or more over what is behind it): 40px high with
   15px text and 10px from the plate's top and right edges, or 48px with 16px text and 12px on touch screens,
   so its focus ring is always whole. It goes while the switcher is open, when the line says how to use it
   from where focus is ("Click a window to switch to it." until the window list has focus, then "Click a

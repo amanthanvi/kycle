@@ -510,18 +510,19 @@ html:not(.js):has(body > footer) .caption .nojs-only { animation: still-in 0s 1.
   [data-style="titles"] .tiles { width: calc(100cqi - 3rem); }
   [data-style="titles"] .tile { padding: 0.55em 0.65em; }
   /* The front title starts after the lights. The four windows a phone can switch to sit below the capsule and
-     inside the plate, at sizes where their titles fit; the rest are background. */
+     inside the plate, at sizes where their titles fit; the rest are background, and none starts above 16% of the
+     stage, so the capsule sits on bare dusk. */
   .wbar { justify-content: flex-start; }
   .dwin[data-win="router"]      { --x: 3%;   --y: 19%; }
   .dwin[data-win="coastline"]   { --x: 31%;  --y: 33%; }
   .dwin[data-win="budget"]      { --h: 880;  --x: 8%;   --y: 52%; }
   .dwin[data-win="june"]        { --x: 40%;  --y: 70%; }
-  .dwin[data-win="launch-chat"] { --x: 60%;  --y: 2%; }
-  .dwin[data-win="checklist"]   { --x: 52%;  --y: 14%; }
+  .dwin[data-win="launch-chat"] { --x: 60%;  --y: 17%; }
+  .dwin[data-win="checklist"]   { --x: 52%;  --y: 16%; }
   .dwin[data-win="lakeside"]    { --x: 82%;  --y: 24%; }
   .dwin[data-win="zsh"]         { --x: -30%; --y: 74%; }
   .dwin[data-win="launch-day"]  { --x: -12%; --y: 36%; }
-  .dwin[data-win="sourdough"]   { --x: 20%;  --y: 1%; }
+  .dwin[data-win="sourdough"]   { --x: 20%;  --y: 16%; }
   .dwin[data-win="readme"]      { --x: 70%;  --y: 46%; }
   .dwin[data-win="book-club"]   { --x: 80%;  --y: 70%; }
 }
