@@ -318,9 +318,9 @@
     // One authored moment: the headline's keys press themselves and the switch completes, once, on load.
     let introPlanned = 0;
     let leadIn = false;
-    let introDone = false;
+    let introDone = reduceMotion.matches; // with reduced motion there is no intro
     const stopIntro = () => {
-      if (leadIn || intro.length) hit.classList.remove("is-waiting"); // the visitor cancelled it: the capsule comes back
+      if (!introDone) hit.classList.remove("is-waiting"); // the visitor cancelled it: the capsule comes back
       introDone = true;
       clearTimeout(introPlanned);
       leadIn = false;
@@ -503,13 +503,15 @@
         const e = entries[entries.length - 1];
         if (intro.length) { if (!e.isIntersecting || e.intersectionRatio < 0.5) stopIntro(); return; }
         clearTimeout(introPlanned);
-        if (leadIn) hit.classList.remove("is-waiting");
+        const wasLeadIn = leadIn;
         leadIn = false;
         if (introDone) { io.disconnect(); return; }
-        if (!e.isIntersecting || e.intersectionRatio < need()) return;
-        // While the intro is planned, the capsule waits, so it doesn't show for a second and then vanish.
+        // The plate left the view, so the intro is off for now and a capsule held back for it comes back. A lead-in
+        // that only restarts (the plate crossed a threshold but stays in view) keeps it held back.
+        if (!e.isIntersecting || e.intersectionRatio < need()) { if (wasLeadIn) hit.classList.remove("is-waiting"); return; }
+        // A capsule already showing stays through the lead-in and goes when the intro opens the switcher; one not
+        // drawn yet (the plate was in view at load, above) waits until after the intro.
         leadIn = true;
-        hit.classList.add("is-waiting");
         introPlanned = setTimeout(() => {
           leadIn = false;
           const go = !(introDone || state !== "closed" || holding || reduceMotion.matches) && seenShare() >= need() - 0.01;
