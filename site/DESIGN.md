@@ -248,8 +248,10 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   shows, from 320px up; on phones that is the four windows the switcher lists there. Windows are drawn
   at 0.0174 of the plate's width per point (never under 0.17px), 0.03 on phones (never under 0.135px).
   The desktop stays hidden (not only transparent, so nothing in it can take focus) until its pictures
-  have decoded, so it never shows empty frames. A style or accent chosen before then shows the switcher at
-  once over the bare dusk, and the windows fade in behind it.
+  have decoded, so it never shows empty frames, and until then the status line says "Loading the demo…". A
+  style, an accent or the ⌥⇥ chord chosen before then shows the switcher at once over the bare dusk (names
+  and icons are there; thumbnails fill in as their pictures arrive), and once it closes the windows are drawn
+  as they are, a window still without its picture as its title bar on a blank body.
 - The open switcher always sits inside the stage under the status line with at least 8px to spare, at every
   width from 320 to 2560px and in every style: thumbnails are sized by the height left as well as the width,
   Titles rows give up padding before the panel grows, and plates from 601 to 720px list the four windows a

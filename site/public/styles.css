@@ -241,9 +241,11 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .stage { position: relative; flex: none; height: calc(var(--plate-h) - var(--bar)); transition: opacity 200ms ease-out, visibility 0s; }
 /* With the script, the desktop appears only once its pictures have decoded, never as empty frames. */
 .js .plate:not(.is-ready) .stage { opacity: 0; visibility: hidden; } /* hidden, so nothing in it takes focus */
-/* A style or accent chosen before then shows its switcher at once, over the bare dusk; the windows follow. */
+/* A style, an accent or the ⌥⇥ chord chosen before then shows the switcher at once, over the bare dusk. Once
+   it closes, the windows are drawn as they are: one whose picture hasn't arrived is its title bar on a blank body. */
 .js .plate.is-chosen:not(.is-ready) .stage { opacity: 1; visibility: visible; }
-.js .plate.is-chosen:not(.is-ready) .desk { opacity: 0; visibility: hidden; }
+.js .plate.is-chosen:not(.is-ready):not(.has-desk) .desk { opacity: 0; visibility: hidden; }
+.js .plate.has-desk:not(.is-ready) .desk { transition: none; }
 
 /* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
 @supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); --plate-h: clamp(27rem, 40cqi, 29rem); } }

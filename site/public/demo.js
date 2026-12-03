@@ -251,6 +251,8 @@
       const listHadFocus = document.activeElement === list;
       chordLive.textContent = "";
       plate.dataset.state = "closed";
+      // Once the visitor has used the switcher, the desktop is drawn as it is, pictures or not.
+      if (plate.classList.contains("is-chosen")) plate.classList.add("has-desk");
       hit.hidden = false;
       markCovered();
       if (listHadFocus) {
@@ -354,6 +356,7 @@
     const startChord = () => { const v = visible(); select(v[1] || v[0]); };
     const chordTab = () => {
       stopIntro();
+      plate.classList.add("is-chosen"); // the switcher shows at once, even before the desktop's pictures are in
       if (holding) return step(1);
       holding = true;
       startChord();
@@ -468,14 +471,13 @@
     bar.hidden = false;
     status.hidden = false;
     plate.dataset.live = "";
-    if (reduceMotion.matches) {
-      show("pointer");
-      say(openLine(), false);
-    } else {
-      // Until the intro or the visitor changes it, the line says what the resting desktop shows (not read out).
-      hide(false);
-      say(frontLine(titleOf(tiles.find((t) => t.dataset.win === order[0]))), false);
-    }
+    // Until the desktop's pictures are in, the line says so; then, unless the visitor has already changed it, it
+    // says what the resting desktop shows (not read out): the window in front, or how to use the open switcher.
+    const LOADING = "Loading the demo…";
+    const restLine = () => (state === "open" ? openLine() : frontLine(titleOf(tiles.find((t) => t.dataset.win === order[0]))));
+    if (reduceMotion.matches) show("pointer", true);
+    else hide(false);
+    say([LOADING], false);
 
     // The desktop is shown only once its pictures have decoded (or after 6 s, whatever arrived), and the intro
     // starts 1.2 s after the plate is ready and in view (half of it; on plates of 600px or less, where the
@@ -486,6 +488,7 @@
     Promise.race([Promise.all([...pictures, fonts]), new Promise((r) => setTimeout(r, 6000))]).then(() => {
       plate.classList.add("is-ready");
       markCovered();
+      if (status.textContent === LOADING) say(restLine(), false);
       if (introDone || reduceMotion.matches) return;
       const need = () => (plate.offsetWidth <= 600 ? 0.95 : 0.5);
       const io = new IntersectionObserver((entries) => {
