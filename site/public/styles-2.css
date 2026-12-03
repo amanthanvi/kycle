@@ -311,7 +311,7 @@ html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 
   .js .share-slot > [hidden] + .share-alt { visibility: visible; }
   html:not(.js) .share-slot > [hidden] + .share-alt { animation: alt-in 0s 0.1s forwards; }
   [data-download], .top-download { background: transparent; color: var(--ink); border-color: var(--rule-2); }
-  .top-download { min-height: 2.75rem; }
+  .top-download { min-height: max(2.25rem, 44px); } /* the touch floor, without growing a header that enlarged text has wrapped */
 }
 @keyframes alt-in { to { visibility: visible; } }
 /* Plates up to 720px wide show four of the twelve tiles, and the selected one is not among them, so in the
