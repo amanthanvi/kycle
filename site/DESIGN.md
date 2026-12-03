@@ -165,8 +165,9 @@ update request's addresses are set in the system monospace (ui-monospace, SF Mon
 - **Lead** (1.125rem, Ink) then **Body** (1.0625rem, Second Ink): a lead is never lighter than what follows.
 - **Label** (0.875rem): meta lines, captions.
 - **Figures** (640, 40 to 56px, tabular lining numerals): the benchmark's two ranges, with the × in
-  Second Ink and the conditions beside them. Under the first, one line in Ink at body size gives the
-  range at the default delay, before the small print.
+  Second Ink. Beside each, what it measures in Ink at 580, its condition after it at 400 (the setting's
+  label leads), then the per-style detail; the first ends on one line in Ink at 15px with the range at the
+  default delay, before the small print.
 
 ### Named Rules
 **Keys are typography.** A key is named by a keycap, inline in the sentence, at the size of the text.
@@ -183,7 +184,8 @@ screen at 1440 × 900 holds the headline, the lead, the download with its file n
 whole plate; the style and accent controls start just below it. On screens 820px tall or less the hero's top
 padding and the space above the demo shrink, so more of the switcher shows. Each section has its own anatomy: a split heading over a wide capture (search), a split
 heading over two captures side by side, App Icons and Titles at 7:5 and the same height with one caption (styles), text with a side note (free), steps beside a table
-(install), a ruled card and a two-column list (shortcuts), figures with their conditions under them at
+(install), a ruled card and a two-column list with its side note under the list's intro on wide screens
+(shortcuts), figures with their conditions under them at
 every width (speed), text beside the request card (privacy), and the closing chord beside the download.
 The header lists Styles, Install, Shortcuts, Privacy and Source in page order; below 861px it keeps Install
 and Source, and the demo's caption ends with a link to the shortcuts instead. From 601 to 899px the two
@@ -198,13 +200,14 @@ Nothing scrolls sideways with text enlarged to 200% from 320 to 1440px wide, or 
 320px: the header, controls and long words wrap, and the two big headlines are capped at 15vw. "Hold ⌥" and
 "press ⇥" never break; "to see your open windows" may.
 
-On paper the shortcut card prints on one sheet of US Letter or A4, in two columns, with its attribution.
+On paper the shortcut card prints on one sheet of US Letter or A4, in two columns, with its attribution; the
+letter keys get an 8.5mm track, wide enough for each key beside its description.
 
 ## Elevation & Depth
 
 Flat paper. Depth exists only where the app has it: the switcher panel and the desktop windows carry
-macOS-like shadows (the front window a deeper one), and the real captures carry the panel's shadow
-inside a hairline frame. Keycaps have a 2px bottom edge and a 1px soft shadow.
+macOS-like shadows (the front window a deeper one), and the whole Search capture carries the panel's
+shadow inside its hairline frame; crops cut by their frames carry none. Keycaps have a 2px bottom edge and a 1px soft shadow.
 
 ## Shapes
 
@@ -218,7 +221,7 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   600 weight at wdth 104. Hover lifts the fill one step and adds a soft shadow; press scales to 0.97.
 - **Quiet:** transparent with a Strong Rule border; hover fills with Panel Stock.
 - On touch screens the primary action is "Send to your Mac", and Download becomes the quiet button after
-  it (in that order in the markup too). It opens the share sheet; if sharing fails for any reason but the
+  it (in that order in the markup too); the header's Download turns quiet as well. It opens the share sheet; if sharing fails for any reason but the
   visitor closing it, it copies the link, and a status line under the buttons says what happened.
 
 ### Keycaps
@@ -227,7 +230,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 
 ### Ruled cards
 - Strong Rule border, 14px radius, rows split by hairlines: the shortcut card and the update request.
-  A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms). Side by side, the
+  A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms). Each lit row has its
+  own timer, so a row always goes out and a newer press is never cut short; ⌥⇧⇥ lights only ⇧. Side by side, the
   card's two columns share its rows, so the hairlines run straight across the divider.
 
 ### The demo
@@ -242,11 +246,13 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   shows, from 320px up; on phones that is the four windows the switcher lists there. Windows are drawn
   at 0.0174 of the plate's width per point (never under 0.17px), 0.03 on phones (never under 0.135px).
   The desktop stays hidden (not only transparent, so nothing in it can take focus) until its pictures
-  have decoded, so it never shows empty frames.
+  have decoded, so it never shows empty frames. A style or accent chosen before then shows the switcher at
+  once over the bare dusk, and the windows fade in behind it.
 - The open switcher always sits inside the stage under the status line with at least 8px to spare, at every
   width from 320 to 2560px and in every style: thumbnails are sized by the height left as well as the width,
   Titles rows give up padding before the panel grows, and plates from 601 to 720px list the four windows a
-  phone lists, two by two.
+  phone lists, two by two, with thumbnails sized by the narrower of the height and width budgets, so they
+  fit with text at 200% too. Browsers without container queries get the same from 641 to 819px.
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
   from `src/debug/DemoSceneArt.swift`. No animation anywhere: the panel appears 100ms after ⌥⇥, the
   ring jumps, and letting go brings the chosen window to the front.
@@ -254,27 +260,39 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   never plain Tab, and stops after the first plain Tab; from then the capsule drops its keycaps and says
   only "Try it". Every chord starts from the window behind the front one, even when
   the panel is already open. ⇧ on its own steps back, and ⇥ does nothing while ⇧ is held, as in the app; Arrows move the selection, Return switches, esc closes
-  and returns focus. Click and tap act on release, so a swipe scrolls.
+  and returns focus. Click and tap act on release, so a swipe scrolls. Focus stays outside the list during
+  the chord, so the selected window's title is read out from a polite live region as it changes.
 - In App Icons the selected window's title has its own lane under its row of icons, as in the app, on a
-  chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it.
+  chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it. In
+  Thumbnails, where a phone under 390px cuts the selected title short, the same chip shows it whole over
+  the tile's icon and title.
 - The hover ring is drawn 0.15em inside its tile, so it never touches the selection ring beside it. Focus
-  rings are drawn on :focus and removed after a click only where :focus-visible is known.
-- The line across the top of the plate (60px high; 72px on touch screens, 58px on phones) reports what happened ("…is in front.") on the left
+  rings are drawn on :focus and removed after a click only where :focus-visible is known. In App Icons,
+  whose glass is clear, keyboard focus rings the whole panel instead, white between two dark bands as on
+  the capsule, clear of the title chip (where :has() is known). In forced colours the chosen accent is
+  marked by its border, so focus adds an outline set apart from it.
+- The line across the top of the plate (at least 60px high; 72px on touch screens, 58px on phones; it grows
+  with enlarged text, and the stage moves down with it) reports what happened ("…is in front.") on the left
   and, while the switcher is closed, a capsule at its right end invites a try: the ⌥ and ⇥ keycaps and
   "Try it", or "Tap to open the switcher" on touch screens. Up there it never covers a window and is on
   the first screen wherever the plate's top is; the status text keeps clear of it. On phones (plates up
   to 600px wide) the capsule is centred just under the line instead, above the four windows a phone can
   switch to. It is dark and translucent (white text at 7:1 or more over what is behind it): 40px high with
   15px text and 10px from the plate's top and right edges, or 48px with 16px text and 12px on touch screens,
-  so its focus ring is always whole. It goes while the switcher is open, when the line says how to use it, and comes back
+  so its focus ring is always whole. It goes while the switcher is open, when the line says how to use it
+  from where focus is ("Click a window to switch to it." until the window list has focus, then the arrow
+  keys, ↩ and esc), and comes back
   600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus).
   Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
 - The one authored motion: once the desktop is ready and the plate is half in view (95% on plates up to
   600px wide), motion allowed, after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps
   at 0.8s and 1.5s, and letting go at 2.4s brings the chosen window to the front. Meanwhile the line
-  describes rather than instructs ("⌥ is held. Each ⇥ moves the ring; letting go switches."). It plays
-  once, and not at all if the visitor has already used the demo; any key, press or focus in the demo from
-  the visitor stops it for good. With reduced motion or without JavaScript the switcher is shown open and
+  describes rather than instructs ("⌥ is held. Each ⇥ selects the next window; letting go switches to
+  it."; on touch screens "On a Mac, ⌥ is held and each ⇥ selects the next window."). Before it, the line
+  names the window in front, not read out. It plays once, and not at all if the visitor has already used
+  the demo; any key, press or focus in the demo from the visitor stops it for good, as does a click
+  anywhere in the 1.2s before it. Visibility is checked again as it starts, and if less than half the
+  plate stays in view it stops where it is, without switching. With reduced motion or without JavaScript the switcher is shown open and
   still; without JavaScript the caption calls it a picture, and the shortcut card makes no promise to
   light up.
 

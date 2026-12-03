@@ -45,8 +45,10 @@ Visitors on phones cannot install it, so the site offers to send the page to the
 ## Capabilities and Constraints
 
 Three styles (Thumbnails, App Icons, Titles), light and dark, search by window title or app name, up
-to nine shortcut sets (the second default uses the key above Tab, backtick on a US layout),
-per-shortcut filters (screens: all screens or the screen showing Kycle; minimized and hidden windows and
+to nine shortcut sets in all, the two defaults among them (the second default uses the key above Tab,
+backtick on a US layout; the page says "as many as nine", so it does not read as nine more),
+per-shortcut filters (apps: all apps, the active app, every other app, only the windows under the pointer,
+or every window of the app under the pointer, per `AppsToShowPreference`; screens: all screens or the screen showing Kycle; minimized and hidden windows and
 apps with no windows: shown, shown at the end or left out; full-screen windows: shown or left out), window
 actions from the switcher (close, minimize, fullscreen, hide, quit), drag a file onto a thumbnail, and on
 first launch imports the AltTab settings it supports (restoring a choice AltTab's trial switched off, if
@@ -63,7 +65,9 @@ download from GitHub, which redirects the appcast request to its file host
 (release-assets.githubusercontent.com). "Create GitHub issue" opens GitHub in the browser with the report's
 title and as much of its text as fits in the address, so GitHub receives it before the visitor submits.
 The app keeps timestamps of switcher and search use for the counts in its About window and its shortcut
-hints, and removes entries older than a year when it starts (`src/util/UsageStats.swift`).
+hints, and removes entries older than a year when it starts (`src/util/UsageStats.swift`). The site says it
+has no analytics either and loads nothing from any other server; that holds only with Cloudflare's injected
+Web Analytics turned off before a deploy (`site/README.md`).
 
 ## Brand Commitments
 
