@@ -232,7 +232,9 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 
 ### Buttons
 - **Primary:** ink fill, paper text, 2.875rem high (3rem and full width on phones), 0.6rem radius,
-  600 weight at wdth 104. Hover lifts the fill one step and adds a soft shadow; press scales to 0.97.
+  600 weight at wdth 104. Hover lifts the fill one step and adds a soft shadow; press scales to 0.97. The
+  colours ease (150ms) only where hover exists; on touch screens a button changes look at once, so Download
+  never shows its label in its own fill as it turns quiet.
 - **Quiet:** transparent with a Strong Rule border; hover fills with Panel Stock.
 - On touch screens the primary action is "Send to your Mac" (or "Copy link for your Mac", with a copy icon,
   where the browser has a clipboard but no share sheet), and Download becomes the quiet button after
