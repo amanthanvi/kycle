@@ -369,6 +369,12 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                             ('src/notes.DS_Store', 'core.excludesFile'),
                             ('src/local.xcconfig', '.git/info/exclude'),
                             ('config/old/local.xcconfig', 'core.excludesFile'),
+                            # The top-level filter's other kinds of file, and its case folding.
+                            ('Extra.m', '.git/info/exclude'),
+                            ('Extra.apinotes', 'core.excludesFile'),
+                            ('module.map', '.git/info/exclude'),
+                            ('ObjCExceptionCatcher.H', 'core.excludesFile'),
+                            ('alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/Release.XCSCHEME', '.git/info/exclude'),
                             # Paths git quotes even with core.quotePath=false, shown quoted.
                             ('src/Bob"s folder/Extra.h', '.git/info/exclude'),
                             ('src/back\\slash/Extra.h', 'core.excludesFile'),
@@ -654,6 +660,14 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assertEqual(result.returncode, 129, result.stderr)
         self.assert_note(result, pending_note(1001))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
+
+    def test_hung_up_with_stderr_closed(self):
+        # The note can't be printed, and the run still ends with the hangup's own status.
+        self.simulate_verified_build()
+        self.signal_at('draft-assets', 'HUP')
+        result = self.release('--publish', stderr_closed=True)
+        self.assertEqual(result.returncode, 129)
+        self.assertFalse((self.repo / 'build/release/lock').exists())
 
     def assert_stopped_while_maybe_public(self, point, signal, status):
         self.simulate_verified_build()
