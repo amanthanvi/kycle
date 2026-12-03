@@ -17,4 +17,4 @@ Mirrors `LoginItemPolicyTests.swift` 1:1.
 - **testAnItemResolvingToThisBundleIsThisApps** — an item resolving to the bundle's path, with or without a trailing slash, is this app's.
 - **testAnotherCopyWithTheSameNameIsNot** — the installed app's item is not a development build's, and an item for another `Kycle.app` is not the installed app's.
 - **testADevelopmentBuildLeavesLoginItemsAlone** — a development build manages no login item; a release build does.
-- **testAnItemThatDoesNotResolveIsNot** — no resolved URL, or a URL that is not a file URL, is never this app's.
+- **testAnItemThatDoesNotResolveIsNot** — no resolved URL, or a URL that is not a file URL even with the app's own path, is never this app's.

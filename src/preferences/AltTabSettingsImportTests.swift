@@ -186,6 +186,14 @@ final class AltTabSettingsImportTests: XCTestCase {
         XCTAssertEqual(Set(kycle.keys), ["preferencesVersion", "isFreshInstall"], "an emptied AltTab domain is no source either")
     }
 
+    /// Only a domain an import staged is discarded: a first launch's machine state, with no staging marker, stays.
+    func testAFirstLaunchWithNothingToImportKeepsWhatItsDomainHolds() {
+        defaults.setPersistentDomain(["SUHasLaunchedBefore": true, "NSWindow Frame SettingsWindow": "0 0 1 1"], forName: suiteName)
+        PreferencesMigrations.migratePreferences()
+        XCTAssertTrue(PreferencesMigrations.isFreshInstall)
+        XCTAssertEqual(Set(kycle.keys), ["SUHasLaunchedBefore", "NSWindow Frame SettingsWindow", "preferencesVersion", "isFreshInstall"])
+    }
+
     func testAnAltTabDomainWithNothingToKeepIsAFreshInstall() {
         altTab[AltTabSettingsImport.bundleIdentifier] = ["SUHasLaunchedBefore": true, "NSWindow Frame SettingsWindow": "0 0 1 1"]
         PreferencesMigrations.migratePreferences()

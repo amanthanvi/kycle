@@ -26,6 +26,7 @@ final class LoginItemPolicyTests: XCTestCase {
 
     func testAnItemThatDoesNotResolveIsNot() {
         XCTAssertFalse(LoginItemPolicy.isThisApp(nil, appUrl: installed))
-        XCTAssertFalse(LoginItemPolicy.isThisApp(URL(string: "smb://server/share/Applications/Kycle.app"), appUrl: installed))
+        XCTAssertFalse(LoginItemPolicy.isThisApp(URL(string: "smb://server/Applications/Kycle.app"), appUrl: installed),
+                       "a network URL whose path is the installed app's")
     }
 }
