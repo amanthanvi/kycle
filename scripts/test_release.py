@@ -607,10 +607,37 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                                         f'set a filter that makes an edited file read as unchanged: {shown} (1 in all)')
                 finally:
                     attributes.unlink()
-        # Not one below which nothing is tracked, as in npm packages.
+        # Whatever the case of its name, which a case-insensitive volume ignores, and whatever git's pathspec
+        # settings in the environment say.
+        attributes = self.repo / 'scripts/.GitAttributes'
+        attributes.write_text('* filter=committed\n', encoding='utf-8')
+        self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and could set a '
+                            'filter that makes an edited file read as unchanged: scripts/.GitAttributes (1 in all)')
+        attributes.unlink()
+        attributes = self.repo / 'scripts/.gitattributes'
+        attributes.write_text('* filter=committed\n', encoding='utf-8')
+        for setting in ('GIT_LITERAL_PATHSPECS', 'GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS', 'GIT_ICASE_PATHSPECS'):
+            with self.subTest(setting=setting):
+                self.env[setting] = '1'
+                try:
+                    self.assert_refused(self.release(), 'these ignored .gitattributes files apply to tracked files, and '
+                                        'could set a filter that makes an edited file read as unchanged: '
+                                        'scripts/.gitattributes (1 in all)')
+                finally:
+                    del self.env[setting]
+        attributes.unlink()
+        # Not one below which nothing is tracked, as in npm packages, or in a folder whose name reads as a pattern
+        # beside one that matches it.
         packaged = self.repo / 'node_modules/package/.gitattributes'
         packaged.parent.mkdir(parents=True)
         packaged.write_text('* filter=committed\n', encoding='utf-8')
+        (self.repo / 'tools/aXb').mkdir(parents=True)
+        (self.repo / 'tools/aXb/tool.sh').write_text('true\n', encoding='utf-8')
+        self.git('add', 'tools/aXb/tool.sh')
+        self.git('commit', '--quiet', '-m', 'Tool')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        (self.repo / 'tools/a*?[X]b').mkdir()
+        (self.repo / 'tools/a*?[X]b/.gitattributes').write_text('* filter=committed\n', encoding='utf-8')
         self.assert_refused(self.release(), 'sign_update is missing or not executable')
 
     def prepare_build(self, base_xcconfig='SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n'):

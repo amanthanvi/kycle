@@ -19,6 +19,8 @@ export GIT_NO_REPLACE_OBJECTS=1
 # .git/info/grafts can give a commit parents it doesn't have, so that it reads as on origin/main. A path that
 # can't exist: with /dev/null, git prints its grafts deprecation hint on every walk of the history.
 export GIT_GRAFT_FILE=/dev/null/none
+# So that the pathspec magic below, :(literal) and :(glob,icase), means what it says.
+unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
 
 # Before the cd below, so a relative path is relative to the caller's directory.
 case "${KYCLE_SPARKLE_KEY_FILE:-}" in
@@ -174,16 +176,16 @@ require_no_hidden_build_inputs() {
     [ -z "$(git config attr.tree || true)" ] || die "attr.tree is set, so $from_tree"
     [ -z "${GIT_ATTR_SOURCE+set}" ] || die "GIT_ATTR_SOURCE is set, so $from_tree"
     # An ignored .gitattributes applies to the tracked files beside and below it; one with none there (in an
-    # npm package, say) changes nothing git status checks.
-    git ls-files -z --others --ignored --exclude-standard -- ':(glob)**/.gitattributes' > "$SCRATCH/ignored-attributes" \
+    # npm package, say) changes nothing git status checks. icase: git reads .GitAttributes on a volume that
+    # ignores case, as macOS's usually do.
+    git ls-files -z --others --ignored --exclude-standard -- ':(glob,icase)**/.gitattributes' > "$SCRATCH/ignored-attributes" \
         || die "could not list the ignored .gitattributes files"
     hidden=""
     while IFS= read -r -d '' path; do
-        if [ "$path" = .gitattributes ]; then
-            tracked="$(git ls-files | sed -n 1p)"
-        else
-            tracked="$(git ls-files -- ":(literal)${path%.gitattributes}" | sed -n 1p)"
-        fi
+        case "$path" in
+            */*) tracked="$(git ls-files -- ":(literal)${path%/*}/" | sed -n 1p)" ;;
+            *) tracked="$(git ls-files | sed -n 1p)" ;;
+        esac
         [ -z "$tracked" ] || hidden="$hidden$(shown_path "$path")"$'\n'
     done < "$SCRATCH/ignored-attributes"
     hidden="${hidden%$'\n'}"
