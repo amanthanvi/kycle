@@ -26,7 +26,9 @@ DRAFT_CALLS = ['api GET releases', 'release create', 'api GET releases', 'api GE
 # What the script says is left on GitHub when it stops.
 DRAFT_LEFT = f'A draft for {TAG} is left on GitHub; it is not public. Inspect it at https://github.com/amanthanvi/kycle/releases and delete it before running --publish again.'
 PUBLIC = f'{TAG} is public. Leave it in place and do not run --publish again'
-PUBLISHED_CALLS = ['api PATCH releases/1001', 'api GET releases/1001', 'api GET releases/1001',
+UNSURE = (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is a draft there, it is not public: '
+          'delete it and run --publish again. If it is published, leave it in place')
+PUBLISHED_CALLS = ['api PATCH releases/1001', 'api GET releases/1001',
                    'api GET releases/assets/11', 'api GET releases/assets/12', f'curl {LATEST_APPCAST}']
 
 
@@ -334,12 +336,41 @@ fi
         self.assertIn(DRAFT_LEFT, result.stderr)
         self.assertFalse((self.repo / 'build/release/lock').exists())
 
+    def assert_stopped_while_maybe_public(self, point, signal, status):
+        self.simulate_verified_build()
+        self.signal_at(point, signal)
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, status, result.stderr)
+        self.assertIn(UNSURE, result.stderr)
+        self.assertNotIn(DRAFT_LEFT, result.stderr)
+        self.assertFalse((self.repo / 'build/release/lock').exists())
+
+    def test_terminated_while_publishing(self):
+        self.assert_stopped_while_maybe_public('publish', 'TERM', 143)
+
+    def test_interrupted_while_publishing(self):
+        self.assert_stopped_while_maybe_public('publish', 'INT', 130)
+
+    def test_terminated_while_reading_the_published_release(self):
+        self.assert_stopped_while_maybe_public('read-after-publish', 'TERM', 143)
+
+    def test_interrupted_while_reading_the_published_release(self):
+        self.assert_stopped_while_maybe_public('read-after-publish', 'INT', 130)
+
     def test_another_draft_for_the_tag_appears(self):
         self.simulate_verified_build()
         (self.root / 'second-draft').touch()
         self.assert_refused(self.release('--publish'),
                             f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 true')
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:3])
+
+    def test_listing_shows_a_published_release_for_the_tag(self):
+        self.simulate_verified_build()
+        (self.root / 'published-twin').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 false')
+        self.assertIn(UNSURE, result.stderr)
+        self.assertNotIn(DRAFT_LEFT, result.stderr)
 
     def test_leftover_draft(self):
         self.simulate_verified_build()
@@ -357,19 +388,26 @@ fi
     def test_uploaded_release_is_not_a_draft(self):
         self.simulate_verified_build()
         (self.root / 'not-a-draft').touch()
-        self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
+        result = self.release('--publish')
+        self.assert_refused(result, f'GitHub does not show release 1001 as a draft for {TAG}')
+        self.assertIn(UNSURE, result.stderr)
+        self.assertNotIn(DRAFT_LEFT, result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_draft_shows_another_tag(self):
         self.simulate_verified_build()
         (self.root / 'wrong-tag').touch()
-        self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
+        result = self.release('--publish')
+        self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'true v9.9.9')")
+        self.assertIn(UNSURE, result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_draft_has_an_extra_asset(self):
         self.simulate_verified_build()
         (self.root / 'extra-asset').touch()
-        self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
+        result = self.release('--publish')
+        self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets')
+        self.assertIn(DRAFT_LEFT, result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_new_tag_did_not_appear(self):
@@ -407,8 +445,9 @@ fi
         self.simulate_verified_build()
         (self.root / 'unpublished').touch()
         result = self.release('--publish')
-        self.assert_refused(result, f'GitHub still shows {TAG} as a draft, so nothing was published')
-        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assert_refused(result, f'GitHub accepted the request to publish {TAG} but still shows it as a draft')
+        self.assertIn(UNSURE, result.stderr)
+        self.assertNotIn(DRAFT_LEFT, result.stderr)
 
     def test_publishing_fails_and_the_release_is_still_a_draft(self):
         self.simulate_verified_build()

@@ -137,30 +137,36 @@ tag_releases() {
     gh_api --paginate "repos/$REPO_SLUG/releases" --jq ".[] | select(.tag_name == \"$TAG\") | \"\\(.id) \\(.draft)\""
 }
 
-# Release $RELEASE_ID's draft flag and tag on the first line, then "<asset id> <asset name>" per asset.
-release_details() {
-    gh_api "repos/$REPO_SLUG/releases/$RELEASE_ID" --jq '"\(.draft) \(.tag_name)", (.assets[] | "\(.id) \(.name)")'
+# Reads release $RELEASE_ID: RELEASE_STATE is "<draft flag> <tag>", RELEASE_ASSETS one "<asset id> <name>" line
+# per asset.
+read_release() {
+    local details
+    details="$(gh_api "repos/$REPO_SLUG/releases/$RELEASE_ID" --jq '"\(.draft) \(.tag_name)", (.assets[] | "\(.id) \(.name)")')" \
+        || return 1
+    RELEASE_STATE="$(sed -n 1p <<< "$details")"
+    RELEASE_ASSETS="$(sed 1d <<< "$details")"
 }
 
-# Downloads release $RELEASE_ID's assets into the new folder $1 if its draft flag is $2, its tag is $TAG
-# and its assets are exactly the archive and appcast.xml.
+# Downloads RELEASE_ASSETS into the new folder $1 if they are exactly the archive and appcast.xml.
 download_release_assets() {
-    local details id name
-    details="$(release_details)" || return 1
-    [ "$(sed -n 1p <<< "$details")" = "$2 $TAG" ] || return 1
-    [ "$(sed 1d <<< "$details" | cut -d ' ' -f 2- | LC_ALL=C sort)" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] || return 1
+    local id name
+    [ "$(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | LC_ALL=C sort)" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] || return 1
     mkdir "$1" || return 1
     while read -r id name; do
         gh_api -H 'Accept: application/octet-stream' "repos/$REPO_SLUG/releases/assets/$id" > "$1/$name" || return 1
-    done < <(sed 1d <<< "$details")
+    done <<< "$RELEASE_ASSETS"
 }
 
 publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases state publish_failed
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed tag_note=""
     local id_pattern='^[0-9]+ true$' latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
+    # What a stopped run tells the maintainer. The draft note only right after GitHub has shown the release
+    # as a draft; whenever it might be public, the note that covers both.
+    local draft_note="A draft for $TAG is left on GitHub; it is not public. Inspect it at $RELEASES_PAGE and delete it before running --publish again."
+    local unsure_note="Look at $RELEASES_PAGE. If $TAG is a draft there, it is not public: delete it and run --publish again. If it is published, leave it in place and check it as docs/releasing.md, \"Publishing\", describes."
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
@@ -179,39 +185,49 @@ publish_release() {
     FAILURE_NOTE="gh may have left a draft for $TAG on GitHub; it is not public. Look at $RELEASES_PAGE and delete it before running --publish again."
     gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml"
-    FAILURE_NOTE="A draft for $TAG is left on GitHub; it is not public. Inspect it at $RELEASES_PAGE and delete it before running --publish again."
-    # From here on the draft is addressed by its id, so no other release or draft for the tag can stand in for it.
+    FAILURE_NOTE="$unsure_note"
+    # From here on the draft is addressed by its id, so no other release or draft for the tag can stand in for
+    # it. gh release create prints only an address, so the id comes from this listing, which must hold nothing
+    # but one draft for the tag. Another draft swapped in before the listing would still have to pass the hash
+    # checks below, and whoever could do that has write access and could change the published notes anyway.
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
     [[ "$releases" =~ $id_pattern ]] || die "GitHub should list only the draft just created for $TAG, but lists: $(paste -s -d ';' - <<< "$releases")"
     RELEASE_ID="${releases% true}"
 
     step "Verifying uploaded draft assets"
-    download_release_assets "$SCRATCH/draft" true || die "the release is not a draft with the expected assets"
+    read_release || die "could not read the draft just created for $TAG"
+    [ "$RELEASE_STATE" = "true $TAG" ] || die "GitHub does not show release $RELEASE_ID as a draft for $TAG (it shows '$RELEASE_STATE')"
+    FAILURE_NOTE="$draft_note"
+    download_release_assets "$SCRATCH/draft" || die "the draft for $TAG does not have exactly the expected assets"
     artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
 
     # GitHub ignores the draft's target if a tag appears before publish. Create the exact ref
     # when absent, failing if someone else created it first, then check both forms of tag again.
     check_release_source
     if [ -z "$REMOTE_TAG_COMMIT" ]; then
-        FAILURE_NOTE="$FAILURE_NOTE The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
+        tag_note=" The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
+        FAILURE_NOTE="$draft_note$tag_note"
         gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null
         read_remote_refs
         [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "could not verify the newly created tag $TAG"
     fi
     step "Publishing $TAG as the latest release"
-    # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit). A request gh
-    # reports as failed may still have reached GitHub, so what GitHub shows afterwards decides what comes next.
+    # From the request on, the release may be public, whatever stops the run. A request gh reports as failed
+    # may still have reached GitHub, so what GitHub shows afterwards decides what comes next.
+    FAILURE_NOTE="$unsure_note$tag_note"
     publish_failed=no
+    # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
     gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null \
         || publish_failed=yes
-    state="$(release_details | sed -n 1p)" || state=unknown
-    case "$state" in
+    read_release || RELEASE_STATE=unknown
+    case "$RELEASE_STATE" in
         "false $TAG") [ "$publish_failed" = no ] || echo "gh reported an error, but GitHub shows $TAG as published; checking it as usual" ;;
-        "true $TAG") die "GitHub still shows $TAG as a draft, so nothing was published" ;;
-        *)
-            FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is a draft there, it is not public: delete it and run --publish again. If it is published, leave it in place and check it as docs/releasing.md, \"Publishing\", describes."
-            die "could not tell whether $TAG is now public"
+        "true $TAG")
+            [ "$publish_failed" = yes ] || die "GitHub accepted the request to publish $TAG but still shows it as a draft"
+            FAILURE_NOTE="$draft_note$tag_note"
+            die "GitHub still shows $TAG as a draft, so nothing was published"
             ;;
+        *) die "could not tell whether $TAG is now public" ;;
     esac
     FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
 
@@ -219,7 +235,7 @@ publish_release() {
     step "Checking the published release"
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
-    download_release_assets "$SCRATCH/published" false || die "the published release does not have exactly the expected assets"
+    download_release_assets "$SCRATCH/published" || die "the published release does not have exactly the expected assets"
     artifact_manifest "$SCRATCH/published" | cmp -s "$SCRATCH/publish.sha256" - || die "the published assets differ from the verified build"
     # Installed copies fetch the feed from this fixed address (src/api/Endpoints.swift) without signing in.
     # -q first: no ~/.curlrc, so nothing adds credentials or headers.
