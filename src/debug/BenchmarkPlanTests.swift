@@ -105,7 +105,6 @@ final class BenchmarkPlanTests: XCTestCase {
         XCTAssertTrue(sizes.contains("1100x1300"))
     }
 
-    /// Numerical Recipes: state' = state * 1664525 + 1013904223 (mod 2^32), output state' >> 8.
     /// A step that left the selection in place is not a latency sample.
     func testNavigationIsTimedOnlyWhenTheSelectionMoved() {
         XCTAssertTrue(BenchmarkNavigation.isTimed(selectionBefore: 0, after: 1))
@@ -114,6 +113,7 @@ final class BenchmarkPlanTests: XCTestCase {
         XCTAssertFalse(BenchmarkNavigation.isTimed(selectionBefore: 0, after: nil), "the switcher is gone")
     }
 
+    /// Numerical Recipes: state' = state * 1664525 + 1013904223 (mod 2^32), output state' >> 8.
     func testLcgReferenceValues() {
         var lcg = Lcg(seed: 0)
         XCTAssertEqual(lcg.next(1 << 24), Int(UInt32(1013904223) >> 8))
