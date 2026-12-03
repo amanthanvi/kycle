@@ -336,6 +336,22 @@ fi
         self.assertIn(DRAFT_LEFT, result.stderr)
         self.assertFalse((self.repo / 'build/release/lock').exists())
 
+    def test_interrupted_while_checking_the_draft(self):
+        self.simulate_verified_build()
+        self.signal_at('draft-assets', 'INT')
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 130, result.stderr)
+        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assertNotIn('api PATCH releases/1001', self.github_calls())
+
+    def test_hung_up_while_checking_the_draft(self):
+        self.simulate_verified_build()
+        self.signal_at('draft-assets', 'HUP')
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 129, result.stderr)
+        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assertNotIn('api PATCH releases/1001', self.github_calls())
+
     def assert_stopped_while_maybe_public(self, point, signal, status):
         self.simulate_verified_build()
         self.signal_at(point, signal)

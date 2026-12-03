@@ -258,6 +258,7 @@ cleanup() {
 }
 trap cleanup EXIT
 # Bash runs the EXIT trap on these with a status of 0, which would hide the note.
+trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 # One run at a time per checkout, building or publishing: builds share $DERIVED_DATA and the app's path,
