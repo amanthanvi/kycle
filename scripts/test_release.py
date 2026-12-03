@@ -536,6 +536,25 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
                 self.assert_built_from_the_commit(self.release())
                 source.write_text('let edited = 0\n', encoding='utf-8')
 
+    def test_export_is_the_commit_whatever_its_attributes_say(self):
+        # Attributes in the commit itself, which reach the export's repository: each would have git check out other
+        # bytes than the commit's.
+        self.commit_sources()
+        with (self.repo / '.gitattributes').open('a', encoding='utf-8') as attributes:
+            attributes.write('notes/crlf.txt text eol=crlf\nnotes/ident.txt ident\nnotes/utf16.txt working-tree-encoding=UTF-16\n')
+        (self.repo / 'notes/crlf.txt').write_bytes(b'line\r\n')
+        (self.repo / 'notes/ident.txt').write_bytes(b'$Id$\n')
+        (self.repo / 'notes/utf16.txt').write_bytes('text\n'.encode('utf-16'))
+        self.git('add', '--all')
+        self.git('commit', '--quiet', '-m', 'Attributes')
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        for name, blob in (('crlf.txt', b'line\n'), ('ident.txt', b'$Id$\n'), ('utf16.txt', b'text\n')):
+            self.assertEqual(self.git('cat-file', 'blob', f'HEAD:notes/{name}').stdout.encode(), blob)
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
+        self.record_builds()
+        self.assert_built_from_the_commit(self.release())
+
     def test_export_is_the_commit_whatever_line_ending_settings_say(self):
         self.commit_sources()
         self.git('config', 'core.autocrlf', 'true')
@@ -732,6 +751,10 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
                 self.assert_refused(self.release(), "the export's copy of config/local.xcconfig is not as it was checked "
                                     'before the build. Something changed it during the build, and the build may have read '
                                     'the change')
+        # Allowed as a file only.
+        self.record_builds('rm config/local.xcconfig && mkdir config/local.xcconfig')
+        self.assert_refused(self.release(), f"the export of commit {self.commit} holds paths that the commit doesn't: "
+                            'config/local.xcconfig (1 in all)')
         self.assertEqual((self.repo / 'config/local.xcconfig').read_text(encoding='utf-8'), 'DEVELOPMENT_TEAM = TEAMID\n')
 
     def test_link_target_ending_in_a_newline(self):
