@@ -1,6 +1,6 @@
 # PreferencesMigrations — Specs
 
-> **Line coverage:** `PreferencesMigrations.swift` 49% — the per-migration transforms are covered; the `migratePreferences`/`updateToNewPreferences` orchestrator and `migrateLoginItem` are intentionally excluded (see "Not covered" below). _refreshed 2026-05-27 by `/coverage-explore`_
+> **Line coverage:** `PreferencesMigrations.swift` 49% — the per-migration transforms are covered; the `migratePreferences`/`updateToNewPreferences` orchestrator is intentionally excluded. _refreshed 2026-05-27 by `/coverage-explore`_
 
 ## Summary
 
@@ -17,7 +17,7 @@
 - **Idempotency**: `migrateExceptionsTitleArray` must be safe to re-run — already-migrated (array-form) data fails to decode into the legacy (`String?`) shape, triggering an early return that leaves data untouched.
 - **A quirk worth knowing** (pinned by a test): the global→per-shortcut grouping migration copies the global value into the indexed keys, but because index 0's key *is* the old global key, that key is removed at the end — so slot 0 ends up unset while slots 2…10 hold the value.
 - **Testability**: production reads/writes `UserDefaults.standard`; the tests inject an isolated suite via `PreferencesMigrations.defaults`, and its name via `domainName` where a test runs `migratePreferences()` (reset in `tearDown`), so they never touch the dev machine's real prefs.
-- **Not covered** (documented gap): `migrateLoginItem` (mutates real Login Items via deprecated LaunchServices APIs).
+- **No login item step.** AltTab's 6.27.1 migration also removed its own legacy login item. Kycle leaves it out: only imported AltTab settings are that old, and run from Kycle the step could only find Kycle's own item, which `LoginItem` takes over at launch and, unlike the step, turns "Start at login" on for (`src/macos/LoginItemPolicySpecs.md`). AltTab's own login item is AltTab's and is left alone.
 
 ---
 

@@ -8,7 +8,7 @@
 
 - **This app's item** is one whose bookmark resolves to this app's own bundle path. Another copy named `Kycle.app` (an older download, a development build) is not this app, and its item is left alone.
 - **Paths only.** Items are resolved without mounting their volume (#5773), and the match compares paths without touching the disk: resolving symlinks or reading the item's bundle would stat a path that may sit on a dead network share.
-- **Development builds** (DEBUG) never look at the login items: both products are named `Kycle.app`, and the item a development build would find is the installed app's. They never write their own launch agent either, whatever the setting says.
+- **Development builds** (DEBUG) never write their own launch agent, whatever the setting says, so they take over no legacy login item either: removing one would turn on a "Start at login" that the build never applies.
 
 ## Test scenarios
 

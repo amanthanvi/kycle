@@ -28,8 +28,8 @@ enum LoginItem {
     /// (`LoginItemPolicySpecs.md`).
     static func applyCurrentPreference() {
         #if DEBUG
-        // A development build must not start itself at every login, whatever the setting says, and leaves the
-        // legacy login items alone: it is named Kycle.app too, so the item it would find is the installed app's.
+        // A development build must not start itself at every login, whatever the setting says. So it takes over no
+        // legacy login item either: removing one would turn on a "Start at login" that this build never applies.
         let preferenceEnabled = false
         #else
         var preferenceEnabled = Preferences.startAtLogin

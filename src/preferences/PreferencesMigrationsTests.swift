@@ -7,9 +7,6 @@ import XCTest
 /// the suite. Each test seeds the "old" keys in an isolated `UserDefaults` suite (injected via
 /// `PreferencesMigrations.defaults`), runs ONE migration, and asserts the resulting keys + removals.
 ///
-/// `migrateLoginItem` is intentionally NOT covered: it mutates real Login Items via deprecated
-/// LaunchServices APIs.
-///
 /// Groups: A version gating · B grouping→per-shortcut · C language remap · D/E/F exceptions ·
 /// G/H show-windows dropdowns · I gestures · J cursor · K menubar · L/M sizes · N shortcuts ·
 /// O shortcut strings → archived storage · P dropdowns · Q crash policy · R legacy menubar icons.
