@@ -929,7 +929,7 @@ html:not(.js):has(body > footer) .demo-bar + .caption { animation: flush 0s 1.5s
   a { text-decoration: none; }
   .foot { border: 0; padding: 6mm 0 0; font-size: 8.5pt; }
   .foot-grid { display: block; }
-  .foot .wrap { padding: 0; }
+  .foot .wrap { max-width: none; padding: 0; }
   .foot-legal { border: 0; padding: 0; }
 }
 
