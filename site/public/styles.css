@@ -622,6 +622,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .krow dt .key + .key { margin-left: 0; }
 .krow dd { margin: 0; }
 .krow dd .key { font-size: 0.8em; }
+/* In the phone's narrow letter cells the S row's "let go of ⌥ to type" may break, so no word is left alone. */
+@media (max-width: 600px) { .keys-col-letters .nw { white-space: normal; } }
 .krow.is-lit { background: var(--sel); transition-duration: 0ms; }
 .krow.is-lit dt .key { border-color: var(--spot); color: var(--spot-ink); }
 .arrows { display: inline-flex; align-items: flex-end; gap: 2px; }
