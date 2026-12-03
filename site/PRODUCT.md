@@ -54,8 +54,8 @@ tested on macOS 27 only.
 
 Updates and privacy, as the site states them: no telemetry, and nothing about use leaves the Mac. By
 default Sparkle checks GitHub once a week and asks before installing; an optional mode installs updates
-on its own; with scheduled checks off, manual checks and the one check when a bug report is started
-remain. GitHub redirects the appcast request to its file host (release-assets.githubusercontent.com).
+on its own; with scheduled checks off, manual checks remain, and reporting a bug from the app checks
+at most once per launch (none if a check already answered since launch; `src/secondary-windows/FeedbackWindow.swift`). GitHub redirects the appcast request to its file host (release-assets.githubusercontent.com).
 The app keeps up to a year of local usage timestamps for its About window and its search tip
 (`src/util/UsageStats.swift`).
 

@@ -165,7 +165,8 @@ update request's addresses are set in the system monospace (ui-monospace, SF Mon
 - **Lead** (1.125rem, Ink) then **Body** (1.0625rem, Second Ink): a lead is never lighter than what follows.
 - **Label** (0.875rem): meta lines, captions.
 - **Figures** (640, 40 to 56px, tabular lining numerals): the benchmark's two ranges, with the × in
-  Second Ink and the conditions beside them.
+  Second Ink and the conditions beside them. Under the first, one line in Ink at body size gives the
+  figure for the default settings, before the small print.
 
 ### Named Rules
 **Keys are typography.** A key is named by a keycap, inline in the sentence, at the size of the text.
@@ -180,7 +181,7 @@ openings (free and open source, shortcuts) get 4 to 6rem above them, and the ben
 as a continuation, 2.5 to 3rem below them with no rule. The first
 screen at 1440 × 900 holds the headline, the lead, the download with its file name and size, and the
 whole demo. Each section has its own anatomy: a split heading over a wide capture (search), a split
-heading over two detail crops side by side, App Icons and Titles at 7:5 with one caption (styles), text with a side note (free), steps beside a table
+heading over two captures side by side, App Icons and Titles at 7:5 and the same height with one caption (styles), text with a side note (free), steps beside a table
 (install), a ruled card and a two-column list (shortcuts), figures with their conditions (speed), text
 beside the request card (privacy), and the closing chord beside the download.
 
@@ -214,28 +215,34 @@ demo's invitation over the desktop, drawn like a macOS HUD; nothing else on the 
 
 ### Ruled cards
 - Strong Rule border, 14px radius, rows split by hairlines: the shortcut card and the update request.
-  A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms).
+  A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms). Side by side, the
+  card's two columns share its rows, so the hairlines run straight across the divider.
 
 ### The demo
 - A desktop of the twelve windows from the app's demo scene (`src/debug/DemoScene.swift`), with their
   real pictures from the press kit. Each carries its title in a title bar drawn over the picture's own
   (12px, the system font); the front window has coloured traffic lights, a dark title and a deep
-  shadow, the others grey lights, a grey title and a light shadow. On phones only the front window's
-  title shows, because the windows overlap too much for the rest to read. The desktop stays hidden until
-  its pictures have decoded, so it never shows empty frames.
+  shadow, the others grey lights, a grey title and a light shadow. The title bar leaves room for the
+  lights on the left only. Below 900px only the front window's title shows, because the windows overlap
+  too much for the rest to read. Every window that can come to the front sits where its whole title
+  shows, from 320px up; on phones that is the four windows the switcher lists there. Windows are drawn
+  at 0.0174 of the plate's width per point (never under 0.17px), 0.03 on phones (never under 0.135px).
+  The desktop stays hidden until its pictures have decoded, so it never shows empty frames.
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
   from `src/debug/DemoSceneArt.swift`. No animation anywhere: the panel appears 100ms after ⌥⇥, the
   ring jumps, and letting go brings the chosen window to the front.
 - It answers the real chord only while the demo is on screen and focus is on the page or the hero,
   never plain Tab, and stops after the first plain Tab. Arrows move the selection; Return switches;
   esc closes and returns focus. Click and tap act on release, so a swipe scrolls.
-- While the switcher is closed, a capsule over the middle of the desktop invites a try: the ⌥ and ⇥
-  keycaps and "Try it", or "Tap to open the switcher" on touch screens. It is dark and translucent
-  (white text at 7:1 or more over the lightest window), 48px high, with 16px text, and it goes while the
-  switcher is open. The line across the top of the plate reports what happened ("…is in front.") and,
+- While the switcher is closed, a capsule invites a try: the ⌥ and ⇥ keycaps and "Try it", or "Tap to
+  open the switcher" on touch screens. It sits at the bottom centre of the desktop, over the hills and
+  windows that never come to the front, and on phones just under the status line, so it is on the first
+  screen and never covers the window that won. It is dark and translucent (white text at 7:1 or more
+  over the lightest window), 48px high, with 16px text. It goes while the switcher is open and comes back
+  600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus). The line across the top of the plate reports what happened ("…is in front.") and,
   while the switcher is open, how to use it. Style and accent controls sit under the plate; the panel
   follows the page's light or dark scheme.
-- The one authored motion: once the desktop is ready and the plate is 60% in view, motion allowed,
+- The one authored motion: once the desktop is ready and the plate is half in view, motion allowed,
   after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps at 0.8s and 1.5s, and
   letting go at 2.4s brings the chosen window to the front. It plays once, and not at all if the
   visitor has already used the demo. With reduced motion or without JavaScript the switcher is shown
@@ -243,8 +250,9 @@ demo's invitation over the desktop, drawn like a macOS HUD; nothing else on the 
 
 ### Captures
 - Real screenshots of Kycle 1.0.0 sit on Panel Stock in a hairline frame, light or dark to match the page.
-  Search is shown whole; App Icons and Titles are detail crops at a size where their titles read (App
-  Icons runs off both sides of its frame, Titles off the right and bottom), and phones get tighter crops.
+  Search is shown whole; App Icons and Titles are crops at a size where their titles read, in frames of
+  the same height that mirror each other: App Icons sits on the paper with the panel's real rounded right
+  end in view and runs off the left, Titles runs off the right and bottom. Phones get tighter crops.
 
 ## Do's and Don'ts
 
