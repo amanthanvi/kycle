@@ -165,9 +165,10 @@ update request's addresses are set in the system monospace (ui-monospace, SF Mon
 - **Lead** (1.125rem, Ink) then **Body** (1.0625rem, Second Ink): a lead is never lighter than what follows.
 - **Label** (0.875rem): meta lines, captions.
 - **Figures** (640, 40 to 56px, tabular lining numerals): the benchmark's two ranges, with the × in
-  Second Ink. Beside each, what it measures in Ink at 580, its condition after it at 400 (the setting's
-  label leads), then the per-style detail; the first ends on one line in Ink at 15px with the range at the
-  default delay, before the small print.
+  Second Ink, under a lead that says what was compared. Beside each, what it measures in Ink at 580, its
+  condition after it at 400 (the setting's label leads), then the per-style detail at label size in Second
+  Ink; the first ends on one line at the same size in Ink with the range at the default delay. The small
+  print under the figures (label size) says how the runs differed.
 
 ### Named Rules
 **Keys are typography.** A key is named by a keycap, inline in the sentence, at the size of the text.
@@ -185,17 +186,19 @@ whole plate; the style and accent controls start just below it. On desktop scree
 most Macs give a browser window) the hero's top padding and the space above the demo shrink and the plate gives
 up height, down to 23.5rem, with the switcher sizing itself from it: the whole plate shows with 8px to spare at
 1512 × 870, 1470 × 840, 1440 × 800 and 1280 × 800, and at 1366 × 768 its bottom 11px fall below the fold. Each section has its own anatomy: a split heading over a wide capture (search), a split
-heading over two captures side by side, App Icons and Titles at 7:5 and the same height with one caption (styles), text with a side note (free), steps beside a table
-(install), a ruled card and a two-column list with its side note under the list's intro on wide screens
-(shortcuts), figures with their conditions under them at
+heading over two captures side by side, App Icons and Titles at 7:5 and the same height with one caption (styles), text with a side note whose top lines up with the heading (free), steps beside a table
+(install, the two tables' first hairlines level), a ruled card and a two-column list with its side note
+under a hairline below the list's intro on wide screens (shortcuts), figures with their conditions under them at
 every width (speed), text beside the request card (privacy), and the closing chord beside the download.
 The header lists Styles, Install, Shortcuts, Privacy and Source in page order; below 861px it keeps Install
 and Source, and the demo's caption ends with a link to the shortcuts instead. From 601 to 899px the two
-style captures stack at the caption's width (34rem), so their edges line up.
+style captures stack at the caption's width (34rem), so their edges line up, and the App Icons crop (1.82:1,
+the desktop frame's ratio) starts in the gap between two columns of icons.
 
 Phones get their own composition: full-width actions with "Build it from source" as a plain link under
 them, the header keeps Install and Source, the demo shows four windows at 12px or larger (two by two in
-Thumbnails), captions talk about tapping, and the three captures are cropped from the press kit so their
+Thumbnails, in two columns as wide as their pictures, so the glass hugs them), captions talk about tapping,
+the 404 page offers only the way home (no download on a phone), and the three captures are cropped from the press kit so their
 text stays readable.
 
 Nothing scrolls sideways with text enlarged to 200% from 320 to 1440px wide, or with WCAG text spacing at
@@ -293,6 +296,9 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   window, or use the arrow keys. ↩ switches, esc closes."; on touch screens "Tap a window to switch to it."
   unless a keyboard put focus in the list), and comes back
   600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus).
+  While the intro is about to play or playing it stays back too, so it never shows for a second and vanishes;
+  it comes back at once if the visitor stops the intro. Keys that move the selection keep the selected window
+  in view, clear of the header, and closing from the list returns focus to the style or accent checked now.
   Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
 - The one authored motion: once the desktop is ready and the plate is half in view (95% on plates up to
   600px wide), motion allowed, after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps
