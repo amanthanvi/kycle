@@ -6,7 +6,9 @@
 // running one never touches an installed Kycle's settings.
 PRODUCT_BUNDLE_IDENTIFIER = com.amanthanvi.kycle.dev
 CODE_SIGN_IDENTITY = Local Self-Signed
-CODE_SIGN_ENTITLEMENTS = alt_tab_macos.entitlements // Xcode can load its ad-hoc-signed PackageFrameworks copy of Sparkle in Debug
+// Turns off library validation, which Release keeps: Debug loads Sparkle from Xcode's ad-hoc-signed PackageFrameworks
+// copy (a runpath ahead of the embedded one), and the default Local Self-Signed identity has no Team ID for any copy to match.
+CODE_SIGN_ENTITLEMENTS = alt_tab_macos.entitlements
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG // for macro `#if DEBUG`
 // How long one function or expression may take to type-check before the build warns, which fails it, since
 // warnings are errors. 250ms finds slow code on a developer's Mac. A shared CI runner can take longer over

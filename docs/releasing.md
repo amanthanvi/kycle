@@ -67,7 +67,7 @@ It leaves `build/release/v<version>/Kycle-<version>.tar.xz`, `appcast.xml` and `
 
 Sparkle's `Autoupdate` and `Updater.app` are vendored ad-hoc signed. `Autoupdate` is exactly as Sparkle ships it; `Updater.app` has its `Info.plist` localization entries edited by `vendor/scripts/update_sparkle.sh` and is then ad-hoc sealed again. The app's "Copy Sparkle Helpers" build phase (`scripts/copy_sparkle_helpers.sh`) signs each helper, and then `Sparkle.framework`, with the identity the build uses: hardened runtime, a secure timestamp in Release, no `--deep`. This follows Sparkle's [manual re-signing instructions](https://sparkle-project.org/documentation/sandboxing/#code-signing). So a release only contains code signed by you.
 
-Release uses macOS library validation. The app loads Apple system libraries and the embedded, same-team `Sparkle.framework`. The two updater executables only link Apple system libraries. Debug retains its exception for Xcode's ad-hoc-signed `PackageFrameworks` copy.
+Release uses macOS library validation. The app loads Apple system libraries and the embedded, same-team `Sparkle.framework`. The two updater executables only link Apple system libraries. Debug keeps the exception (`alt_tab_macos.entitlements`): it loads Sparkle from Xcode's ad-hoc-signed `PackageFrameworks` copy, and its default "Local Self-Signed" identity has no Team ID for library validation to match.
 
 ### Why a tar.xz
 
