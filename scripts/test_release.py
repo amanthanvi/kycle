@@ -1114,6 +1114,8 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Could not ask GitHub whether immutable releases are on for amanthanvi/kycle: gh: Not Found (HTTP 404)',
                       result.stderr)
+        self.assertIn('!!! This run has not confirmed that they are on, and publishes anyway.\n!!! Check it yourself in '
+                      'Settings > General > Releases', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_failed_release_lookup(self):

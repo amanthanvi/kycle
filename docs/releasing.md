@@ -46,7 +46,7 @@ Turn these on in the GitHub repository once; `--publish` relies on both, and che
 - **Immutable releases** (Settings → General → Releases). Once a release is published, its assets and its tag can't change, so the checks the script runs right after publishing stay true for as long as the release exists. A draft can still change, which is why the script checks the assets again after publishing.
 - **A tag ruleset for `v*` that restricts updates and deletions** (Settings → Rules → Rulesets). The script checks that the tag is at the release commit, creating it when needed, and then publishes; the ruleset keeps anyone from moving the tag in between, and keeps a tag left by a stopped run where it is. Leave creation allowed, or the script can't create the tag.
 
-`--publish` asks GitHub whether immutable releases are on and refuses to publish while they are off; when GitHub doesn't answer (it answers only accounts with admin access), it warns and goes on. It doesn't check the tag ruleset, though GitHub's rulesets API would let it.
+`--publish` asks GitHub whether immutable releases are on and refuses to publish while they are off; when GitHub doesn't answer (it answers only accounts with admin access), it warns that it hasn't confirmed the setting, so check it yourself, and goes on. It doesn't check the tag ruleset, though GitHub's rulesets API would let it.
 
 ## Versioning
 

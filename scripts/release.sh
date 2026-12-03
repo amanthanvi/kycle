@@ -422,7 +422,8 @@ publish_release() {
         true) ;;
         false) die "immutable releases are off for $REPO_SLUG; turn them on in Settings > General > Releases before publishing (docs/releasing.md, \"Repository settings\")" ;;
         *) warn "Could not ask GitHub whether immutable releases are on for $REPO_SLUG: $(cat "$SCRATCH/immutable-error")" \
-                "Publishing anyway. Check that they are on in Settings > General > Releases." ;;
+                "This run has not confirmed that they are on, and publishes anyway." \
+                "Check it yourself in Settings > General > Releases (docs/releasing.md, \"Repository settings\"): while they are off, the published release's assets and tag can still change after the checks below." ;;
     esac
     # Start with no release or draft for the tag, so the draft made below is the only one.
     # A failed lookup (signed out, offline, rate-limited) proves nothing.
