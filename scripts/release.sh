@@ -128,6 +128,9 @@ publish_release() {
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
     cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
+    # Start with no release or draft for the tag, so the checks and the publish below can only find the draft made here.
+    ! gh release view "$TAG" --repo "$repo" --json isDraft >/dev/null 2>&1 \
+        || die "GitHub already has a release or draft for $TAG; delete a leftover draft before retrying"
 
     step "Creating draft and uploading both assets"
     gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \

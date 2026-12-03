@@ -83,7 +83,7 @@ Edit `build/release/v<version>/release-notes.md` and keep its line identifying t
 scripts/release.sh 1.0.1 --publish
 ```
 
-The script checks the local artifacts against the notarized build, creates a GitHub draft with both assets, downloads them back and compares their hashes, and checks the remote tag before publishing the draft as the latest release. It creates the tag at the verified commit when needed. This ordering keeps uploads compatible with GitHub immutable releases. If a failure leaves a draft, inspect and remove the unpublished draft before retrying. A matching remote tag can be reused. You can edit the published GitHub notes and add the release to `changelog.md`. Any change to the appcast bytes requires signing it again before building a new release. [GitHub immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+The script checks the local artifacts against the notarized build, creates a GitHub draft with both assets, downloads them back and compares their hashes, and checks the remote tag before publishing the draft as the latest release. It creates the tag at the verified commit when needed. This ordering keeps uploads compatible with GitHub immutable releases. It refuses to start while GitHub has a release or draft for the tag, so if a failure leaves a draft, inspect and delete it before retrying. A matching remote tag can be reused. You can edit the published GitHub notes and add the release to `changelog.md`. Any change to the appcast bytes requires signing it again before building a new release. [GitHub immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
 
 ## How installed copies find the update
 

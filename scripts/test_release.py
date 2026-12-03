@@ -139,21 +139,34 @@ esac
         (self.root / 'corrupt').touch()
         self.assert_refused(self.release('--publish'), 'uploaded assets differ from the verified build')
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release create', 'release view', 'release download'])
+                         ['release view', 'release create', 'release view', 'release download'])
+
+    def test_leftover_draft(self):
+        self.simulate_verified_build()
+        (self.root / 'uploaded').mkdir()
+        self.assert_refused(self.release('--publish'), f'GitHub already has a release or draft for {TAG}')
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view'])
+
+    def test_conflicting_local_tag(self):
+        self.git('commit', '--allow-empty', '-m', 'Later commit')
+        self.git('tag', TAG)
+        self.git('reset', '--quiet', '--hard', 'HEAD~1')
+        self.assert_refused(self.release(), f'local tag {TAG} points to')
 
     def test_verified_draft_is_published_after_tag_creation(self):
         self.simulate_verified_build()
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release create', 'release view', 'release download', 'api --hostname', 'release edit'])
+                         ['release view', 'release create', 'release view', 'release download', 'api --hostname',
+                          'release edit'])
 
     def test_conflicting_tag_that_appeared_during_upload(self):
         self.simulate_verified_build()
         (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
         self.assert_refused(self.release('--publish'), f'remote tag {TAG} points to {OTHER_COMMIT}')
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release create', 'release view', 'release download'])
+                         ['release view', 'release create', 'release view', 'release download'])
 
     def test_verified_draft_can_use_existing_matching_tag(self):
         self.simulate_verified_build()
@@ -162,7 +175,7 @@ esac
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release create', 'release view', 'release download', 'release edit'])
+                         ['release view', 'release create', 'release view', 'release download', 'release edit'])
 
 
 if __name__ == '__main__':
