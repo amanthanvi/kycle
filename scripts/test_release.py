@@ -494,6 +494,12 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assertEqual(grafted.returncode, 0)
         self.assert_refused(self.release(), f'commit {head} is not on origin/main')
 
+    def test_versions_that_differ_only_in_the_patch(self):
+        with self.refs.open('a', encoding='utf-8') as refs:
+            refs.write(f'{OTHER_COMMIT}\trefs/tags/v1.1.1\n')
+        self.assert_refused(self.release(version='1.1.0'), 'version must be above the latest release tag v1.1.1')
+        self.assert_refused(self.release(version='1.1.2'), 'sign_update is missing or not executable')
+
     def test_attributes_from_a_tree(self):
         # attr.tree and GIT_ATTR_SOURCE make git read attributes from a tree instead of the checkout.
         source = self.repo / 'src/App.swift'
