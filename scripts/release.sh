@@ -84,13 +84,35 @@ LOCK="$RELEASE_DIR/lock"
 SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
 
 require_clean_tree() {
-    local status
-    # --untracked-files=all: status.showUntrackedFiles=no would otherwise hide untracked files. The -c settings
-    # undo local config that has status look at less: core.checkStat=minimal with core.trustctime=false passes an
-    # edit that keeps a file's size and modification time, and an fsmonitor hook can leave changes out.
-    status="$(git -c core.checkStat=default -c core.trustctime=true -c core.fsmonitor=false \
-        status --porcelain --untracked-files=all)" || die "could not check the working tree"
+    local status hidden path
+    # Against the checkout's own index, which shows staged changes too. --untracked-files=all:
+    # status.showUntrackedFiles=no would otherwise hide untracked files.
+    status="$(git status --porcelain --untracked-files=all)" || die "could not check the working tree"
     [ -z "$status" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
+    # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S. The new
+    # index below makes these flags moot; this check stays for its clearer message.
+    hidden="$(git -c core.quotePath=false ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" \
+        || die "could not list the tracked files"
+    [ -z "$hidden" ] || die "git is set to ignore changes to these tracked files (assume-unchanged or skip-worktree)," \
+        "so the clean-tree check can't see them: $(first_few "$hidden"). Clear that with" \
+        "git update-index --no-assume-unchanged --no-skip-worktree <file>"
+    # git status trusts the stat data in the checkout's index, so an edit that keeps a file's size in the same
+    # second as its last update, core.checkStat or core.trustctime set to compare less, an fsmonitor hook or an
+    # index edited by hand can each leave an edit out. An index read from the commit has no stat data and no
+    # flags, so git reads every tracked file, which makes all of those moot. A clean filter still applies to it:
+    # the attribute checks in require_no_hidden_build_inputs cover that.
+    rm -f "$SCRATCH/index"
+    GIT_INDEX_FILE="$SCRATCH/index" git read-tree "$COMMIT" || die "could not read commit $COMMIT into a new index"
+    GIT_INDEX_FILE="$SCRATCH/index" git -c core.fsmonitor=false status --porcelain -z --untracked-files=all \
+        > "$SCRATCH/status" || die "could not compare the working tree with commit $COMMIT"
+    hidden=""
+    while IFS= read -r -d '' path; do
+        hidden="$hidden$(shown_path "${path:3}")"$'\n'
+    done < "$SCRATCH/status"
+    hidden="${hidden%$'\n'}"
+    [ -z "$hidden" ] || die "these files differ from commit $COMMIT though git status reports them unchanged:" \
+        "$(first_few "$hidden"). git's index records them as unchanged; git read-tree HEAD rebuilds it, and git" \
+        "status then shows the change"
 }
 
 # $1 for a message: as it is, or, if it holds a double quote, a backslash or a control character, quoted and
@@ -114,10 +136,9 @@ shown_path() {
 # Names the first few lines of $1 and how many there are.
 first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' -)" "$(wc -l <<< "$1" | tr -d ' ')"; }
 
-# Build inputs that git status doesn't show. It skips tracked files marked assume-unchanged or
-# skip-worktree; it trusts a clean filter, which attributes from outside the commit can set up to make an
-# edited file read as unchanged; and it skips ignored files, which the build can still read where it takes
-# whatever a folder holds:
+# Build inputs that the clean-tree check doesn't see. It trusts a clean filter, which attributes from outside
+# the commit can set up to make an edited file read as unchanged; and it skips ignored files, which the build
+# can still read where it takes whatever a folder holds:
 # - vendor/: SwiftPM compiles every source under vendor/Sparkle and vendor/ShortcutRecorder, and
 #   copy_sparkle_helpers.sh copies vendor/Sparkle/Helpers/Updater.app whole with cp -R;
 # - resources/ has a folder reference and asset catalogs, src/ headers (one beside an importing file shadows
@@ -136,16 +157,9 @@ first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' 
 # out, but cp -R doesn't.
 # Not covered: a filter named by the tracked .gitattributes and defined in local config (Kycle's names only
 # a diff driver, which status doesn't use), git's system-wide attributes file, environment variables that
-# point git at another repository, work tree or index, an index edited by hand, and what the build reads from
-# outside the checkout.
+# point git at another repository or work tree, and what the build reads from outside the checkout.
 require_no_hidden_build_inputs() {
     local hidden attributes path tracked
-    # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S.
-    hidden="$(git -c core.quotePath=false ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" \
-        || die "could not list the tracked files"
-    [ -z "$hidden" ] || die "git is set to ignore changes to these tracked files (assume-unchanged or skip-worktree)," \
-        "so the clean-tree check can't see them: $(first_few "$hidden"). Clear that with" \
-        "git update-index --no-assume-unchanged --no-skip-worktree <file>"
     # Not filter.* settings alone: they do nothing until an attribute names them, and git-lfs sets them globally.
     for attributes in "$(git rev-parse --git-path info/attributes)" \
         "$(git config --path core.attributesFile || echo "${XDG_CONFIG_HOME:-$HOME/.config}/git/attributes")"; do
@@ -438,12 +452,14 @@ fi
 LOCKED=yes
 echo "pid $$, started $(date -u '+%Y-%m-%d %H:%M:%S UTC')" > "$LOCK/owner"
 
+# Before the first clean-tree check, which reads the commit into a new index here.
+SCRATCH="$(mktemp -d "$RELEASE_DIR/scratch.XXXXXXXX")"
+
 step "Checking the working tree and origin/main"
 COMMIT="$(git rev-parse HEAD)"
 check_release_source
 echo "Releasing $TAG from commit $COMMIT"
 
-SCRATCH="$(mktemp -d "$RELEASE_DIR/scratch.XXXXXXXX")"
 if [ "$PUBLISH" = yes ]; then
     publish_release
     exit 0
