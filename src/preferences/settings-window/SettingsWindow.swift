@@ -601,8 +601,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
                     textValues.append(value)
                 }
             }
-            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(popUpButton), for: popUpButton,
-                                                                  texts: [value] + popUpButton.itemTitles) {
+            if let target = SettingsWindow.highlightTarget(popUpButton) {
                 highlightTargets.append(target)
             }
         } else if let button = root as? NSButton {
@@ -610,6 +609,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             if !value.isEmpty {
                 textValues.append(value)
             }
+            // A plain button has no highlight of its own; the pop-up, segmented control and info button above and below
+            // have one whenever they have text, so only this site and the text view's can use a place.
             if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(button), for: button, texts: [value]) {
                 highlightTargets.append(target)
             }
@@ -620,16 +621,14 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
                     textValues.append(value)
                 }
             }
-            let labels = (0..<segmentedControl.segmentCount).map { SettingsWindow.trimmedText(segmentedControl.label(forSegment: $0) ?? "") }
-            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(segmentedControl), for: segmentedControl, texts: labels) {
+            if let target = SettingsWindow.highlightTarget(segmentedControl) {
                 highlightTargets.append(target)
             }
         } else if let infoButton = root as? ClickHoverImageView {
             SettingsWindow.searchStrings(infoButton).forEach {
                 textValues.append($0)
             }
-            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(infoButton), for: infoButton,
-                                                                  texts: SettingsWindow.searchStrings(infoButton)) {
+            if let target = SettingsWindow.highlightTarget(infoButton) {
                 highlightTargets.append(target)
             }
         } else if let textView = root as? NSTextView {
