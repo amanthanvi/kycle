@@ -31,12 +31,20 @@ PUBLISHED_CALLS = ['api PATCH releases/1001', 'api GET releases/1001',
                    'api GET releases/assets/11', 'api GET releases/assets/12', f'curl {LATEST_APPCAST}']
 
 
-def pending_note(release_id=None, tag_commit=None):
-    """What the script says is left on GitHub when it stops before it has seen the release public."""
-    draft = f' (release id {release_id})' if release_id else ''
+def pending_note(release_id=None):
+    """What the script says when it stops between creating the draft and finding this build's assets in it."""
+    took = f' and took release {release_id} for it' if release_id else ''
+    return (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is published there, leave it in place and check '
+            f'it as docs/releasing.md, "Publishing", describes. Otherwise find out what each draft for {TAG} is and whose '
+            f'before deleting one or running --publish again: this run created one{took}, but stopped before it could '
+            "check that the draft holds this build's assets.")
+
+
+def own_draft_note(tag_commit=None):
+    """What the script says when it stops after finding this build's assets in release 1001, before publishing."""
     note = (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is published there, leave it in place and check '
-            f'it as docs/releasing.md, "Publishing", describes. If there is only a draft{draft}, it is not public: delete '
-            'that draft and run --publish again.')
+            'it as docs/releasing.md, "Publishing", describes. If release 1001, the draft this run created and checked, is '
+            'still a draft, it is not public: delete it and run --publish again.')
     if tag_commit:
         note += f' The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {tag_commit}.'
     return note
@@ -784,7 +792,7 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         self.simulate_verified_build()
         result = self.release('--publish')
         self.assert_head_moved(result, later)
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, own_draft_note())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_committed_update_key_is_read_as_xcconfig_reads_it(self):
@@ -878,6 +886,9 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         result = self.release('--publish')
         self.assert_refused(result, 'uploaded assets differ from the verified build')
         self.assert_note(result, pending_note(1001))
+        # Its assets aren't this build's, so it may be another run's draft (a listing slow to show this run's could have
+        # named one): no draft to delete.
+        self.assertNotIn('delete it', result.stderr)
         self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
@@ -968,10 +979,17 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         self.assertNotIn('delete', result.stderr)
 
     def test_leftover_draft(self):
+        # Another checkout's run may be using it, so the run says what to find out, not what to delete.
         self.simulate_verified_build()
         self.add_release(900, draft=True)
-        self.assert_refused(self.release('--publish'), f'GitHub already has a draft for {TAG}')
-        self.assertEqual(self.github_calls(), LOOKUP_CALLS)
+        self.assert_refused(self.release('--publish'), f"GitHub already lists a draft for {TAG} that this run didn't create, "
+                            'release id 900. Find out what it is and whose (a run in another checkout may be using it) '
+                            'before deleting it or running --publish again')
+        self.add_release(901, draft=True)
+        self.assert_refused(self.release('--publish'), f"GitHub already lists drafts for {TAG} that this run didn't create, "
+                            'release ids 900 901. Find out what each is and whose (a run in another checkout may be using '
+                            'one) before deleting any or running --publish again')
+        self.assertEqual(self.github_calls(), LOOKUP_CALLS * 2)
 
     def test_release_already_public(self):
         self.simulate_verified_build()
@@ -1057,7 +1075,7 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         (self.root / 'tag-not-created').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'origin has no tag {TAG} at {self.commit} just before publishing')
-        self.assert_note(result, pending_note(1001, self.commit))
+        self.assert_note(result, own_draft_note(self.commit))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_tag_gone_after_publishing(self):
@@ -1134,7 +1152,7 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         result = self.release('--publish')
         self.assert_refused(result, f'could not create the tag {TAG} at {self.commit} on GitHub')
         self.assertIn('gh: Reference already exists (HTTP 422)', result.stderr)
-        self.assert_note(result, pending_note(1001, self.commit))
+        self.assert_note(result, own_draft_note(self.commit))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_publishing_loses_its_answer_but_the_release_is_public(self):
@@ -1289,7 +1307,7 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n', encoding='utf-8')
         result = self.release('--publish')
         self.assert_refused(result, f'remote tag {TAG} points to {OTHER_COMMIT}')
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, own_draft_note())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_higher_version_tagged_just_before_publishing(self):
@@ -1302,7 +1320,7 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         result = self.release('--publish')
         self.assert_refused(result, 'version must be above the latest release tag v1.2.0')
         # The tag was there before the run, so the note doesn't mention it.
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, own_draft_note())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_verified_draft_can_use_existing_matching_tag(self):

@@ -335,12 +335,18 @@ read_release() {
     fi
 }
 
-# The note for a run that stops between creating the draft and seeing the release public. It can't say the
-# release isn't public: GitHub may still apply a publish request gh reported as failed, and anyone with write
-# access can publish the draft. Names the draft once its id is known, and adds TAG_NOTE once the run may
-# have created the tag.
+# The note for a run that stops between creating the draft and finding this build's assets in it. Until then it
+# can't tell its draft from another run's (a listing slow to show its own could name another checkout's), so it
+# says what to find out and gives no draft to delete. It can't say the release isn't public either: anyone with
+# write access can publish a draft.
 pending_note() {
-    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If there is only a draft${RELEASE_ID:+ (release id $RELEASE_ID)}, it is not public: delete that draft and run --publish again.$TAG_NOTE"
+    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Otherwise find out what each draft for $TAG is and whose before deleting one or running --publish again: this run created one${RELEASE_ID:+ and took release $RELEASE_ID for it}, but stopped before it could check that the draft holds this build's assets."
+}
+
+# The note once release $RELEASE_ID has shown this build's assets, until the publish request: it is this run's
+# draft. Adds TAG_NOTE once the run may have created the tag.
+own_draft_note() {
+    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If release $RELEASE_ID, the draft this run created and checked, is still a draft, it is not public: delete it and run --publish again.$TAG_NOTE"
 }
 
 # The note for a run that can't tell which draft is its own, or finds its draft other than it left it: it can't
@@ -392,7 +398,10 @@ publish_release() {
     case "$existing" in
         "") ;;
         *" false"*) die "GitHub already has a published release $TAG; leave it in place and check it at https://github.com/$REPO_SLUG/releases/tag/$TAG" ;;
-        *) die "GitHub already has a draft for $TAG; inspect and delete that leftover draft before retrying" ;;
+        *$'\n'*) die "GitHub already lists drafts for $TAG that this run didn't create, release ids $(awk '{ print $1 }' <<< "$existing" | paste -s -d ' ' -)." \
+            "Find out what each is and whose (a run in another checkout may be using one) before deleting any or running --publish again" ;;
+        *) die "GitHub already lists a draft for $TAG that this run didn't create, release id ${existing% true}. Find out what it" \
+            "is and whose (a run in another checkout may be using it) before deleting it or running --publish again" ;;
     esac
 
     step "Creating draft and uploading both assets"
@@ -424,13 +433,14 @@ publish_release() {
     fi
     download_release_assets "$SCRATCH/draft" "the draft for $TAG"
     artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
+    own_draft_note
 
     # GitHub ignores the draft's target if a tag appears before publish. Create the exact ref
     # when absent, failing if someone else created it first; the read below checks both forms of tag again.
     check_release_source
     if [ -z "$REMOTE_TAG_COMMIT" ]; then
         TAG_NOTE=" The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
-        pending_note
+        own_draft_note
         gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null \
             || die "could not create the tag $TAG at $COMMIT on GitHub"
     fi
