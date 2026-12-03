@@ -95,7 +95,7 @@ read_remote_refs() {
     fi
     # [.] rather than \.: awk turns \. in a -v value into a bare . that matches any character.
     newest="$( { git tag --list 'v*' && awk '$2 ~ /^refs\/tags\// { sub(/^refs\/tags\//, "", $2); print $2 }' <<< "$refs"; } \
-        | awk -v target="$TAG" -v pattern="^v$NUMBER[.]$NUMBER[.]$NUMBER\$" '$0 != target && $0 ~ pattern' \
+        | awk -v target="$TAG" -v pattern="^v${NUMBER}[.]${NUMBER}[.]${NUMBER}\$" '$0 != target && $0 ~ pattern' \
         | LC_ALL=C sort -Vr | sed -n '1p')"
     if [ -n "$newest" ]; then
         version_gt "$VERSION" "${newest#v}" || die "version must be above the latest release tag $newest"
