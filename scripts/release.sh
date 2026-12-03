@@ -280,9 +280,11 @@ pending_note() {
 # Downloads RELEASE_ASSETS, those of $2, into the new folder $1; they must be exactly the archive and appcast.xml.
 download_release_assets() {
     local id name names
-    names="$(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | LC_ALL=C sort | paste -s -d ' ' -)"
-    [ "$names" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort | paste -s -d ' ' -)" ] \
-        || die "$2 does not have exactly the expected assets, $ARCHIVE_NAME and appcast.xml (GitHub lists: ${names:-none})"
+    # Compared one name per line; joined only for the message.
+    names="$(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | LC_ALL=C sort)"
+    [ "$names" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] \
+        || die "$2 does not have exactly the expected assets, $ARCHIVE_NAME and appcast.xml" \
+            "(GitHub lists: $(awk 'NR > 1 { printf ", " } { printf "%s", $0 } END { if ($0 == "") printf "none" }' <<< "$names"))"
     mkdir "$1"
     # </dev/null: the loop reads its lines from stdin, and gh must not take them.
     while read -r id name; do

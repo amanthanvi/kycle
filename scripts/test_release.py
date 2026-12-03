@@ -174,6 +174,8 @@ case "$call" in
         if [ -f "$FIXTURE/second-draft" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true}]'; fi
         if [ -f "$FIXTURE/published-twin" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'; fi
         if [ -f "$FIXTURE/extra-asset" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
+        # One asset whose name is both names joined by a space.
+        if [ -f "$FIXTURE/joined-asset-name" ]; then rm "$FIXTURE"/uploaded/*; echo joined > "$FIXTURE/uploaded/Kycle-1.1.0.tar.xz appcast.xml"; fi
         ;;
     'api GET immutable-releases')
         if [ -f "$FIXTURE/immutable-unknown" ]; then http_error 404 'Not Found'; fi
@@ -721,8 +723,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'extra-asset').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets, {ASSETS[0]} and '
-                            f'appcast.xml (GitHub lists: {ASSETS[0]} appcast.xml extra.txt)')
+                            f'appcast.xml (GitHub lists: {ASSETS[0]}, appcast.xml, extra.txt)')
         self.assert_note(result, pending_note(1001))
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
+
+    def test_draft_asset_named_like_both(self):
+        self.simulate_verified_build()
+        (self.root / 'joined-asset-name').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets, {ASSETS[0]} and '
+                            f'appcast.xml (GitHub lists: {ASSETS[0]} appcast.xml)')
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_asset_cannot_be_downloaded(self):
@@ -739,7 +749,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.root / 'extra-asset-after-publishing').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'the published release {TAG} does not have exactly the expected assets, {ASSETS[0]} '
-                            f'and appcast.xml (GitHub lists: {ASSETS[0]} appcast.xml extra.txt)')
+                            f'and appcast.xml (GitHub lists: {ASSETS[0]}, appcast.xml, extra.txt)')
         self.assertIn(PUBLIC, result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
 
