@@ -621,9 +621,12 @@ info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
 [ "$(info KycleSourceCommit)" = "$COMMIT" ] || die "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
 [ "$(info SURequireSignedFeed)" = true ] || die "Sparkle must require a signed feed"
 [ "$(info SUVerifyUpdateBeforeExtraction)" = true ] || die "Sparkle must verify updates before extraction"
-# Paths baked into the binary would publish the builder's user name and folder layout.
-# $ROOT covers the export's path, which is below it.
-! grep -rqF -- "$ROOT" "$APP" || die "the built app contains this checkout's path ($ROOT), which the export's starts with; look for #file or #filePath in the sources"
+# Paths baked into the binary would publish the builder's user name and folder layout. The export is below the
+# checkout, so its path starts with the checkout's: as cd gave it, and with symbolic links resolved, as a build
+# may write it.
+for root in "$ROOT" "$(pwd -P)"; do
+    ! grep -rqF -- "$root" "$APP" || die "the built app contains this checkout's path ($root), which the export's starts with; look for #file or #filePath in the sources"
+done
 ! grep -rqF -- "$HOME/" "$APP" || die "the built app contains a path under your home folder"
 ED_PUBLIC_KEY="$(info SUPublicEDKey)" || die "the app's Info.plist has no SUPublicEDKey"
 [ "$ED_PUBLIC_KEY" = "$COMMITTED_ED_PUBLIC_KEY" ] || die "the app embeds SUPublicEDKey '$ED_PUBLIC_KEY', not the committed one in config/base.xcconfig; remove the override from config/local.xcconfig"
