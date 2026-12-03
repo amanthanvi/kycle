@@ -157,7 +157,7 @@ publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases state
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases state publish_failed
     local id_pattern='^[0-9]+ true$' latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
@@ -197,11 +197,20 @@ publish_release() {
         [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "could not verify the newly created tag $TAG"
     fi
     step "Publishing $TAG as the latest release"
-    # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
-    gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null
-
-    state="$(release_details | sed -n 1p)"
-    [ "$state" = "false $TAG" ] || die "GitHub still shows $TAG as a draft, so nothing was published"
+    # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit). A request gh
+    # reports as failed may still have reached GitHub, so what GitHub shows afterwards decides what comes next.
+    publish_failed=no
+    gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null \
+        || publish_failed=yes
+    state="$(release_details | sed -n 1p)" || state=unknown
+    case "$state" in
+        "false $TAG") [ "$publish_failed" = no ] || echo "gh reported an error, but GitHub shows $TAG as published; checking it as usual" ;;
+        "true $TAG") die "GitHub still shows $TAG as a draft, so nothing was published" ;;
+        *)
+            FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is a draft there, it is not public: delete it and run --publish again. If it is published, leave it in place and check it as docs/releasing.md, \"Publishing\", describes."
+            die "could not tell whether $TAG is now public"
+            ;;
+    esac
     FAILURE_NOTE="$TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\"."
 
     # Something with write access could have changed the draft since it was checked, so check what is public now.

@@ -99,6 +99,9 @@ case "$call" in
         if [ -f "$FIXTURE/releases" ]; then cat "$FIXTURE/releases"; fi
         ;;
     'api GET releases/1001')
+        if [ -f "$FIXTURE/offline-after-publishing" ] && [ -f "$FIXTURE/patched" ]; then
+            echo 'error connecting to api.github.com' >&2; exit 1
+        fi
         grep -q '^1001 ' "$FIXTURE/releases" || http_error 404 'Not Found'
         state="$(sed -n 's/^1001 //p' "$FIXTURE/releases")"
         if [ -f "$FIXTURE/not-a-draft" ]; then state=false; fi
@@ -121,8 +124,12 @@ case "$call" in
         ;;
     'api PATCH releases/1001')
         for field in '-F draft=false' '-f make_latest=true' '-f tag_name=v1.1.0'; do grep -qxe "$field" <<< "$fields" || exit 1; done
+        touch "$FIXTURE/patched"
+        if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ]; then http_error 502 'Bad Gateway'; fi
         if [ -f "$FIXTURE/tag-vanishes" ]; then grep -v refs/tags/ "$FIXTURE/remote-refs" > "$FIXTURE/refs" && mv "$FIXTURE/refs" "$FIXTURE/remote-refs"; fi
         [ -f "$FIXTURE/unpublished" ] || echo '1001 false' > "$FIXTURE/releases"
+        # The change went through, but gh never saw the answer.
+        if [ -f "$FIXTURE/publish-response-lost" ]; then echo 'net/http: timeout awaiting response headers' >&2; exit 1; fi
         ;;
     *) exit 1 ;;
 esac
@@ -329,6 +336,32 @@ fi
         result = self.release('--publish')
         self.assert_refused(result, f'GitHub still shows {TAG} as a draft, so nothing was published')
         self.assertIn(DRAFT_LEFT, result.stderr)
+
+    def test_publishing_fails_and_the_release_is_still_a_draft(self):
+        self.simulate_verified_build()
+        (self.root / 'publish-refused').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'GitHub still shows {TAG} as a draft, so nothing was published')
+        self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
+        self.assertIn(DRAFT_LEFT, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
+
+    def test_publishing_loses_its_answer_but_the_release_is_public(self):
+        self.simulate_verified_build()
+        (self.root / 'publish-response-lost').touch()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f'gh reported an error, but GitHub shows {TAG} as published; checking it as usual', result.stdout)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_publishing_fails_and_github_cannot_be_asked(self):
+        self.simulate_verified_build()
+        (self.root / 'offline-after-publishing').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'could not tell whether {TAG} is now public')
+        self.assertIn(f'If {TAG} is a draft there, it is not public: delete it and run --publish again. '
+                      'If it is published, leave it in place', result.stderr)
+        self.assertNotIn(DRAFT_LEFT, result.stderr)
 
     def test_latest_release_serves_another_appcast(self):
         self.simulate_verified_build()
