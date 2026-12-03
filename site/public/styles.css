@@ -681,6 +681,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .get, .coda-get, .install-get { width: 100%; }
   .actions { flex-direction: column; align-items: stretch; width: 100%; }
   .actions .btn { width: 100%; min-height: 3rem; }
+  /* Building from source is for the few, so on a phone it is a plain link under the buttons, not a third button. */
+  .actions .btn-source { width: auto; min-height: 2.75rem; align-self: flex-start; padding: 0; border: 0; background: none; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: var(--link-line); }
   .meta-list { max-width: none; }
   .demo-controls { width: 100%; justify-content: space-between; }
   .seg { flex: 1 1 100%; }
