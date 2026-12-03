@@ -99,7 +99,9 @@ Kycle 1.0.0 was tested on macOS 27. It should run on macOS 12 and later, and nob
 
 ## Privacy
 
-Kycle keeps timestamps for switcher use, use of extra shortcuts, and the first search in each switcher session in a separate local preferences store. On launch, it removes entries older than 365 days. The About tab uses this history to show usage counts, and the search hint uses it to decide when to appear. This history stays on your Mac. Kycle has no third-party crash reporting.
+Nothing about how you use Kycle leaves your Mac. There is no telemetry, no analytics and no third-party crash reporting, and Kycle contains no networking code of its own.
+
+Kycle does keep a local history: timestamps for switcher use, use of extra shortcuts, and the first search in each switcher session, in a separate preferences store on your Mac. On launch, it removes entries older than 365 days. The About tab uses this history to show usage counts, and the search hint uses it to decide when to appear.
 
 The bundled [Sparkle](https://sparkle-project.org) framework checks for updates on GitHub, which redirects the update feed request to its release asset host. Those requests expose your IP address and a user agent with the app name and the Kycle and Sparkle versions. System profiling is off. Sparkle also downloads updates from GitHub releases.
 
