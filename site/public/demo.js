@@ -139,15 +139,15 @@
     tiles.forEach((t) => t.setAttribute("aria-selected", String(t === selected)));
     select(selected);
 
-    // A background window's title is hidden where a window above it, or the open panel, covers any of it, so
-    // the desktop never shows a title cut mid-word. The front window's title is always whole.
+    // A window's title is hidden where a window above it, or the open panel, covers any of it, so the desktop
+    // never shows a title cut mid-word. Nothing is above the front window, so its title goes only under the panel.
     const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     const markCovered = () => {
       const wins = [...desk.values()];
       const open = plate.dataset.state === "open" ? panel.getBoundingClientRect() : null;
       for (const w of wins) {
         const t = w.querySelector(".wt");
-        if (w.classList.contains("is-front")) { t.classList.remove("is-covered"); continue; }
+        if (w.classList.contains("is-front")) { t.classList.toggle("is-covered", !!open && meets(open, t.getBoundingClientRect())); continue; }
         const r = t.getBoundingClientRect();
         const z = +w.style.zIndex || 0;
         const covered = (open && meets(open, r)) || wins.some((o) => o !== w && (+o.style.zIndex || 0) > z && meets(o.getBoundingClientRect(), r));
@@ -377,6 +377,7 @@
         if (state !== "open") { returnFocus = b; selectSecond(); show("pointer"); }
         if (selected.offsetParent === null) selectSecond();
         placeIconsTitle();
+        markCovered(); // the panel's size changes with the style
       };
       buttons.forEach((b) => {
         b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1;
