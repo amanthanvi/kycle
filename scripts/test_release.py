@@ -682,18 +682,84 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         index.write_bytes(data)
         self.assert_edit_found_against_the_commit()
 
-    def test_fsmonitor_hook_that_reports_nothing(self):
+    def watch_with_a_hook_that_reports_nothing(self):
         hook = self.repo.parent / 'fsmonitor-nothing'
         hook.write_text("#!/bin/sh\nprintf 'token\\0'\n", encoding='utf-8')
         hook.chmod(0o755)
-        source = self.commit_source()
         self.git('config', 'core.fsmonitor', str(hook))
         self.git('config', 'core.fsmonitorHookVersion', '2')
         # Twice: the first status with the hook reads every file and marks it as watched.
         self.git('status', '--porcelain')
         self.git('status', '--porcelain')
+
+    def test_fsmonitor_hook_that_reports_nothing(self):
+        source = self.commit_source()
+        self.watch_with_a_hook_that_reports_nothing()
         source.write_text('let edited = 2\n', encoding='utf-8')
         self.assert_edit_found_against_the_commit()
+
+    def test_kinds_changed_behind_an_fsmonitor_hook(self):
+        # With a hook that reports nothing, git status takes every tracked path as unchanged, whatever is there.
+        source = self.commit_source()
+        link = self.repo / 'resources/current'
+        link.parent.mkdir()
+        link.symlink_to('v1')
+        self.git('add', 'resources/current')
+        self.git('commit', '--quiet', '-m', 'Link')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        self.watch_with_a_hook_that_reports_nothing()
+        source.unlink()
+        self.assert_edit_found_against_the_commit('src/App.swift (missing, not a file)')
+        source.write_text('let edited = 0\n', encoding='utf-8')
+        link.unlink()
+        link.symlink_to('v2')
+        self.assert_edit_found_against_the_commit('resources/current (target)')
+        link.unlink()
+        link.symlink_to('v1')
+        # A folder replaced by a link to a copy that holds one more source, the link itself ignored: the files the
+        # commit has read the same through it.
+        copy = self.root / 'copy'
+        shutil.copytree(self.repo / 'src', copy)
+        (copy / 'Extra.swift').write_text('let extra = 1\n', encoding='utf-8')
+        shutil.rmtree(self.repo / 'src')
+        (self.repo / 'src').symlink_to(copy)
+        (self.repo / '.git/info/exclude').write_text('/src\n', encoding='utf-8')
+        self.assert_edit_found_against_the_commit('src (a symbolic link, not a folder)')
+
+    def test_paths_hashed_one_at_a_time(self):
+        # git hash-object --stdin-paths unquotes a path that starts with a double quote and drops a trailing CR, and
+        # a newline ends a path there.
+        names = {'"quoted".txt': '"\\"quoted\\".txt"', 'notes/line\nbreak.txt': '"notes/line\\nbreak.txt"',
+                 'notes/carriage\r': '"notes/carriage?"'}
+        for name in names:
+            path = self.repo / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text('original\n', encoding='utf-8')
+            os.utime(path, (1_700_000_000, 1_700_000_000))
+            self.git('add', '--', f':(literal){name}')
+        self.git('commit', '--quiet', '-m', 'Odd names')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        self.assert_refused(self.release(), 'sign_update is missing or not executable')
+        self.git('config', 'core.checkStat', 'minimal')
+        self.git('config', 'core.trustctime', 'false')
+        for name, shown in names.items():
+            with self.subTest(name=name):
+                path = self.repo / name
+                path.write_text('replaced\n', encoding='utf-8')
+                os.utime(path, (1_700_000_000, 1_700_000_000))
+                try:
+                    self.assert_edit_found_against_the_commit(f'{shown} (content)')
+                finally:
+                    path.write_text('original\n', encoding='utf-8')
+                    os.utime(path, (1_700_000_000, 1_700_000_000))
+
+    def test_submodule_in_the_commit(self):
+        self.git('update-index', '--add', '--cacheinfo', f'160000,{OTHER_COMMIT},vendor/Module')
+        self.git('commit', '--quiet', '-m', 'Submodule')
+        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        # As git leaves a submodule that isn't set up.
+        (self.repo / 'vendor/Module').mkdir(parents=True)
+        self.assert_edit_found_against_the_commit("vendor/Module (a submodule, which a release can't hold)")
 
     def test_ignored_attributes_files(self):
         # An ignored .gitattributes applies to the tracked files beside and below it.
