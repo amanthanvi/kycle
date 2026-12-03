@@ -16,6 +16,9 @@ set -euo pipefail
 # or a fresh worktree, the planned follow-up, must keep this or pass --no-replace-objects: git archive
 # honours replace refs.
 export GIT_NO_REPLACE_OBJECTS=1
+# .git/info/grafts can give a commit parents it doesn't have, so that it reads as on origin/main. A path that
+# can't exist: with /dev/null, git prints its grafts deprecation hint on every walk of the history.
+export GIT_GRAFT_FILE=/dev/null/none
 
 # Before the cd below, so a relative path is relative to the caller's directory.
 case "${KYCLE_SPARKLE_KEY_FILE:-}" in

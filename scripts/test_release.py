@@ -479,6 +479,21 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assertEqual(self.git('status', '--porcelain').stdout, '')
         self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes')
 
+    def test_commit_grafted_onto_origin_main(self):
+        # .git/info/grafts can give origin's main a parent it doesn't have, so that any commit reads as on it.
+        self.git('checkout', '--quiet', '-b', 'other')
+        self.git('commit', '--quiet', '--allow-empty', '-m', 'On origin')
+        origin_main = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.git('checkout', '--quiet', 'main')
+        self.git('commit', '--quiet', '--allow-empty', '-m', 'Not on origin')
+        head = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{origin_main}\trefs/heads/main\n', encoding='utf-8')
+        (self.repo / '.git/info/grafts').write_text(f'{origin_main} {head}\n', encoding='utf-8')
+        grafted = subprocess.run(['git', 'merge-base', '--is-ancestor', head, origin_main], cwd=self.repo, env=self.env,
+                                 capture_output=True)
+        self.assertEqual(grafted.returncode, 0)
+        self.assert_refused(self.release(), f'commit {head} is not on origin/main')
+
     def test_attributes_from_a_tree(self):
         # attr.tree and GIT_ATTR_SOURCE make git read attributes from a tree instead of the checkout.
         source = self.repo / 'src/App.swift'
