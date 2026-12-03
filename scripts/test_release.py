@@ -204,6 +204,11 @@ case "$call" in
         if [ -f "$FIXTURE/patched" ]; then
             signal_at read-after-publish
             if [ -f "$FIXTURE/offline-after-publishing" ]; then echo 'error connecting to api.github.com' >&2; exit 1; fi
+            # The request gh reported as failed takes effect after the first read.
+            if [ -f "$FIXTURE/publish-applied-late" ] && [ -f "$FIXTURE/read-once" ]; then
+                update_releases 'map(if .id == 1001 then .draft = false else . end)'
+            fi
+            touch "$FIXTURE/read-once"
         fi
         "$JQ" -e 'any(.[]; .id == 1001)' "$FIXTURE/releases.json" > /dev/null || http_error 404 'Not Found'
         # Asset ids from 11 up, in byte order of the names.
@@ -230,12 +235,19 @@ case "$call" in
         ;;
     'api POST git/refs')
         field() { sed -n "s/^-f $1=//p" <<< "$fields"; }
+        # Someone else's tag, created just before this request.
+        if [ -f "$FIXTURE/tag-created-meanwhile" ]; then
+            printf '%s\t%s\n' "$(cat "$FIXTURE/tag-created-meanwhile")" "$(field ref)" >> "$FIXTURE/remote-refs"
+        fi
+        if cut -f 2 "$FIXTURE/remote-refs" | grep -qxF "$(field ref)"; then http_error 422 'Reference already exists'; fi
         [ -f "$FIXTURE/tag-not-created" ] || printf '%s\t%s\n' "$(field sha)" "$(field ref)" >> "$FIXTURE/remote-refs"
         ;;
     'api PATCH releases/1001')
         for field in '-F draft=false' '-f make_latest=true' '-f tag_name=v1.1.0'; do grep -qxe "$field" <<< "$fields" || exit 1; done
         touch "$FIXTURE/patched"
-        if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ]; then http_error 502 'Bad Gateway'; fi
+        if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ] || [ -f "$FIXTURE/publish-applied-late" ]; then
+            http_error 502 'Bad Gateway'
+        fi
         if [ -f "$FIXTURE/tag-vanishes" ]; then grep -v refs/tags/ "$FIXTURE/remote-refs" > "$FIXTURE/refs" && mv "$FIXTURE/refs" "$FIXTURE/remote-refs"; fi
         [ -f "$FIXTURE/unpublished" ] || update_releases 'map(if .id == 1001 then .draft = false else . end)'
         if [ -f "$FIXTURE/extra-asset-after-publishing" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
@@ -924,6 +936,26 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
         self.assert_note(result, sent_note(self.commit))
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:2])
+
+    def test_failed_publish_request_applied_later(self):
+        # The note sends the maintainer back to look again before deleting anything, and by then it is public.
+        self.simulate_verified_build()
+        (self.root / 'publish-applied-late').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
+        self.assert_note(result, sent_note(self.commit))
+        later = subprocess.run(['gh', 'api', '--hostname', 'github.com', 'repos/amanthanvi/kycle/releases/1001', '--jq', '.draft'],
+                               env=self.env, check=True, capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(later.stdout.strip(), 'false')
+
+    def test_tag_created_by_someone_else_just_before_the_request(self):
+        self.simulate_verified_build()
+        (self.root / 'tag-created-meanwhile').write_text(OTHER_COMMIT, encoding='utf-8')
+        result = self.release('--publish')
+        self.assert_refused(result, f'could not create the tag {TAG} at {self.commit} on GitHub')
+        self.assertIn('gh: Reference already exists (HTTP 422)', result.stderr)
+        self.assert_note(result, pending_note(1001, self.commit))
+        self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_publishing_loses_its_answer_but_the_release_is_public(self):
         self.simulate_verified_build()

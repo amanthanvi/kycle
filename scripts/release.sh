@@ -373,7 +373,8 @@ publish_release() {
     if [ -z "$REMOTE_TAG_COMMIT" ]; then
         TAG_NOTE=" The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
         pending_note
-        gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null
+        gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null \
+            || die "could not create the tag $TAG at $COMMIT on GitHub"
     fi
     step "Publishing $TAG as the latest release"
     # Origin's tags once more, right before the request: the tag must be at $COMMIT, and a higher version
