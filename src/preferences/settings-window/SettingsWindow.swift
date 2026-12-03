@@ -1005,22 +1005,28 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         isProgrammaticScrollInProgress = true
         defer { isProgrammaticScrollInProgress = false }
         guard makeFirstResponder(next), next.isDescendant(of: sectionsDocumentView) else { return }
-        next.scrollToVisible(next.bounds)
+        scrollFullyIntoView(next)
         guard let section = sections.first(where: { next.isDescendant(of: $0.container) }), section.id != selectedSectionId else { return }
         selectSection(section, scroll: false)
     }
 
-    /// After the scroll to the heading, the section's first match is scrolled fully into view by the least distance,
-    /// which is none when it already is. Twice: a match in a list with its own scroll view (the Exceptions list) is
-    /// first scrolled into view in that list. Marked programmatic, so the sidebar keeps the section.
+    /// After the scroll to the heading, the section's first match is scrolled fully into view. Marked programmatic, so the
+    /// sidebar keeps the section.
     private func scrollToFirstMatch(in section: SettingsSection) {
         let rightToLeft = App.shared.userInterfaceLayoutDirection == .rightToLeft
         guard isVisible, !SettingsSearch.isQueryEmpty(searchQuery),
               let match = section.search.firstMatch(searchQuery, in: section.container, rightToLeft: rightToLeft) else { return }
         isProgrammaticScrollInProgress = true
         defer { isProgrammaticScrollInProgress = false }
-        match.scrollToVisible(match.bounds)
-        sectionsDocumentView.scrollToVisible(match.convert(match.bounds, to: sectionsDocumentView))
+        scrollFullyIntoView(match)
+    }
+
+    /// Scrolls `view` fully into view by the least distance, which is none when it already is. Twice: a view in a list with
+    /// its own scroll view (the Exceptions list) is first scrolled into view in that list, which `scrollToVisible` alone
+    /// stops at, then the list within the sections.
+    private func scrollFullyIntoView(_ view: NSView) {
+        view.scrollToVisible(view.bounds)
+        sectionsDocumentView.scrollToVisible(view.convert(view.bounds, to: sectionsDocumentView))
     }
 
     /// Run `changes` while preserving the user's scroll position. If the change in document height
