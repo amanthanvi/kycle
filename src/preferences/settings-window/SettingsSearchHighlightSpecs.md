@@ -20,6 +20,7 @@ that work and are pinned here:
 - A target reports a match only when the label is non-empty and contains the query; an empty label
   yields a nil target.
 - Highlighting applies the search color to exactly the matched range and fully reverts on clear.
+- A target keeps the view it highlights, which places the match in its section (`SettingsSectionSearchContent.firstMatch`); a target that highlights nothing itself, such as the one that opens Controls' "More actions", has none.
 - `makeText` registers into whatever builder is active; called **outside** an indexed scope (no active
   builder) it silently no-ops. Content rebuilt after the section's build scope (sidebar rows recreated
   by `refreshShortcutRows`) is therefore re-published through `SettingsWindow.refreshSectionSearchContent`,

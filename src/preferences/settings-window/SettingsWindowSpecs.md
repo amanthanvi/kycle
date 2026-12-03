@@ -6,7 +6,7 @@ The sidebar is at least 175 points wide. It expands when necessary to show the c
 
 ## Search
 
-A search scrolls to the heading of the selected section, or of the first section that matches. A query that matches an action behind Controls' "More actions" opens the disclosure, and once the section is laid out and scrolled to, the first matching action's row is scrolled into view too, so a short window does not leave it below the fold.
+A search keeps the selected section when it still matches, and otherwise selects the first section that matches. While a query is active, whenever a section becomes the selected one, by the search itself or by a pick in the filtered sidebar, Settings scrolls to its heading and then to its first match: the highlighted item a reader reaches first (`SettingsSectionSearchContentSpecs.md`). If that match is in view after the scroll to the heading, nothing more moves; otherwise it is scrolled fully into view by the least distance. A row the search had to show counts like any other: a query that matches an action behind Controls' "More actions" opens the disclosure, and that row is the first match when nothing above it matches. Scrolling by hand selects sections as before and never scrolls to a match. A section matched only by text without a highlight of its own stays at its heading.
 
 ## Keyboard
 

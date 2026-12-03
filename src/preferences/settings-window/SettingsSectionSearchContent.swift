@@ -43,6 +43,25 @@ final class SettingsSectionSearchContent {
         return highlightTargets.contains { $0.hasMatch(query) }
     }
 
+    /// Where the section's first match sits, to bring into view when the section is picked during a search: the
+    /// highlighted view that comes first in reading order. Hidden views do not count, so call this after
+    /// `highlightMatches`, which shows the rows behind a disclosure it opens. Text matched without a highlight of its
+    /// own (a plain button's title, the text views in About) has no place here. `space` must be flipped (top-down).
+    func firstMatch(_ query: String, in space: NSView, rightToLeft: Bool) -> NSView? {
+        let views = highlightTargets.filter { $0.hasMatch(query) }.compactMap(\.view).filter { !$0.isHiddenOrHasHiddenAncestor }
+        let frames = views.map { $0.convert($0.bounds, to: space) }
+        return Self.firstInReadingOrder(frames, rightToLeft: rightToLeft).map { views[$0] }
+    }
+
+    /// The index of the frame a reader reaches first in a top-down space: the highest top edge, then the leading
+    /// edge, which is the right one in a right-to-left language. On a full tie, the earlier frame.
+    static func firstInReadingOrder(_ frames: [CGRect], rightToLeft: Bool) -> Int? {
+        frames.indices.min { a, b in
+            guard frames[a].minY == frames[b].minY else { return frames[a].minY < frames[b].minY }
+            return rightToLeft ? frames[a].maxX > frames[b].maxX : frames[a].minX < frames[b].minX
+        }
+    }
+
     func highlightMatches(_ query: String) {
         highlightTargets.forEach { $0.updateHighlight(query) }
     }

@@ -108,4 +108,46 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         content.clearHighlights()
         XCTAssertFalse(hasMatchColor(tf), "clearHighlights must revert dynamic targets too")
     }
+
+    private final class FlippedView: NSView {
+        override var isFlipped: Bool { true }
+    }
+
+    /// The place a search scrolls to is the highlighted view a reader reaches first: neither the first one registered,
+    /// nor a hidden one, nor a target that highlights nothing itself. A row shown by the search counts once shown.
+    func testFirstMatchIsTheTopmostShownHighlightedView() {
+        let space = FlippedView(frame: NSRect(x: 0, y: 0, width: 400, height: 600))
+        let group = FlippedView(frame: NSRect(x: 0, y: 60, width: 400, height: 300))
+        space.addSubview(group)
+        func label(_ title: String, _ frame: NSRect, in parent: NSView) -> NSTextField {
+            let label = NSTextField(labelWithString: title)
+            label.frame = frame
+            parent.addSubview(label)
+            return label
+        }
+        let lower = label("Show windows", NSRect(x: 0, y: 300, width: 100, height: 20), in: space)
+        let higher = label("Window title", NSRect(x: 200, y: 40, width: 100, height: 20), in: group)
+        let behindDisclosure = label("Minimize window", NSRect(x: 0, y: 10, width: 100, height: 20), in: space)
+        let unrelated = label("Appearance", NSRect(x: 0, y: 0, width: 100, height: 20), in: space)
+        behindDisclosure.isHidden = true
+        let disclosure = SettingsSearchHighlightTarget({ _ in true }, {}, {})
+        let content = SettingsSectionSearchContent(strings: [], targets: [disclosure] + [lower, higher, behindDisclosure, unrelated].map { target(for: $0) })
+        XCTAssertIdentical(content.firstMatch("window", in: space, rightToLeft: false), higher, "100 points down, inside its group")
+        behindDisclosure.isHidden = false
+        XCTAssertIdentical(content.firstMatch("window", in: space, rightToLeft: false), behindDisclosure)
+        XCTAssertNil(content.firstMatch("zzzzz", in: space, rightToLeft: false))
+    }
+
+    /// Top to bottom first; on one line, from the leading edge, which is the right one in a right-to-left language.
+    func testReadingOrderGoesDownThenFromTheLeadingEdge() {
+        let line = [CGRect(x: 200, y: 50, width: 50, height: 20), CGRect(x: 10, y: 50, width: 50, height: 20)]
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder(line, rightToLeft: false), 1)
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder(line, rightToLeft: true), 0)
+        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([CGRect(x: 0, y: 80, width: 50, height: 20)] + line, rightToLeft: false), 2)
+        XCTAssertNil(SettingsSectionSearchContent.firstInReadingOrder([], rightToLeft: false))
+    }
+
+    private func target(for label: NSTextField) -> SettingsSearchHighlightTarget {
+        SettingsSearchHighlight.highlightTarget(label)!
+    }
 }

@@ -215,7 +215,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     private var sectionSelectionTriggerRatio = SettingsWindow.sectionSelectionTriggerRatioWhenScrollingDown
     private var lastContentScrollY: CGFloat?
     private var isProgrammaticScrollInProgress = false
-    private weak var searchMatchToReveal: NSView?
+    private var searchQuery = ""
 
     convenience init() {
         // Leading pad is the title-to-divider gap; trailing pad is the card-outer-edge-to-window
@@ -700,7 +700,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             SettingsWindow.applySegmentedControlHighlight(to: segmentedControl, segmentIndexes: matchingSegmentIndexes)
         }, {
             SettingsWindow.clearSegmentedControlHighlight(from: segmentedControl)
-        })
+        }, view: segmentedControl)
     }
 
     static func highlightTarget(_ infoButton: ClickHoverImageView) -> SettingsSearchHighlightTarget? {
@@ -719,7 +719,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             SettingsWindow.applyControlHighlight(to: control)
         }, {
             SettingsWindow.clearControlHighlight(from: control)
-        })
+        }, view: control)
     }
 
     private static func clearControlHighlight(from view: NSView) {
@@ -1001,19 +1001,17 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         next.scrollToVisible(next.bounds)
     }
 
-    /// For a search target that shows a row the query matched, which was out of sight until then (an action behind
-    /// "More actions"). `applySearch` scrolls to the section's heading, which can leave that row below the fold in a
-    /// short window, so the first row asked for is scrolled into view after that, once the section is laid out.
-    func revealAfterSearch(_ row: NSView) {
-        if searchMatchToReveal == nil { searchMatchToReveal = row }
-    }
-
-    private func scrollSearchMatchIntoView(in section: SettingsSection) {
-        defer { searchMatchToReveal = nil }
-        guard isVisible, let row = searchMatchToReveal, row.isDescendant(of: section.container), !row.isHiddenOrHasHiddenAncestor else { return }
+    /// After the scroll to the heading, the section's first match is scrolled fully into view by the least distance,
+    /// which is none when it already is. Twice: a match in a list with its own scroll view (the Exceptions list) is
+    /// first scrolled into view in that list. Marked programmatic, so the sidebar keeps the section.
+    private func scrollToFirstMatch(in section: SettingsSection) {
+        let rightToLeft = App.shared.userInterfaceLayoutDirection == .rightToLeft
+        guard isVisible, !SettingsSearch.isQueryEmpty(searchQuery),
+              let match = section.search.firstMatch(searchQuery, in: sectionsDocumentView, rightToLeft: rightToLeft) else { return }
         isProgrammaticScrollInProgress = true
         defer { isProgrammaticScrollInProgress = false }
-        row.scrollToVisible(row.bounds)
+        match.scrollToVisible(match.bounds)
+        sectionsDocumentView.scrollToVisible(match.convert(match.bounds, to: sectionsDocumentView))
     }
 
     /// Run `changes` while preserving the user's scroll position. If the change in document height
@@ -1033,6 +1031,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         }
     }
 
+    /// `scroll`: bring the section into view, at its heading, or while a query is active at its first match.
     private func selectSection(_ section: SettingsSection, scroll: Bool, selectInSidebar: Bool = true) {
         selectedSectionId = section.id
         if selectInSidebar, let row = visibleSections.firstIndex(where: { $0.id == section.id }), sidebarTableView.selectedRow != row {
@@ -1040,6 +1039,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         }
         guard scroll else { return }
         scrollToSection(section)
+        scrollToFirstMatch(in: section)
     }
 
     private func scrollToSection(_ section: SettingsSection) {
@@ -1055,7 +1055,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     }
 
     private func applySearch(_ query: String) {
-        searchMatchToReveal = nil
+        searchQuery = query
         Popover.shared.updateSearchContext(query) { query, text in
             SettingsSearch.match(query, in: text)?.ranges ?? []
         }
@@ -1080,9 +1080,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             sidebarTableView.deselectAll(nil)
             return
         }
-        let section = visibleSections.first { $0.id == selectedSectionId } ?? visibleSections[0]
-        selectSection(section, scroll: true)
-        scrollSearchMatchIntoView(in: section)
+        selectSection(visibleSections.first { $0.id == selectedSectionId } ?? visibleSections[0], scroll: true)
     }
 
     override func close() {

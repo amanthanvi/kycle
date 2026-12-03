@@ -9,19 +9,25 @@ final class SettingsSearchHighlightTarget {
     private let matchRanges: (String) -> [Range<Int>]
     private let applyHighlight: ([Range<Int>]) -> Void
     private let clearHighlight: () -> Void
+    /// What the highlight is drawn on, which places the match in the section; nil for a target that highlights
+    /// nothing itself (the one that opens Controls' "More actions").
+    let view: NSView?
 
-    init(_ matchRanges: @escaping (String) -> [Range<Int>], _ applyHighlight: @escaping ([Range<Int>]) -> Void, _ clearHighlight: @escaping () -> Void) {
+    init(_ matchRanges: @escaping (String) -> [Range<Int>], _ applyHighlight: @escaping ([Range<Int>]) -> Void, _ clearHighlight: @escaping () -> Void,
+         view: NSView? = nil) {
         self.matchRanges = matchRanges
         self.applyHighlight = applyHighlight
         self.clearHighlight = clearHighlight
+        self.view = view
     }
 
-    convenience init(_ hasMatch: @escaping (String) -> Bool, _ applyHighlight: @escaping () -> Void, _ clearHighlight: @escaping () -> Void) {
+    convenience init(_ hasMatch: @escaping (String) -> Bool, _ applyHighlight: @escaping () -> Void, _ clearHighlight: @escaping () -> Void,
+                     view: NSView? = nil) {
         self.init({ query in
             hasMatch(query) ? [0..<1] : []
         }, { _ in
             applyHighlight()
-        }, clearHighlight)
+        }, clearHighlight, view: view)
     }
 
     func hasMatch(_ query: String) -> Bool {
@@ -97,7 +103,7 @@ enum SettingsSearchHighlight {
             textField.stringValue = textField.stringValue
             clearRoundedHighlights(from: textField)
             isHighlighted = false
-        })
+        }, view: textField)
     }
 
     /// `LightLabel` does its own draw via `NSAttributedString.draw(in:)`, so the search highlight
@@ -119,7 +125,7 @@ enum SettingsSearchHighlight {
             guard isHighlighted else { return }
             label.clearHighlight()
             isHighlighted = false
-        })
+        }, view: label)
     }
 
     static func characterRangeToNSRange(_ range: Range<Int>, in text: String) -> NSRange? {

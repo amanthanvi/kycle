@@ -23,6 +23,7 @@ not appending — keeps highlight targets in sync with the live rows.
   targets), and newly-added rows become searchable immediately.
 - `highlightMatches` / `clearHighlights` drive both base and dynamic targets.
 - A section with no dynamic content behaves exactly like its base.
+- `firstMatch` is where the section's first match sits: of the highlight targets the query matches, the shown view a reader reaches first in the section's top-down document space, top to bottom, then from the leading edge (the right one in a right-to-left language). Hidden views and targets with no view do not count; text matched without a highlight of its own (a plain button's title, the text views in About) has no place. Called after `highlightMatches`, a row the search showed counts like any other.
 
 ## Test scenarios
 
@@ -35,3 +36,5 @@ Mirrors `SettingsSectionSearchContentTests.swift` 1:1.
 - **testSetDynamicReplacesAndDropsStaleTargets** — re-publishing recreated rows replaces the dynamic part: the new rows match and highlight, the previous rows are gone (the "rebuilt Shortcut N rows still highlight" regression).
 - **testSetDynamicReplaceDoesNotAccumulate** — replacing dynamic content twice leaves only the latest set, never the union.
 - **testClearHighlightsClearsDynamicTargets** — `clearHighlights` reverts dynamic targets too.
+- **testFirstMatchIsTheTopmostShownHighlightedView** — the highest matching label wins over one registered earlier, a nested label is placed in the section's space, a hidden label and a target with no view do not count, and a label once shown does; no match, no place.
+- **testReadingOrderGoesDownThenFromTheLeadingEdge** — a higher frame comes first; on one line the left one, or the right one right-to-left; no frame, no index.
