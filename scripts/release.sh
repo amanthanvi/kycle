@@ -131,7 +131,7 @@ publish_release() {
     # Start with no release or draft for the tag, so the checks and the publish below can only find the draft made here.
     # Only gh's own "release not found" counts as none: a failed lookup (signed out, offline, rate-limited) proves nothing.
     if existing="$(gh release view "$TAG" --repo "$repo" --json isDraft --jq .isDraft 2>"$SCRATCH/lookup-error")"; then
-        [ "$existing" = true ] || die "GitHub already has a published release $TAG; leave it in place, there is nothing to publish again"
+        [ "$existing" = true ] || die "GitHub already has a published release $TAG; leave it in place and check it at https://github.com/$REPO_SLUG/releases/tag/$TAG"
         die "GitHub already has a draft for $TAG; inspect and delete that leftover draft before retrying"
     fi
     lookup_error="$(cat "$SCRATCH/lookup-error")"

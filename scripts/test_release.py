@@ -125,6 +125,16 @@ esac
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(reason, result.stderr)
 
+    def test_origin_is_another_repository(self):
+        self.git('remote', 'set-url', 'origin', 'https://github.com/someone/kycle')
+        self.assert_refused(self.release(), 'origin must be the GitHub repository amanthanvi/kycle')
+
+    def test_malformed_version(self):
+        for version in ('1.1', '01.1.0', 'v1.1.0'):
+            with self.subTest(version=version):
+                self.assert_refused(self.release(version=version), 'version must look like 1.0.0')
+        self.assert_refused(self.release(version='0.9.0'), 'version must be 1.0.0 or above')
+
     def test_dirty_tree(self):
         (self.repo / 'untracked').touch()
         self.assert_refused(self.release(), 'working tree has uncommitted or untracked changes')
