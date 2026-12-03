@@ -77,7 +77,8 @@ SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
 
 require_clean_tree() {
     local status
-    status="$(git status --porcelain)" || die "could not check the working tree"
+    # --untracked-files=all: status.showUntrackedFiles=no would otherwise hide untracked files.
+    status="$(git status --porcelain --untracked-files=all)" || die "could not check the working tree"
     [ -z "$status" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
 }
 

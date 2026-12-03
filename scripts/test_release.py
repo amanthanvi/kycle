@@ -143,6 +143,11 @@ esac
         (self.repo / 'untracked').touch()
         self.assert_refused(self.release(), 'working tree has uncommitted or untracked changes')
 
+    def test_untracked_file_hidden_by_git_config(self):
+        self.git('config', 'status.showUntrackedFiles', 'no')
+        (self.repo / 'untracked').touch()
+        self.assert_refused(self.release(), 'working tree has uncommitted or untracked changes')
+
     def test_off_main_even_with_stale_tracking_ref(self):
         self.git('switch', '-c', 'feature')
         self.git('commit', '--allow-empty', '-m', 'Local feature')
