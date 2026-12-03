@@ -58,6 +58,10 @@ case "$1 $2" in
         [ -d "$FIXTURE/uploaded" ] || { echo 'release not found' >&2; exit 1; }
         if [[ " $* " == *' isDraft,tagName '* ]]; then
             if [ -f "$FIXTURE/unpublished" ]; then echo "true $3"; else echo "false $3"; fi
+        elif [[ " $* " == *' .isDraft '* ]]; then
+            if [ -f "$FIXTURE/already-public" ]; then echo false; else echo true; fi
+        elif [[ "$*" == *'select(.isDraft)'* ]] && [ -f "$FIXTURE/not-a-draft" ]; then
+            :
         else
             # Byte order, as gh's `--jq sort` gives: plain `ls` follows the locale.
             LC_ALL=C ls "$FIXTURE/uploaded"
@@ -77,9 +81,12 @@ case "$1 $2" in
         ;;
     'api --hostname')
         while [ "$#" -gt 3 ]; do shift; done
-        printf '%s\\t%s\\n' "${3#sha=}" "${1#ref=}" >> "$FIXTURE/remote-refs"
+        [ -f "$FIXTURE/tag-not-created" ] || printf '%s\\t%s\\n' "${3#sha=}" "${1#ref=}" >> "$FIXTURE/remote-refs"
         ;;
-    'release edit') [[ " $* " == *' --draft=false --latest '* ]] ;;
+    'release edit')
+        [[ " $* " == *' --draft=false --latest '* ]]
+        if [ -f "$FIXTURE/tag-vanishes" ]; then grep -v refs/tags/ "$FIXTURE/remote-refs" > "$FIXTURE/refs" && mv "$FIXTURE/refs" "$FIXTURE/remote-refs"; fi
+        ;;
     *) exit 1 ;;
 esac
 ''')
@@ -159,8 +166,34 @@ esac
     def test_leftover_draft(self):
         self.simulate_verified_build()
         (self.root / 'uploaded').mkdir()
-        self.assert_refused(self.release('--publish'), f'GitHub already has a release or draft for {TAG}')
+        self.assert_refused(self.release('--publish'), f'GitHub already has a draft for {TAG}')
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view'])
+
+    def test_release_already_public(self):
+        self.simulate_verified_build()
+        (self.root / 'uploaded').mkdir()
+        (self.root / 'already-public').touch()
+        self.assert_refused(self.release('--publish'), f'GitHub already has a published release {TAG}; leave it in place')
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view'])
+
+    def test_uploaded_release_is_not_a_draft(self):
+        self.simulate_verified_build()
+        (self.root / 'not-a-draft').touch()
+        self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view', 'release create', 'release view'])
+
+    def test_new_tag_did_not_appear(self):
+        self.simulate_verified_build()
+        (self.root / 'tag-not-created').touch()
+        self.assert_refused(self.release('--publish'), f'could not verify the newly created tag {TAG}')
+        self.assertNotIn('release edit', (self.root / 'gh-calls').read_text().splitlines())
+
+    def test_tag_gone_after_publishing(self):
+        self.simulate_verified_build()
+        (self.root / 'tag-vanishes').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'tag {TAG} is not at {self.commit} after publishing')
+        self.assertIn('is now public', result.stdout)
 
     def test_failed_release_lookup(self):
         self.simulate_verified_build()

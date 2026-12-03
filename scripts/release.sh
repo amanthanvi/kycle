@@ -123,16 +123,18 @@ artifact_manifest() {
 publish_release() {
     command -v gh >/dev/null || die "'gh' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
-    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" downloaded="$SCRATCH/download" assets lookup_error published
+    local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" downloaded="$SCRATCH/download" assets existing lookup_error published
     mkdir "$snapshot" "$downloaded"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
     cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
     # Start with no release or draft for the tag, so the checks and the publish below can only find the draft made here.
     # Only gh's own "release not found" counts as none: a failed lookup (signed out, offline, rate-limited) proves nothing.
-    if lookup_error="$(gh release view "$TAG" --repo "$repo" --json isDraft 2>&1 >/dev/null)"; then
-        die "GitHub already has a release or draft for $TAG; delete a leftover draft before retrying"
+    if existing="$(gh release view "$TAG" --repo "$repo" --json isDraft --jq .isDraft 2>"$SCRATCH/lookup-error")"; then
+        [ "$existing" = true ] || die "GitHub already has a published release $TAG; leave it in place, there is nothing to publish again"
+        die "GitHub already has a draft for $TAG; inspect and delete that leftover draft before retrying"
     fi
+    lookup_error="$(cat "$SCRATCH/lookup-error")"
     [[ "$lookup_error" == *"release not found"* ]] || die "could not ask GitHub whether $TAG already has a release: ${lookup_error:-gh failed}"
 
     step "Creating draft and uploading both assets"
@@ -161,6 +163,8 @@ publish_release() {
 
     # Installed copies poll releases/latest/download/appcast.xml, so that is what has to serve this release.
     step "Checking the published release"
+    echo "$TAG is now public. If a check below fails, leave the release in place and do not run --publish again;" \
+         "look at https://github.com/$REPO_SLUG/releases/tag/$TAG and fix what the message names."
     published="$(gh release view "$TAG" --repo "$repo" --json isDraft,tagName --jq '"\(.isDraft) \(.tagName)"')"
     [ "$published" = "false $TAG" ] || die "GitHub does not show $TAG as published; check the release page"
     read_remote_refs

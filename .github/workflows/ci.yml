@@ -44,3 +44,10 @@ jobs:
           set -o pipefail
           xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
             -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO | scripts/xcbeautify
+      - name: Release keeps library validation
+        run: |
+          set -o pipefail
+          # Only Debug may sign with alt_tab_macos.entitlements, which turns library validation off (config/debug.xcconfig).
+          xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release -showBuildSettings \
+            | awk '$1 == "CODE_SIGN_ENTITLEMENTS" && $3 != "" { print "Release signs with " $3; bad = 1 }
+                   $1 == "PRODUCT_NAME" { targets++ } END { exit (bad || !targets) }'
