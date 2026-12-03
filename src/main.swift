@@ -17,11 +17,14 @@ if let command = CliClient.detectCommand() {
 // reads is initialised here, before any handler is installed.
 prepareNativeCommandTabRestore()
 
-// - SIGTRAP: if the app crashes in swift code (e.g. unexpected nil object), SIGTRAP is sent
+// - SIGTRAP, SIGILL: if the app crashes in swift code (e.g. unexpected nil object), the runtime traps: `brk` on
+//   arm64 raises SIGTRAP, `ud2` on x86_64 raises SIGILL
 // - SIGKILL: if we stop the app using SIGKILL (e.g. stopping from IntelliJ, or from the terminal), there is no chance to intercept it
+// - SIGSEGV, SIGBUS, SIGABRT (a bad memory access, `abort()`) have no handler: they end the process without the
+//   cleanup below
 //
-// SIGTRAP is handled in the handler itself because it is SYNCHRONOUS: the thread is stopped ON the trapping
-// instruction, so a queued handler would never get a turn. The process is going down either way there, so
+// SIGTRAP and SIGILL are handled in the handler itself because they are SYNCHRONOUS: the thread is stopped ON the
+// trapping instruction, so a queued handler would never get a turn. The process is going down either way there, so
 // the cleanup is worth the risk of running it in a handler.
 //
 // The handler then restores the default action and returns, which re-runs the trapping instruction: the
@@ -29,11 +32,13 @@ prepareNativeCommandTabRestore()
 // the stack that actually crashed. Exiting here instead would look like a normal quit and leave nothing to
 // diagnose. An uncaught NSException arrives this way too: `NSApplicationCrashOnExceptions` (App.init) makes
 // AppKit trap on it.
-signal(SIGTRAP) { s in
-    // First, before the log's arguments on the next line are built, which allocates.
-    restoreNativeCommandTabOnExit(isCrashing: true)
-    emergencyCleanup("Crashing after receiving signal", s)
-    signal(SIGTRAP, SIG_DFL)
+for crashSignal in [SIGTRAP, SIGILL] {
+    signal(crashSignal) { s in
+        // First, before the log's arguments on the next line are built, which allocates.
+        restoreNativeCommandTabOnExit(isCrashing: true)
+        emergencyCleanup("Crashing after receiving signal", s)
+        signal(s, SIG_DFL)
+    }
 }
 // - SIGTERM: if the app is quit/force-quit from Activity Monitor, it will receive SIGTERM and applicationWillTerminate won't be called
 // - SIGINT/SIGHUP: if the app was launched from a terminal, ctrl-C reaches its whole process group and
@@ -66,7 +71,7 @@ let signalSources = queuedSignals.map { s -> DispatchSourceSignal in
 // way: spawned from a blocked-mask parent it outlived every TERM; unblocked it exited in 0.26s.
 var handledMask = sigset_t()
 sigemptyset(&handledMask)
-(queuedSignals + [SIGTRAP]).forEach { sigaddset(&handledMask, $0) }
+(queuedSignals + [SIGTRAP, SIGILL]).forEach { sigaddset(&handledMask, $0) }
 pthread_sigmask(SIG_UNBLOCK, &handledMask, nil)
 
 // - if the app crashes in objective-c code, an NSException may be sent
