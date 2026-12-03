@@ -2,6 +2,7 @@ import Cocoa
 
 class RunningApplicationsEvents {
     private static var appsObserver: NSKeyValueObservation!
+    private static var quitObserver: NSKeyValueObservation?
     // Many short-lived helper processes (e.g. `*.CompileAppleScript`) launch and quit within ~80ms.
     // Eagerly tracking each is a wasted Application init + deinit, sometimes ~1/sec (#5721). We defer tracking
     // a newly-launched app by this delay and skip it if it's already gone, so transient helpers cost nothing.
@@ -15,6 +16,17 @@ class RunningApplicationsEvents {
         appsObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.old, .new], changeHandler: { (_, change) in handleEvent(change) })
     }
 
+    /// From launch, before the permission gate, unlike `observe`: a Kycle still waiting for its permissions has no
+    /// shortcut registered, so writing its own state turns the native ⌘⇥ on. A development build that quits leaves ⌘⇥
+    /// to any release process it finds (`NativeCommandTabPolicy.developmentBuildRestoresOnExit`), including this one
+    /// before it can switch.
+    static func observeQuitsForNativeCommandTab() {
+        quitObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.old]) { _, change in
+            guard let quit = change.oldValue else { return }
+            reapplyNativeCommandTab(afterQuitOf: quit)
+        }
+    }
+
     private static func handleEvent(_ change: NSKeyValueObservedChange<[NSRunningApplication]>) {
         let launched = change.newValue
         let quit = change.oldValue
@@ -25,7 +37,6 @@ class RunningApplicationsEvents {
         if let quit {
             Logger.debug { "quit:\(quit.map { $0.debugId() })" }
             Applications.removeRunningApplications(quit)
-            reapplyNativeCommandTab(afterQuitOf: quit)
         }
     }
 

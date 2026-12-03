@@ -624,6 +624,7 @@ extension App: NSApplicationDelegate {
         WindowServerEvents.observe()
         AXUIElement.setGlobalTimeout()
         PreferencesPersistenceCheck.runInBackground()
+        RunningApplicationsEvents.observeQuitsForNativeCommandTab()
         SystemPermissions.ensurePermissionsAreGranted()
     }
 
