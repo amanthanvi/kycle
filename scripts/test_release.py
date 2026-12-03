@@ -343,16 +343,25 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                             ('ObjCExceptionCatcher.h', '.git/info/exclude'),
                             ('resources/native-illustrations/extra.svg', 'core.excludesFile'),
                             ('config/extra.xcconfig', '.git/info/exclude'),
-                            ('alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/Release.xcscheme', '.git/info/exclude')):
+                            ('alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/Release.xcscheme', '.git/info/exclude'),
+                            # copy_sparkle_helpers.sh copies Updater.app whole, Finder files and all.
+                            ('vendor/Sparkle/Helpers/Updater.app/Contents/.DS_Store', '.git/info/exclude'),
+                            # Only the exact names that may stay do.
+                            ('src/notes.DS_Store', 'core.excludesFile'),
+                            ('src/local.xcconfig', '.git/info/exclude'),
+                            ('config/old/local.xcconfig', 'core.excludesFile')):
             with self.subTest(path=path, rules=rules):
                 hidden = self.repo / path
                 hidden.parent.mkdir(parents=True, exist_ok=True)
                 hidden.write_text('extra\n')
-                (excludes if rules == 'core.excludesFile' else self.repo / rules).write_text(f'/{path}\n')
-                self.assert_refused(self.release(), f'these files are ignored by git but sit where the build reads its '
-                                    f'sources, so a release could include them: {path} (1 in all)')
-                hidden.unlink()
-                (excludes if rules == 'core.excludesFile' else self.repo / rules).write_text('')
+                rules_file = excludes if rules == 'core.excludesFile' else self.repo / rules
+                rules_file.write_text(f'/{path}\n')
+                try:
+                    self.assert_refused(self.release(), f'these files are ignored by git but sit where the build reads its '
+                                        f'sources, so a release could include them: {path} (1 in all)')
+                finally:
+                    hidden.unlink()
+                    rules_file.write_text('')
 
     def test_ignored_files_the_build_does_not_read(self):
         (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n/DerivedData/\n__pycache__/\n.DS_Store\n')

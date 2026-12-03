@@ -97,8 +97,9 @@ first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' 
 # xcconfigs; and a scheme in the project's ignored xcuserdata/ can stand in for the shared Release scheme.
 # Not scanned: build/ and DerivedData/, which hold outputs, and scripts/, of which the build runs only the
 # tracked copy_sparkle_helpers.sh. config/local.xcconfig is allowed: the check before the build lets it
-# set only CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM. So are .DS_Store files, which Finder leaves in any
-# folder it shows: nothing compiles them, and Xcode's copy of a folder reference leaves them out.
+# set only CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM. So are the .DS_Store files Finder leaves in any folder
+# it shows, except under vendor/: nothing compiles them and Xcode's copy of a folder reference leaves them
+# out, but copy_sparkle_helpers.sh copies vendor/Sparkle/Helpers/Updater.app whole with cp -R.
 require_no_hidden_build_inputs() {
     local hidden
     # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S.
@@ -108,9 +109,10 @@ require_no_hidden_build_inputs() {
         "git update-index --no-assume-unchanged --no-skip-worktree <file>"
     hidden="$( { git ls-files --others --ignored --exclude-standard -- alt-tab-macos.xcodeproj config resources src vendor \
                  && git ls-files --others --ignored --exclude-standard --directory | awk '!/\//'; } \
-        | awk '$0 != "config/local.xcconfig" && $0 !~ /(^|\/)[.]DS_Store$/')" || die "could not list the ignored files"
+        | awk '$0 != "config/local.xcconfig" && !($0 ~ /(^|\/)[.]DS_Store$/ && $0 !~ /^vendor\//)')" \
+        || die "could not list the ignored files"
     [ -z "$hidden" ] || die "these files are ignored by git but sit where the build reads its sources, so a release could" \
-        "include them: $(first_few "$hidden"). Move or delete them; only config/local.xcconfig and .DS_Store files may stay"
+        "include them: $(first_few "$hidden"). Move or delete them; only config/local.xcconfig and .DS_Store files outside vendor/ may stay"
 }
 
 read_remote_refs() {
