@@ -159,7 +159,7 @@
     };
     const frontLine = (title) => [`“${title}” is in front.`];
 
-    // While the switcher is closed, a capsule over the desktop invites a try: the chord on a keyboard, a tap on touch.
+    // While the switcher is closed, a capsule in the status line invites a try: the chord on a keyboard, a tap on touch.
     const pillKeys = hit.querySelector(".pill-keys");
     const pillText = hit.querySelector(".pill-text");
     const applyPill = () => {

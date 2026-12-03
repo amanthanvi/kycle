@@ -198,7 +198,7 @@ inside a hairline frame. Keycaps have a 2px bottom edge and a 1px soft shadow.
 ## Shapes
 
 Keycaps 0.32em, controls 0.6rem, ruled cards 14px, capture frames 16px, the plate 18px. The one capsule is the
-demo's invitation over the desktop, drawn like a macOS HUD; nothing else on the page is a pill.
+demo's invitation in its status line, drawn like a macOS HUD; nothing else on the page is a pill.
 
 ## Components
 
@@ -234,14 +234,15 @@ demo's invitation over the desktop, drawn like a macOS HUD; nothing else on the 
 - It answers the real chord only while the demo is on screen and focus is on the page or the hero,
   never plain Tab, and stops after the first plain Tab. Arrows move the selection; Return switches;
   esc closes and returns focus. Click and tap act on release, so a swipe scrolls.
-- While the switcher is closed, a capsule invites a try: the ⌥ and ⇥ keycaps and "Try it", or "Tap to
-  open the switcher" on touch screens. It sits at the bottom centre of the desktop, over the hills and
-  windows that never come to the front, and on phones just under the status line, so it is on the first
-  screen and never covers the window that won. It is dark and translucent (white text at 7:1 or more
-  over the lightest window), 48px high, with 16px text. It goes while the switcher is open and comes back
-  600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus). The line across the top of the plate reports what happened ("…is in front.") and,
-  while the switcher is open, how to use it. Style and accent controls sit under the plate; the panel
-  follows the page's light or dark scheme.
+- The line across the top of the plate (60px high) reports what happened ("…is in front.") on the left
+  and, while the switcher is closed, a capsule at its right end invites a try: the ⌥ and ⇥ keycaps and
+  "Try it", or "Tap to open the switcher" on touch screens. Up there it never covers a window and is on
+  the first screen wherever the plate's top is; the status text keeps clear of it. On phones (plates up
+  to 600px wide) the capsule is centred just under the line instead, above the four windows a phone can
+  switch to. It is dark and translucent (white text at 7:1 or more over what is behind it), 48px high,
+  with 16px text. It goes while the switcher is open, when the line says how to use it, and comes back
+  600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus).
+  Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
 - The one authored motion: once the desktop is ready and the plate is half in view, motion allowed,
   after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps at 0.8s and 1.5s, and
   letting go at 2.4s brings the chosen window to the front. It plays once, and not at all if the

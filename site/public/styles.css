@@ -203,6 +203,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .plate {
   --em: 13px;
   --pt: 0.19px;
+  --bar: 3.75rem; /* the status line; tall enough for the capsule at its right end */
   position: relative; height: 28rem;
   display: flex; flex-direction: column;
   border-radius: 18px; overflow: hidden; isolation: isolate;
@@ -217,7 +218,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 }
 
 /* What to do, and what just happened: a line across the top of the desktop, where a menu bar would be. */
-.demo-status { position: relative; z-index: 50; flex: none; display: flex; align-items: center; text-wrap: pretty; height: 2.75rem; padding: 0 1.25rem; font-size: 0.9375rem; line-height: 1.4; color: rgb(255 255 255 / 0.94); pointer-events: none; }
+.demo-status { position: relative; z-index: 50; flex: none; display: flex; align-items: center; text-wrap: pretty; height: var(--bar); padding: 0 1.25rem; font-size: 0.9375rem; line-height: 1.4; color: rgb(255 255 255 / 0.94); pointer-events: none; }
 .demo-status[hidden] { display: none; }
 .demo-status .key { font-size: 0.78em; color: #fff; background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.42); box-shadow: none; }
 .stage { position: relative; flex: 1; min-height: 0; transition: opacity 200ms ease-out; }
@@ -273,8 +274,12 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Below 900px wide the windows overlap too much for every title to read: only the front one keeps its title. */
 @media (max-width: 899px) { .dwin:not(.is-front) .wt { visibility: hidden; } }
 
-/* Covers the desktop while the switcher is closed: a click anywhere on it opens the switcher. */
-.desk-hit { position: absolute; inset: 0; z-index: 30; display: grid; place-items: end center; width: 100%; height: 100%; border: 0; padding: 0 0 1.25rem; margin: 0; background: transparent; color: #fff; cursor: pointer; border-radius: inherit; }
+/* Covers the desktop and the status line while the switcher is closed: a click anywhere on them opens the
+   switcher. The capsule sits at the right end of the status line, so it never covers a window; the status
+   text keeps clear of it. */
+.desk-hit { position: absolute; inset: calc(-1 * var(--bar)) 0 0; z-index: 30; display: grid; place-items: start end; border: 0; padding: calc((var(--bar) - 3rem) / 2) 1.25rem 0 0; margin: 0; background: transparent; color: #fff; cursor: pointer; }
+.plate[data-state="closed"] .demo-status { padding-right: calc(1.25rem + 9.5rem + 1rem); }
+@media (hover: none) and (pointer: coarse) { .plate[data-state="closed"] .demo-status { padding-right: calc(1.25rem + 14.25rem + 1rem); } }
 /* A dark, translucent capsule like a macOS HUD: white text stays above 4.5:1 over the lightest window behind it. */
 .pill { display: inline-flex; align-items: center; gap: 0.7rem; height: 3rem; padding: 0 1.4rem 0 0.8rem; border-radius: 999px; background: rgb(20 11 40 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); font: 500 1rem/1 "Archivo", system-ui, sans-serif; letter-spacing: 0.005em; transition: background-color 150ms ease; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .pill { background: rgb(20 11 40 / 0.7); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); } }
@@ -364,8 +369,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Narrow plates: fewer, larger windows, titles at 12px or more. */
 @container demo (max-width: 600px) {
   .plate { --em: 12px; --pt: max(0.135px, 0.03cqi); height: 27rem; border-radius: 14px; }
-  .desk-hit { place-items: start center; padding: 0.5rem 0 0; }
-  .demo-status { height: 3.6rem; padding: 0 1rem; font-size: 0.875rem; }
+  /* The capsule centred just under the status line, above the windows a phone can switch to. */
+  .plate { --bar: 3.6rem; }
+  .desk-hit { inset: 0; place-items: start center; padding: 0.5rem 0 0; }
+  .demo-status, .plate[data-state="closed"] .demo-status { padding: 0 1rem; font-size: 0.875rem; }
   .switcher { max-width: calc(100% - 1rem); padding: 0.55em; border-radius: 1.4em; }
   .tile:not([data-phone]) { display: none; }
   [data-style="thumbnails"] .tiles { max-width: none; width: calc(100cqi - 2.1rem); }
@@ -394,7 +401,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Without container queries, phones get the same four windows by viewport width. */
 @supports not (width: 1cqi) {
   @media (max-width: 640px) {
-    .plate { --pt: 0.135px; height: 27rem; }
+    .plate { --pt: 0.135px; --bar: 3.6rem; height: 27rem; }
+    .desk-hit { inset: 0; place-items: start center; padding: 0.5rem 0 0; }
+    .demo-status, .plate[data-state="closed"] .demo-status { padding: 0 1rem; font-size: 0.875rem; }
     .tile:not([data-phone]) { display: none; }
     .switcher { --em: 12px; padding: 0.55em; }
     .thumb { --th: 5.2em; }
