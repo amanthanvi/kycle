@@ -457,7 +457,9 @@ html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 
 .tiles:focus:not(:focus-visible) { outline: none; }
 /* Opened with a click or a tap, the list has focus but no ring until a key is pressed (demo-2.js marks it). */
 .tiles.is-pointer:focus { outline: none; }
-.tile { position: relative; border-radius: 0.85em; cursor: pointer; }
+.tile { position: relative; border-radius: 0.85em; }
+/* Only the live demo answers a pointer; the still picture (no script, or not yet) takes no hand and no hover ring. */
+.js .tile { cursor: pointer; }
 .tile-head { display: flex; align-items: center; gap: 0.38em; min-width: 0; }
 .app-icon { width: 1.35em; height: 1.35em; flex: none; }
 .tile-title { font-size: 1em; line-height: 1.25; white-space: nowrap; letter-spacing: -0.005em; }
@@ -467,8 +469,8 @@ html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 
 .tile.is-selected { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
 @media (hover: hover) and (pointer: fine) {
   /* Drawn 0.15em inside the tile, so it never touches the selection ring of the tile next to it. */
-  .tile:not(.is-selected):hover { outline: 0.1em solid var(--accent); outline-offset: -0.25em; }
-  @supports (color: color-mix(in srgb, red, blue)) { .tile:not(.is-selected):hover { outline-color: color-mix(in srgb, var(--accent) 70%, transparent); } }
+  .js .tile:not(.is-selected):hover { outline: 0.1em solid var(--accent); outline-offset: -0.25em; }
+  @supports (color: color-mix(in srgb, red, blue)) { .js .tile:not(.is-selected):hover { outline-color: color-mix(in srgb, var(--accent) 70%, transparent); } }
 }
 @media (prefers-contrast: more) { .switcher { --ring: 0.26em; --ring-edge: currentColor; } }
 
