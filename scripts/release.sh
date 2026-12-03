@@ -86,6 +86,32 @@ require_clean_tree() {
     [ -z "$status" ] || die "the working tree has uncommitted or untracked changes; commit or remove them first (git status)"
 }
 
+# Names the first few lines of $1 and how many there are.
+first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' -)" "$(wc -l <<< "$1" | tr -d ' ')"; }
+
+# Build inputs that git status doesn't show. It skips tracked files marked assume-unchanged or
+# skip-worktree, and ignored files, which the build can still read where it takes whatever a folder holds:
+# SwiftPM compiles every source under vendor/Sparkle and vendor/ShortcutRecorder; resources/ has a folder
+# reference and asset catalogs; a header beside an importing file shadows one elsewhere (src/, and the top
+# level, where alt-tab-macos-Bridging-Header.h imports ObjCExceptionCatcher.h); config/ holds the
+# xcconfigs; and a scheme in the project's ignored xcuserdata/ can stand in for the shared Release scheme.
+# Not scanned: build/ and DerivedData/, which hold outputs, and scripts/, of which the build runs only the
+# tracked copy_sparkle_helpers.sh. config/local.xcconfig is allowed: the check before the build lets it
+# set only CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM.
+require_no_hidden_build_inputs() {
+    local hidden
+    # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S.
+    hidden="$(git ls-files -v | awk '/^([a-z]|S) / { print substr($0, 3) }')" || die "could not list the tracked files"
+    [ -z "$hidden" ] || die "git is set to ignore changes to these tracked files (assume-unchanged or skip-worktree)," \
+        "so the clean-tree check can't see them: $(first_few "$hidden"). Clear that with" \
+        "git update-index --no-assume-unchanged --no-skip-worktree <file>"
+    hidden="$( { git ls-files --others --ignored --exclude-standard -- alt-tab-macos.xcodeproj config resources src vendor \
+                 && git ls-files --others --ignored --exclude-standard --directory | awk '!/\//'; } \
+        | awk '$0 != "config/local.xcconfig"')" || die "could not list the ignored files"
+    [ -z "$hidden" ] || die "these files are ignored by git but sit where the build reads its sources, so a release could" \
+        "include them: $(first_few "$hidden"). Move or delete them; only config/local.xcconfig may stay"
+}
+
 read_remote_refs() {
     local refs newest
     refs="$(git ls-remote origin refs/heads/main 'refs/tags/v*')" || die "could not read refs from origin"
@@ -281,6 +307,9 @@ if [ "$PUBLISH" = yes ]; then
     publish_release
     exit 0
 fi
+
+step "Checking for build inputs that git status doesn't show"
+require_no_hidden_build_inputs
 
 step "Checking tools"
 for tool in git xcodebuild xcrun codesign ditto zip tar shasum plutil spctl stat file xmllint; do

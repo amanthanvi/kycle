@@ -261,6 +261,43 @@ fi
         (self.repo / 'untracked').touch()
         self.assert_refused(self.release(), 'working tree has uncommitted or untracked changes')
 
+    def test_tracked_file_whose_changes_git_ignores(self):
+        for flag in ('--assume-unchanged', '--skip-worktree'):
+            with self.subTest(flag=flag):
+                self.git('update-index', flag, '.gitignore')
+                with (self.repo / '.gitignore').open('a') as rules:
+                    rules.write('# edited\n')
+                self.assert_refused(self.release(), 'git is set to ignore changes to these tracked files (assume-unchanged or '
+                                    "skip-worktree), so the clean-tree check can't see them: .gitignore (1 in all)")
+                self.git('update-index', flag.replace('--', '--no-'), '.gitignore')
+                self.git('checkout', '--', '.gitignore')
+
+    def test_ignored_files_where_the_build_reads_sources(self):
+        excludes = self.root / 'excludes'
+        self.git('config', 'core.excludesFile', str(excludes))
+        for path, rules in (('vendor/Sparkle/Sources/Sparkle/Extra.m', '.git/info/exclude'),
+                            ('src/Extra.h', 'core.excludesFile'),
+                            ('ObjCExceptionCatcher.h', '.git/info/exclude'),
+                            ('resources/native-illustrations/extra.svg', 'core.excludesFile'),
+                            ('config/extra.xcconfig', '.git/info/exclude'),
+                            ('alt-tab-macos.xcodeproj/xcuserdata/me.xcuserdatad/xcschemes/Release.xcscheme', '.git/info/exclude')):
+            with self.subTest(path=path, rules=rules):
+                hidden = self.repo / path
+                hidden.parent.mkdir(parents=True, exist_ok=True)
+                hidden.write_text('extra\n')
+                (excludes if rules == 'core.excludesFile' else self.repo / rules).write_text(f'/{path}\n')
+                self.assert_refused(self.release(), f'these files are ignored by git but sit where the build reads its '
+                                    f'sources, so a release could include them: {path} (1 in all)')
+                hidden.unlink()
+                (excludes if rules == 'core.excludesFile' else self.repo / rules).write_text('')
+
+    def test_ignored_files_the_build_does_not_read(self):
+        (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n/DerivedData/\n__pycache__/\n')
+        for path in ('config/local.xcconfig', 'DerivedData/Build/x.o', 'scripts/__pycache__/x.pyc', 'build/other/x'):
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text('extra\n')
+        self.assert_refused(self.release(), 'sign_update is missing or not executable')
+
     def test_off_main_even_with_stale_tracking_ref(self):
         self.git('switch', '-c', 'feature')
         self.git('commit', '--allow-empty', '-m', 'Local feature')
