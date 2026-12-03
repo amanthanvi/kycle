@@ -712,12 +712,27 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
                  'vendor/Sparkle/.swiftpm/xcode/Extra.swift'),
                 ('mkdir -p vendor/Sparkle && printf x > vendor/Sparkle/.swiftpm', 'vendor/Sparkle/.swiftpm'),
                 ('mkdir -p alt-tab-macos.xcodeproj/xcuserdata', 'alt-tab-macos.xcodeproj/xcuserdata'),
-                ('mkdir config/local.xcconfig', 'config/local.xcconfig')):
-            with self.subTest(shown=shown):
+                ('mkdir config/local.xcconfig', 'config/local.xcconfig'),
+                # Allowed only when the run copied it in, which it didn't here.
+                ('printf "OTHER_SWIFT_FLAGS = -DEXTRA\\n" > config/local.xcconfig', 'config/local.xcconfig')):
+            with self.subTest(during_build=during_build):
                 (self.repo / 'config/local.xcconfig').unlink(missing_ok=True)
                 self.record_builds(during_build)
                 self.assert_refused(self.release(), f'the export of commit {self.commit} holds paths that the commit '
                                     f"doesn't: {shown} (1 in all)")
+
+    def test_local_settings_changed_during_the_build(self):
+        # The copy in the export is checked before the build, and must still be that after it.
+        self.commit_sources()
+        (self.repo / 'config/local.xcconfig').write_text('DEVELOPMENT_TEAM = TEAMID\n', encoding='utf-8')
+        for during_build in ('printf "OTHER_SWIFT_FLAGS = -DEXTRA\\n" >> config/local.xcconfig',
+                             'printf "DEVELOPMENT_TEAM = OTHER\\n" > config/local.xcconfig'):
+            with self.subTest(during_build=during_build):
+                self.record_builds(during_build)
+                self.assert_refused(self.release(), "the export's copy of config/local.xcconfig is not as it was checked "
+                                    'before the build. Something changed it during the build, and the build may have read '
+                                    'the change')
+        self.assertEqual((self.repo / 'config/local.xcconfig').read_text(encoding='utf-8'), 'DEVELOPMENT_TEAM = TEAMID\n')
 
     def test_link_target_ending_in_a_newline(self):
         self.commit_sources()

@@ -565,14 +565,18 @@ fi
 
 # The release must be buildable from its tagged source alone, so the gitignored local file, the one input from
 # outside the commit, may only choose who signs it. It is copied into the export first, and the copy, which is
-# what the build reads, is checked.
+# what the build reads, is checked; LOCAL_SETTINGS names it for the check after the build, and LOCAL_SETTINGS_SUM
+# is its hash as checked.
 [ -z "${XCODE_XCCONFIG_FILE:-}" ] || die "XCODE_XCCONFIG_FILE is set; a release must not depend on uncommitted build settings"
+LOCAL_SETTINGS=()
 if [ -f config/local.xcconfig ]; then
     cp config/local.xcconfig "$EXPORT/config/local.xcconfig" || die "could not copy config/local.xcconfig into the export"
     extra_settings="$(sed -E 's://.*$::' "$EXPORT/config/local.xcconfig" | tr -d '\r' \
         | awk -F= '{ n = $1; gsub(/[[:space:]]/, "", n); sub(/\[.*/, "", n) } n != "" && n != "CODE_SIGN_IDENTITY" && n != "DEVELOPMENT_TEAM" { print n }' \
         | sort -u | tr '\n' ' ')"
     [ -z "$extra_settings" ] || die "config/local.xcconfig sets more than CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM (${extra_settings% }); a release must not depend on uncommitted build settings"
+    LOCAL_SETTINGS=(./config/local.xcconfig)
+    LOCAL_SETTINGS_SUM="$(shasum -a 256 < "$EXPORT/config/local.xcconfig")" || die "could not hash the export's config/local.xcconfig"
 fi
 
 # The key every installed copy trusts. A build that embeds another one (a stray override in the
@@ -594,13 +598,19 @@ if ! (cd "$EXPORT" && xcodebuild -project alt-tab-macos.xcodeproj -scheme Releas
     die "the Release build failed; full log in $BUILD_LOG"
 fi
 [ -d "$APP" ] || die "build succeeded but $APP is missing"
-# The export again, as the build left it. Besides config/local.xcconfig, it may hold only the empty folders that
-# xcodebuild's package handling leaves in a project: in the workspace, and in each local package.
+# The export again, as the build left it. Besides the copy of config/local.xcconfig, if the run made one, still as
+# it was checked, it may hold only the empty folders that xcodebuild's package handling leaves in a project: in
+# the workspace, and in each local package.
 check_export "Something changed the export during the build, and the build may have read the change" \
-    ./config/local.xcconfig ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/ \
+    ${LOCAL_SETTINGS[@]+"${LOCAL_SETTINGS[@]}"} ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/ \
     ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/ \
     ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/ \
     ./vendor/Sparkle/.swiftpm/ ./vendor/Sparkle/.swiftpm/xcode/ ./vendor/ShortcutRecorder/.swiftpm/ ./vendor/ShortcutRecorder/.swiftpm/xcode/
+if [ ${#LOCAL_SETTINGS[@]} -gt 0 ]; then
+    [ "$(shasum -a 256 < "$EXPORT/config/local.xcconfig")" = "$LOCAL_SETTINGS_SUM" ] \
+        || die "the export's copy of config/local.xcconfig is not as it was checked before the build. Something changed it" \
+            "during the build, and the build may have read the change"
+fi
 
 step "Checking the app's version and code signatures"
 info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
