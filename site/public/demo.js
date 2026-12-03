@@ -452,17 +452,31 @@
   // The shortcut card lights the row for a key pressed anywhere on the page, for as long as it is held.
   const rows = [...document.querySelectorAll(".krow")];
   const heroCaps = [...document.querySelectorAll(".hero-title [data-key]")];
+  // Each lit row has its own entry and timer: a new press replaces the entry, and a timer clears its row only
+  // if its entry is still the current one, so a row always goes out and a newer press is never cut short.
   const lit = new Map();
   const codeFor = (e) => {
-    if (e.key === "Tab") return e.altKey ? "AltTab" : "";
+    // ⌥⇧⇥ does nothing in the app (or the demo), so it lights no row.
+    if (e.key === "Tab") return e.altKey && !e.shiftKey ? "AltTab" : "";
     if (e.key === "Shift" || e.key === "Escape" || e.key === "Enter") return e.key;
     return e.code;
   };
   const rowsFor = (code) => rows.filter((r) => code && r.dataset.keys.split(" ").includes(code));
-  const on = (code) => rowsFor(code).forEach((r) => { r.classList.add("is-lit"); lit.set(r, performance.now()); });
+  const on = (code) => rowsFor(code).forEach((r) => {
+    const was = lit.get(r);
+    if (was) clearTimeout(was.timer);
+    r.classList.add("is-lit");
+    lit.set(r, { since: performance.now(), timer: 0 });
+  });
   const off = (code, hold = 0) => rowsFor(code).forEach((r) => {
-    const since = performance.now() - (lit.get(r) || 0);
-    setTimeout(() => { if (lit.get(r) && performance.now() - lit.get(r) >= hold) { r.classList.remove("is-lit"); lit.delete(r); } }, Math.max(0, hold - since));
+    const entry = lit.get(r);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    entry.timer = setTimeout(() => {
+      if (lit.get(r) !== entry) return;
+      r.classList.remove("is-lit");
+      lit.delete(r);
+    }, Math.max(0, Math.ceil(hold - (performance.now() - entry.since))));
   });
   const held = new Map();
   addEventListener("keydown", (e) => {
@@ -482,6 +496,7 @@
   addEventListener("blur", () => {
     heroCaps.forEach((k) => k.classList.remove("is-down"));
     rows.forEach((r) => r.classList.remove("is-lit"));
+    lit.forEach((entry) => clearTimeout(entry.timer));
     lit.clear();
     held.clear();
   });
