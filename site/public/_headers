@@ -2,8 +2,20 @@
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
-  Permissions-Policy: interest-cohort=(), browsing-topics=(), camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+
+# The stylesheets and script keep stable names, so browsers check them again on every visit
+# (a cheap 304 when nothing changed) instead of mixing new HTML with old CSS after a deploy.
+/styles.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/nojs.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/demo.js
+  Cache-Control: public, max-age=0, must-revalidate
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable

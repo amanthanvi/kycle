@@ -3,9 +3,14 @@
 The marketing site for Kycle: one static page, with no build step and no server code.
 
 - `public/` is everything that gets deployed: `index.html`, `styles.css`, `demo.js` (optional
-  enhancement; the page reads and downloads without it), the self-hosted Archivo font with its SIL Open
-  Font License, images, `404.html`, and `_headers` (Cloudflare Pages headers: a strict
-  Content-Security-Policy that allows only same-origin files, and cache rules).
+  enhancement; the page reads and downloads without it), `nojs.css` (loaded only when JavaScript is
+  off, so the demo shows the switcher open), the self-hosted Archivo font with its SIL Open Font
+  License, images, `404.html`, `_headers` (Cloudflare Pages headers: a strict Content-Security-Policy
+  that allows only same-origin files, HSTS, and cache rules) and `_redirects` (the `/download` link).
+- `public/img/win/` holds the twelve window pictures of the demo and `public/img/shots/` the screenshots.
+  All of them are cut from the press kit's stills of Kycle 1.0.0 (the fictional demo scene of
+  `src/debug/DemoScene.swift`); no other screen captures are used. The demo's app icons are drawn in
+  `index.html` from the same geometry as `src/debug/DemoSceneArt.swift`.
 - `og/og.html` is the source of the social card, `public/img/og.jpg` (1200 × 630).
 - `PRODUCT.md`, `DESIGN.md` and `.impeccable/` record the product facts and design decisions the page
   is held to. They are not deployed.
@@ -45,3 +50,20 @@ How it was set up, in case it has to be done again:
 
 Cloudflare Pages reads `public/_headers` and serves `public/404.html` for unknown paths on its own; both
 were checked on the live site.
+
+## Releasing
+
+Every Download button on the site points at `/download`, which `public/_redirects` sends to the current
+release archive on GitHub. When a release ships, in the same change:
+
+1. Update the `/download` line in `public/_redirects` to the new tag and file name.
+2. Update the version, file name and size where the page states them: the hero's download details, the
+   first install step and the closing line in `public/index.html`.
+3. Deploy.
+
+`styles.css`, `nojs.css` and `demo.js` keep their names and are served with `max-age=0, must-revalidate`,
+so a deploy reaches returning visitors at once; images are cached for a week and the font for a year.
+
+The live site should also have Cloudflare's Web Analytics (automatic setup) turned off for the zone:
+when it is on, Cloudflare injects a script into the HTML. The page's CSP blocks it, but the page says it
+loads nothing from any other server, and the injected tag contradicts that.
