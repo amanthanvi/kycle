@@ -33,6 +33,13 @@ If every copy of the private key is lost, Sparkle's failsafe lets the Developer 
 
 For a planned EdDSA rotation, keep the old key to sign the transition feed. Sparkle's verification before extraction requires a Developer ID-signed DMG under the existing team for the archive fallback, with the enclosure signed by the new EdDSA key and the updated app embedding that key. The regular `.tar.xz` script is for unchanged EdDSA keys. Every version polls the same fixed address, the latest release's `appcast.xml` (`src/api/Endpoints.swift`), so there is no separate feed for copies that haven't updated yet: the transition release reaches them only while it is the latest release. Once a later release's feed is signed with the new key, copies after 1.0.0 still on the old key reject it, and can install it only after 20 days in the restricted mode above, and only if it too is a Developer ID-signed disk image. So keep the transition release as the latest until the copies you care about have moved to it. [Sparkle key rotation](https://sparkle-project.org/documentation/#rotating-signing-keys)
 
+## Repository settings
+
+Turn these on in the GitHub repository once; `--publish` relies on both:
+
+- **Immutable releases** (Settings → General → Releases). Once a release is published, its assets and its tag can't change, so the checks the script runs right after publishing stay true for as long as the release exists. A draft can still change, which is why the script checks the assets again after publishing.
+- **A tag ruleset for `v*` that restricts updates and deletions** (Settings → Rules → Rulesets). The script checks that the tag is at the release commit, creating it when needed, and then publishes; the ruleset keeps anyone from moving the tag in between, and keeps a tag left by a stopped run where it is. Leave creation allowed, or the script can't create the tag.
+
 ## Versioning
 
 Versions are `MAJOR.MINOR.PATCH`, and each one is used for a single release only. **The first Kycle release is `1.0.0`**. Use a version above all previous versions. The script checks local and remote version tags and accepts an existing tag for the requested version only if it points to the release commit.
@@ -61,6 +68,8 @@ The script:
 7. writes `appcast.xml` with this release's version, minimum macOS, download URL, archive size and archive signature. Sparkle's `sign_update` embeds a separate EdDSA signature over the feed, then the script verifies it. The description is inline and covered by that signature;
 8. writes `release-notes.md`, which names the source commit. Fill in what changed before publishing, after your last run of the script: each run replaces the file.
 
+Only one run of the script, building or publishing, can use a checkout at a time: it holds `build/release/lock` until it ends. If a run was stopped before it could remove it, the next run says so; delete the folder only when no run is going on.
+
 It leaves `build/release/v<version>/Kycle-<version>.tar.xz`, `appcast.xml` and `release-notes.md` there, plus the `.dSYM` of the app and of Sparkle for symbolicating crash logs (`build/` is gitignored). A successful notarized build also records the commit and both asset hashes in `publish.sha256`. Re-running the build replaces that release's output.
 
 ### How Sparkle's helpers are signed
@@ -83,7 +92,16 @@ Edit `build/release/v<version>/release-notes.md` and keep its line identifying t
 scripts/release.sh 1.0.1 --publish
 ```
 
-The script checks the local artifacts against the notarized build, creates a GitHub draft with both assets, downloads them back and compares their hashes, and checks the remote tag before publishing the draft as the latest release. It creates the tag at the verified commit when needed. After publishing, it checks that the release is no longer a draft, that the tag is at the commit, and that the latest release serves the same `appcast.xml`, which is the file installed copies fetch. This ordering keeps uploads compatible with GitHub immutable releases. It refuses to start while GitHub has a release or draft for the tag, or when it cannot ask GitHub. If a failure leaves a draft, inspect and delete it before retrying. If a check fails after the release went public, the script says so: leave the release in place and fix what the message names, and do not publish again. A matching remote tag can be reused. You can edit the published GitHub notes and add the release to `changelog.md`. Never edit `appcast.xml` by hand: its signature covers every byte, so a change means building the release again. [GitHub immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+The script checks the local artifacts against the notarized build, and refuses to start while GitHub lists a release or draft for the tag, or when it can't get that list. It creates a GitHub draft with both assets and from then on works on that draft by its id: it downloads both assets back and compares their hashes, checks the remote tag (a matching one is reused; otherwise it creates the tag at the verified commit), and publishes the draft as the latest release. After publishing, it checks that the release is no longer a draft and that the tag is at the commit, downloads both assets of the published release again and compares them with the notarized build, and fetches `releases/latest/download/appcast.xml` without signing in, as installed copies do, and compares it byte for byte with the uploaded one. This ordering keeps uploads compatible with GitHub immutable releases. [GitHub immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+
+When the script stops, it says what it left on GitHub:
+
+- Before publishing, a draft that isn't public: inspect and delete it, then run `--publish` again. A tag the run created stays, and the next run reuses it if it points to the release commit.
+- If the request to publish fails, the script asks GitHub whether the release went public and goes on from what GitHub shows.
+- Once the release is public, whatever check fails: leave it in place and don't run `--publish` again. With immutable releases on, its assets and tag can't change anyway; fix what the message names. A published asset that differs from the notarized build means something else with write access changed the release: find out what.
+- If the script can't tell whether the release went public, look at the releases page. A draft can be deleted and published again. A public release you check by hand: `gh release download v<version> --repo amanthanvi/kycle --dir <empty folder>` and compare `shasum -a 256` of both files with `build/release/v<version>/publish.sha256`, check that `curl -fsSL https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml | cmp - build/release/v<version>/appcast.xml` prints nothing, and that `git ls-remote origin refs/tags/v<version>` shows the release commit.
+
+You can edit the published GitHub notes and add the release to `changelog.md`. Never edit `appcast.xml` by hand: its signature covers every byte, so a change means building the release again.
 
 ## How installed copies find the update
 
