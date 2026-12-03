@@ -53,6 +53,36 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertFalse(NativeCommandTabPolicy.anotherKycleRuns([], ownProcessIdentifier: 200))
     }
 
+    /// Stands in for `NSRunningApplication`, matched by identity.
+    private final class RunningApp {}
+
+    private func quitIdentifiers() -> NativeCommandTabQuitIdentifiers<RunningApp> {
+        NativeCommandTabQuitIdentifiers { $0 === $1 }
+    }
+
+    /// A quit app no longer reports its identifier: it is known by the one recorded while it ran, and the re-apply
+    /// counts it. An app never recorded, or recorded with an identifier that causes nothing, is unknown.
+    func testAQuitAppIsKnownByTheIdentifierRecordedWhileItRan() {
+        var identifiers = quitIdentifiers()
+        let developmentBuild = RunningApp(), altTabApp = RunningApp(), otherApp = RunningApp(), unrecorded = RunningApp()
+        identifiers.record([(developmentBuild, development), (altTabApp, altTab), (otherApp, "com.apple.Safari"), (RunningApp(), nil)],
+                           ownBundleIdentifier: kycle)
+        let quit = identifiers.identifiers(ofQuit: [developmentBuild, unrecorded, otherApp, altTabApp])
+        XCTAssertEqual(quit, [development, nil, nil, altTab])
+        XCTAssertEqual(causes(quit, turnsAKeyOff: false, anotherKycleRuns: true), [development])
+    }
+
+    /// An app is recorded once, however often it is seen running, and forgotten at its quit: looked up again, it is
+    /// unknown.
+    func testAnAppIsForgottenOnceItHasQuit() {
+        var identifiers = quitIdentifiers()
+        let developmentBuild = RunningApp()
+        identifiers.record([(developmentBuild, development)], ownBundleIdentifier: kycle)
+        identifiers.record([(developmentBuild, development)], ownBundleIdentifier: kycle)
+        XCTAssertEqual(identifiers.identifiers(ofQuit: [developmentBuild]), [development])
+        XCTAssertEqual(identifiers.identifiers(ofQuit: [developmentBuild]), [nil])
+    }
+
     /// A development build leaves ⌘⇥ to the installed Kycle while that one runs.
     func testADevelopmentBuildLeavesCommandTabToTheInstalledKycle() {
         XCTAssertFalse(NativeCommandTabPolicy.developmentBuildRestoresOnExit(isCrashing: false, ownProcessIdentifier: 200, releaseProcessIdentifiers: { [100] }))

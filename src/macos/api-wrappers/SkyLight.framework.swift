@@ -131,14 +131,29 @@ func restoreNativeCommandTabOnExit(isCrashing: Bool) {
     nativeCommandTabWrites.writeAtExit(waitingAtMost: bound) { writeNativeCommandTab(true, CGSSymbolicHotKey.allCases) }
 }
 
+/// The Kycles and AltTabs running, recorded by the quit watcher, so that a quit can be told apart
+/// (`NativeCommandTabQuitIdentifiers`). Used on `quitIdentifiersQueue` only, in the order the watcher saw the apps come
+/// and go.
+private var quitIdentifiers = NativeCommandTabQuitIdentifiers<NSRunningApplication> { $0.isEqual($1) }
+private let quitIdentifiersQueue = DispatchQueue(label: "native-command-tab-quits", qos: .userInitiated)
+
+/// For the running-applications observer, with the apps running when it starts and each one that launches: their
+/// identifiers are read now, while they run. A LaunchServices read, thread safe per `NSWorkspace.h`
+/// (`src/main-thread-ipc.md`), so off the main thread.
+func recordAppsForNativeCommandTab(_ running: [NSRunningApplication]) {
+    quitIdentifiersQueue.async {
+        let others = running.filter { $0.processIdentifier != getpid() }
+        quitIdentifiers.record(others.map { ($0, $0.bundleIdentifier) }, ownBundleIdentifier: App.bundleIdentifier)
+    }
+}
+
 /// For the running-applications observer, with the apps that quit: AltTab or another Kycle may have left the setting
-/// wrong for this instance's shortcuts (`NativeCommandTabPolicy.reapplyCauses`). The identifiers, and the other Kycles
-/// running, are LaunchServices reads, thread safe per `NSWorkspace.h` (`src/main-thread-ipc.md`), so they are read off
-/// the main thread. The candidates are picked there as if this instance's state turned a key off, so a quit batch with
-/// none never reaches the main thread; its shortcuts are main-thread state, so the causes are decided on it.
+/// wrong for this instance's shortcuts (`NativeCommandTabPolicy.reapplyCauses`). Their identifiers are the ones
+/// recorded while they ran. Whether other Kycles run is a LaunchServices read, made off the main thread. The candidates are picked as if this instance's state turned a key off, so a quit
+/// batch with none never reaches the main thread; its shortcuts are main-thread state, so the causes are decided on it.
 func reapplyNativeCommandTab(afterQuitOf apps: [NSRunningApplication]) {
-    DispatchQueue.global(qos: .userInitiated).async {
-        let candidates = NativeCommandTabPolicy.reapplyCauses(amongQuit: apps.map(\.bundleIdentifier), ownBundleIdentifier: App.bundleIdentifier,
+    quitIdentifiersQueue.async {
+        let candidates = NativeCommandTabPolicy.reapplyCauses(amongQuit: quitIdentifiers.identifiers(ofQuit: apps), ownBundleIdentifier: App.bundleIdentifier,
                                                               ownStateTurnsAKeyOff: true, anotherKycleRuns: true)
         guard !candidates.isEmpty else { return }
         let kycles = NativeCommandTabPolicy.kycleBundleIdentifiers.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }

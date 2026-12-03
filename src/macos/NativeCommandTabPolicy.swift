@@ -29,6 +29,11 @@ enum NativeCommandTabPolicy {
         }
     }
 
+    /// Whether an app with this identifier is one whose quit `reapplyCauses` can count: a Kycle or an AltTab.
+    static func quitMayCauseAReapply(_ bundleIdentifier: String, ownBundleIdentifier: String) -> Bool {
+        kycleBundleIdentifiers.contains(bundleIdentifier) || AltTabRunningNoticePolicy.isAltTab(bundleIdentifier, ownBundleIdentifier: ownBundleIdentifier)
+    }
+
     /// Whether a Kycle other than this process runs, from the processes carrying a Kycle identifier: one that has
     /// terminated does not count, nor does this one.
     static func anotherKycleRuns(_ kycles: [(processIdentifier: Int32, isRunning: Bool)], ownProcessIdentifier: Int32) -> Bool {
@@ -64,6 +69,36 @@ enum NativeCommandTabPolicy {
         }
         guard answered.wait(timeout: .now() + bound) == .success else { return nil }
         return box.answer
+    }
+}
+
+/// The identifiers of the running apps whose quit may call for a re-apply (Kycles and AltTab), read while each runs. An
+/// app that has quit reports no identifier unless it was read while it was alive (macOS 27.2: `bundleIdentifier` is nil
+/// on the object the quit notification carries), and nothing else in Kycle reads it before app discovery, which waits
+/// for the permissions. So the quit watcher records each app as it appears and looks a quit up here by object, as
+/// `Applications.removeRunningApplications` matches quits. An app that quits before its identifier was read is unknown.
+struct NativeCommandTabQuitIdentifiers<App> {
+    private var recorded = [(app: App, bundleIdentifier: String)]()
+    private let isSameApp: (App, App) -> Bool
+
+    init(isSameApp: @escaping (App, App) -> Bool) {
+        self.isSameApp = isSameApp
+    }
+
+    /// Keeps each app among `running` whose identifier may cause a re-apply, once.
+    mutating func record(_ running: [(app: App, bundleIdentifier: String?)], ownBundleIdentifier: String) {
+        for (app, bundleIdentifier) in running {
+            guard let bundleIdentifier, NativeCommandTabPolicy.quitMayCauseAReapply(bundleIdentifier, ownBundleIdentifier: ownBundleIdentifier),
+                  !recorded.contains(where: { isSameApp($0.app, app) }) else { continue }
+            recorded.append((app, bundleIdentifier))
+        }
+    }
+
+    /// The identifier recorded for each app in `quit`, nil for an app that was not recorded; the apps are forgotten.
+    mutating func identifiers(ofQuit quit: [App]) -> [String?] {
+        quit.map { app in
+            recorded.firstIndex { isSameApp($0.app, app) }.map { recorded.remove(at: $0).bundleIdentifier }
+        }
     }
 }
 
