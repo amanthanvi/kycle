@@ -102,7 +102,8 @@ read_remote_refs() {
 check_release_source() {
     require_clean_tree
     local origin local_tag
-    origin="$(git config --get remote.origin.url)" || die "origin is not configured"
+    # The URL after url.<base>.insteadOf rewrites, which is the one ls-remote and fetch below use.
+    origin="$(git remote get-url origin)" || die "origin is not configured"
     case "$origin" in
         "https://github.com/$REPO_SLUG"|"https://github.com/$REPO_SLUG.git"|"git@github.com:$REPO_SLUG"|"git@github.com:$REPO_SLUG.git"|"ssh://git@github.com/$REPO_SLUG"|"ssh://git@github.com/$REPO_SLUG.git") ;;
         *) die "origin must be the GitHub repository $REPO_SLUG" ;;

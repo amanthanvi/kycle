@@ -129,6 +129,10 @@ esac
         self.git('remote', 'set-url', 'origin', 'https://github.com/someone/kycle')
         self.assert_refused(self.release(), 'origin must be the GitHub repository amanthanvi/kycle')
 
+    def test_origin_rewritten_to_another_repository(self):
+        self.git('config', 'url.https://github.com/someone/.insteadOf', 'https://github.com/amanthanvi/')
+        self.assert_refused(self.release(), 'origin must be the GitHub repository amanthanvi/kycle')
+
     def test_malformed_version(self):
         for version in ('1.1', '01.1.0', 'v1.1.0'):
             with self.subTest(version=version):
