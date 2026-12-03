@@ -9,21 +9,30 @@ enum NativeCommandTabPolicy {
     /// `testTheIdentifiersMatchTheBuildConfigurations`.
     static let releaseBundleIdentifier = "com.amanthanvi.kycle"
     static let developmentBundleIdentifier = "com.amanthanvi.kycle.dev"
-    private static let kycleBundleIdentifiers: Set<String?> = [releaseBundleIdentifier, developmentBundleIdentifier]
+    static let kycleBundleIdentifiers: Set<String> = [releaseBundleIdentifier, developmentBundleIdentifier]
 
     /// The apps among those that just quit that may have left the setting wrong for this instance's shortcuts, so this
     /// instance writes its own state again when there is any:
     /// - AltTab turns both keys back on whenever it quits (`setNativeCommandTabEnabled(true)` in its
-    ///   `applicationWillTerminate`, AltTab 11.10.2 `src/App.swift`), including when Kycle asked it to. Not a cause for
-    ///   an instance with no shortcut registered (still waiting for its permissions): its state is both keys on, which
-    ///   AltTab just wrote, and writing it again would race another Kycle that claims ⌘⇥.
+    ///   `applicationWillTerminate`, AltTab 11.10.2 `src/App.swift`), including when Kycle asked it to, but not when it
+    ///   is killed. That is wrong for this instance when its own state turns a key off. When its state leaves both
+    ///   keys on, writing it again only matters for an AltTab killed with a key off, and only when no other Kycle
+    ///   runs: beside one, the write would race that one's.
     /// - Another Kycle (the installed app and a development build, whichever quits first) wrote the setting for its
     ///   own shortcuts, which this one cannot see, and may turn it back on as it quits. This process is never among
     ///   the apps that quit, so a Kycle identifier there is always another instance.
-    static func reapplyCauses(amongQuit bundleIdentifiers: [String?], ownBundleIdentifier: String, hasShortcuts: Bool) -> [String] {
-        bundleIdentifiers.compactMap { $0 }.filter {
-            kycleBundleIdentifiers.contains($0) || (hasShortcuts && AltTabRunningNoticePolicy.isAltTab($0, ownBundleIdentifier: ownBundleIdentifier))
+    static func reapplyCauses(amongQuit bundleIdentifiers: [String?], ownBundleIdentifier: String, ownStateTurnsAKeyOff: Bool,
+                              anotherKycleRuns: Bool) -> [String] {
+        let altTabIsACause = ownStateTurnsAKeyOff || !anotherKycleRuns
+        return bundleIdentifiers.compactMap { $0 }.filter {
+            kycleBundleIdentifiers.contains($0) || (altTabIsACause && AltTabRunningNoticePolicy.isAltTab($0, ownBundleIdentifier: ownBundleIdentifier))
         }
+    }
+
+    /// Whether a Kycle other than this process runs, from the processes carrying a Kycle identifier: one that has
+    /// terminated does not count, nor does this one.
+    static func anotherKycleRuns(_ kycles: [(processIdentifier: Int32, isRunning: Bool)], ownProcessIdentifier: Int32) -> Bool {
+        kycles.contains { $0.isRunning && $0.processIdentifier != ownProcessIdentifier }
     }
 
     /// A development build that exits while the installed Kycle runs leaves the setting alone. It cannot see the
