@@ -48,8 +48,9 @@ How it was set up, in case it has to be done again:
 - The custom domains were attached through the Pages API, and each has a proxied CNAME to `kycle.pages.dev`
   in the kycle.app zone. Adding them needs a token with Zone → DNS → Edit as well.
 
-Cloudflare Pages reads `public/_headers` and serves `public/404.html` for unknown paths on its own; both
-were checked on the live site.
+Cloudflare Pages reads `public/_headers` and `public/_redirects`, and serves `public/404.html` for unknown
+paths, on its own. The headers and the 404 page were checked on the live site; check `/download` on the
+first preview deployment that includes `_redirects`.
 
 ## Releasing
 
