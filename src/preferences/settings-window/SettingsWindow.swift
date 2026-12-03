@@ -133,7 +133,10 @@ private final class SettingsFlippedView: NSView {
 private final class SidebarTableView: NSTableView {
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        let selectedRowBefore = selectedRow
         super.mouseDown(with: event)
+        let clickedRow = row(at: convert(event.locationInWindow, from: nil))
+        (window as? SettingsWindow)?.sidebarClicked(row: clickedRow, selectedRowBefore: selectedRowBefore)
     }
 
     // Here and in `SidebarSearchField`: AppKit's own walker would find the inner parts of the search field, the
@@ -1169,6 +1172,16 @@ extension SettingsWindow: NSTableViewDataSource, NSTableViewDelegate {
         }()
         cell.configure(section)
         return cell
+    }
+
+    /// From `SidebarTableView.mouseDown`: a click on the row already selected sends no selection change, so it is
+    /// handled here (`SettingsSectionSearchContent.reselectionScrollsToFirstMatch`).
+    fileprivate func sidebarClicked(row: Int, selectedRowBefore: Int) {
+        let scrolls = SettingsSectionSearchContent.reselectionScrollsToFirstMatch(
+            clickedRow: row, selectedRowBefore: selectedRowBefore, selectedRowAfter: sidebarTableView.selectedRow,
+            query: searchQuery)
+        guard scrolls, row < visibleSections.count else { return }
+        selectSection(visibleSections[row], scroll: true, selectInSidebar: false)
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {

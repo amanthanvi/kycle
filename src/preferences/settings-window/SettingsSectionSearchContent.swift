@@ -108,6 +108,15 @@ final class SettingsSectionSearchContent {
         return sameFrame.count > 1 ? firstOnTopRow(among: sameFrame, positions, level: level + 1, rightToLeft: rightToLeft) : first
     }
 
+    /// Whether a click in the Settings sidebar brings the selected section's first match back: a click on the row
+    /// already selected changes no selection, so no notice of one reaches `SettingsWindow`, which then scrolls as for a
+    /// pick in the filtered sidebar. Only while a query is active; with none, such a click does nothing, as on main.
+    static func reselectionScrollsToFirstMatch(clickedRow: Int, selectedRowBefore: Int, selectedRowAfter: Int,
+                                               query: String) -> Bool {
+        clickedRow >= 0 && clickedRow == selectedRowBefore && selectedRowAfter == clickedRow
+            && !SettingsSearch.isQueryEmpty(query)
+    }
+
     func highlightMatches(_ query: String) {
         highlightTargets.forEach { $0.updateHighlight(query) }
     }

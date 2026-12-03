@@ -256,6 +256,22 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertNil(SettingsSearchHighlight.targetOrPlace(nil, for: NSButton(), texts: [""]))
     }
 
+    /// A click on the sidebar row already selected brings its first match back while a query is active. Not with no
+    /// query, not for a click on another row (the selection change scrolls), one that cleared the selection, or one
+    /// below the rows.
+    func testAClickOnTheSelectedSidebarRowBringsTheFirstMatchBack() {
+        func scrolls(_ clicked: Int, _ before: Int, _ after: Int, _ query: String) -> Bool {
+            SettingsSectionSearchContent.reselectionScrollsToFirstMatch(clickedRow: clicked, selectedRowBefore: before,
+                                                                        selectedRowAfter: after, query: query)
+        }
+        XCTAssertTrue(scrolls(2, 2, 2, "anim"))
+        XCTAssertFalse(scrolls(2, 2, 2, ""), "no query: nothing, as on main")
+        XCTAssertFalse(scrolls(2, 2, 2, "  "), "a blank query is no query")
+        XCTAssertFalse(scrolls(3, 2, 3, "anim"), "another row: the selection change scrolls")
+        XCTAssertFalse(scrolls(2, 2, -1, "anim"), "the click cleared the selection")
+        XCTAssertFalse(scrolls(-1, 2, 2, "anim"), "below the rows")
+    }
+
     private func target(for label: NSTextField) -> SettingsSearchHighlightTarget {
         SettingsSearchHighlight.highlightTarget(label)!
     }
