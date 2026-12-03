@@ -31,7 +31,10 @@ Each build had 40 warm summons per scenario (20 per run, 2 rounds), so each firs
 samples and each search-keystroke median of 120 (three keystrokes per summon). With few windows there is
 little to speed up: with 10 synthetic windows (`thumbnails-small`) the first-frame and search-keystroke
 ratios were 1.0 and 1.2, and on the windows open on that Mac (`real-thumbnails`) they were 0.98 and 0.93,
-so the new code was slightly slower there.
+so the new code was slightly slower there. With 50 synthetic windows (`<style>-medium`) the first-frame
+ratio was 1.1 and the search-keystroke ratios 2.3 and 2.6.
+These are warm figures. The first time the switcher opens after launch gained less: 1.3 to 1.4 with no
+delay and no search, and 1.1 to 1.2 at the default delay.
 The machine was busy, so read the ratios rather than the absolute times.
 [Full results in PR #18](https://github.com/amanthanvi/kycle/pull/18) (its table rounds the Thumbnails
 first-frame figure, 5.45, up to 5.5).

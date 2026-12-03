@@ -82,7 +82,7 @@ The app's feed URL is `https://github.com/amanthanvi/kycle/releases/latest/downl
 
 1. compares the item's `sparkle:version` with the installed `CFBundleVersion`, and skips the update if the Mac's macOS is older than `sparkle:minimumSystemVersion`;
 2. downloads the archive from the enclosure URL, which points at that same release;
-3. unpacks the archive, then installs the new app only if the archive's EdDSA signature verifies with the `SUPublicEDKey` built into the installed copy, or if the new app is validly signed with the same Developer ID as the installed copy. In that second case, if the new app has its own `SUPublicEDKey`, the archive must verify with that key.
+3. unpacks the archive. The new app must be code-signed and must have a `SUPublicEDKey`. Sparkle then installs it only if the archive's EdDSA signature verifies with the `SUPublicEDKey` built into the installed copy, or if the new app meets the installed copy's code-signing requirement (the same Developer ID and bundle identifier) and the archive verifies with the new app's `SUPublicEDKey`.
 
 So each release must upload its own `appcast.xml`, and the archive name and tag must match what the appcast says. The script makes sure of both.
 
