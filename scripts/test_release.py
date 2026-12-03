@@ -492,7 +492,10 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         grafted = subprocess.run(['git', 'merge-base', '--is-ancestor', head, origin_main], cwd=self.repo, env=self.env,
                                  capture_output=True)
         self.assertEqual(grafted.returncode, 0)
-        self.assert_refused(self.release(), f'commit {head} is not on origin/main')
+        result = self.release()
+        self.assert_refused(result, f'commit {head} is not on origin/main')
+        # Without git's deprecation hint about grafts, which /dev/null as the graft file prints on every walk.
+        self.assertNotIn('hint:', result.stderr)
 
     def test_versions_that_differ_only_in_the_patch(self):
         with self.refs.open('a', encoding='utf-8') as refs:
