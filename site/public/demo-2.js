@@ -43,14 +43,12 @@
   const gets = [...document.querySelectorAll("[data-get]")];
   // Each button holds both labels with their icons, so it is as wide as the longer one whichever it shows.
   if (!hasSheet) gets.forEach((g) => g.querySelector("[data-share]").classList.add("is-copy"));
-  const topDownload = document.querySelector(".top-download");
+  // The stylesheet makes every Download quiet on a touch screen; what the browser can do decides only whether the
+  // button is there, in the place the sentence held.
   const applyTouch = () => {
     const on = touch.matches && canShare;
-    // The header's Download steps back too, so it never outranks Send to your Mac below it.
-    if (topDownload) topDownload.classList.toggle("btn-quiet", on);
     gets.forEach((g) => {
       g.querySelector("[data-share]").hidden = !on;
-      g.querySelector("[data-download]").classList.toggle("btn-quiet", on);
       if (!on) g.querySelector("[data-share-status]").textContent = "";
     });
   };

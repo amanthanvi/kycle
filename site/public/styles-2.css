@@ -171,8 +171,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 }
 .btn:active { transform: scale(0.97); }
 .btn-quiet { background: transparent; color: var(--ink); border-color: var(--rule-2); }
-/* The colours ease only where a hover changes them. On a touch screen the script makes Download quiet as it
-   starts, and an eased change would show the label in the button's own colour for a few frames. */
+/* The colours ease only where a hover changes them, so a button is never seen part-way between two looks. */
 @media (hover: hover) {
   .btn { transition: transform 140ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease; }
   .btn:not(.btn-quiet):hover { background: var(--btn-hover); border-color: var(--btn-hover); box-shadow: 0 2px 10px rgb(22 18 29 / 0.16); }
@@ -282,23 +281,26 @@ html:not(.js):has(body > footer) .demo-bar + .caption { animation: flush 0s 1.5s
 @keyframes still-in { to { opacity: 1; visibility: visible; font-size: 1em; } }
 @keyframes still-gone { to { visibility: hidden; font-size: 0; height: 0; margin-top: 0; } }
 @keyframes flush { to { padding-top: 0; } }
-/* On a touch screen the hero keeps one place first, before Download, for sending the page to a Mac, in every state
-   and as wide as the button's longer label, so nothing in the hero or below it moves as the page loads. The script puts its button
-   there ("Send to your Mac", or "Copy link for your Mac"). Until it does, the place holds the sentence the page
-   uses when sharing fails: from the first paint with JavaScript off, and 0.1 s after the hero is styled with it on
-   (long enough for a script that is on time, so the sentence doesn't flash before its button, and short enough
-   that the place doesn't read as a gap); a script that comes later puts its button in the sentence's place.
-   Download is the quiet button there in every state, as the script makes it. */
+/* On a touch screen each Download (the hero's, Install's and the closing one) has one place before it for sending
+   the page to a Mac, in every state and as wide as the button's longer label, so nothing on the page moves as it
+   loads. The script puts its button there ("Send to your Mac", or "Copy link for your Mac") where the browser can
+   share or copy. Until it does, and where it can't, the place holds the sentence the page uses when sharing fails:
+   from the first paint with JavaScript off, and 0.1 s after the page is styled with it on (long enough for a
+   script that is on time, so the sentence doesn't flash before its button, and short enough that the place
+   doesn't read as a gap); a script that comes later puts its button in the sentence's place.
+   Every Download on a touch screen is the quiet button, from the first frame and whatever the browser can do,
+   and the header's steps back with them, so none outranks the way to send the page. */
 .share-slot { display: none; }
 @media (hover: none) and (pointer: coarse) {
-  .hero .share-slot { display: inline-grid; }
+  .share-slot { display: inline-grid; }
   .share-slot > * { grid-area: 1 / 1; }
   .share-slot > .btn { width: 100%; }
   .share-slot > .btn[hidden] { display: inline-flex; visibility: hidden; }
   .share-alt { visibility: hidden; align-self: center; font-size: 0.9375rem; line-height: 1.35; color: var(--ink); }
   .js .share-slot > [hidden] + .share-alt { visibility: visible; }
   html:not(.js) .share-slot > [hidden] + .share-alt { animation: alt-in 0s 0.1s forwards; }
-  html:not(.js) .hero [data-download], html:not(.js) .top-download { background: transparent; color: var(--ink); border-color: var(--rule-2); }
+  [data-download], .top-download { background: transparent; color: var(--ink); border-color: var(--rule-2); }
+  .top-download { min-height: 2.75rem; }
 }
 @keyframes alt-in { to { visibility: visible; } }
 /* Plates up to 720px wide show four of the twelve tiles, and the selected one is not among them, so in the
