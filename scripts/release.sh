@@ -55,9 +55,11 @@ if [ $# -eq 2 ] && [ "$2" = --publish ]; then
 fi
 [ $# -eq 1 ] || die "usage: scripts/release.sh <version> [--publish]   (e.g. 1.0.0)"
 VERSION="$1"
-# No leading zeros: bash arithmetic reads 08 as a malformed octal number.
-NUMBER='(0|[1-9][0-9]*)'
-[[ "$VERSION" =~ ^$NUMBER\.$NUMBER\.$NUMBER$ ]] || die "version must look like 1.0.0 (no leading zeros), got '$VERSION'"
+# No leading zeros: bash arithmetic reads 08 as a malformed octal number. At most 9 digits: bash 3.2's
+# arithmetic is 64-bit and wraps silently, so a longer part could compare as a small number. Tags with
+# longer parts are ignored like any other tag that isn't a version, since no release can have one.
+NUMBER='(0|[1-9][0-9]{0,8})'
+[[ "$VERSION" =~ ^$NUMBER\.$NUMBER\.$NUMBER$ ]] || die "version must look like 1.0.0 (no leading zeros, at most 9 digits per part), got '$VERSION'"
 [ "${BASH_REMATCH[1]}" -ge 1 ] || die "version must be 1.0.0 or above: the build number has to stay above upstream's (see docs/releasing.md)"
 BUILD_VERSION="$((BASH_REMATCH[1] + BUILD_MAJOR_OFFSET)).${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
 

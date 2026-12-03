@@ -193,7 +193,7 @@ fi
         self.assert_refused(self.release(), 'origin must be the GitHub repository amanthanvi/kycle')
 
     def test_malformed_version(self):
-        for version in ('1.1', '01.1.0', 'v1.1.0', '1.1.0.1', '1.1.0-rc1'):
+        for version in ('1.1', '01.1.0', 'v1.1.0', '1.1.0.1', '1.1.0-rc1', '1X1Y0', '1.1234567890.0'):
             with self.subTest(version=version):
                 self.assert_refused(self.release(version=version), 'version must look like 1.0.0')
         self.assert_refused(self.release(version='0.9.0'), 'version must be 1.0.0 or above')
@@ -228,6 +228,16 @@ fi
         with self.refs.open('a') as refs:
             refs.write(f'{self.commit}\trefs/tags/v1.2.0\n{self.commit}\trefs/tags/v1.10.0\n')
         self.assert_refused(self.release(version='1.3.0'), 'version must be above the latest release tag v1.10.0')
+
+    def test_tag_with_a_part_too_long_to_compare_is_ignored(self):
+        # 18446744073709551617 is 2**64 + 1, which bash arithmetic reads as 1: compared, this tag would pass for
+        # v1.1.0 and refuse the release.
+        with self.refs.open('a') as refs:
+            refs.write(f'{self.commit}\trefs/tags/v1.18446744073709551617.0\n')
+        self.assert_refused(self.release('--publish'), 'no notarized build')
+        with self.refs.open('a') as refs:
+            refs.write(f'{self.commit}\trefs/tags/v1.999999999.0\n')
+        self.assert_refused(self.release('--publish'), 'version must be above the latest release tag v1.999999999.0')
 
     def test_tags_that_are_not_versions_are_ignored(self):
         junk = ('v2026-12-3', 'v1X2Y0', 'v12345')
