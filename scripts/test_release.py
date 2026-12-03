@@ -44,22 +44,50 @@ else
     exec "$REAL_GIT" "$@"
 fi
 ''')
+        # Like the real gh: `gh api` prints what its --jq expression selects, and on an HTTP error the
+        # JSON body on stdout and "gh: <message> (HTTP <status>)" on stderr. Releases GitHub has for the
+        # tag are lines "<id> <draft>" in $FIXTURE/releases.
         self.write_tool('gh', '''
-printf '%s\n' "$1 $2" >> "$FIXTURE/gh-calls"
-case "$1 $2" in
+call="$1 $2"
+if [ "$1" = api ]; then
+    shift
+    method=GET endpoint= fields=
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --hostname) [ "$2" = github.com ] || exit 1; shift 2 ;;
+            --method) method="$2"; shift 2 ;;
+            --paginate) shift ;;
+            -f|-F) fields="$fields$2
+"; shift 2 ;;
+            --jq|-H) shift 2 ;;
+            -*) echo "unexpected option $1" >&2; exit 1 ;;
+            *) endpoint="${1#repos/amanthanvi/kycle/}"; [ "$endpoint" != "$1" ] || exit 1; shift ;;
+        esac
+    done
+    call="api $method $endpoint"
+fi
+printf '%s\n' "$call" >> "$FIXTURE/gh-calls"
+http_error() {
+    printf '{"message":"%s","status":"%s"}' "$2" "$1"
+    printf 'gh: %s (HTTP %s)\n' "$2" "$1" >&2
+    exit 1
+}
+if [ -f "$FIXTURE/signed-out" ] && [ "${call%% *}" = api ]; then http_error 401 'Bad credentials'; fi
+case "$call" in
     'release create')
         [[ " $* " == *' --draft '* ]] || exit 1
         mkdir "$FIXTURE/uploaded"
+        echo '1001 true' >> "$FIXTURE/releases"
         while [ "$#" -gt 2 ]; do shift; done
         cp "$@" "$FIXTURE/uploaded/"
         ;;
+    'api GET releases')
+        if [ -f "$FIXTURE/releases" ]; then cat "$FIXTURE/releases"; fi
+        ;;
     'release view')
-        if [ -f "$FIXTURE/signed-out" ]; then echo 'HTTP 401: Bad credentials' >&2; exit 1; fi
         [ -d "$FIXTURE/uploaded" ] || { echo 'release not found' >&2; exit 1; }
         if [[ " $* " == *' isDraft,tagName '* ]]; then
             if [ -f "$FIXTURE/unpublished" ]; then echo "true $3"; else echo "false $3"; fi
-        elif [[ " $* " == *' .isDraft '* ]]; then
-            if [ -f "$FIXTURE/already-public" ]; then echo false; else echo true; fi
         elif [[ "$*" == *'select(.isDraft)'* ]] && [ -f "$FIXTURE/not-a-draft" ]; then
             :
         else
@@ -79,9 +107,9 @@ case "$1 $2" in
         if [ -f "$FIXTURE/corrupt" ]; then printf x >> "$2/appcast.xml"; fi
         if [ -f "$FIXTURE/racing-tag" ]; then cat "$FIXTURE/racing-tag" >> "$FIXTURE/remote-refs"; fi
         ;;
-    'api --hostname')
-        while [ "$#" -gt 3 ]; do shift; done
-        [ -f "$FIXTURE/tag-not-created" ] || printf '%s\\t%s\\n' "${3#sha=}" "${1#ref=}" >> "$FIXTURE/remote-refs"
+    'api POST git/refs')
+        field() { sed -n "s/^$1=//p" <<< "$fields"; }
+        [ -f "$FIXTURE/tag-not-created" ] || printf '%s\\t%s\\n' "$(field sha)" "$(field ref)" >> "$FIXTURE/remote-refs"
         ;;
     'release edit')
         [[ " $* " == *' --draft=false --latest '* ]]
@@ -191,26 +219,25 @@ esac
         self.assert_refused(self.release('--publish'), 'uploaded assets differ from the verified build')
         self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release view', 'release create', 'release view', 'release download'])
+                         ['api GET releases', 'release create', 'release view', 'release download'])
 
     def test_leftover_draft(self):
         self.simulate_verified_build()
-        (self.root / 'uploaded').mkdir()
+        (self.root / 'releases').write_text('900 true\n')
         self.assert_refused(self.release('--publish'), f'GitHub already has a draft for {TAG}')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view'])
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['api GET releases'])
 
     def test_release_already_public(self):
         self.simulate_verified_build()
-        (self.root / 'uploaded').mkdir()
-        (self.root / 'already-public').touch()
+        (self.root / 'releases').write_text('900 false\n901 true\n')
         self.assert_refused(self.release('--publish'), f'GitHub already has a published release {TAG}; leave it in place')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view'])
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['api GET releases'])
 
     def test_uploaded_release_is_not_a_draft(self):
         self.simulate_verified_build()
         (self.root / 'not-a-draft').touch()
         self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view', 'release create', 'release view'])
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['api GET releases', 'release create', 'release view'])
 
     def test_new_tag_did_not_appear(self):
         self.simulate_verified_build()
@@ -228,8 +255,9 @@ esac
     def test_failed_release_lookup(self):
         self.simulate_verified_build()
         (self.root / 'signed-out').touch()
-        self.assert_refused(self.release('--publish'), f'could not ask GitHub whether {TAG} already has a release')
-        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['release view'])
+        self.assert_refused(self.release('--publish'),
+                            f'could not ask GitHub whether {TAG} already has a release: gh: Bad credentials (HTTP 401)')
+        self.assertEqual((self.root / 'gh-calls').read_text().splitlines(), ['api GET releases'])
 
     def test_head_moved_since_the_build(self):
         self.simulate_verified_build()
@@ -271,7 +299,7 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release view', 'release create', 'release view', 'release download', 'api --hostname',
+                         ['api GET releases', 'release create', 'release view', 'release download', 'api POST git/refs',
                           'release edit', 'release view', 'release download'])
 
     def test_conflicting_tag_that_appeared_during_upload(self):
@@ -279,7 +307,7 @@ esac
         (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
         self.assert_refused(self.release('--publish'), f'remote tag {TAG} points to {OTHER_COMMIT}')
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release view', 'release create', 'release view', 'release download'])
+                         ['api GET releases', 'release create', 'release view', 'release download'])
 
     def test_verified_draft_can_use_existing_matching_tag(self):
         self.simulate_verified_build()
@@ -288,7 +316,7 @@ esac
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / 'gh-calls').read_text().splitlines(),
-                         ['release view', 'release create', 'release view', 'release download', 'release edit',
+                         ['api GET releases', 'release create', 'release view', 'release download', 'release edit',
                           'release view', 'release download'])
 
 
