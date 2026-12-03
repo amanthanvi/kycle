@@ -529,8 +529,8 @@ fi
 LOCKED=yes
 echo "pid $$, started $(date -u '+%Y-%m-%d %H:%M:%S UTC')" > "$LOCK/owner"
 
-# Before the first check. The export the build reads is made here too: inside the checkout, under the ignored
-# build/, so the check for this checkout's path in the built app covers it.
+# Removed by cleanup. The export the build reads is made here: inside the checkout, under the ignored build/, so
+# the check for this checkout's path in the built app covers it.
 SCRATCH="$(mktemp -d "$RELEASE_DIR/scratch.XXXXXXXX")"
 
 step "Checking the working tree and origin/main"
