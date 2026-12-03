@@ -210,19 +210,22 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* It sits beside the buttons wherever 27rem is left for it (the two lines' width before "tested on 27"), and
    where its lines need more than is left (beside a touch screen's two buttons at 1024px, say), its items wrap
    there rather than the whole list dropping below the buttons. */
-.get > .meta-list { flex: 1 1 27rem; }
+.get > .get-notes { flex: 1 1 27rem; }
 .meta-list p { margin-left: calc(-0.75em - 3px); }
 .meta-list .file { color: var(--ink); }
 /* Each item moves to a new line whole; only an item wider than a line (enlarged text) wraps inside itself,
    and its later lines hang clear of the clipped separator. */
 .meta-list .nw { display: inline-block; max-width: 100%; white-space: normal; padding-left: calc(0.75em + 3px); text-indent: calc(-0.75em - 3px); }
 .dot { display: inline-block; width: 3px; height: 3px; margin: 0 0.55em 0 0.2em; border-radius: 50%; background: currentColor; opacity: 0.75; vertical-align: 0.22em; }
-/* Says how "Send to your Mac" went. It stays in the accessibility tree while empty, so screen readers read
-   it out when it fills, but takes no room in the layout until then. */
-.share-status { flex-basis: 100%; max-width: 32rem; margin: 0; font-size: 0.875rem; color: var(--ink); }
-.share-status:empty { position: absolute; }
-.install-get .share-status:not(:empty), .coda-get .share-status:not(:empty) { margin-top: var(--s3); }
-.meta { margin-top: var(--s4); font-size: 0.875rem; color: var(--ink-2); max-width: 32rem; }
+/* The line that says how "Send to your Mac" went shares one place with the notes under the buttons and covers
+   them while it has words, so a tap moves nothing on the page. Empty, it stays in the accessibility tree, so
+   screen readers read it out when it fills. */
+.get-notes { display: grid; }
+.get-notes > * { grid-area: 1 / 1; }
+.share-status { max-width: 32rem; margin: 0; font-size: 0.875rem; color: var(--ink); }
+.share-status:not(:empty) + * { visibility: hidden; }
+.install-get .get-notes { margin-top: var(--s4); }
+.meta { margin: 0; font-size: 0.875rem; color: var(--ink-2); max-width: 32rem; }
 
 /* ===== The demo: a small desktop on the violet dusk, with the switcher over it ===== */
 .demo { margin: clamp(1.5rem, 2vw, 1.75rem) 0 0; container: demo / inline-size; }
@@ -845,7 +848,7 @@ html:not(.js):has(body > footer) .demo-bar + .caption { animation: flush 0s 1.5s
 .coda { border-top: 1px solid var(--rule); padding-block: clamp(3rem, 7vw, 5.5rem); }
 .coda-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s5) var(--s7); }
 .coda-title { font-size: min(clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem), 15vw); line-height: 1.14; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
-.coda-get .meta { margin-top: var(--s3); }
+.coda-get .get-notes { margin-top: var(--s3); }
 
 /* Footer */
 .foot { border-top: 1px solid var(--rule); padding-block: var(--s7) var(--s8); font-size: 0.875rem; color: var(--ink-2); }
