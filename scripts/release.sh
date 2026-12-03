@@ -314,12 +314,15 @@ artifact_manifest() {
 # GitHub's REST API on github.com, whatever GH_HOST says.
 gh_api() { gh api --hostname github.com "$@"; }
 
-# One "<id> <draft>" line for each release and draft GitHub has for $TAG. Drafts are listed only to
+# One "<id> <draft> <html_url>" line for each release and draft GitHub has for $TAG. Drafts are listed only to
 # accounts that can push, which publishing needs anyway. Not `gh release view`: it reports "release not
 # found" when its lookup of published releases finds none and its draft lookup fails, so a draft may exist.
 tag_releases() {
-    gh_api --paginate "repos/$REPO_SLUG/releases" --jq ".[] | select(.tag_name == \"$TAG\") | \"\\(.id) \\(.draft)\""
+    gh_api --paginate "repos/$REPO_SLUG/releases" --jq ".[] | select(.tag_name == \"$TAG\") | \"\\(.id) \\(.draft) \\(.html_url)\""
 }
+
+# 0 if the tag_releases lines on stdin include a published release.
+lists_published() { awk '$2 == "false" { found = 1 } END { exit !found }'; }
 
 # Reads release $RELEASE_ID: RELEASE_STATE is "<draft flag> <tag>", RELEASE_ASSETS one "<asset id> <name>" line
 # per asset. Every read of the release comes here, so that once one shows it isn't a draft, under whatever tag,
@@ -335,24 +338,21 @@ read_release() {
     fi
 }
 
-# The note for a run that stops between starting to create the draft and finding this build's assets in one. Until
-# then it can't tell whether it created a draft (gh release create can fail after GitHub has made one), nor its
-# draft from another run's (a listing slow to show its own could name another checkout's), so it says what to find
-# out and gives no draft to delete. It can't say the release isn't public either: anyone with write access can
-# publish a draft.
+# The note for a run that stops between starting to create the draft and knowing which release it is: gh release
+# create can fail after GitHub has made one, and until the listing gives a draft the address gh printed, the run
+# can't tell its draft from another's, so it says what to find out and gives no draft to delete. It can't say the
+# release isn't public either: anyone with write access can publish a draft.
 pending_note() {
-    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Otherwise find out what each draft for $TAG is and whose before deleting one or running --publish again: this run may have created one${RELEASE_ID:+, and took release $RELEASE_ID to be it}, but stopped before it found this build's assets in a draft."
+    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Otherwise find out what each draft for $TAG is and whose before deleting one or running --publish again: this run may have created one, but stopped before it could tell which."
 }
 
-# How to read release $RELEASE_ID's state right before deleting it, for the notes below.
-read_state_command() { printf 'gh api --hostname github.com repos/%s/releases/%s --jq .draft' "$REPO_SLUG" "$RELEASE_ID"; }
-
-# The note once release $RELEASE_ID has shown this build's assets, until the publish request. The hash check shows
-# that it is a draft for $TAG holding exactly this build's two assets, not that this run uploaded them: a draft
-# another run made of the same build would pass it too. So the advice to delete it is conditional on what the
-# maintainer can establish. Adds TAG_NOTE once the run may have created the tag.
+# The note once the listing has given release $RELEASE_ID the address gh release create printed for the draft it
+# made, until the publish request: it is this run's draft, so it is not public while it is a draft. With "checked",
+# it held this build's assets when the run downloaded them. Adds TAG_NOTE once the run may have created the tag.
 own_draft_note() {
-    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. When this run checked release $RELEASE_ID, it was a draft for $TAG holding exactly this build's two assets, and the run took it to be the draft it created. If no other run is publishing $TAG and release $RELEASE_ID is still a draft, it is not public: read its state right before deleting it ($(read_state_command) prints true for a draft), then delete it and run --publish again.$TAG_NOTE"
+    local held=""
+    [ "${1:-}" != checked ] || held=", and it held this build's two assets when the run checked them"
+    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Release $RELEASE_ID is the draft this run created$held. While it is a draft, it is not public: delete it and run --publish again.$TAG_NOTE"
 }
 
 # The note for a run that can't tell which draft is its own, or finds its draft other than it left it: it can't
@@ -382,7 +382,7 @@ publish_release() {
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
     local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable checked_assets higher=""
-    local id_pattern='^[0-9]+ true$' latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
+    local created matches printed drafts latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
@@ -401,53 +401,65 @@ publish_release() {
     # A failed lookup (signed out, offline, rate-limited) proves nothing.
     existing="$(tag_releases 2>"$SCRATCH/lookup-error")" \
         || die "could not ask GitHub whether $TAG already has a release: $(cat "$SCRATCH/lookup-error")"
-    case "$existing" in
-        "") ;;
-        *" false"*) die "GitHub already has a published release $TAG; leave it in place and check it at https://github.com/$REPO_SLUG/releases/tag/$TAG" ;;
-        *$'\n'*) die "GitHub already lists drafts for $TAG that this run didn't create, release ids $(awk '{ print $1 }' <<< "$existing" | paste -s -d ' ' -)." \
-            "Find out what each is and whose (a run in another checkout may be using one) before deleting any or running --publish again" ;;
-        *) die "GitHub already lists a draft for $TAG that this run didn't create, release id ${existing% true}. Find out what it" \
-            "is and whose (a run in another checkout may be using it) before deleting it or running --publish again" ;;
-    esac
+    if [ -n "$existing" ]; then
+        ! lists_published <<< "$existing" \
+            || die "GitHub already has a published release $TAG; leave it in place and check it at https://github.com/$REPO_SLUG/releases/tag/$TAG"
+        case "$existing" in
+            *$'\n'*) die "GitHub already lists drafts for $TAG that this run didn't create, release ids $(awk '{ print $1 }' <<< "$existing" | paste -s -d ' ' -)." \
+                "Find out what each is and whose (a run in another checkout may be using one) before deleting any or running --publish again" ;;
+            *) die "GitHub already lists a draft for $TAG that this run didn't create, release id ${existing%% *}. Find out what it" \
+                "is and whose (a run in another checkout may be using it) before deleting it or running --publish again" ;;
+        esac
+    fi
 
     step "Creating draft and uploading both assets"
     pending_note
-    gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
-        --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml"
-    # From here on the draft is addressed by its id, so no other release or draft for the tag can stand in for
-    # it. gh release create prints only an address, so the id comes from this listing, which must hold nothing
-    # but one draft for the tag. Another draft swapped in before the listing would still have to pass the hash
-    # checks below, and whoever could do that has write access and could change the published notes anyway.
+    # gh release create prints the new release's html_url on stdout, after the uploads, and nothing else there
+    # (pkg/cmd/release/create/create.go, gh 2.96.0 to 2.105.0); a draft's is unique to it. From here on the draft
+    # is addressed by the id of the one release for the tag that the listing gives that address, so no other
+    # release or draft for the tag can stand in for it.
+    created="$(gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
+        --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml")"
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
-    if ! [[ "$releases" =~ $id_pattern ]]; then
-        case "$releases" in
-            *" false"*) FAILURE_NOTE="GitHub lists a published release for $TAG, so a release for $TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\". Any draft for $TAG, including one this run may have created, is a leftover to look at, not one to publish." ;;
-            *$'\n'*) inspect_note "GitHub lists more than one draft for $TAG, and this run can't tell which one it created." ;;
-        esac
-        die "GitHub should list only the draft just created for $TAG, but lists: $(paste -s -d ';' - <<< "$releases")"
+    if lists_published <<< "$releases"; then
+        FAILURE_NOTE="GitHub lists a published release for $TAG, so a release for $TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\". Any draft for $TAG, the one this run created included, is a leftover to look at, not one to publish."
+        die "GitHub lists a published release for $TAG beside the new draft: $(paste -s -d ';' - <<< "$releases")"
     fi
-    RELEASE_ID="${releases% true}"
-    pending_note
+    # One address: no space or control character (the command substitution has dropped the newline gh ends it with).
+    matches=""
+    if [[ "$created" =~ ^[^[:space:][:cntrl:]]+$ ]]; then
+        matches="$(CREATED="$created" awk '$2 == "true" && $3 == ENVIRON["CREATED"] { print $1 }' <<< "$releases")"
+    fi
+    case "$matches" in
+        "" | *$'\n'*)
+            printed="$(if [ -n "$created" ]; then shown_path "$created"; else echo nothing; fi)"
+            drafts="$(awk '{ print "release " $1 " at " $3 }' <<< "$releases" | paste -s -d ';' -)"
+            inspect_note "gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG: $(if [ -z "$matches" ]; then echo no draft has that address; else echo more than one draft has it; fi), so this run can't tell which draft it created."
+            die "could not tell which draft for $TAG this run created: gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG"
+            ;;
+    esac
+    RELEASE_ID="$matches"
+    own_draft_note
 
     step "Verifying uploaded draft assets"
-    read_release || die "could not read release $RELEASE_ID, which this run took to be the draft it created for $TAG"
+    read_release || die "could not read release $RELEASE_ID, the draft this run created for $TAG"
     if [ "$RELEASE_STATE" != "true $TAG" ]; then
         # Published, under any tag, read_release has set the note.
         [[ "$RELEASE_STATE" == "false "* ]] \
-            || inspect_note "GitHub doesn't show release $RELEASE_ID, which this run took to be the draft it created, as a draft for $TAG (it shows '$RELEASE_STATE')."
+            || inspect_note "GitHub no longer shows release $RELEASE_ID, the draft this run created, as a draft for $TAG (it shows '$RELEASE_STATE')."
         die "GitHub does not show release $RELEASE_ID as a draft for $TAG (it shows '$RELEASE_STATE')"
     fi
     download_release_assets "$SCRATCH/draft" "the draft for $TAG"
     artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
     checked_assets="$RELEASE_ASSETS"
-    own_draft_note
+    own_draft_note checked
 
     # GitHub ignores the draft's target if a tag appears before publish. Create the exact ref
     # when absent, failing if someone else created it first; the read below checks both forms of tag again.
     check_release_source
     if [ -z "$REMOTE_TAG_COMMIT" ]; then
         TAG_NOTE=" The tag $TAG may now exist on GitHub; a later run reuses it only if it points to $COMMIT."
-        own_draft_note
+        own_draft_note checked
         gh_api --method POST "repos/$REPO_SLUG/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT" >/dev/null \
             || die "could not create the tag $TAG at $COMMIT on GitHub"
     fi
@@ -471,9 +483,10 @@ publish_release() {
         die "release $RELEASE_ID's assets changed after this run checked them (GitHub lists: $(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | paste -s -d ',' -))"
     fi
     # A request gh reports as failed may still have reached GitHub, so what GitHub shows afterwards decides
-    # what comes next. From the request on, GitHub may still apply it whatever it shows, so deleting the draft
-    # can't be the next step.
-    FAILURE_NOTE="A request to publish release $RELEASE_ID as $TAG was sent, and GitHub may still apply it; nothing says for certain when it no longer can. Look at $RELEASES_PAGE again after several minutes: if the release is published then, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If it is still a draft then, it most likely stays one. To delete it, read its state right before ($(read_state_command) prints true for a draft), then delete it and run --publish again: GitHub's documentation says that the tag name of a deleted immutable release can't be reused, so deleting the release just after GitHub published it would leave $TAG unusable.$TAG_NOTE"
+    # what comes next. From the request on, GitHub may still apply it whatever it shows, and a read of the state and
+    # a delete are two requests, so the note directs no deletion: finishing the publish by hand ends the same way
+    # whether or not GitHub applies this request late (docs/releasing.md).
+    FAILURE_NOTE="A request to publish release $RELEASE_ID, the draft this run created, as $TAG was sent, and GitHub may still apply it; nothing says for certain when it no longer can. Look at $RELEASES_PAGE: if $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If it is still a draft, don't delete it: docs/releasing.md, \"After an uncertain publish request\", says how to finish the release without destroying anything.$TAG_NOTE"
     publish_failed=no
     # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
     gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null \

@@ -32,25 +32,21 @@ PUBLISHED_CALLS = ['api GET releases/1001', 'api PATCH releases/1001', 'api GET 
                    'api GET releases/assets/11', 'api GET releases/assets/12', f'curl {LATEST_APPCAST}']
 
 
-def pending_note(release_id=None):
-    """What the script says when it stops between starting to create the draft and finding this build's assets in one."""
-    took = f', and took release {release_id} to be it' if release_id else ''
+def pending_note():
+    """What the script says when it stops between starting to create the draft and knowing which release it is."""
     return (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is published there, leave it in place and check '
             f'it as docs/releasing.md, "Publishing", describes. Otherwise find out what each draft for {TAG} is and whose '
-            f'before deleting one or running --publish again: this run may have created one{took}, but stopped before it '
-            "found this build's assets in a draft.")
+            'before deleting one or running --publish again: this run may have created one, but stopped before it could '
+            'tell which.')
 
 
-READ_STATE = 'gh api --hostname github.com repos/amanthanvi/kycle/releases/1001 --jq .draft'
-
-
-def own_draft_note(tag_commit=None):
-    """What the script says when it stops after finding this build's assets in release 1001, before publishing."""
+def own_draft_note(tag_commit=None, checked=True):
+    """What the script says when it stops once the listing has given release 1001 the address gh printed, before
+    publishing; with checked, after finding this build's assets in it."""
+    held = ", and it held this build's two assets when the run checked them" if checked else ''
     note = (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is published there, leave it in place and check '
-            'it as docs/releasing.md, "Publishing", describes. When this run checked release 1001, it was a draft for '
-            f"{TAG} holding exactly this build's two assets, and the run took it to be the draft it created. If no other run "
-            f'is publishing {TAG} and release 1001 is still a draft, it is not public: read its state right before deleting '
-            f'it ({READ_STATE} prints true for a draft), then delete it and run --publish again.')
+            f'it as docs/releasing.md, "Publishing", describes. Release 1001 is the draft this run created{held}. While it '
+            'is a draft, it is not public: delete it and run --publish again.')
     if tag_commit:
         note += f' The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {tag_commit}.'
     return note
@@ -58,13 +54,11 @@ def own_draft_note(tag_commit=None):
 
 def sent_note(tag_commit=None):
     """What the script says when it stops after sending the publish request without seeing the release public."""
-    note = (f'A request to publish release 1001 as {TAG} was sent, and GitHub may still apply it; nothing says for certain '
-            'when it no longer can. Look at https://github.com/amanthanvi/kycle/releases again after several minutes: if the '
-            'release is published then, leave it in place and check it as docs/releasing.md, "Publishing", describes. If it '
-            f'is still a draft then, it most likely stays one. To delete it, read its state right before ({READ_STATE} prints '
-            "true for a draft), then delete it and run --publish again: GitHub's documentation says that the tag name of a "
-            f'deleted immutable release can\'t be reused, so deleting the release just after GitHub published it would leave '
-            f'{TAG} unusable.')
+    note = (f'A request to publish release 1001, the draft this run created, as {TAG} was sent, and GitHub may still apply '
+            'it; nothing says for certain when it no longer can. Look at https://github.com/amanthanvi/kycle/releases: if '
+            f'{TAG} is published there, leave it in place and check it as docs/releasing.md, "Publishing", describes. If it '
+            "is still a draft, don't delete it: docs/releasing.md, \"After an uncertain publish request\", says how to "
+            'finish the release without destroying anything.')
     if tag_commit:
         note += f' The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {tag_commit}.'
     return note
@@ -83,8 +77,8 @@ def inspect_note(finding, tag_commit=None):
 # What the script says when the listing after the upload shows a published release for the tag.
 LISTED_PUBLIC_NOTE = (f'GitHub lists a published release for {TAG}, so a release for {TAG} is public. Leave it in place and '
                       f'do not run --publish again; look at https://github.com/amanthanvi/kycle/releases/tag/{TAG} and see '
-                      f'docs/releasing.md, "Publishing". Any draft for {TAG}, including one this run may have created, is a '
-                      'leftover to look at, not one to publish.')
+                      f'docs/releasing.md, "Publishing". Any draft for {TAG}, the one this run created included, is a leftover '
+                      'to look at, not one to publish.')
 
 
 def public_note(tag):
@@ -235,6 +229,15 @@ case "$call" in
         if [ -f "$FIXTURE/extra-asset" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
         # One asset whose name is both names joined by a space.
         if [ -f "$FIXTURE/joined-asset-name" ]; then rm "$FIXTURE"/uploaded/*; echo joined > "$FIXTURE/uploaded/Kycle-1.1.0.tar.xz appcast.xml"; fi
+        # Another draft that the listing gives the same address.
+        if [ -f "$FIXTURE/duplicate-address" ]; then
+            update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true, "html_url": "https://github.com/amanthanvi/kycle/releases/tag/untagged-1001"}]'
+        fi
+        # What gh prints after the uploads: the new release's html_url and a newline, on stdout, and nothing else there
+        # (cli/cli pkg/cmd/release/create/create.go, 2.96.0 to 2.105.0). This run's draft is 1002 when another's is listed.
+        if [ -f "$FIXTURE/create-prints" ]; then cat "$FIXTURE/create-prints"
+        elif [ -f "$FIXTURE/listed-other-draft" ]; then echo https://github.com/amanthanvi/kycle/releases/tag/untagged-1002
+        else echo https://github.com/amanthanvi/kycle/releases/tag/untagged-1001; fi
         ;;
     'api GET immutable-releases')
         if [ -f "$FIXTURE/immutable-unknown" ]; then http_error 404 'Not Found'; fi
@@ -243,7 +246,10 @@ case "$call" in
         respond <<< "{\"enabled\": $enabled, \"enforced_by_owner\": false}"
         ;;
     'api GET releases')
-        pages="$("$JQ" -c '.[] | select(.unlisted | not) | [.]' "$FIXTURE/releases.json")"
+        # A draft's html_url is unique to it (untagged-<hex>); a published release's names its tag.
+        pages="$("$JQ" -c '.[] | select(.unlisted | not)
+            | .html_url //= "https://github.com/amanthanvi/kycle/releases/tag/" + (if .draft then "untagged-\(.id)" else .tag_name end)
+            | [.]' "$FIXTURE/releases.json")"
         [ "$paginate" = yes ] || pages="$(sed -n 1p <<< "$pages")"
         while IFS= read -r page; do [ -z "$page" ] || respond <<< "$page"; done <<< "$pages"
         ;;
@@ -1161,10 +1167,8 @@ exec '{fixture}' "$@"
         (self.root / 'corrupt').touch()
         result = self.release('--publish')
         self.assert_refused(result, 'uploaded assets differ from the verified build')
-        self.assert_note(result, pending_note(1001))
-        # Its assets aren't this build's, so it may be another run's draft (a listing slow to show this run's could have
-        # named one): no draft to delete.
-        self.assertNotIn('delete it', result.stderr)
+        # The listing gave release 1001 the address gh printed, so it is this run's draft, whatever its assets hold.
+        self.assert_note(result, own_draft_note(checked=False))
         self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
@@ -1205,7 +1209,7 @@ exec '{fixture}' "$@"
         self.signal_at('draft-assets', 'TERM')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 143, result.stderr)
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, own_draft_note(checked=False))
         self.assertFalse((self.repo / 'build/release/lock').exists())
 
     def test_interrupted_while_checking_the_draft(self):
@@ -1213,7 +1217,7 @@ exec '{fixture}' "$@"
         self.signal_at('draft-assets', 'INT')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 130, result.stderr)
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, own_draft_note(checked=False))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_hung_up_while_checking_the_draft(self):
@@ -1221,7 +1225,7 @@ exec '{fixture}' "$@"
         self.signal_at('draft-assets', 'HUP')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 129, result.stderr)
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, own_draft_note(checked=False))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_hung_up_with_stderr_closed(self):
@@ -1254,19 +1258,23 @@ exec '{fixture}' "$@"
 
     def test_another_draft_for_the_tag_appears(self):
         self.simulate_verified_build()
+        # Another draft for the tag beside this run's: the listing gives only this run's the address gh printed, so the
+        # run goes on with it and leaves the other alone.
         (self.root / 'second-draft').touch()
         result = self.release('--publish')
-        self.assert_refused(result, f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 true')
-        self.assert_note(result, inspect_note(f"GitHub lists more than one draft for {TAG}, and this run can't tell which "
-                                              'one it created.'))
-        self.assertNotIn('delete that draft', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+        releases = json.loads(self.releases_json.read_text(encoding='utf-8'))
+        # 500 is v1.0.0, published before the run.
+        self.assertEqual({release['id']: release['draft'] for release in releases}, {500: False, 1001: False, 1002: True})
 
     def test_listing_shows_a_published_release_for_the_tag(self):
         self.simulate_verified_build()
         (self.root / 'published-twin').touch()
         result = self.release('--publish')
-        self.assert_refused(result, f'GitHub should list only the draft just created for {TAG}, but lists: 1001 true;1002 false')
+        self.assert_refused(result, f'GitHub lists a published release for {TAG} beside the new draft: 1001 true '
+                            f'https://github.com/amanthanvi/kycle/releases/tag/untagged-1001;1002 false '
+                            f'https://github.com/amanthanvi/kycle/releases/tag/{TAG}')
         self.assert_note(result, LISTED_PUBLIC_NOTE)
         self.assertNotIn('delete', result.stderr)
 
@@ -1314,7 +1322,7 @@ exec '{fixture}' "$@"
         (self.root / 'wrong-tag').touch()
         result = self.release('--publish')
         self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'true v9.9.9')")
-        self.assert_note(result, inspect_note("GitHub doesn't show release 1001, which this run took to be the draft it created, as a draft "
+        self.assert_note(result, inspect_note('GitHub no longer shows release 1001, the draft this run created, as a draft '
                                               f"for {TAG} (it shows 'true v9.9.9')."))
         self.assertNotIn('delete that draft', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
@@ -1325,7 +1333,7 @@ exec '{fixture}' "$@"
         result = self.release('--publish')
         self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets, {ASSETS[0]} and '
                             f'appcast.xml (GitHub lists: {ASSETS[0]}, appcast.xml, extra.txt)')
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, own_draft_note(checked=False))
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_asset_named_like_both(self):
@@ -1342,7 +1350,7 @@ exec '{fixture}' "$@"
         result = self.release('--publish')
         self.assert_refused(result, f'could not download {ASSETS[0]} from the draft for {TAG}')
         self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
-        self.assert_note(result, pending_note(1001))
+        self.assert_note(result, own_draft_note(checked=False))
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:6])
 
     def test_published_release_has_an_extra_asset(self):
@@ -1616,16 +1624,52 @@ exec '{fixture}' "$@"
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_listing_names_another_runs_draft_with_the_same_assets(self):
-        # The hash check shows that release 1001 is a draft for the tag holding exactly this build's assets, not that
-        # this run created it: here another run did, and a later check stops the run. The note says what is known.
+        # This run's draft (1002) isn't listed yet; another run's (1001), with the same assets, is. No listed draft has
+        # the address gh printed, so the run stops before reading any, and claims and deletes none.
         self.simulate_verified_build()
         (self.root / 'listed-other-draft').touch()
-        (self.root / 'later-refs').write_text(f'2\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', encoding='utf-8')
         result = self.release('--publish')
-        self.assert_refused(result, 'version must be above the latest release tag v1.2.0')
-        self.assert_note(result, own_draft_note())
+        printed = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1002'
+        listed = 'release 1001 at https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
+        self.assert_refused(result, f'could not tell which draft for {TAG} this run created: gh release create printed '
+                            f'{printed}, and GitHub lists {listed} for {TAG}')
+        self.assert_note(result, inspect_note(f'gh release create printed {printed}, and GitHub lists {listed} for {TAG}: no '
+                                              "draft has that address, so this run can't tell which draft it created."))
+        self.assertNotIn('delete it', result.stderr)
         self.assertNotIn('the draft this run created', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+
+    def test_draft_found_by_the_address_gh_printed(self):
+        # What gh release create printed must be one address, which exactly one listed draft for the tag has.
+        address = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
+        listed = f'release 1001 at {address}'
+        for printed, shown, reason in (
+                (f'{address}\n\n', None, None),
+                ('', 'nothing', 'no draft has that address'),
+                (f'{address}\r\n', f'"{address}?"', 'no draft has that address'),
+                (f'Uploading...\n{address}\n', '"Uploading...\\nhttps://github.com/amanthanvi/kycle/releases/tag/untagged-1001"',
+                 'no draft has that address'),
+                ('https://github.com/amanthanvi/kycle/releases/tag/untagged-1999\n',
+                 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1999', 'no draft has that address'),
+                (None, address, 'more than one draft has it')):
+            with self.subTest(printed=printed):
+                self.setUp()
+                self.simulate_verified_build()
+                lists = listed
+                if printed is None:
+                    (self.root / 'duplicate-address').touch()
+                    lists = f'{listed};release 1002 at {address}'
+                else:
+                    (self.root / 'create-prints').write_text(printed, encoding='utf-8')
+                result = self.release('--publish')
+                if shown is None:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    continue
+                self.assert_refused(result, f'could not tell which draft for {TAG} this run created: gh release create '
+                                    f'printed {shown}, and GitHub lists {lists} for {TAG}')
+                self.assert_note(result, inspect_note(f'gh release create printed {shown}, and GitHub lists {lists} for '
+                                                      f"{TAG}: {reason}, so this run can't tell which draft it created."))
+                self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_draft_changed_just_before_the_publish_request(self):
         # Read once more right before the request: still a draft for the tag, with the assets checked, by id and name.
