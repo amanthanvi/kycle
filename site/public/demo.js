@@ -103,7 +103,7 @@
     let returnFocus = null;
     let plainTabSeen = false;
     // During ⌥⇥ focus stays where it was, outside the window list, so the selected window is read out from here.
-    const chordLive = document.createElement("p");
+    const chordLive = document.createElement("div"); // no role, so it adds nothing to the page while empty
     chordLive.className = "sr-only";
     chordLive.setAttribute("aria-live", "polite");
     status.after(chordLive); // inside the plate: the figure's caption stays its last child
