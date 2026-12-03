@@ -36,7 +36,7 @@ class App: NSApplication {
 
     override init() {
         // An exception that escapes to the run loop must end the process through main.swift's crash path
-        // (`emergencyCleanup`, which restores the native ⌘Tab, then a crash macOS reports) instead of AppKit
+        // (the native ⌘Tab restored, then `emergencyCleanup`, then a crash macOS reports) instead of AppKit
         // logging it and carrying on with half-updated state.
         UserDefaults.standard.register(defaults: ["NSApplicationCrashOnExceptions": true])
         super.init()

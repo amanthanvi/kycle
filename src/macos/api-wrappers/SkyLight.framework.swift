@@ -118,7 +118,23 @@ private func writeNativeCommandTab(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHot
 func restoreNativeCommandTabOnExit(isCrashing: Bool) {
     let bound = isCrashing ? NativeCommandTabWrites.crashWait : NativeCommandTabWrites.quitWait
     nativeCommandTabWrites.close()
-    nativeCommandTabWrites.writeAtExit(waitingAtMost: bound) { writeNativeCommandTab(true, CGSSymbolicHotKey.allCases) }
+    nativeCommandTabWrites.writeAtExit(waitingAtMost: bound) { writeNativeCommandTab(true, allNativeHotkeys) }
+}
+
+/// Both keys, kept so that the exit path does not build the list.
+private let allNativeHotkeys = CGSSymbolicHotKey.allCases
+
+/// Initialises everything `restoreNativeCommandTabOnExit` reads, from main.swift before the crash handlers are
+/// installed: a global or a static is initialised on its first read, under a once-lock, and a crash handler, which runs
+/// on a thread stopped anywhere, must not be the one to take it.
+func prepareNativeCommandTabRestore() {
+    _ = nativeCommandTabWrites
+    _ = NativeCommandTabWrites.quitWait
+    _ = NativeCommandTabWrites.crashWait
+    _ = allNativeHotkeys
+    #if DEBUG
+    _ = BenchmarkRunner.config
+    #endif
 }
 
 /// The Kycles and AltTabs running, recorded by the quit watcher, so that a quit can be told apart
