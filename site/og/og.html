@@ -1,71 +1,82 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Kycle social card</title>
+<!-- Source of public/img/og.jpg (1200 × 630). Render it at 1200 × 630, device scale 1, dark colour scheme:
+     the card reuses the site's stylesheet, its window pictures and its app icons. -->
+<link rel="stylesheet" href="../public/styles.css">
 <style>
 @font-face { font-family: "Archivo"; src: url("../public/fonts/archivo.woff2") format("woff2"); font-weight: 400 800; font-stretch: 100% 125%; }
-* { box-sizing: border-box; } body { margin: 0; }
-.sprite { position: absolute; width: 0; height: 0; }
-.card { width: 1200px; height: 630px; position: relative; overflow: hidden; color: #fff; font-family: "Archivo", sans-serif;
-  background: radial-gradient(60% 60% at 70% 25%, rgb(184 146 242 / .45), transparent 70%), linear-gradient(180deg, #21114a 0%, #40287f 58%, #6c4dac 100%); padding: 72px 80px; }
-.ridges { position: absolute; left: 0; bottom: 0; width: 100%; height: 46%; }
-.brand { display: flex; align-items: center; gap: 16px; font-weight: 700; font-stretch: 112%; font-size: 34px; letter-spacing: -.01em; position: relative; }
-.brand img { width: 56px; height: 56px; }
-h1 { position: relative; margin: 56px 0 0; font-weight: 720; font-stretch: 114%; font-size: 74px; line-height: 1.04; letter-spacing: -.032em; max-width: 19ch; }
-.key { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.18em; vertical-align: .02em; border-radius: .18em; background: rgb(255 255 255 / .12); border: 2px solid rgb(255 255 255 / .38); border-bottom-width: 4px; }
-.key svg { width: .78em; height: .78em; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-p { position: relative; margin: 34px 0 0; font-size: 28px; color: rgb(255 255 255 / .82); }
-</style></head><body>
+body { margin: 0; background: #110d17; }
+.og-card { position: relative; width: 1200px; height: 630px; overflow: hidden; color: #fff; isolation: isolate;
+  background: radial-gradient(60% 60% at 74% 30%, rgb(184 146 242 / .42), transparent 70%), linear-gradient(180deg, #21114a 0%, #40287f 58%, #6c4dac 100%); }
+.og-card::before { content: ""; position: absolute; inset: auto 0 0 0; height: 44%; z-index: -1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 400 1640 540' preserveAspectRatio='none'%3E%3Cpath fill='%233e2a77' opacity='.85' d='M0 610c180-90 300-50 430-110s270-80 430-30 290 90 440 30 240-60 340-30v470H0Z'/%3E%3Cpath fill='%23301f64' d='M0 690c200-70 380-30 560-80s340-50 520 10 340 80 560 20v300H0Z'/%3E%3Cpath fill='%2324164f' d='M0 780c260-60 520-10 760-50s440-30 640 20 180 20 240 10v180H0Z'/%3E%3Cpath fill='%231a1039' d='M0 860c300-30 640 10 900-10s500-30 740 0v90H0Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; }
+.words { position: absolute; left: 72px; top: 60px; width: 600px; }
+.words .brand { color: #fff; font-size: 30px; gap: 14px; }
+.words .brand img { width: 48px; height: 48px; }
+.words h1 { margin: 58px 0 0; font-size: 58px; line-height: 1.14; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
+.words .key { color: #fff; background: rgb(255 255 255 / .1); border-color: rgb(255 255 255 / .45); box-shadow: none; }
+.words p { margin-top: 28px; font-size: 25px; line-height: 1.4; color: rgb(255 255 255 / .84); }
+.og-panel { position: absolute; left: 690px; top: 96px; --em: 15px; --panel: rgb(58 35 110 / .82); --panel-edge: rgb(255 255 255 / .16); --label: #f2f2f4; --ring-edge: rgb(255 255 255 / .5); --blue: #0a84ff; }
+.og-panel .switcher { position: static; margin: 0; width: 760px; max-width: none; }
+.og-panel .tiles { justify-content: flex-start; max-width: none; }
+.og-panel .thumb { --th: 8.2em; }
+</style></head>
+<body>
 <svg class="sprite" aria-hidden="true" focusable="false">
   <defs>
-    <path id="sq" d="m62 32-.01 3.539-.03 1.917-.05 1.57-.07 1.377-.091 1.248-.11 1.151-.131 1.076-.151 1.012-.171.958-.191.911-.212.869-.231.83-.252.796-.273.763-.293.732-.313.704-.334.675-.355.649-.376.623-.397.599-.418.574-.44.551-.46.528-.484.505-.505.483-.528.462-.55.439-.575.418-.599.397-.623.376-.649.355-.675.334-.704.313-.732.293-.763.273-.795.252-.831.231-.869.212-.911.191-.958.171-1.012.15-1.076.131-1.151.11-1.248.091-1.377.07-1.57.05-1.917.031L32 62l-3.539-.01-1.917-.03-1.57-.05-1.377-.07-1.248-.091-1.151-.11-1.076-.131-1.012-.151-.958-.171-.911-.191-.869-.212-.83-.231-.796-.252-.763-.273-.732-.293-.704-.313-.675-.334-.649-.355-.623-.376-.599-.397-.574-.418-.551-.44-.528-.46-.505-.484-.483-.505-.461-.528-.44-.55-.418-.575-.397-.599-.376-.623-.354-.649-.335-.675-.313-.704-.293-.732-.273-.763-.252-.795-.231-.831-.212-.869-.191-.911-.171-.958-.15-1.012-.131-1.076-.11-1.151-.091-1.248-.07-1.377-.05-1.57-.031-1.917L2 32l.01-3.539.03-1.917.05-1.57.07-1.377.091-1.248.11-1.151.131-1.076.151-1.012.171-.958.191-.911.212-.869.231-.83.252-.796.273-.763.293-.732.313-.704.335-.675.354-.649.376-.623.397-.599.418-.574.44-.551.46-.528.484-.505.505-.483.528-.461.55-.44.575-.418.599-.397.623-.376.649-.354.675-.335.704-.313.732-.293.763-.273.795-.252.831-.231.869-.212.911-.191.958-.171 1.012-.15 1.076-.131 1.151-.11 1.248-.091 1.377-.07 1.57-.05 1.917-.031L32 2l3.539.01 1.917.03 1.57.05 1.377.07 1.248.091 1.151.11 1.076.131 1.012.151.958.171.911.191.869.212.83.231.796.252.763.273.732.293.704.313.675.335.649.354.623.376.599.397.574.418.551.44.528.46.505.484.483.505.462.528.439.55.418.575.397.599.376.623.355.649.334.675.313.704.293.732.273.763.252.795.231.831.212.869.191.911.171.958.15 1.012.131 1.076.11 1.151.091 1.248.07 1.377.05 1.57.031 1.917Z"/>
-    <clipPath id="sq-clip"><use href="#sq"/></clipPath>
-    <linearGradient id="g-browser" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4fd8c4"/><stop offset="1" stop-color="#1d8bb8"/></linearGradient>
-    <linearGradient id="g-draft" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8f8bff"/><stop offset="1" stop-color="#4b46d6"/></linearGradient>
-    <linearGradient id="g-prompt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a4f5c"/><stop offset="1" stop-color="#22252d"/></linearGradient>
-    <linearGradient id="g-lens" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffc94a"/><stop offset="1" stop-color="#f08a1c"/></linearGradient>
-    <symbol id="i-browser" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="url(#g-browser)"/>
-      <path fill="none" stroke="#ffd84d" stroke-width="7" stroke-opacity=".75" transform="matrix(.9135 -.4067 .1383 .3106 32 33)" d="M-23 0a23 23 0 0 1 46 0"/>
-      <circle cx="32" cy="33" r="12.5" fill="#fff"/>
-      <path fill="none" stroke="#ffd84d" stroke-width="7" transform="matrix(.9135 -.4067 .1383 .3106 32 33)" d="M23 0a23 23 0 0 1-46 0"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
-    <symbol id="i-lists" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="#ff7759"/><rect width="64" height="32" y="32" fill="#e9485f" fill-opacity=".55"/>
-      <g fill="#fff"><circle cx="19" cy="21" r="4"/><circle cx="19" cy="32" r="4"/><circle cx="19" cy="43" r="4" fill-opacity=".55"/></g>
-      <path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="4" d="M28 21h18M28 32h18M28 43h12"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
-    <symbol id="i-draft" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="url(#g-draft)"/>
-      <rect x="17" y="14" width="30" height="36" rx="3" fill="#fff"/>
-      <path fill="none" stroke="#6a65e8" stroke-linecap="round" stroke-width="3" d="M23 24h18M23 31h18M23 38h11"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
-    <symbol id="i-prompt" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="url(#g-prompt)"/>
-      <path fill="none" stroke="#7ee08a" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5" d="m19 23 9 9-9 9"/>
-      <path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="4.5" d="M33 42h12"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
-    <symbol id="i-lens" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="url(#g-lens)"/>
-      <circle cx="32" cy="32" r="15" fill="none" stroke="#fff" stroke-width="4.5"/>
-      <circle cx="32" cy="32" r="6" fill="#fff"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
+    <clipPath id="ic"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <linearGradient id="ic-gloss" x1="0" y1="100" x2="0" y2="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g-editor" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6272f2"/><stop offset="1" stop-color="#2a2f8f"/></linearGradient>
+    <linearGradient id="g-chat" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#72e290"/><stop offset="1" stop-color="#1f9e55"/></linearGradient>
+    <linearGradient id="g-browser" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4fd8c4"/><stop offset="1" stop-color="#1d8bb8"/></linearGradient>
+    <linearGradient id="g-ledger" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd462"/><stop offset="1" stop-color="#ee8e1a"/></linearGradient>
+    <linearGradient id="g-gallery" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9e8c"/><stop offset="1" stop-color="#c2407e"/></linearGradient>
+    <linearGradient id="g-shell" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#434958"/><stop offset="1" stop-color="#14161c"/></linearGradient>
+    <linearGradient id="g-planner" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#86cbff"/><stop offset="1" stop-color="#2f6fe0"/></linearGradient>
+    <linearGradient id="g-lists" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9d7c"/><stop offset="1" stop-color="#e9474a"/></linearGradient>
+    <!-- The demo's app icons, drawn from the same geometry as the app's demo scene (src/debug/DemoSceneArt.swift). -->
+    <symbol id="a-editor" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-editor)"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#fff" stroke-width="66" d="M410 360 270 512l140 152M614 360l140 152-140 152"/><path stroke="#7fe3ff" stroke-width="54" d="m566 330-108 364"/></g><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-chat" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-chat)"/><rect x="380" y="250" width="420" height="300" rx="120" fill="#fff" fill-opacity=".5"/><rect x="214" y="380" width="500" height="340" rx="140" fill="#fff"/><path fill="#fff" d="m290 660-40 140 160-100Z"/><g fill="#23a35a"><circle cx="344" cy="550" r="36"/><circle cx="464" cy="550" r="36"/><circle cx="584" cy="550" r="36"/></g><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-browser" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-browser)"/><g transform="translate(512 530) rotate(-24.06)" fill="none" stroke="#ffd84d" stroke-width="46"><path stroke-opacity=".75" d="M-305 0a305 98 0 0 1 610 0"/><circle r="168" fill="#fff" stroke="none" transform="rotate(24.06)"/><path d="M305 0a305 98 0 0 1-610 0"/></g><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-ledger" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-ledger)"/><rect x="244" y="250" width="536" height="524" rx="64" fill="#fff"/><path fill="#2c8a5e" d="M244 378v-64a64 64 0 0 1 64-64h408a64 64 0 0 1 64 64v64Z"/><g fill="#f2c46a"><rect x="415" y="378" width="14" height="396"/><rect x="595" y="378" width="14" height="396"/><rect x="244" y="503" width="536" height="14"/><rect x="244" y="635" width="536" height="14"/></g><g fill="#2c8a5e" fill-opacity=".85"><rect x="464" y="550" width="110" height="50" rx="25"/><rect x="644" y="680" width="96" height="50" rx="25"/></g><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-gallery" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-gallery)"/><circle cx="640" cy="370" r="92" fill="#fff1c9"/><path fill="#fff" fill-opacity=".6" d="m60 830 330-360 330 360Z"/><path fill="#fff" fill-opacity=".92" d="m300 830 330-270 350 270v150H60V830Z"/><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-shell" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-shell)"/><path fill="none" stroke="#5af78e" stroke-width="66" stroke-linecap="round" stroke-linejoin="round" d="m290 372 150 140-150 140"/><rect x="500" y="616" width="240" height="60" rx="30" fill="#fff"/><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-planner" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-planner)"/><rect x="236" y="290" width="552" height="474" rx="72" fill="#fff"/><path fill="#ff6b5b" d="M236 422v-60a72 72 0 0 1 72-72h408a72 72 0 0 1 72 72v60Z"/><g fill="#1e3f8f"><rect x="358" y="236" width="44" height="116" rx="22"/><rect x="622" y="236" width="44" height="116" rx="22"/></g><g fill="#c9d6ea"><circle cx="380" cy="504" r="30"/><circle cx="512" cy="504" r="30"/><circle cx="644" cy="504" r="30"/><circle cx="380" cy="598" r="30"/><circle cx="512" cy="598" r="30"/><circle cx="380" cy="692" r="30"/><circle cx="512" cy="692" r="30"/><circle cx="644" cy="692" r="30"/></g><circle cx="644" cy="598" r="30" fill="#ff6b5b"/><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-lists" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-lists)"/><g fill="#fff"><circle cx="316" cy="330" r="62"/><circle cx="316" cy="512" r="62"/><rect x="420" y="300" width="340" height="60" rx="30" fill-opacity=".95"/><rect x="420" y="482" width="290" height="60" rx="30" fill-opacity=".95"/><rect x="420" y="664" width="240" height="60" rx="30" fill-opacity=".7"/></g><circle cx="316" cy="694" r="52" fill="none" stroke="#fff" stroke-width="18"/><path fill="none" stroke="#eb5a4e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="m287.2 331.3 21.1 19.2 38.4-42.2M287.2 513.3l21.1 19.2 38.4-42.2"/><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
     <symbol id="k-option" viewBox="0 0 24 24"><path d="M3 6.5h5.5l7 11H21M14 6.5h7"/></symbol>
     <symbol id="k-tab" viewBox="0 0 24 24"><path d="M3 12h16M13.5 6.5 19 12l-5.5 5.5M21 5.5v13"/></symbol>
+    <symbol id="k-command" viewBox="0 0 24 24"><path d="M9 6.5v11M15 6.5v11M6.5 9h11M6.5 15h11M9 6.5A2.5 2.5 0 1 0 6.5 9M15 6.5a2.5 2.5 0 1 1 2.5 2.5M15 17.5a2.5 2.5 0 1 0 2.5-2.5M9 17.5a2.5 2.5 0 1 1-2.5-2.5"/></symbol>
     <symbol id="k-shift" viewBox="0 0 24 24"><path d="M12 3.5 3.5 12.5H8V20h8v-7.5h4.5Z"/></symbol>
-    <symbol id="k-escape" viewBox="0 0 24 24"><path d="M10.2 5.3A8 8 0 1 1 5.3 10.2M3.5 3.5l7 7M3.5 3.5h5M3.5 3.5v5"/></symbol>
     <symbol id="k-return" viewBox="0 0 24 24"><path d="M19.5 5v7.5h-14M10 8l-4.5 4.5L10 17"/></symbol>
-    <symbol id="k-arrows" viewBox="0 0 24 24"><path d="M12 3.5v17M12 3.5 8.5 7M12 3.5 15.5 7M12 20.5 8.5 17M12 20.5l3.5-3.5M3.5 12h17M3.5 12 7 8.5M3.5 12 7 15.5M20.5 12 17 8.5M20.5 12 17 15.5"/></symbol>
+    <symbol id="k-up" viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5l5.5 5.5"/></symbol>
+    <symbol id="k-down" viewBox="0 0 24 24"><path d="M12 5.5v13M6.5 13l5.5 5.5 5.5-5.5"/></symbol>
+    <symbol id="k-left" viewBox="0 0 24 24"><path d="M18.5 12h-13M11 6.5 5.5 12l5.5 5.5"/></symbol>
+    <symbol id="k-right" viewBox="0 0 24 24"><path d="M5.5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
     <symbol id="i-download" viewBox="0 0 20 20"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 16.5h12"/></symbol>
+    <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 12.5v-10M6 6.5l4-4 4 4M6.5 9H4.5v8.5h11V9h-2"/></symbol>
     <symbol id="i-external" viewBox="0 0 20 20"><path d="M8 4.5H4.5v11h11V12M11 4h5v5M16 4l-7 7"/></symbol>
   </defs>
 </svg>
-<div class="card">
-<svg class="ridges" viewBox="0 400 1640 540" preserveAspectRatio="none" aria-hidden="true"><path fill="#3e2a77" opacity=".85" d="M0 610c180-90 300-50 430-110s270-80 430-30 290 90 440 30 240-60 340-30v470H0Z"/><path fill="#301f64" d="M0 690c200-70 380-30 560-80s340-50 520 10 340 80 560 20v300H0Z"/><path fill="#24164f" d="M0 780c260-60 520-10 760-50s440-30 640 20 180 20 240 10v180H0Z"/><path fill="#1a1039" d="M0 860c300-30 640 10 900-10s500-30 740 0v90H0Z"/></svg>
-<div class="brand"><img src="../public/img/icon.svg" alt="">Kycle</div>
-<h1>Hold <span class="key"><svg><use href="#k-option"/></svg></span> and press <span class="key"><svg><use href="#k-tab"/></svg></span> to see every window on your Mac.</h1>
-<p>A free, open-source window switcher for macOS</p>
-</div></body></html>
+<div class="og-card">
+  <div class="words">
+    <div class="brand"><img src="../public/img/icon.svg" alt=""><span>Kycle</span></div>
+    <h1><span class="nw">Hold <kbd class="key key-xl"><svg aria-hidden="true"><use href="#k-option"/></svg></kbd></span> and <span class="nw">press <kbd class="key key-xl"><svg aria-hidden="true"><use href="#k-tab"/></svg></kbd></span> to see your open windows.</h1>
+    <p>A free, open-source window switcher for&nbsp;macOS</p>
+  </div>
+  <div class="og-panel">
+    <div class="switcher" data-style="thumbnails" data-accent="blue">
+      <ul class="tiles">
+        <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#a-editor"/></svg><span class="tile-title">router.swift — harbor</span></div><div class="thumb"><img src="../public/img/win/router.webp" width="708" height="446" alt=""></div></li>
+        <li class="tile is-selected"><div class="tile-head"><svg class="app-icon"><use href="#a-chat"/></svg><span class="tile-title">#launch — Harbor team</span></div><div class="thumb"><img src="../public/img/win/launch-chat.webp" width="629" height="446" alt=""></div></li>
+        <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#a-browser"/></svg><span class="tile-title">Launch checklist – Team wiki</span></div><div class="thumb"><img src="../public/img/win/checklist.webp" width="708" height="446" alt=""></div></li>
+        <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#a-gallery"/></svg><span class="tile-title">Lakeside at dawn</span></div><div class="thumb"><img src="../public/img/win/lakeside.webp" width="359" height="446" alt=""></div></li>
+        <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#a-shell"/></svg><span class="tile-title">harbor — zsh — 100×30</span></div><div class="thumb"><img src="../public/img/win/zsh.webp" width="687" height="446" alt=""></div></li>
+        <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#a-planner"/></svg><span class="tile-title">June 2027</span></div><div class="thumb"><img src="../public/img/win/june.webp" width="633" height="446" alt=""></div></li>
+        <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#a-ledger"/></svg><span class="tile-title">Launch budget 2027</span></div><div class="thumb"><img src="../public/img/win/budget.webp" width="709" height="446" alt=""></div></li>
+        <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#a-lists"/></svg><span class="tile-title">Launch day</span></div><div class="thumb"><img src="../public/img/win/launch-day.webp" width="385" height="446" alt=""></div></li>
+        <li class="tile"><div class="tile-head"><svg class="app-icon"><use href="#a-gallery"/></svg><span class="tile-title">Coastline trip</span></div><div class="thumb"><img src="../public/img/win/coastline.webp" width="721" height="446" alt=""></div></li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body></html>
