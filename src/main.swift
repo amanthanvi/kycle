@@ -13,8 +13,8 @@ if let command = CliClient.detectCommand() {
 
 // The crash handlers below run on the thread that faulted, which may have stopped anywhere, even inside the one-time
 // initialisation of a global or a static: Swift runs it on the first read, under a once-lock the interrupted thread
-// then holds, so a handler that read one first would wait there before any bound applies. Everything the restore
-// reads is initialised here, before any handler is installed.
+// then holds, so a handler that read one first would wait there before any bound applies. What the restore executes
+// for the first time, not only what it reads, runs here once, before any handler is installed.
 prepareNativeCommandTabRestore()
 
 // - SIGTRAP, SIGILL: if the app crashes in swift code (e.g. unexpected nil object), the runtime traps: `brk` on

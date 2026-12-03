@@ -99,13 +99,14 @@ func setNativeCommandTabEnabled(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey
     nativeCommandTabWrites.enqueue { writeNativeCommandTab(isEnabled, hotkeys) }
 }
 
-private func writeNativeCommandTab(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey]) {
+/// `writing: false` runs everything but the WindowServer calls (`prepareNativeCommandTabRestore`).
+private func writeNativeCommandTab(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey], writing: Bool = true) {
     #if DEBUG
     // A benchmark instance binds no shortcut, and this setting is shared by the whole login session: turning it
     // back on at each quit would hand command+tab to the Dock while the Kycle being used still claims it.
     guard BenchmarkRunner.config == nil else { return }
     #endif
-    for hotkey in hotkeys {
+    for hotkey in hotkeys where writing {
         CGSSetSymbolicHotKeyEnabled(hotkey.rawValue, isEnabled)
     }
 }
@@ -132,17 +133,16 @@ func endNativeCommandTabWritesWithoutRestoring() {
 /// Both keys, kept so that the exit path does not build the list.
 private let allNativeHotkeys = CGSSymbolicHotKey.allCases
 
-/// Initialises everything `restoreNativeCommandTabOnExit` reads, from main.swift before the crash handlers are
-/// installed: a global or a static is initialised on its first read, under a once-lock, and a crash handler, which runs
-/// on a thread stopped anywhere, must not be the one to take it.
+/// Runs, from main.swift before the crash handlers are installed, what `restoreNativeCommandTabOnExit` executes for the
+/// first time, not only what it reads. A global or a static is initialised on its first read, under a once-lock; in a
+/// Debug build (`-Onone`) the loop over the keys instantiates its iterator's type metadata on its first run, which
+/// allocates. A crash handler, which runs on a thread stopped anywhere, must not be the one to do either. So this reads
+/// the bounds and runs the restore's own path, without closing the gate, waiting or calling WindowServer, which reads
+/// the gate, the list of keys and the benchmark flag.
 func prepareNativeCommandTabRestore() {
-    _ = nativeCommandTabWrites
     _ = NativeCommandTabWrites.quitWait
     _ = NativeCommandTabWrites.crashWait
-    _ = allNativeHotkeys
-    #if DEBUG
-    _ = BenchmarkRunner.config
-    #endif
+    nativeCommandTabWrites.writeAtExit(waitingAtMost: 0) { writeNativeCommandTab(true, allNativeHotkeys, writing: false) }
 }
 
 /// The Kycles and AltTabs running, recorded by the quit watcher, so that a quit can be told apart
