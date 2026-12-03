@@ -142,7 +142,8 @@ Restrained: tinted neutrals plus one spot ink, and a single committed field (the
   is clear glass (about 20% tint), as in the app.
 - **Ring**: the macOS accent (blue #007aff light, #0a84ff dark, purple, orange, Graphite as a grey), as
   the app draws it, plus a 1px companion edge (dark on light glass, light on dark glass, both on clear
-  glass) so the selection reads at 3:1 or more on any backdrop.
+  glass) so the selection reads at 3:1 or more on any backdrop. On clear glass the dark edge is at 90%, so
+  over the artwork one of the two edges holds 3:1 at every point sampled.
 
 ### Named Rules
 **One spot ink.** Violet appears only where something is chosen, focused or lit, and in the plate.

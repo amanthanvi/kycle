@@ -457,8 +457,9 @@ html:not(.js):has(body > footer) .demo-bar + .caption { animation: flush 0s 1.5s
 
 /* App Icons: clear glass; the selected window's title sits under its icon. */
 .switcher[data-style="app-icons"] { background: var(--panel-icons); }
-/* Clear glass can sit over anything, so its ring gets a light and a dark edge. */
-[data-style="app-icons"] .tile.is-selected { box-shadow: 0 0 0 1px rgb(20 10 46 / 0.65), 0 0 0 2px rgb(255 255 255 / 0.75); }
+/* Clear glass can sit over anything, so its ring gets a dark and a light edge, and wherever it sits one of the two
+   holds 3:1 against what is behind it. */
+[data-style="app-icons"] .tile.is-selected { box-shadow: 0 0 0 1px rgb(20 10 46 / 0.9), 0 0 0 2px rgb(255 255 255 / 0.75); }
 /* Each row of icons has a lane under it for the selected window's title, as in the app. */
 [data-style="app-icons"] .tiles { max-width: 58em; row-gap: 1.7em; padding-bottom: 1.7em; }
 [data-style="app-icons"] .tile { padding: 0.42em; }
