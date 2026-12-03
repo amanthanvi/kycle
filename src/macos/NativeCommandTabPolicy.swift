@@ -49,7 +49,7 @@ enum NativeCommandTabPolicy {
 }
 
 /// The identifiers of the running apps whose quit may call for a re-apply (Kycles and AltTab), read while each runs. An
-/// app that has quit reports no identifier unless it was read while it was alive (macOS 27.2: `bundleIdentifier` is nil
+/// app that has quit reports no identifier unless it was read while it was alive (macOS 27.2.1: `bundleIdentifier` is nil
 /// on the object the quit notification carries), and nothing else in Kycle reads it before app discovery, which waits
 /// for the permissions. So the quit watcher records each app as it appears and looks a quit up here by object, as
 /// `Applications.removeRunningApplications` matches quits. An app that quits before its identifier was read is unknown.

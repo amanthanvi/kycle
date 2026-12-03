@@ -168,7 +168,8 @@ These do IPC and are allowed to block: nothing the user is mid-gesture for waits
   setting made while running (at launch, a shortcut changed in Settings, the re-apply after AltTab or another
   Kycle quits) is computed on main and made on one serial queue (`NativeCommandTabWrites`), which keeps them
   in the order main asked for them. The re-apply's LaunchServices reads run off main before it. The exit paths
-  write on their own thread.
+  write on the thread they run on: a quit (`applicationWillTerminate`) on the main thread, TERM, INT and HUP
+  on the signal queue, a crash on the thread that crashed.
 - `UserDefaults` (cfprefsd). Reads go through `CachedUserDefaults`; there is no `synchronize()` in the tree.
 - `LiquidGlass.canUsePrivateLook` — a `static let` that instantiates `NSGlassEffectView()`. First touched at
   launch through `TilesPanel.init` → `TilesView.initialize`, so the cost is pre-paid, not paid mid-gesture.
