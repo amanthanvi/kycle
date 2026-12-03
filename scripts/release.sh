@@ -110,8 +110,8 @@ first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' 
 # it shows, except under vendor/: nothing compiles them and Xcode's copy of a folder reference leaves them
 # out, but cp -R doesn't.
 # Not covered: a filter named by the tracked .gitattributes and defined in local config (Kycle's names only
-# a diff driver, which status doesn't use), an fsmonitor hook that leaves changes out, and what the build
-# reads from outside the checkout.
+# a diff driver, which status doesn't use), git's system-wide attributes file, an fsmonitor hook that leaves
+# changes out, and what the build reads from outside the checkout.
 require_no_hidden_build_inputs() {
     local hidden attributes
     # ls-files -v tags an assume-unchanged file with a lowercase letter and a skip-worktree one with S.
