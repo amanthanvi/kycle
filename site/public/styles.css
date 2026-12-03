@@ -28,6 +28,8 @@
   /* The demo switcher's material: lavender glass over the dusk, as the app's light captures show it. */
   --panel: rgb(230 208 255 / 0.86);
   --panel-icons: rgb(236 226 255 / 0.2);
+  --chip: rgb(255 255 255 / 0.92);
+  --chip-ink: #1d1d1f;
   --panel-edge: rgb(255 255 255 / 0.55);
   --label: #1d1d1f;
   --ring-edge: rgb(29 14 66 / 0.6);
@@ -66,6 +68,8 @@
 
     --panel: rgb(58 35 110 / 0.8);
     --panel-icons: rgb(24 12 52 / 0.24);
+    --chip: rgb(26 20 38 / 0.92);
+    --chip-ink: #f2f2f4;
     --panel-edge: rgb(255 255 255 / 0.16);
     --label: #f2f2f4;
     --ring-edge: rgb(255 255 255 / 0.5);
@@ -203,8 +207,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .plate {
   --em: 13px;
   --pt: 0.19px;
-  --bar: 3.75rem; /* the status line; tall enough for the capsule at its right end */
-  position: relative; height: 28rem;
+  --bar: 3.75rem; /* the status line, with the capsule at its right end 10px from the edges */
+  --plate-h: 28rem;
+  position: relative; height: var(--plate-h);
   display: flex; flex-direction: column;
   border-radius: 18px; overflow: hidden; isolation: isolate;
   background:
@@ -226,7 +231,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .js .plate:not(.is-ready) .stage { opacity: 0; }
 
 /* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
-@supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); height: clamp(27rem, 40cqi, 29rem); } }
+@supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); --plate-h: clamp(27rem, 40cqi, 29rem); } }
 
 /* The desktop: the same twelve windows as the switcher, at their own sizes (points × --pt). */
 .desk { position: absolute; inset: 0; }
@@ -257,7 +262,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .dwin[data-win="book-club"]   { --h: 780;  --x: 86.8%; --y: 6.5%; }
 .dwin[data-win="coastline"]   { --h: 860;  --x: 71.2%; --y: 62.9%; }
 /* Plates from 601 to 979px keep the 0.17 floor, so the windows are arranged for that width instead. */
-@container demo (min-width: 601px) and (max-width: 979px) {
+@container demo (600px < width < 980px) {
   .dwin[data-win="router"]      { --x: 2%;  --y: 10%; }
   .dwin[data-win="launch-chat"] { --x: 66%; --y: 30%; }
   .dwin[data-win="checklist"]   { --x: 57%; --y: 8%; }
@@ -277,15 +282,22 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Covers the desktop and the status line while the switcher is closed: a click anywhere on them opens the
    switcher. The capsule sits at the right end of the status line, so it never covers a window; the status
    text keeps clear of it. */
-.desk-hit { position: absolute; inset: calc(-1 * var(--bar)) 0 0; z-index: 30; display: grid; place-items: start end; border: 0; padding: calc((var(--bar) - 3rem) / 2) 1.25rem 0 0; margin: 0; background: transparent; color: #fff; cursor: pointer; }
-.plate[data-state="closed"] .demo-status { padding-right: calc(1.25rem + 9.5rem + 1rem); }
-@media (hover: none) and (pointer: coarse) { .plate[data-state="closed"] .demo-status { padding-right: calc(1.25rem + 14.25rem + 1rem); } }
+.desk-hit { --pill-h: 2.5rem; --inset: calc((var(--bar) - var(--pill-h)) / 2); position: absolute; inset: calc(-1 * var(--bar)) 0 0; z-index: 30; display: grid; place-items: start end; border: 0; padding: var(--inset) var(--inset) 0 0; margin: 0; background: transparent; color: #fff; cursor: pointer; }
+.plate[data-state="closed"] .demo-status { padding-right: calc(0.625rem + 9rem + 1rem); }
+/* Touch screens keep the 48px capsule; the bar grows so its insets stay equal (12px). */
+@media (hover: none) and (pointer: coarse) {
+  .plate { --bar: 4.5rem; }
+  .desk-hit { --pill-h: 3rem; }
+  .desk-hit .pill { font-size: 1rem; gap: 0.7rem; padding: 0 1.4rem 0 0.8rem; }
+  .desk-hit .pill .key { font-size: 0.92rem; }
+  .plate[data-state="closed"] .demo-status { padding-right: calc(0.75rem + 14.25rem + 1rem); }
+}
 /* A dark, translucent capsule like a macOS HUD: white text stays above 4.5:1 over the lightest window behind it. */
-.pill { display: inline-flex; align-items: center; gap: 0.7rem; height: 3rem; padding: 0 1.4rem 0 0.8rem; border-radius: 999px; background: rgb(20 11 40 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); font: 500 1rem/1 "Archivo", system-ui, sans-serif; letter-spacing: 0.005em; transition: background-color 150ms ease; }
+.pill { display: inline-flex; align-items: center; gap: 0.6rem; height: var(--pill-h); padding: 0 1.1rem 0 0.6rem; border-radius: 999px; background: rgb(20 11 40 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); font: 500 0.9375rem/1 "Archivo", system-ui, sans-serif; letter-spacing: 0.005em; transition: background-color 150ms ease; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .pill { background: rgb(20 11 40 / 0.7); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); } }
 .pill-keys { display: inline-flex; gap: 0.25rem; }
 .pill-keys[hidden] { display: none; }
-.pill .key { font-size: 0.92rem; color: #fff; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.5); box-shadow: none; }
+.pill .key { font-size: 0.85rem; color: #fff; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.5); box-shadow: none; }
 @media (hover: hover) { .desk-hit:hover .pill { background: rgb(20 11 40 / 0.86); } }
 .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; }
 .desk-hit[hidden] { display: none; }
@@ -342,23 +354,28 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Thumbnails */
 [data-style="thumbnails"] .tile { padding: 0.5em; }
 [data-style="thumbnails"] .tile-head { margin-bottom: 0.38em; }
-.thumb { height: var(--th, 6.6em); }
+/* Thumbnails are as tall as three rows allow in the stage under the status line, with 10px to spare above
+   and below the panel (three rows of tile padding, title and gap: 8.19em; the panel's padding: 1.7em). */
+.thumb { --th: min(6.6em, calc((var(--plate-h) - var(--bar) - 1.25rem - 9.89em) / 3)); height: var(--th); }
 .thumb img { height: 100%; width: auto; max-width: none; margin-inline: auto; border-radius: 0.3em; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 0.12em 0.4em rgb(0 0 0 / 0.18); }
 
 /* App Icons: clear glass; the selected window's title sits under its icon. */
-.switcher[data-style="app-icons"] { background: var(--panel-icons); padding-bottom: 2.2em; }
+.switcher[data-style="app-icons"] { background: var(--panel-icons); }
 /* Clear glass can sit over anything, so its ring gets a light and a dark edge. */
 [data-style="app-icons"] .tile.is-selected { box-shadow: 0 0 0 1px rgb(20 10 46 / 0.65), 0 0 0 2px rgb(255 255 255 / 0.75); }
-[data-style="app-icons"] .tiles { max-width: 58em; }
+/* Each row of icons has a lane under it for the selected window's title, as in the app. */
+[data-style="app-icons"] .tiles { max-width: 58em; row-gap: 1.7em; padding-bottom: 1.7em; }
 [data-style="app-icons"] .tile { padding: 0.42em; }
 [data-style="app-icons"] .tile-title, [data-style="app-icons"] .thumb { display: none; }
 [data-style="app-icons"] .app-icon { width: 5.2em; height: 5.2em; }
-.icons-title { display: none; position: absolute; margin: 0; white-space: nowrap; font-size: 0.95em; font-weight: 600; line-height: 1.3; text-shadow: 0 0 0.35em var(--panel); pointer-events: none; }
+/* The glass is clear, so the title gets its own backing: 4.5:1 or more whatever is behind it. */
+.icons-title { display: none; position: absolute; margin: 0; padding: 0.1em 0.5em; border-radius: 0.4em; white-space: nowrap; font-size: 0.95em; font-weight: 600; line-height: 1.3; color: var(--chip-ink); background: var(--chip); pointer-events: none; }
 [data-style="app-icons"] .icons-title { display: block; }
 
 /* Titles */
 [data-style="titles"] .tiles { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: 31em; max-width: 100%; }
-[data-style="titles"] .tile { padding: 0.36em 0.6em; border-radius: 0.62em; }
+/* Twelve rows fit the stage with 10px to spare: the rows give up padding before the panel grows past it. */
+[data-style="titles"] .tile { padding: min(0.36em, calc(((var(--plate-h) - var(--bar) - 1.25rem - 1.7em) / 12 - 1.7em) / 2)) 0.6em; border-radius: 0.62em; }
 [data-style="titles"] .thumb { display: none; }
 [data-style="titles"] .app-icon { width: 1.7em; height: 1.7em; }
 [data-style="titles"] .tile-head { gap: 0.55em; }
@@ -366,9 +383,18 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 [data-style="titles"] .tile.is-selected { --ring: 0.14em; background: rgb(0 122 255 / 0.08); }
 @supports (color: color-mix(in srgb, red, blue)) { [data-style="titles"] .tile.is-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); } }
 
+/* Plates from 601 to 720px: twelve thumbnails would need four rows, so the switcher lists the four windows a
+   phone lists, two by two, as large as the stage allows. */
+@container demo (600px < width <= 720px) {
+  .tile:not([data-phone]) { display: none; }
+  [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; }
+  .thumb { --th: calc((var(--plate-h) - var(--bar) - 1.25rem - 7.16em) / 2); }
+  [data-style="titles"] .tile { padding-block: 0.36em; }
+}
+
 /* Narrow plates: fewer, larger windows, titles at 12px or more. */
 @container demo (max-width: 600px) {
-  .plate { --em: 12px; --pt: max(0.135px, 0.03cqi); height: 27rem; border-radius: 14px; }
+  .plate { --em: 12px; --pt: max(0.135px, 0.03cqi); --plate-h: 27rem; border-radius: 14px; }
   /* The capsule centred just under the status line, above the windows a phone can switch to. */
   .plate { --bar: 3.6rem; }
   .desk-hit { inset: 0; place-items: start center; padding: 0.5rem 0 0; }
@@ -377,7 +403,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .tile:not([data-phone]) { display: none; }
   [data-style="thumbnails"] .tiles { max-width: none; width: calc(100cqi - 2.1rem); }
   [data-style="thumbnails"] .tile { padding: 0.42em; }
-  .thumb { --th: calc((100cqi - 2.1rem - 4 * 0.84em) / 3.12); }
+  .thumb { --th: min(calc((100cqi - 2.1rem - 4 * 0.84em) / 3.12), calc((var(--plate-h) - var(--bar) - 1.25rem - 6.24em) / 2)); }
   [data-style="app-icons"] .app-icon { width: 4.2em; height: 4.2em; }
   [data-style="titles"] .tiles { width: calc(100cqi - 3rem); }
   [data-style="titles"] .tile { padding: 0.55em 0.65em; }
@@ -401,7 +427,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* Without container queries, phones get the same four windows by viewport width. */
 @supports not (width: 1cqi) {
   @media (max-width: 640px) {
-    .plate { --pt: 0.135px; --bar: 3.6rem; height: 27rem; }
+    .plate { --pt: 0.135px; --bar: 3.6rem; --plate-h: 27rem; }
     .desk-hit { inset: 0; place-items: start center; padding: 0.5rem 0 0; }
     .demo-status, .plate[data-state="closed"] .demo-status { padding: 0 1rem; font-size: 0.875rem; }
     .tile:not([data-phone]) { display: none; }

@@ -119,7 +119,9 @@
       const pad = parseFloat(getComputedStyle(panel).fontSize) * 0.9;
       const left = Math.min(Math.max(r.left - p.left + r.width / 2 - w / 2, pad), p.width - pad - w);
       iconsTitle.style.left = `${left}px`;
-      iconsTitle.style.top = `${r.bottom - p.top + 2}px`;
+      // Centred in the lane under the selected icon's row.
+      const lane = parseFloat(getComputedStyle(list).rowGap) || 0;
+      iconsTitle.style.top = `${r.bottom - p.top + Math.max(2, (lane - iconsTitle.offsetHeight) / 2)}px`;
     };
 
     const select = (tile) => {

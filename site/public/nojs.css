@@ -4,9 +4,9 @@
 .js-only, .kbd-only { display: none !important; }
 .nojs-only { display: inline; }
 
-/* Phones show four of the twelve tiles, and the selected one is not among them, so the ring moves to the
-   second tile shown: Kycle opens on the window after the front one. */
-@container demo (max-width: 600px) {
+/* Plates up to 720px wide show four of the twelve tiles, and the selected one is not among them, so the ring
+   moves to the second tile shown: Kycle opens on the window after the front one. */
+@container demo (max-width: 720px) {
   .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
   @media (forced-colors: active) { .plate #t-budget { outline-color: Highlight; box-shadow: none; } }
 }
