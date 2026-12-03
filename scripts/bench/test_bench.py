@@ -60,6 +60,14 @@ class BenchTests(unittest.TestCase):
         m = lambda: {"metrics": {"visibleTiles": {"median": 10, "p95": 10}, "loadAverage": {"median": 3, "p95": 4}}, "digests": {}}
         self.assertEqual(bench.compare({"s": {"a": m(), "b": m()}}, ["a", "b"])["s"]["b"], {"sameLayout": {}})
 
+    def test_compare_reports_a_digest_missing_on_either_side(self):
+        m = lambda digests: {"metrics": {}, "digests": digests}
+        base = m({"digestSummon": ["x"], "digestSearch": ["y"]})
+        candidate = m({"digestSummon": ["x"], "digestNavigation": ["z"]})
+        c = bench.compare({"s": {"a": base, "b": candidate}}, ["a", "b"])["s"]["b"]
+        self.assertEqual(c["sameLayout"], {"digestSummon": True, "digestSearch": False, "digestNavigation": False})
+        self.assertEqual(c["missingDigests"], {"base": ["digestNavigation"], "candidate": ["digestSearch"]})
+
     def test_source_note_sits_beside_the_bundle(self):
         self.assertEqual(bench.source_note("/x/build/bench/base.app"), "/x/build/bench/base.source.txt")
 

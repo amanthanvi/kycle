@@ -163,7 +163,11 @@ final class BenchmarkSuite {
         let selected = SwitcherSession.current?.selectedIndex
         let t = BenchmarkProbe.now
         App.cycleSelection(.leading)
-        if SwitcherSession.current?.selectedIndex == selected { timeouts["navigationDidNotMove", default: 0] += 1 }
+        guard BenchmarkNavigation.isTimed(selectionBefore: selected, after: SwitcherSession.current?.selectedIndex) else {
+            timeouts["navigationDidNotMove", default: 0] += 1
+            DispatchQueue.main.async { self.navigate(remaining - 1, then) }
+            return
+        }
         waitFor("navigation", since: t, until: { true }) {
             DispatchQueue.main.async { self.navigate(remaining - 1, then) }
         }

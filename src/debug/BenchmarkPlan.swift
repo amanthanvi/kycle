@@ -75,6 +75,15 @@ struct BenchmarkSuiteOptions: Equatable {
     }
 }
 
+/// A navigation step is timed only when it moved the selection. One that left it in place (a single window, or the
+/// switcher gone) repaints nothing, so the next commit is unrelated to it; the suite counts it as
+/// `navigationDidNotMove` instead.
+enum BenchmarkNavigation {
+    static func isTimed(selectionBefore: Int?, after: Int?) -> Bool {
+        after != nil && after != selectionBefore
+    }
+}
+
 /// The synthetic window set, as plain data: the same count always yields the same apps, titles, sizes
 /// and focus order, so two builds are compared on identical input whatever is open on the Mac.
 struct BenchmarkFixturePlan: Equatable {

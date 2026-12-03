@@ -61,8 +61,9 @@ display refresh, which adds up to one refresh interval no code in the app can sh
 
 Warm samples are pooled across rounds; one-per-run values (`cold.*`, launch, idle, footprint) become one
 sample per run. Sanity counters sit next to them: `visibleTiles`, `windowsInModel`, `searchResults`,
-`staleTiles`, and `timeouts` (a step that did not finish within 5s, a navigation that did not move,
-`screenUnavailable` for a summon made while the screen was locked or the display asleep, which stops captures,
+`staleTiles`, and `timeouts` (a step that did not finish within 5s, `navigationDidNotMove` for a navigation step
+that left the selection in place and so has no `navigation` sample, `screenUnavailable` for a summon made while
+the screen was locked or the display asleep, which stops captures,
 and `stalledAt.<stage>` for a run cut off by its 3-minute deadline). A run that has any of the last two is left
 out of every statistic and counted in `discardedRuns`. A step that times out leaves no sample, so read a
 metric's median together with its `n` and the `timeouts` beside it: a build that times out more often is not
@@ -71,8 +72,9 @@ faster for it. `comparison` leaves the sanity counters out.
 Each run also fingerprints what the switcher draws on its first warm summon (`digestSummon`, then
 `digestNavigation` after the selection moves and `digestSearch` after the query): every displayed tile's window,
 frame, title text and the frames of its parts. `comparison.<scenario>.<build>.sameLayout` says whether two builds
-drew the same thing. On synthetic scenarios it is deterministic; on real windows it moves with whatever changed
-on screen between runs.
+drew the same thing, for every digest either build recorded. A digest only one build recorded is never the same,
+and `missingDigests` lists it under the build that lacks it (`base` or `candidate`). On synthetic scenarios it is
+deterministic; on real windows it moves with whatever changed on screen between runs.
 
 ## Scenarios: what is real and what is synthetic
 

@@ -38,6 +38,12 @@ iterations rejects the whole configuration, so a typo cannot silently measure th
 - Titles are distinct (each carries its 1-based position), so a search always narrows by title.
 - Sizes come from a fixed list that includes a very wide (2560×1080) and a very tall (1100×1300) window.
 
+## Navigation samples
+
+A navigation step is timed only when it moved the selection. A step that left it in place (one window, or the
+switcher gone) is counted under `timeouts.navigationDidNotMove` and leaves no `navigation` sample: nothing was
+repainted, so the next commit would time something else.
+
 ## Scenarios
 
 | Scenario | Spec |
@@ -58,3 +64,4 @@ iterations rejects the whole configuration, so a typo cannot silently measure th
 | Titles distinct | no two titles equal in a 200-window plan |
 | Sizes include extremes | a 200-window plan holds the wide and the tall size |
 | LCG reference values | the generator's first outputs match the Numerical Recipes constants |
+| Navigation timed only when it moved | a moved selection, wrapping included, is timed; one that stayed, or no selection left, is not |
