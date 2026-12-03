@@ -183,6 +183,7 @@ case "$call" in
         mkdir "$FIXTURE/uploaded"
         while IFS= read -r asset; do [ -z "$asset" ] || cp "$asset" "$FIXTURE/uploaded/"; done <<< "$assets"
         update_releases '. + [{"id": 1001, "tag_name": "v1.1.0", "draft": true}]'
+        if [ -f "$FIXTURE/head-moves-to" ]; then "$REAL_GIT" -C "$FIXTURE/repo" reset --quiet --hard "$(cat "$FIXTURE/head-moves-to")"; fi
         if [ -f "$FIXTURE/second-draft" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true}]'; fi
         if [ -f "$FIXTURE/published-twin" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'; fi
         if [ -f "$FIXTURE/extra-asset" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
@@ -668,6 +669,46 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.git('add', '--all')
         self.git('commit', '--quiet', '--allow-empty', '-m', 'Build settings')
         self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+
+    def later_commit_with_a_rename(self):
+        """Commits a renamed file after the release commit, goes back to the release commit and returns the later one,
+        for $FIXTURE/head-moves-to: what a git pull run in the checkout during the release does."""
+        (self.repo / 'notes').mkdir()
+        (self.repo / 'notes/a.txt').write_text('notes\n', encoding='utf-8')
+        self.git('add', 'notes/a.txt')
+        self.git('commit', '--quiet', '-m', 'Notes')
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.git('mv', 'notes/a.txt', 'notes/b.txt')
+        self.git('commit', '--quiet', '-m', 'Renamed notes')
+        later = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.git('reset', '--quiet', '--hard', self.commit)
+        (self.root / 'head-moves-to').write_text(later, encoding='utf-8')
+        return later
+
+    def assert_head_moved(self, result, later):
+        self.assert_refused(result, f'HEAD changed during the run, from {self.commit} to {later}: the checkout was switched, '
+                            'pulled or reset while scripts/release.sh was building or publishing. Leave the checkout alone '
+                            f'while it runs, and put HEAD back at {self.commit} to release that commit')
+        self.assertNotIn('differ', result.stderr)
+
+    def test_head_moves_during_the_build(self):
+        self.prepare_build()
+        later = self.later_commit_with_a_rename()
+        self.write_tool('xcodebuild', r'''
+while [ "$1" != -derivedDataPath ]; do shift; done
+mkdir -p "$2/Build/Products/Release/Kycle.app"
+"$REAL_GIT" -C "$FIXTURE/repo" reset --quiet --hard "$(cat "$FIXTURE/head-moves-to")"
+''')
+        self.assert_head_moved(self.release(), later)
+
+    def test_head_moves_during_the_upload(self):
+        later = self.later_commit_with_a_rename()
+        self.simulate_verified_build()
+        result = self.release('--publish')
+        self.assert_head_moved(result, later)
+        self.assert_note(result, pending_note(1001))
+        self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_committed_update_key_is_read_as_xcconfig_reads_it(self):
         # Starts with /$()/ so that removing the comment before expanding $() would leave nothing.

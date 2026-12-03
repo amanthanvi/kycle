@@ -89,7 +89,13 @@ LOCK="$RELEASE_DIR/lock"
 SIGN_UPDATE="$ROOT/vendor/Sparkle/bin/sign_update"
 
 require_clean_tree() {
-    local status hidden path
+    local head status hidden path
+    # First: once a pull, a reset or a checkout has moved HEAD, the tree differs from $COMMIT for that reason
+    # alone, and the checks below would blame the files.
+    head="$(git rev-parse --verify --quiet HEAD)" || head=""
+    [ "$head" = "$COMMIT" ] || die "HEAD changed during the run, from $COMMIT to ${head:-nothing git can read}: the checkout" \
+        "was switched, pulled or reset while scripts/release.sh was building or publishing. Leave the checkout alone" \
+        "while it runs, and put HEAD back at $COMMIT to release that commit"
     # Against the checkout's own index, which shows staged changes too. --untracked-files=all:
     # status.showUntrackedFiles=no would otherwise hide untracked files.
     status="$(git status --porcelain --untracked-files=all)" || die "could not check the working tree"
@@ -524,7 +530,6 @@ if ! xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration 
 fi
 [ -d "$APP" ] || die "build succeeded but $APP is missing"
 require_clean_tree
-[ "$(git rev-parse HEAD)" = "$COMMIT" ] || die "HEAD changed during the build"
 
 step "Checking the app's version and code signatures"
 info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
