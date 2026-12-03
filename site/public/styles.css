@@ -590,7 +590,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 
 /* Free and open source */
 .two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s7) clamp(var(--s7), 6vw, var(--s9)); align-items: start; }
-#free .two { align-items: center; }
 @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
 .note { max-width: 36rem; border: 1px solid var(--rule-2); border-radius: 14px; padding: var(--s5); background: var(--paper-2); }
 .note p { margin-top: var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
@@ -603,7 +602,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 
 /* Install */
 .install { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s7) clamp(2.5rem, 6vw, 5rem); }
-@media (min-width: 960px) { .install { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .install .perms { margin-top: 0.6rem; } }
+/* Side by side, the table's first hairline is level with the steps' first one: the heading's line box and the
+   steps' margin, less the caption's line box, its padding and half the collapsed border. */
+@media (min-width: 960px) { .install { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .install .perms { margin-top: calc(1.12 * clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem) + var(--s5) - 1.4625rem - var(--s3) - 0.5px); } }
 .steps { list-style: none; margin: var(--s5) 0 0; padding: 0; counter-reset: step; max-width: 34rem; }
 .steps li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); padding: 0.85rem 0; border-top: 1px solid var(--rule); counter-increment: step; }
 .steps li:last-child { border-bottom: 1px solid var(--rule); }
@@ -675,7 +676,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 @media (max-width: 900px) { .filters { grid-template-columns: 1fr; } }
 /* Side by side, the note goes under the intro and the list takes both rows, so no corner is left empty. */
 .filters > .aside { margin-top: var(--s2); }
-@media screen and (min-width: 901px) { .filters { grid-template-rows: auto 1fr; } .filters .filter-list { grid-column: 2; grid-row: 1 / span 2; } .filters > .aside { grid-column: 1; grid-row: 2; } }
+@media screen and (min-width: 901px) { .filters { grid-template-rows: auto 1fr; } .filters .filter-list { grid-column: 2; grid-row: 1 / span 2; } .filters > .aside { grid-column: 1; grid-row: 2; margin-top: var(--s4); padding-top: var(--s5); border-top: 1px solid var(--rule); } }
 @media (max-width: 560px) { .filter-list { grid-template-columns: 1fr; } }
 
 /* Speed */
@@ -703,7 +704,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .req-url code { color: var(--ink); overflow-wrap: break-word; min-width: 0; }
 .req-verb { font-weight: 700; font-stretch: 112%; font-size: 0.75rem; color: var(--spot-ink); border: 1px solid currentColor; border-radius: 4px; padding: 0.05em 0.4em; flex: none; }
 .req-list { margin: 0; }
-.req-list > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--s4); padding: 0.8rem var(--s5); border-top: 1px solid var(--rule); font-size: 0.9375rem; }
+.req-list > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--s4); padding: 0.8rem var(--s5); border-top: 1px solid var(--rule); font-size: 0.9375rem; }
 .req-list > div:first-child { border-top: 0; }
 .req-list dt { font-weight: 600; }
 .req-list dd { margin: 0; color: var(--ink-2); overflow-wrap: break-word; min-width: 0; }
