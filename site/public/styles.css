@@ -415,6 +415,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .tile:not([data-phone]) { display: none; }
   [data-style="thumbnails"] .tiles { max-width: none; width: calc(100cqi - 2.1rem); }
   [data-style="thumbnails"] .tile { padding: 0.42em; }
+  /* Two by two: a tile is as wide as its picture, as in the app, and a longer title ends in an ellipsis. */
+  [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+  [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .thumb { --th: min(calc((100cqi - 2.1rem - 4 * 0.84em) / 3.12), calc((var(--plate-h) - var(--bar) - 1.25rem - 6.24em) / 2)); }
   [data-style="app-icons"] .app-icon { width: 4.2em; height: 4.2em; }
   [data-style="titles"] .tiles { width: calc(100cqi - 3rem); }
@@ -445,6 +448,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
     .tile:not([data-phone]) { display: none; }
     .switcher { --em: 12px; padding: 0.55em; }
     .thumb { --th: 5.2em; }
+    [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+    [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
 }
 
