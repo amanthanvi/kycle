@@ -350,7 +350,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   the demo; any key, press or focus in the demo from the visitor stops it for good, as does a click
   anywhere in the 1.2s before it. Visibility is checked again as it starts, and if less than half the
   plate stays in view it stops where it is, without switching. With reduced motion or without JavaScript the switcher is shown open and
-  still; without JavaScript the caption calls it a picture, and the shortcut card makes no promise to
+  still (turning reduced motion on while the closed capsule has keyboard focus opens it with focus on the
+  list); without JavaScript the caption calls it a picture, and the shortcut card makes no promise to
   light up.
 
 ### Captures

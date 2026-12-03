@@ -547,7 +547,13 @@
     });
     reduceMotion.addEventListener("change", () => {
       stopIntro();
-      if (reduceMotion.matches && state === "closed") { show("pointer"); say(openLine(), false); }
+      if (reduceMotion.matches && state === "closed") {
+        // The capsule goes as the switcher opens; if it had keyboard focus, the list that opens takes it.
+        const hadFocus = document.activeElement === pill;
+        show("pointer");
+        if (hadFocus) { returnFocus = pill; list.classList.remove("is-pointer"); list.focus({ preventScroll: true }); }
+        say(openLine(), false);
+      }
     });
   }
 
