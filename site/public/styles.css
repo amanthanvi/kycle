@@ -475,6 +475,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 [data-accent="orange"] { --c: var(--orange); }
 [data-accent="graphite"] { --c: var(--graphite); }
 .caption { grid-column: 1; grid-row: 2; margin-top: var(--s3); font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); max-width: 34rem; }
+/* Where the header has no room for its Shortcuts link, the caption carries one. */
+.caption-keys { display: none; }
+@media (max-width: 860px) { .caption-keys { display: inline; } }
+.caption-keys a { color: var(--ink); white-space: nowrap; }
 .demo-bar:not([hidden]) + .caption { padding-top: 0.45rem; }
 @media (max-width: 960px) {
   .demo { grid-template-columns: minmax(0, 1fr); }
@@ -678,7 +682,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 @media (hover: none) and (pointer: coarse) {
   .kbd-only { display: none; }
   /* Links inside sentences get a 44px tall tap area without moving the lines (1.1em is Archivo's content height). */
-  p a, dd a { padding-block: max(0.8rem, calc(22px - 0.55em)); }
+  p a, dd a, .caption-keys a { padding-block: max(0.8rem, calc(22px - 0.55em)); }
   .seg button { min-height: 2.75rem; }
   .swatches button { width: 2.75rem; height: 2.75rem; }
   .swatches button::before { inset: 0.7rem; }
