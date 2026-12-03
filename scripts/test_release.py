@@ -2,6 +2,7 @@
 """Exercise release source and draft guards with local Git and a simulated GitHub."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -11,6 +12,10 @@ import unittest
 
 
 RELEASE_SCRIPT = Path(__file__).with_name('release.sh')
+# The fake gh runs the script's --jq expressions with jq, which macOS ships from version 15.
+JQ = Path('/usr/bin/jq')
+if not os.access(JQ, os.X_OK):
+    raise SystemExit(f'{JQ} is missing: these tests run the release script\'s --jq expressions with it (macOS 15 or later)')
 TAG = 'v1.1.0'
 ASSETS = ('Kycle-1.1.0.tar.xz', 'appcast.xml')
 OTHER_COMMIT = 'a' * 40
@@ -45,6 +50,7 @@ class ReleaseTests(unittest.TestCase):
             'GIT_CONFIG_GLOBAL': '/dev/null',
             'GIT_CONFIG_NOSYSTEM': '1',
             'REAL_GIT': shutil.which('git'),
+            'JQ': str(JQ),
         }
         self.write_tool('git', '''
 if [ "$1" = ls-remote ]; then
@@ -53,28 +59,30 @@ else
     exec "$REAL_GIT" "$@"
 fi
 ''')
-        # Like the real gh: `gh api` prints what its --jq expression selects, and on an HTTP error the
-        # JSON body on stdout and "gh: <message> (HTTP <status>)" on stderr. Releases GitHub has for the
-        # tag are lines "<id> <draft>" in $FIXTURE/releases.
-        self.write_tool('gh', '''
+        # Like the real gh: `gh api` runs its --jq expression over the response (here with jq itself) and prints
+        # the result, and on an HTTP error prints the JSON body on stdout and "gh: <message> (HTTP <status>)" on
+        # stderr. The releases GitHub has are $FIXTURE/releases.json; the listing returns one release per page,
+        # so only --paginate sees past the first. Release 1001's assets are the files in $FIXTURE/uploaded.
+        self.write_tool('gh', r'''
 call="$1 $2"
+method=GET endpoint= fields= header= hostname= paginate=no jq_expression=
 if [ "$1" = api ]; then
     shift
-    method=GET endpoint= fields= header=
     while [ "$#" -gt 0 ]; do
         case "$1" in
-            --hostname) [ "$2" = github.com ] || exit 1; shift 2 ;;
+            --hostname) hostname="$2"; shift 2 ;;
             --method) method="$2"; shift 2 ;;
-            --paginate) shift ;;
+            --paginate) paginate=yes; shift ;;
             # Kept with the flag: -F sends true, false and numbers as JSON values, -f always as strings.
             -f|-F) fields="$fields$1 $2
 "; shift 2 ;;
             -H) header="$2"; shift 2 ;;
-            --jq) shift 2 ;;
+            --jq) jq_expression="$2"; shift 2 ;;
             -*) echo "unexpected option $1" >&2; exit 1 ;;
             *) endpoint="${1#repos/amanthanvi/kycle/}"; [ "$endpoint" != "$1" ] || exit 1; shift ;;
         esac
     done
+    [ "$hostname" = github.com ] || { echo 'gh api without --hostname github.com' >&2; exit 1; }
     call="api $method $endpoint"
 fi
 printf '%s\n' "$call" >> "$FIXTURE/gh-calls"
@@ -83,51 +91,85 @@ http_error() {
     printf 'gh: %s (HTTP %s)\n' "$2" "$1" >&2
     exit 1
 }
+respond() {
+    if [ -n "$jq_expression" ]; then "$JQ" -r "$jq_expression"; else cat; fi
+}
+update_releases() {
+    "$JQ" "$@" "$FIXTURE/releases.json" > "$FIXTURE/releases.new" && mv "$FIXTURE/releases.new" "$FIXTURE/releases.json"
+}
+published() { "$JQ" -e 'any(.[]; .id == 1001 and .draft == false)' "$FIXTURE/releases.json" > /dev/null; }
+# Sends a signal to the release script (whose pid its lock records) when the test asked for one at this point.
+signal_at() {
+    [ -f "$FIXTURE/signal" ] && [ "$(cut -d ' ' -f 1 "$FIXTURE/signal")" = "$1" ] || return 0
+    kill "-$(cut -d ' ' -f 2 "$FIXTURE/signal")" "$(sed -n 's/^pid \([0-9]*\),.*/\1/p' "$FIXTURE/repo/build/release/lock/owner")"
+    rm "$FIXTURE/signal"
+}
 if [ -f "$FIXTURE/signed-out" ] && [ "${call%% *}" = api ]; then http_error 401 'Bad credentials'; fi
 case "$call" in
     'release create')
-        [[ " $* " == *' --draft '* ]] || exit 1
+        shift 2
+        tag="$1" repo= target= draft=no assets=
+        shift
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                --repo) repo="$2"; shift 2 ;;
+                --target) target="$2"; shift 2 ;;
+                --title|--notes-file) shift 2 ;;
+                --draft) draft=yes; shift ;;
+                -*) echo "unexpected option $1" >&2; exit 1 ;;
+                *) assets="$assets$1
+"; shift ;;
+            esac
+        done
+        if [ "$tag $repo $draft $target" != "v1.1.0 github.com/amanthanvi/kycle yes $("$REAL_GIT" -C "$FIXTURE/repo" rev-parse HEAD)" ]; then
+            echo "unexpected release create: $tag $repo $draft $target" >&2; exit 1
+        fi
         if [ -f "$FIXTURE/create-fails" ]; then echo 'HTTP 502: Bad Gateway' >&2; exit 1; fi
         mkdir "$FIXTURE/uploaded"
-        echo '1001 true' >> "$FIXTURE/releases"
-        if [ -f "$FIXTURE/second-draft" ]; then echo '1002 true' >> "$FIXTURE/releases"; fi
+        while IFS= read -r asset; do [ -z "$asset" ] || cp "$asset" "$FIXTURE/uploaded/"; done <<< "$assets"
+        update_releases '. + [{"id": 1001, "tag_name": "v1.1.0", "draft": true}]'
+        if [ -f "$FIXTURE/second-draft" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true}]'; fi
+        if [ -f "$FIXTURE/published-twin" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'; fi
         if [ -f "$FIXTURE/extra-asset" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
-        while [ "$#" -gt 2 ]; do shift; done
-        cp "$@" "$FIXTURE/uploaded/"
         ;;
     'api GET releases')
-        if [ -f "$FIXTURE/releases" ]; then cat "$FIXTURE/releases"; fi
+        pages="$("$JQ" -c '.[] | [.]' "$FIXTURE/releases.json")"
+        [ "$paginate" = yes ] || pages="$(sed -n 1p <<< "$pages")"
+        while IFS= read -r page; do [ -z "$page" ] || respond <<< "$page"; done <<< "$pages"
         ;;
     'api GET releases/1001')
-        if [ -f "$FIXTURE/offline-after-publishing" ] && [ -f "$FIXTURE/patched" ]; then
-            echo 'error connecting to api.github.com' >&2; exit 1
+        if [ -f "$FIXTURE/patched" ]; then
+            signal_at read-after-publish
+            if [ -f "$FIXTURE/offline-after-publishing" ]; then echo 'error connecting to api.github.com' >&2; exit 1; fi
         fi
-        grep -q '^1001 ' "$FIXTURE/releases" || http_error 404 'Not Found'
-        state="$(sed -n 's/^1001 //p' "$FIXTURE/releases")"
-        if [ -f "$FIXTURE/not-a-draft" ]; then state=false; fi
-        echo "$state v1.1.0"
+        "$JQ" -e 'any(.[]; .id == 1001)' "$FIXTURE/releases.json" > /dev/null || http_error 404 'Not Found'
         # Asset ids from 11 up, in byte order of the names.
-        LC_ALL=C ls "$FIXTURE/uploaded" | awk '{ print NR + 10, $0 }'
+        assets="$(LC_ALL=C ls "$FIXTURE/uploaded" | "$JQ" -R -s 'split("\n") | map(select(. != "")) | to_entries | map({id: (.key + 11), name: .value})')"
+        release="$("$JQ" --argjson assets "$assets" '.[] | select(.id == 1001) | . + {assets: $assets}' "$FIXTURE/releases.json")"
+        if [ -f "$FIXTURE/not-a-draft" ]; then release="$("$JQ" '.draft = false' <<< "$release")"; fi
+        if [ -f "$FIXTURE/wrong-tag" ]; then release="$("$JQ" '.tag_name = "v9.9.9"' <<< "$release")"; fi
+        respond <<< "$release"
         ;;
     'api GET releases/assets/'*)
         [ "$header" = 'Accept: application/octet-stream' ] || exit 1
         name="$(LC_ALL=C ls "$FIXTURE/uploaded" | sed -n "$((${endpoint##*/} - 10))p")"
         cat "$FIXTURE/uploaded/$name"
         if [ -f "$FIXTURE/corrupt" ] && [ "$name" = appcast.xml ]; then printf x; fi
-        if [ -f "$FIXTURE/replaced-after-publishing" ] && [ "$name" != appcast.xml ] && grep -q '^1001 false' "$FIXTURE/releases"; then printf x; fi
+        if [ -f "$FIXTURE/replaced-after-publishing" ] && [ "$name" != appcast.xml ] && published; then printf x; fi
         if [ -f "$FIXTURE/racing-tag" ]; then cat "$FIXTURE/racing-tag" >> "$FIXTURE/remote-refs"; fi
-        if [ -f "$FIXTURE/terminated" ]; then kill -TERM "$PPID"; fi
+        published || signal_at draft-assets
         ;;
     'api POST git/refs')
         field() { sed -n "s/^-f $1=//p" <<< "$fields"; }
-        [ -f "$FIXTURE/tag-not-created" ] || printf '%s\\t%s\\n' "$(field sha)" "$(field ref)" >> "$FIXTURE/remote-refs"
+        [ -f "$FIXTURE/tag-not-created" ] || printf '%s\t%s\n' "$(field sha)" "$(field ref)" >> "$FIXTURE/remote-refs"
         ;;
     'api PATCH releases/1001')
         for field in '-F draft=false' '-f make_latest=true' '-f tag_name=v1.1.0'; do grep -qxe "$field" <<< "$fields" || exit 1; done
         touch "$FIXTURE/patched"
         if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ]; then http_error 502 'Bad Gateway'; fi
         if [ -f "$FIXTURE/tag-vanishes" ]; then grep -v refs/tags/ "$FIXTURE/remote-refs" > "$FIXTURE/refs" && mv "$FIXTURE/refs" "$FIXTURE/remote-refs"; fi
-        [ -f "$FIXTURE/unpublished" ] || echo '1001 false' > "$FIXTURE/releases"
+        [ -f "$FIXTURE/unpublished" ] || update_releases 'map(if .id == 1001 then .draft = false else . end)'
+        signal_at publish
         # The change went through, but gh never saw the answer.
         if [ -f "$FIXTURE/publish-response-lost" ]; then echo 'net/http: timeout awaiting response headers' >&2; exit 1; fi
         ;;
@@ -136,15 +178,18 @@ esac
 ''')
         # Serves the latest published release's appcast.xml, as github.com does to anyone; refuses anything that
         # could send credentials.
-        self.write_tool('curl', '''
-printf '%s\\n' "curl $7" >> "$FIXTURE/gh-calls"
+        self.write_tool('curl', r'''
+printf '%s\n' "curl $7" >> "$FIXTURE/gh-calls"
 [ "$*" = "-q -fsSL --proto =https -o $6 https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml" ] || exit 2
-if grep -q '^1001 false' "$FIXTURE/releases" && [ ! -f "$FIXTURE/stale-latest" ]; then
+if "$JQ" -e 'any(.[]; .id == 1001 and .draft == false)' "$FIXTURE/releases.json" > /dev/null && [ ! -f "$FIXTURE/stale-latest" ]; then
     cp "$FIXTURE/uploaded/appcast.xml" "$6"
 else
     echo 'previous release' > "$6"
 fi
 ''')
+        # A release for another tag, alone on the listing's first page.
+        self.releases_json = self.root / 'releases.json'
+        self.releases_json.write_text(json.dumps([{'id': 500, 'tag_name': 'v1.0.0', 'draft': False}]))
         self.git('init', '--quiet', '--initial-branch=main')
         self.git('remote', 'add', 'origin', 'https://github.com/amanthanvi/kycle')
         self.git('add', '.')
@@ -175,6 +220,13 @@ fi
             manifest.append(f'{hashlib.sha256(content).hexdigest()}  {filename}')
         (self.out / 'publish.sha256').write_text('\n'.join(manifest) + '\n')
         (self.out / 'release-notes.md').write_text('Release notes\n')
+
+    def add_release(self, release_id, draft, tag=TAG):
+        releases = json.loads(self.releases_json.read_text())
+        self.releases_json.write_text(json.dumps(releases + [{'id': release_id, 'tag_name': tag, 'draft': draft}]))
+
+    def signal_at(self, point, signal):
+        (self.root / 'signal').write_text(f'{point} {signal}\n')
 
     def github_calls(self):
         calls = self.root / 'gh-calls'
@@ -229,6 +281,10 @@ fi
             refs.write(f'{self.commit}\trefs/tags/v1.2.0\n{self.commit}\trefs/tags/v1.10.0\n')
         self.assert_refused(self.release(version='1.3.0'), 'version must be above the latest release tag v1.10.0')
 
+    def test_newer_tag_only_in_this_clone(self):
+        self.git('tag', 'v1.2.0')
+        self.assert_refused(self.release('--publish'), 'version must be above the latest release tag v1.2.0')
+
     def test_tag_with_a_part_too_long_to_compare_is_ignored(self):
         # 18446744073709551617 is 2**64 + 1, which bash arithmetic reads as 1: compared, this tag would pass for
         # v1.1.0 and refuse the release.
@@ -272,7 +328,7 @@ fi
 
     def test_terminated_while_checking_the_draft(self):
         self.simulate_verified_build()
-        (self.root / 'terminated').touch()
+        self.signal_at('draft-assets', 'TERM')
         result = self.release('--publish')
         self.assertEqual(result.returncode, 143, result.stderr)
         self.assertIn(DRAFT_LEFT, result.stderr)
@@ -287,19 +343,26 @@ fi
 
     def test_leftover_draft(self):
         self.simulate_verified_build()
-        (self.root / 'releases').write_text('900 true\n')
+        self.add_release(900, draft=True)
         self.assert_refused(self.release('--publish'), f'GitHub already has a draft for {TAG}')
         self.assertEqual(self.github_calls(), ['api GET releases'])
 
     def test_release_already_public(self):
         self.simulate_verified_build()
-        (self.root / 'releases').write_text('900 false\n901 true\n')
+        self.add_release(900, draft=False)
+        self.add_release(901, draft=True)
         self.assert_refused(self.release('--publish'), f'GitHub already has a published release {TAG}; leave it in place')
         self.assertEqual(self.github_calls(), ['api GET releases'])
 
     def test_uploaded_release_is_not_a_draft(self):
         self.simulate_verified_build()
         (self.root / 'not-a-draft').touch()
+        self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+
+    def test_draft_shows_another_tag(self):
+        self.simulate_verified_build()
+        (self.root / 'wrong-tag').touch()
         self.assert_refused(self.release('--publish'), 'the release is not a draft with the expected assets')
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
