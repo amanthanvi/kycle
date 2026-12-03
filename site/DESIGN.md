@@ -308,7 +308,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   shows for a second and vanishes; a capsule already showing (on phones, where the demo is scrolled to)
   stays through the lead-in and goes only when the intro opens the switcher. It comes back at once if the
   visitor stops the intro or scrolls the plate away before it starts. Keys that move the selection keep the selected window
-  in view, clear of the header, and closing from the list returns focus to the style or accent checked now.
+  in view, clear of the header, as does opening from the capsule (a tap, a click, ↩ or Space) where the panel
+  would open out of view, with the least scroll that shows it; the intro never scrolls the page, and closing from the list returns focus to the style or accent checked now.
   Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
 - The one authored motion: once the desktop is ready and the plate is half in view (95% on plates up to
   600px wide), motion allowed, after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps

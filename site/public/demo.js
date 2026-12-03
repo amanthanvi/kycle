@@ -418,6 +418,9 @@
         list.classList.toggle("is-pointer", e.detail > 0);
         list.focus({ preventScroll: true });
         say(openLine(), false);
+        // Then, once the line has its new words (and height), the selected window is brought into view if it isn't,
+        // scrolling only as far as needed (a capsule tapped at the foot of a phone's screen opens a panel below it).
+        requestAnimationFrame(() => keepClear(selected));
         return;
       }
       if (state !== "open") return;
