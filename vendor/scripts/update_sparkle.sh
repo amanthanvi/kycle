@@ -12,6 +12,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib/common.sh"
 
 UPSTREAM_VERSION="2.10.1"
+# What the 2.10.1 tag (lightweight) points to: GitHub REST git/ref/tags/2.10.1.
 UPSTREAM_COMMIT="ab7d71291238df6e0492143b120c9b696a35f603"
 # GitHub REST release asset 673946481, `digest` from releases/tags/2.10.1; confirmed with shasum -a 256.
 RELEASE_SHA256="1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
@@ -159,6 +160,8 @@ done
 for src in "${SPARKLE_LIB_SOURCES[@]}"; do
     cp "$TMP/src/$src" "$DEST/Sources/Sparkle/"
 done
+# Upstream imports "SUlog.h" here, but the header is SULog.h, which a case-sensitive disk doesn't match.
+sed -i '' 's/#import "SUlog.h"/#import "SULog.h"/' "$DEST/Sources/Sparkle/SPUNoUpdateFoundInfo.m"
 
 # 3. Copy the xibs (compiled to .nib at SPM build time).
 cp "$TMP/src/Sparkle/SUUpdateAlert.xib"              "$DEST/Sources/Sparkle/"
@@ -187,6 +190,13 @@ cp "$TMP/src/Resources/ReleaseNotesColorStyle.css" "$DEST/Sources/Sparkle/"
 # 6. Vendor ed25519 C source into a sub-target directory (compiled into the same library).
 cp "$TMP/src/Vendor/ed25519-sparkle/src/"*.{c,h} "$DEST/Sources/Sparkle/ed25519/"
 
+# Every quoted import must name a vendored header in its exact case, or a case-sensitive disk can't build it.
+grep -rhoE '^[[:space:]]*#[[:space:]]*(import|include)[[:space:]]*"[^"]+"' "$DEST/Sources/Sparkle" \
+    | sed -E 's/.*"(.*)"/\1/' | sort -u | while read -r header; do
+        [ -n "$(find "$DEST/Sources/Sparkle" -name "$(basename "$header")" -print -quit)" ] \
+            || { echo "ERROR: no vendored header is named exactly $header" >&2; exit 1; }
+    done
+
 # 7. Custom modulemap at include/ defines the umbrella module. Directory umbrella ("Sparkle")
 #    means EVERY .h in include/Sparkle/ becomes a module member — this includes the 7 internal
 #    cross-target headers we copied above. Without a directory umbrella, Clang's strict mode
@@ -205,7 +215,11 @@ EOF
 # copies carry nobody's identity.
 cp -R "$PREBUILT_FW/Versions/B/Updater.app" "$DEST/Helpers/"
 cp    "$PREBUILT_FW/Versions/B/Autoupdate"  "$DEST/Helpers/"
-# The helper loads translations from our framework, so advertise the same languages.
+# Since Sparkle 2.10 the helper doesn't read our catalogs: its three strings are compiled in from upstream's
+# translations (Sparkle/InstallerProgress/SPUInstallerProgressLocalizedStrings.h), so what upstream lacks there
+# (all of Indonesian, Arabic's "Installing update…") shows in English. It picks the language with
+# +[NSBundle preferredLocalizationsFromArray:], which only returns one that this Info.plist's
+# CFBundleLocalizations lists, so listing Kycle's languages keeps the helper in a language the app also uses.
 python3 - "$DEST/Helpers/Updater.app/Contents/Info.plist" <<'PY'
 import plistlib
 import sys
