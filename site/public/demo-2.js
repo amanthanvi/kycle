@@ -431,9 +431,11 @@
         list.classList.toggle("is-pointer", e.detail > 0);
         list.focus({ preventScroll: true });
         say(openLine(), false);
-        // Then, once the line has its new words (and height), the selected window is brought into view if it isn't,
-        // scrolling only as far as needed (a capsule tapped at the foot of a phone's screen opens a panel below it).
-        requestAnimationFrame(() => keepClear(selected));
+        // Then, once the line has its new words (and height), the whole panel is brought into view if it isn't, by the
+        // least scroll, its top under the header if it is taller than the room (on a phone's first screen the capsule
+        // opens a panel that runs below the fold). The selected window is in its first row, so it shows too; one scroll
+        // only, since a second smooth scroll started in the same frame would replace the first.
+        requestAnimationFrame(() => keepClear(panel));
         return;
       }
       if (state !== "open") return;
@@ -566,9 +568,8 @@
         show("pointer");
         if (hadFocus) { returnFocus = pill; list.classList.remove("is-pointer"); list.focus({ preventScroll: true }); }
         say(openLine(), false);
-        // Then, once the line has its new words (and height), the selected window is brought into view if the
-        // capsule sat at the foot of the screen, scrolling only as far as needed.
-        if (hadFocus) requestAnimationFrame(() => { if (document.activeElement === list) keepClear(selected); });
+        // Then, once the line has its new words (and height), the panel is brought into view as from the capsule.
+        if (hadFocus) requestAnimationFrame(() => { if (document.activeElement === list) keepClear(panel); });
       }
     });
   }
