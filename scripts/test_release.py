@@ -1125,11 +1125,15 @@ exec /usr/bin/find "$@"
                  f'{link}/build/release/DerivedData/my dir/../../../src'),
                 (escape + '/build/release/DerivedData/a\\)b/../../../src/App.swift',
                  escaped + '/build/release/DerivedData/a\\)b/../../../src/App.swift'),
+                # Unquoted, a comma ends the checkout's path, as in a list of flags; a quote that closed before it
+                # leaves it unquoted.
+                (f'-L{plain},-rpath', str(link)),
+                (f'"x"{plain} y', str(link)),
                 # Only the export and DerivedData, as cd gave them, with links resolved and with spaces escaped, and
                 # folders beside the checkout: the run goes on to the version check.
                 (f'$(pwd)/src/a.swift "$(pwd -P)/src/b.swift" {export_escaped}/c.swift:1:2: {plain}/build/release/DerivedData/x '
                  f"'{physical}/build/release/DerivedData' {escape}/build/release/DerivedData {plain}-old/src "
-                 f'{escape}\\ 2/x {plain}.bak {plain}\u00e9/x "{plain} 2/src/App.swift" '
+                 f'{escape}\\ 2/x {plain}.bak {plain}\u00e9/x "{plain} 2/src/App.swift" "{plain},old/x" '
                  # Characters a name may go on with (the here-document needs $ escaped).
                  + ' '.join(f'{plain}{c}a' for c in ('#', '{', '=', '!', '\\$', '%', '&', '?', '[', ']', '^', '|')), None)):
             with self.subTest(written=written):
