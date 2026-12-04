@@ -374,16 +374,17 @@ pending_note() {
 }
 
 # The note once the listing has given release $RELEASE_ID the address gh release create printed for the draft it
-# made, until the publish request: the note takes it for this run's draft, not public while it is a draft. With
-# "checked", it held this build's assets when the run downloaded them. With "mismatch", the run found it without
-# them: were GitHub to give two drafts one address, it could be another run's, so the note says only to find out
-# what it is and whose. Adds TAG_NOTE once the run may have created the tag.
+# made, until the publish request. With "checked", it held this build's assets when the run downloaded them: the
+# note takes it for this run's draft, not public while it is a draft, to delete. With "mismatch", the run found it
+# without them: were GitHub to give two drafts one address, it could be another run's, so the note says only to find
+# out what it is and whose. Without either, the run has not looked inside it yet, so the note says to look at what
+# it holds first. Adds TAG_NOTE once the run may have created the tag.
 own_draft_note() {
     local found="Release $RELEASE_ID is the draft this run created"
     case "${1:-}" in
         checked) found="$found, and it held this build's two assets when the run checked them. While it is a draft, it is not public: delete it and run --publish again." ;;
         mismatch) found="Release $RELEASE_ID has the address gh release create printed for the draft this run created, but not this build's two assets, so it may be another run's draft: find out what it is and whose before deleting it or running --publish again." ;;
-        *) found="$found. While it is a draft, it is not public: delete it and run --publish again." ;;
+        *) found="Release $RELEASE_ID has the address gh release create printed for the draft this run created, but the run stopped before checking its assets: look at what it holds before deleting it or running --publish again." ;;
     esac
     FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. $found$TAG_NOTE"
 }

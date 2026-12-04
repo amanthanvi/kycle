@@ -42,11 +42,15 @@ def pending_note():
 
 def own_draft_note(tag_commit=None, checked=True):
     """What the script says when it stops once the listing has given release 1001 the address gh printed, before
-    publishing; with checked, after finding this build's assets in it."""
-    held = ", and it held this build's two assets when the run checked them" if checked else ''
+    publishing: with checked, after finding this build's assets in it; without, before looking inside it."""
+    if checked:
+        found = ("Release 1001 is the draft this run created, and it held this build's two assets when the run checked "
+                 'them. While it is a draft, it is not public: delete it and run --publish again.')
+    else:
+        found = ('Release 1001 has the address gh release create printed for the draft this run created, but the run '
+                 'stopped before checking its assets: look at what it holds before deleting it or running --publish again.')
     note = (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is published there, leave it in place and check '
-            f'it as docs/releasing.md, "Publishing", describes. Release 1001 is the draft this run created{held}. While it '
-            'is a draft, it is not public: delete it and run --publish again.')
+            f'it as docs/releasing.md, "Publishing", describes. {found}')
     if tag_commit:
         note += f' The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {tag_commit}.'
     return note
@@ -1856,6 +1860,7 @@ exec /usr/bin/shasum "$@"
         self.assert_refused(result, f'could not download {ASSETS[0]} from the draft for {TAG}')
         self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
         self.assert_note(result, own_draft_note(checked=False))
+        self.assertNotIn('delete it and run', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:6])
 
     def test_published_release_has_an_extra_asset(self):
