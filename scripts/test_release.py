@@ -233,8 +233,9 @@ case "$call" in
         if [ -f "$FIXTURE/duplicate-address" ]; then
             update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true, "html_url": "https://github.com/amanthanvi/kycle/releases/tag/untagged-1001"}]'
         fi
-        # This run's draft listed with an empty address.
+        # This run's draft listed with an empty address, or not listed yet.
         if [ -f "$FIXTURE/empty-address" ]; then update_releases 'map(if .id == 1001 then .html_url = "" else . end)'; fi
+        if [ -f "$FIXTURE/created-unlisted" ]; then update_releases 'map(if .id == 1001 then .unlisted = true else . end)'; fi
         # What gh prints after the uploads: the new release's html_url and a newline, on stdout, and nothing else there
         # (cli/cli pkg/cmd/release/create/create.go, 2.96.0 to 2.105.0). This run's draft is 1002 when another's is listed.
         if [ -f "$FIXTURE/create-prints" ]; then cat "$FIXTURE/create-prints"
@@ -1838,8 +1839,8 @@ exec '{fixture}' "$@"
         # What gh release create printed must be one address, which exactly one listed draft for the tag has.
         address = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
         listed = f'release 1001 at {address}'
-        # (what gh printed, None for the address listed twice; whether the listing gives draft 1001 an empty address;
-        # how the message shows what was printed; why no draft is taken)
+        # (what gh printed, None for the address listed twice; whether the listing gives draft 1001 an empty address,
+        # or None for no listing of it; how the message shows what was printed; why no draft is taken)
         for printed, empty_address, shown, reason in (
                 (f'{address}\n\n', False, None, None),
                 ('', False, 'nothing', 'no draft has that address'),
@@ -1850,7 +1851,9 @@ exec '{fixture}' "$@"
                  'https://github.com/amanthanvi/kycle/releases/tag/untagged-1999', 'no draft has that address'),
                 (None, False, address, 'more than one draft has it'),
                 # Nothing printed and nothing listed are not the same address.
-                ('', True, 'nothing', 'no draft has that address')):
+                ('', True, 'nothing', 'no draft has that address'),
+                # The new draft not listed yet: GitHub lists no release for the tag.
+                (f'{address}\n', None, address, 'no draft has that address')):
             with self.subTest(printed=printed, empty_address=empty_address):
                 self.setUp()
                 self.simulate_verified_build()
@@ -1858,6 +1861,9 @@ exec '{fixture}' "$@"
                 if empty_address:
                     (self.root / 'empty-address').touch()
                     lists = 'release 1001 at no address'
+                elif empty_address is None:
+                    (self.root / 'created-unlisted').touch()
+                    lists = 'no release'
                 if printed is None:
                     (self.root / 'duplicate-address').touch()
                     lists = f'{listed};release 1002 at {address}'
