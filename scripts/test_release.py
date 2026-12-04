@@ -1041,6 +1041,13 @@ exec /usr/bin/find "$@"
                 ('signature', {}, ('codesign-fails', '-dvv */Kycle.app'), 'could not read the signature of Kycle.app'),
                 ('signature of a file', {}, ('codesign-fails', '-dvv */Helper'), 'Contents/Frameworks/Helper is not signed'),
                 ('entitlements', {}, ('codesign-fails', '-d --entitlements*'), 'could not read the entitlements of Contents/'),
+                # Each slice of a universal binary.
+                ('slice', {}, (('universal', '/Helper'), ('slice-without-runtime', 'x86_64')),
+                 'Contents/Frameworks/Helper (x86_64) lacks the hardened runtime'),
+                ('signature of a slice', {}, (('universal', '/Helper'), ('codesign-fails', '-dvv -a arm64 *')),
+                 'Contents/Frameworks/Helper (arm64) is not signed'),
+                ('entitlements of a slice', {}, (('universal', '/Helper'), ('codesign-fails', '-d -a arm64 --entitlements*')),
+                 'could not read the entitlements of Contents/Frameworks/Helper (arm64)'),
                 ('Info.plist', {}, ('plutil-fails', 'CFBundleShortVersionString'),
                  "could not read CFBundleShortVersionString from the app's Info.plist"),
                 ('hashes', {'dsyms': True}, ('find-fails', '-type f -exec shasum'), f'could not list the files, links and modes of {app}'),

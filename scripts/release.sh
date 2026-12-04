@@ -254,9 +254,9 @@ shown_path() {
     printf '"%s"\n' "$path"
 }
 
-# Names the first few lines of $1 and how many there are.
 # The lines of $1 joined with ", " for a message, or "none".
 joined() { if [ -z "$1" ]; then printf none; else awk 'NR > 1 { printf ", " } { printf "%s", $0 }' <<< "$1"; fi; }
+# Names the first few lines of $1 and how many there are.
 first_few() { printf '%s (%s in all)' "$(sed -n 1,5p <<< "$1" | paste -s -d ' ' -)" "$(wc -l <<< "$1" | tr -d ' ')"; }
 
 # The highest version tag other than $TAG among the tag names on stdin.
@@ -782,13 +782,22 @@ while IFS= read -r -d '' file; do
     kind="$(file -b -E "$file")" && [[ "$kind" != "cannot open"* ]] || die "could not tell whether $rel is a Mach-O file"
     [[ "$kind" == Mach-O* ]] || continue
     details="$(codesign -dvv "$file" 2>&1)" || die "$rel is not signed"
-    team="$(signature_field TeamIdentifier "$details")"
-    [ "$team" = "$APP_TEAM" ] || die "$rel is signed by team '$team', not the app's team"
-    grep -q '^Timestamp=' <<< "$details" || die "$rel has no secure timestamp"
-    grep -q 'flags=.*runtime' <<< "$details" || die "$rel lacks the hardened runtime"
-    # Release keeps macOS library validation; only Debug signs with alt_tab_macos.entitlements (config/debug.xcconfig).
-    entitlements="$(codesign -d --entitlements - --xml "$file" 2>/dev/null)" || die "could not read the entitlements of $rel"
-    [[ "$entitlements" != *disable-library-validation* ]] || die "$rel is signed with the entitlement that turns off library validation"
+    # codesign -d shows one architecture of a universal binary, the native one, so each is read by name; "thin" stands
+    # for the only one of a thin binary.
+    archs="$(sed -n 's/^Format=.*Mach-O universal (\(.*\))$/\1/p' <<< "$details")"
+    for arch in ${archs:-thin}; do
+        [ "$arch" != thin ] || arch=""
+        if [ -n "$arch" ]; then details="$(codesign -dvv -a "$arch" "$file" 2>&1)" || die "$rel ($arch) is not signed"; fi
+        slice="$rel${arch:+ ($arch)}"
+        team="$(signature_field TeamIdentifier "$details")"
+        [ "$team" = "$APP_TEAM" ] || die "$slice is signed by team '$team', not the app's team"
+        grep -q '^Timestamp=' <<< "$details" || die "$slice has no secure timestamp"
+        grep -q 'flags=.*runtime' <<< "$details" || die "$slice lacks the hardened runtime"
+        # Release keeps macOS library validation; only Debug signs with alt_tab_macos.entitlements (config/debug.xcconfig).
+        entitlements="$(codesign -d ${arch:+-a "$arch"} --entitlements - --xml "$file" 2>/dev/null)" \
+            || die "could not read the entitlements of $slice"
+        [[ "$entitlements" != *disable-library-validation* ]] || die "$slice is signed with the entitlement that turns off library validation"
+    done
     checked=$((checked + 1))
     [ "$rel" != "$main_executable" ] || main_checked=yes
 done < "$SCRATCH/app-files"
