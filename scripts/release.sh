@@ -432,7 +432,9 @@ publish_release() {
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
     cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
     # Immutable releases keep a published release's assets and tag as the checks after publishing found them
-    # (docs/releasing.md, "Repository settings"). GitHub answers only accounts with admin access.
+    # (docs/releasing.md, "Repository settings"). GitHub answers only accounts with admin access. With the
+    # setting off it answered `enabled: false` in a rehearsal; its REST reference documents a 404, which lands
+    # in the warning below.
     immutable="$(gh_api "repos/$REPO_SLUG/immutable-releases" --jq .enabled 2>"$SCRATCH/immutable-error")" || immutable=unknown
     case "$immutable" in
         true) ;;
@@ -441,7 +443,8 @@ publish_release() {
                 "This run has not confirmed that they are on, and publishes anyway." \
                 "Check it yourself in Settings > General > Releases (docs/releasing.md, \"Repository settings\"): while they are off, the published release's assets and tag can still change after the checks below." ;;
     esac
-    # Start with no release or draft for the tag, so the draft made below is the only one.
+    # Refuse to start while GitHub lists a release or draft for the tag. That does not make the draft made below
+    # the only one: the listing showed a new draft a second or two late in a rehearsal (docs/releasing.md).
     # A failed lookup (signed out, offline, rate-limited) proves nothing.
     existing="$(tag_releases 2>"$SCRATCH/lookup-error")" \
         || die "could not ask GitHub whether $TAG already has a release: $(cat "$SCRATCH/lookup-error")"
@@ -461,8 +464,9 @@ publish_release() {
     # gh release create prints the new release's html_url on stdout, after the uploads, and nothing else there
     # (pkg/cmd/release/create/create.go, gh 2.96.0 to 2.105.0). From here on the draft is addressed by the id of the
     # one release for the tag that the listing gives that address. That the listing gives the new draft that
-    # address, and no other draft the same one, is GitHub's behaviour, not observed (docs/releasing.md); the hash
-    # check below still requires the draft to hold exactly this build's two assets.
+    # address is GitHub's behaviour, observed in two runs of a rehearsal; that it never gives two drafts the same
+    # one is not observed (docs/releasing.md). The hash check below still requires the draft to hold exactly
+    # this build's two assets.
     created="$(gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml")"
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
