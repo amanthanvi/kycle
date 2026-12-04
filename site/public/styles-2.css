@@ -122,11 +122,10 @@ p, dd, figcaption { text-wrap: pretty; }
 h1, h2, h3 { margin: 0; text-wrap: balance; }
 code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em; }
 .nw { white-space: nowrap; }
-/* A file name stays whole, never broken at its hyphen. Only where no line could hold it (a phone with very large
-   text: the name is about 10em of the reader's text size, the line that much less the gutters and an indent) may
-   it break anywhere rather than push the page sideways. */
-.file { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; letter-spacing: -0.01em; white-space: nowrap; }
-@media (max-width: 15em) { .file { white-space: normal; overflow-wrap: anywhere; } }
+/* A compound word, and a file name, moves to the next line whole rather than break at its hyphen; only one wider
+   than a whole line (very large text on a phone) breaks, so the page never scrolls sideways. */
+.cw { display: inline-block; max-width: 100%; }
+.file { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; letter-spacing: -0.01em; }
 
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -653,7 +652,8 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .section { padding-block: var(--section); border-top: 1px solid var(--rule); }
 .section-follow { border-top: 0; padding-top: 0; }
 .hero + .section { margin-top: var(--section); }
-.h2 { font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
+/* The cap at 12vw only matters with enlarged text on narrow screens, where it keeps whole words on a line. */
+.h2 { font-size: min(clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem), 12vw); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
 .h2-line { display: block; }
 /* Text for pages with or without the script; nojs-2.css swaps them, and so does the still the demo falls back to. */
 .nojs-only { display: none; }
@@ -707,16 +707,18 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s7) clamp(var(--s7), 6vw, var(--s9)); align-items: start; }
 /* The split follows the reader's text size: 900px at the default size, wider with enlarged text. */
 @media (max-width: 56.25em) { .two { grid-template-columns: minmax(0, 1fr); } }
-.note { max-width: 36rem; border: 1px solid var(--rule-2); border-radius: 14px; padding: var(--s5); background: var(--paper-2); }
+.note { max-width: 36rem; border: 1px solid var(--rule-2); border-radius: 14px; padding: min(var(--s5), 7vw); background: var(--paper-2); }
 .note p { margin-top: var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
 
 /* Install */
 .install { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s7) clamp(2.5rem, 6vw, 5rem); }
-/* Side by side, the table's first hairline is level with the steps' first one: the heading's line box and the
-   steps' margin, less the caption's line box, its padding and half the collapsed border. */
-@media (min-width: 960px) { .install { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .install .perms { margin-top: calc(1.12 * clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem) + var(--s5) - 1.4625rem - var(--s3) - 0.5px); } }
+/* Side by side from 960px at the default text size, later with enlarged text (an em in a media query is the reader's
+   text size). The table's first hairline is level with the steps' first one: the heading's line box and the steps'
+   margin, less the caption's line box, its padding and half the collapsed border. */
+@media (min-width: 60em) { .install { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .install .perms { margin-top: calc(1.12 * clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem) + var(--s5) - 1.4625rem - var(--s3) - 0.5px); } }
 .steps { list-style: none; margin: var(--s5) 0 0; padding: 0; counter-reset: step; max-width: 34rem; }
-.steps li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); padding: 0.85rem 0; border-top: 1px solid var(--rule); counter-increment: step; }
+/* The number column gives up a little room on narrow screens, so a long word (Accessibility) fits a step with large text. */
+.steps li { display: grid; grid-template-columns: min(2rem, 1.25rem + 2.5vw) minmax(0, 1fr); padding: 0.85rem 0; border-top: 1px solid var(--rule); counter-increment: step; }
 .steps li:last-child { border-bottom: 1px solid var(--rule); }
 .steps li::before { content: counter(step); font-weight: 700; font-stretch: 112%; color: var(--spot-ink); font-variant-numeric: tabular-nums; }
 .spec { margin-top: var(--s7); width: 100%; border-collapse: collapse; font-size: 1rem; }
@@ -842,8 +844,10 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .bench-default { display: block; max-width: 26rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
 
 /* Privacy: the one request Kycle makes, as it is sent. The address breaks only at its slashes. */
-.req-url { margin-top: var(--s5); display: flex; gap: var(--s3); align-items: baseline; width: fit-content; max-width: 100%; padding: var(--s3) var(--s4); border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2); font-size: 0.9375rem; line-height: 1.5; }
-.req-url code { color: var(--ink); min-width: 0; }
+.req-url { margin-top: var(--s5); display: flex; gap: var(--s2) var(--s3); align-items: baseline; width: fit-content; max-width: 100%; padding: var(--s3) min(var(--s4), 4vw); border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2); font-size: 0.9375rem; line-height: 1.5; }
+.req-url code { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+/* Where a line is very short (large text on a phone), the address goes under GET, to break only at its slashes. */
+@media (max-width: 15em) { .req-url { flex-wrap: wrap; } }
 .req-verb { font-weight: 700; font-stretch: 112%; font-size: 0.75rem; color: var(--spot-ink); border: 1px solid currentColor; border-radius: 4px; padding: 0.05em 0.4em; flex: none; }
 .privacy .body-2 { margin-top: var(--s5); }
 
