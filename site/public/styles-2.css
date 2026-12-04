@@ -85,7 +85,16 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+/* A section reached from a link lands clear of the sticky header, which is one 3.75rem row (5rem leaves 19px at the
+   default size), or two rows, 6.75rem, where enlarged text wraps it: its brand, links and button need about 17em
+   up to 600px, 26em to 860px and 42em wider, in the reader's text size, which is what an em in a media query is.
+   Wider than 860px, under about 32em the five links wrap too, to a third row (9.5rem). The script replaces this
+   with the header's measured height. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 5rem; }
+@media (max-width: 600px) and (max-width: 18em), (min-width: 601px) and (max-width: 860px) and (max-width: 27em), (min-width: 861px) and (max-width: 43.5em) {
+  html { scroll-padding-top: calc(6.75rem + 19px); }
+}
+@media (min-width: 861px) and (max-width: 33em) { html { scroll-padding-top: calc(9.5rem + 19px); } }
 /* Clicks on the page's own links ease; arriving at an address with a section in it jumps straight there, because
    the script sets is-loaded only a frame after the page has loaded. */
 @media (prefers-reduced-motion: no-preference) { html.is-loaded { scroll-behavior: smooth; } }

@@ -9,7 +9,7 @@
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
   // A section reached from a link lands clear of the sticky header however tall enlarged text makes it (two rows
-  // at 200% text); the stylesheet's 5rem covers the one-row header.
+  // at 200% text), and no further down than that; the stylesheet's value is its estimate for a page without this.
   const clearOfHeader = () => { root.style.scrollPaddingTop = `max(5rem, ${Math.round(header.getBoundingClientRect().height) + 19}px)`; };
   clearOfHeader();
   if (typeof ResizeObserver === "function") new ResizeObserver(clearOfHeader).observe(header);
