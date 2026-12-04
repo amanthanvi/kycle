@@ -4,73 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kycle, a free window switcher for macOS</title>
-<meta name="description" content="Hold Option and press Tab to see every open window on your Mac. Kycle is a free, open-source window switcher with every feature included, no account and no telemetry.">
+<meta name="description" content="Kycle is an open-source window switcher for macOS. Hold Option and press Tab to see your open windows, then let go on the one you want. Every feature is free, with no account and no telemetry.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fcfbfe" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#110d17" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://kycle.app/">
-<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kycle.app/">
 <meta property="og:title" content="Kycle, a free window switcher for macOS">
-<meta property="og:description" content="Hold Option and press Tab to see every open window. Free and open source, every feature included, no telemetry.">
-<meta property="og:image" content="https://kycle.app/img/og.jpg">
+<meta property="og:description" content="Hold Option and press Tab to see your open windows. Kycle is a free, open-source window switcher for macOS, with no telemetry.">
+<meta property="og:image" content="https://kycle.app/img/og-2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kycle's switcher showing open windows as thumbnails, beside the words Hold Option and press Tab to see your open windows.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css">
-<script src="/demo.js" defer></script>
+<link rel="stylesheet" href="/styles-2.css">
+<noscript><link rel="stylesheet" href="/nojs-2.css"></noscript>
+<script src="/demo-2.js" defer></script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
   <defs>
-    <path id="sq" d="m62 32-.01 3.539-.03 1.917-.05 1.57-.07 1.377-.091 1.248-.11 1.151-.131 1.076-.151 1.012-.171.958-.191.911-.212.869-.231.83-.252.796-.273.763-.293.732-.313.704-.334.675-.355.649-.376.623-.397.599-.418.574-.44.551-.46.528-.484.505-.505.483-.528.462-.55.439-.575.418-.599.397-.623.376-.649.355-.675.334-.704.313-.732.293-.763.273-.795.252-.831.231-.869.212-.911.191-.958.171-1.012.15-1.076.131-1.151.11-1.248.091-1.377.07-1.57.05-1.917.031L32 62l-3.539-.01-1.917-.03-1.57-.05-1.377-.07-1.248-.091-1.151-.11-1.076-.131-1.012-.151-.958-.171-.911-.191-.869-.212-.83-.231-.796-.252-.763-.273-.732-.293-.704-.313-.675-.334-.649-.355-.623-.376-.599-.397-.574-.418-.551-.44-.528-.46-.505-.484-.483-.505-.461-.528-.44-.55-.418-.575-.397-.599-.376-.623-.354-.649-.335-.675-.313-.704-.293-.732-.273-.763-.252-.795-.231-.831-.212-.869-.191-.911-.171-.958-.15-1.012-.131-1.076-.11-1.151-.091-1.248-.07-1.377-.05-1.57-.031-1.917L2 32l.01-3.539.03-1.917.05-1.57.07-1.377.091-1.248.11-1.151.131-1.076.151-1.012.171-.958.191-.911.212-.869.231-.83.252-.796.273-.763.293-.732.313-.704.335-.675.354-.649.376-.623.397-.599.418-.574.44-.551.46-.528.484-.505.505-.483.528-.461.55-.44.575-.418.599-.397.623-.376.649-.354.675-.335.704-.313.732-.293.763-.273.795-.252.831-.231.869-.212.911-.191.958-.171 1.012-.15 1.076-.131 1.151-.11 1.248-.091 1.377-.07 1.57-.05 1.917-.031L32 2l3.539.01 1.917.03 1.57.05 1.377.07 1.248.091 1.151.11 1.076.131 1.012.151.958.171.911.191.869.212.83.231.796.252.763.273.732.293.704.313.675.335.649.354.623.376.599.397.574.418.551.44.528.46.505.484.483.505.462.528.439.55.418.575.397.599.376.623.355.649.334.675.313.704.293.732.273.763.252.795.231.831.212.869.191.911.171.958.15 1.012.131 1.076.11 1.151.091 1.248.07 1.377.05 1.57.031 1.917Z"/>
-    <clipPath id="sq-clip"><use href="#sq"/></clipPath>
-    <linearGradient id="g-browser" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4fd8c4"/><stop offset="1" stop-color="#1d8bb8"/></linearGradient>
-    <linearGradient id="g-draft" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8f8bff"/><stop offset="1" stop-color="#4b46d6"/></linearGradient>
-    <linearGradient id="g-prompt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a4f5c"/><stop offset="1" stop-color="#22252d"/></linearGradient>
-    <linearGradient id="g-lens" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffc94a"/><stop offset="1" stop-color="#f08a1c"/></linearGradient>
-    <symbol id="i-browser" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="url(#g-browser)"/>
-      <path fill="none" stroke="#ffd84d" stroke-width="7" stroke-opacity=".75" transform="matrix(.9135 -.4067 .1383 .3106 32 33)" d="M-23 0a23 23 0 0 1 46 0"/>
-      <circle cx="32" cy="33" r="12.5" fill="#fff"/>
-      <path fill="none" stroke="#ffd84d" stroke-width="7" transform="matrix(.9135 -.4067 .1383 .3106 32 33)" d="M23 0a23 23 0 0 1-46 0"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
-    <symbol id="i-lists" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="#ff7759"/><rect width="64" height="32" y="32" fill="#e9485f" fill-opacity=".55"/>
-      <g fill="#fff"><circle cx="19" cy="21" r="4"/><circle cx="19" cy="32" r="4"/><circle cx="19" cy="43" r="4" fill-opacity=".55"/></g>
-      <path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="4" d="M28 21h18M28 32h18M28 43h12"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
-    <symbol id="i-draft" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="url(#g-draft)"/>
-      <rect x="17" y="14" width="30" height="36" rx="3" fill="#fff"/>
-      <path fill="none" stroke="#6a65e8" stroke-linecap="round" stroke-width="3" d="M23 24h18M23 31h18M23 38h11"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
-    <symbol id="i-prompt" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="url(#g-prompt)"/>
-      <path fill="none" stroke="#7ee08a" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5" d="m19 23 9 9-9 9"/>
-      <path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="4.5" d="M33 42h12"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
-    <symbol id="i-lens" viewBox="0 0 64 64">
-      <g clip-path="url(#sq-clip)"><rect width="64" height="64" fill="url(#g-lens)"/>
-      <circle cx="32" cy="32" r="15" fill="none" stroke="#fff" stroke-width="4.5"/>
-      <circle cx="32" cy="32" r="6" fill="#fff"/></g>
-      <use href="#sq" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>
-    </symbol>
+    <clipPath id="ic"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <linearGradient id="ic-gloss" x1="0" y1="100" x2="0" y2="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g-editor" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6272f2"/><stop offset="1" stop-color="#2a2f8f"/></linearGradient>
+    <linearGradient id="g-chat" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#72e290"/><stop offset="1" stop-color="#1f9e55"/></linearGradient>
+    <linearGradient id="g-browser" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4fd8c4"/><stop offset="1" stop-color="#1d8bb8"/></linearGradient>
+    <linearGradient id="g-ledger" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd462"/><stop offset="1" stop-color="#ee8e1a"/></linearGradient>
+    <linearGradient id="g-gallery" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9e8c"/><stop offset="1" stop-color="#c2407e"/></linearGradient>
+    <linearGradient id="g-shell" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#434958"/><stop offset="1" stop-color="#14161c"/></linearGradient>
+    <linearGradient id="g-planner" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#86cbff"/><stop offset="1" stop-color="#2f6fe0"/></linearGradient>
+    <linearGradient id="g-lists" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff9d7c"/><stop offset="1" stop-color="#e9474a"/></linearGradient>
+    <!-- The demo's app icons, drawn from the same geometry as the app's demo scene (src/debug/DemoSceneArt.swift). -->
+    <symbol id="a-editor" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-editor)"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#fff" stroke-width="66" d="M410 360 270 512l140 152M614 360l140 152-140 152"/><path stroke="#7fe3ff" stroke-width="54" d="m566 330-108 364"/></g><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-chat" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-chat)"/><rect x="380" y="250" width="420" height="300" rx="120" fill="#fff" fill-opacity=".5"/><rect x="214" y="380" width="500" height="340" rx="140" fill="#fff"/><path fill="#fff" d="m290 660-40 140 160-100Z"/><g fill="#23a35a"><circle cx="344" cy="550" r="36"/><circle cx="464" cy="550" r="36"/><circle cx="584" cy="550" r="36"/></g><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-browser" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-browser)"/><g transform="translate(512 530) rotate(-24.06)" fill="none" stroke="#ffd84d" stroke-width="46"><path stroke-opacity=".75" d="M-305 0a305 98 0 0 1 610 0"/><circle r="168" fill="#fff" stroke="none" transform="rotate(24.06)"/><path d="M305 0a305 98 0 0 1-610 0"/></g><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-ledger" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-ledger)"/><rect x="244" y="250" width="536" height="524" rx="64" fill="#fff"/><path fill="#2c8a5e" d="M244 378v-64a64 64 0 0 1 64-64h408a64 64 0 0 1 64 64v64Z"/><g fill="#f2c46a"><rect x="415" y="378" width="14" height="396"/><rect x="595" y="378" width="14" height="396"/><rect x="244" y="503" width="536" height="14"/><rect x="244" y="635" width="536" height="14"/></g><g fill="#2c8a5e" fill-opacity=".85"><rect x="464" y="550" width="110" height="50" rx="25"/><rect x="644" y="680" width="96" height="50" rx="25"/></g><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-gallery" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-gallery)"/><circle cx="640" cy="370" r="92" fill="#fff1c9"/><path fill="#fff" fill-opacity=".6" d="m60 830 330-360 330 360Z"/><path fill="#fff" fill-opacity=".92" d="m300 830 330-270 350 270v150H60V830Z"/><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-shell" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-shell)"/><path fill="none" stroke="#5af78e" stroke-width="66" stroke-linecap="round" stroke-linejoin="round" d="m290 372 150 140-150 140"/><rect x="500" y="616" width="240" height="60" rx="30" fill="#fff"/><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-planner" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-planner)"/><rect x="236" y="290" width="552" height="474" rx="72" fill="#fff"/><path fill="#ff6b5b" d="M236 422v-60a72 72 0 0 1 72-72h408a72 72 0 0 1 72 72v60Z"/><g fill="#1e3f8f"><rect x="358" y="236" width="44" height="116" rx="22"/><rect x="622" y="236" width="44" height="116" rx="22"/></g><g fill="#c9d6ea"><circle cx="380" cy="504" r="30"/><circle cx="512" cy="504" r="30"/><circle cx="644" cy="504" r="30"/><circle cx="380" cy="598" r="30"/><circle cx="512" cy="598" r="30"/><circle cx="380" cy="692" r="30"/><circle cx="512" cy="692" r="30"/><circle cx="644" cy="692" r="30"/></g><circle cx="644" cy="598" r="30" fill="#ff6b5b"/><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
+    <symbol id="a-lists" viewBox="100 100 824 824"><g clip-path="url(#ic)"><rect x="100" y="100" width="824" height="824" fill="url(#g-lists)"/><g fill="#fff"><circle cx="316" cy="330" r="62"/><circle cx="316" cy="512" r="62"/><rect x="420" y="300" width="340" height="60" rx="30" fill-opacity=".95"/><rect x="420" y="482" width="290" height="60" rx="30" fill-opacity=".95"/><rect x="420" y="664" width="240" height="60" rx="30" fill-opacity=".7"/></g><circle cx="316" cy="694" r="52" fill="none" stroke="#fff" stroke-width="18"/><path fill="none" stroke="#eb5a4e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="m287.2 331.3 21.1 19.2 38.4-42.2M287.2 513.3l21.1 19.2 38.4-42.2"/><rect x="100" y="100" width="824" height="824" fill="url(#ic-gloss)"/></g><rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4"/></symbol>
     <symbol id="k-option" viewBox="0 0 24 24"><path d="M3 6.5h5.5l7 11H21M14 6.5h7"/></symbol>
     <symbol id="k-tab" viewBox="0 0 24 24"><path d="M3 12h16M13.5 6.5 19 12l-5.5 5.5M21 5.5v13"/></symbol>
+    <symbol id="k-grave" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.4" d="M7 7.4c.9-1.6 2.8-1.9 4-.7l6.3 8.5c.5.8-.3 1.6-1.1 1.1L7.8 9.4c-.8-.5-1.1-1.3-.8-2Z"/></symbol>
     <symbol id="k-shift" viewBox="0 0 24 24"><path d="M12 3.5 3.5 12.5H8V20h8v-7.5h4.5Z"/></symbol>
-    <symbol id="k-escape" viewBox="0 0 24 24"><path d="M10.2 5.3A8 8 0 1 1 5.3 10.2M3.5 3.5l7 7M3.5 3.5h5M3.5 3.5v5"/></symbol>
     <symbol id="k-return" viewBox="0 0 24 24"><path d="M19.5 5v7.5h-14M10 8l-4.5 4.5L10 17"/></symbol>
-    <symbol id="k-arrows" viewBox="0 0 24 24"><path d="M12 3.5v17M12 3.5 8.5 7M12 3.5 15.5 7M12 20.5 8.5 17M12 20.5l3.5-3.5M3.5 12h17M3.5 12 7 8.5M3.5 12 7 15.5M20.5 12 17 8.5M20.5 12 17 15.5"/></symbol>
-    <symbol id="i-download" viewBox="0 0 20 20"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 16.5h12"/></symbol>
-    <symbol id="i-external" viewBox="0 0 20 20"><path d="M8 4.5H4.5v11h11V12M11 4h5v5M16 4l-7 7"/></symbol>
+    <symbol id="k-up" viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5l5.5 5.5"/></symbol>
+    <symbol id="k-down" viewBox="0 0 24 24"><path d="M12 5.5v13M6.5 13l5.5 5.5 5.5-5.5"/></symbol>
+    <symbol id="k-left" viewBox="0 0 24 24"><path d="M18.5 12h-13M11 6.5 5.5 12l5.5 5.5"/></symbol>
+    <symbol id="k-right" viewBox="0 0 24 24"><path d="M5.5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
   </defs>
 </svg>
 
@@ -83,271 +68,246 @@
       <span>Kycle</span>
     </a>
     <nav class="top-nav" aria-label="Sections">
-      <a href="#keys">Keys</a>
-      <a href="#styles">Styles</a>
-      <a href="#speed">Speed</a>
-      <a href="#privacy">Privacy</a>
+      <a class="nav-wide" href="#styles">Styles</a>
+      <a href="#install">Install</a>
+      <a class="nav-wide" href="#shortcuts">Shortcuts</a>
+      <a class="nav-wide" href="#privacy">Privacy</a>
       <a href="https://github.com/amanthanvi/kycle">Source</a>
     </nav>
-    <a class="btn btn-small" href="https://github.com/amanthanvi/kycle/releases/latest">Download</a>
+    <a class="btn btn-small top-download" href="/download">Download</a>
   </div>
 </header>
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap">
-      <h1 id="hero-title" class="hero-title">Hold <kbd class="key key-xl" data-key="Alt"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd> and press <kbd class="key key-xl" data-key="Tab"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd> to see every window on your Mac.</h1>
-      <div class="hero-sub">
-      <p class="hero-lead">Kycle is a free, open-source window switcher for macOS. Pick a window, let go of <kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd>, and that window comes to the front. Every feature is included, with no account, no trial and no telemetry.</p>
-
-      <div class="hero-act">
-      <div class="actions">
-        <a class="btn" href="https://github.com/amanthanvi/kycle/releases/latest"><svg class="btn-icon" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS</a>
-        <a class="btn btn-quiet" href="https://github.com/amanthanvi/kycle">View the source<svg class="btn-icon btn-icon-end" aria-hidden="true"><use href="#i-external"/></svg></a>
-      </div>
-        <p class="meta">Version 1.0.0, a 2.5 MB download. Needs macOS 12 or later, on Apple silicon or Intel. Signed and notarized.</p>
-      </div>
+      <h1 id="hero-title" class="hero-title"><span class="nw">Hold <kbd class="key key-xl" data-key="Alt"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></span> and <span class="nw">press <kbd class="key key-xl" data-key="Tab"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd></span> <span class="h1-tail"><span class="to-see">to see</span> your open windows.</span></h1>
+      <p class="hero-lead">Kycle is a free, <span class="cw">open-source</span> window switcher for&nbsp;macOS.</p>
+      <div class="get" data-get>
+        <div class="actions">
+          <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
+          <a class="btn btn-primary" href="/download" data-download>Download for macOS</a>
+        </div>
+        <div class="get-notes">
+          <p class="share-status" role="status" data-share-status></p>
+          <div class="meta-list">
+            <p><span class="nw"><span class="file">Kycle-1.0.0.tar.xz</span>,</span> 2.5&nbsp;MB, signed and&nbsp;notarized.</p>
+            <p>For macOS 12 or later, on Apple silicon and&nbsp;Intel. <a class="nw" href="https://github.com/amanthanvi/kycle/releases/latest">Release notes</a></p>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="wrap">
-      <figure class="plate-figure">
-        <div class="demo-controls" hidden>
-          <div class="seg" role="radiogroup" aria-label="Style">
-            <button type="button" role="radio" aria-checked="true" data-style="thumbnails">Thumbnails</button>
-            <button type="button" role="radio" aria-checked="false" data-style="app-icons">App Icons</button>
-            <button type="button" role="radio" aria-checked="false" data-style="titles">Titles</button>
+      <figure class="demo">
+        <div class="plate" data-state="open">
+          <p class="demo-status" id="demo-status" aria-live="polite"></p>
+          <div class="stage">
+          <div class="desk" aria-hidden="true">
+            <div class="dwin" data-win="coastline"><img src="/img/win/coastline.webp" width="721" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">Coastline trip</span></span></div>
+            <div class="dwin" data-win="book-club"><img src="/img/win/book-club.webp" width="397" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">Book club</span></span></div>
+            <div class="dwin" data-win="readme"><img src="/img/win/readme.webp" width="609" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">README.md — harbor</span></span></div>
+            <div class="dwin" data-win="sourdough"><img src="/img/win/sourdough.webp" width="591" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">Sourdough basics – Kitchen notes</span></span></div>
+            <div class="dwin" data-win="launch-day"><img src="/img/win/launch-day.webp" width="385" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">Launch day</span></span></div>
+            <div class="dwin" data-win="june"><img src="/img/win/june.webp" width="633" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">June 2027</span></span></div>
+            <div class="dwin" data-win="zsh"><img src="/img/win/zsh.webp" width="687" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">harbor — zsh — 100×30</span></span></div>
+            <div class="dwin" data-win="lakeside"><img src="/img/win/lakeside.webp" width="359" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">Lakeside at dawn</span></span></div>
+            <div class="dwin" data-win="budget"><img src="/img/win/budget.webp" width="709" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">Launch budget 2027</span></span></div>
+            <div class="dwin" data-win="checklist"><img src="/img/win/checklist.webp" width="708" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">Launch checklist – Team wiki</span></span></div>
+            <div class="dwin" data-win="launch-chat"><img src="/img/win/launch-chat.webp" width="629" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">#launch — Harbor team</span></span></div>
+            <div class="dwin is-front" data-win="router"><img src="/img/win/router.webp" width="708" height="446" alt="" decoding="async"><span class="wbar"><i class="lights"></i><span class="wt">router.swift — harbor</span></span></div>
           </div>
-          <div class="seg" role="radiogroup" aria-label="Theme">
-            <button type="button" role="radio" aria-checked="false" data-theme="light">Light</button>
-            <button type="button" role="radio" aria-checked="false" data-theme="dark">Dark</button>
-          </div>
-          <div class="swatches" role="radiogroup" aria-label="Accent colour">
-            <button type="button" role="radio" aria-checked="true" data-accent="blue" aria-label="Blue"></button>
-            <button type="button" role="radio" aria-checked="false" data-accent="purple" aria-label="Purple"></button>
-            <button type="button" role="radio" aria-checked="false" data-accent="orange" aria-label="Orange"></button>
-            <button type="button" role="radio" aria-checked="false" data-accent="graphite" aria-label="Graphite"></button>
-          </div>
-        </div>
-        <div class="plate" data-slot="hero">
+          <div class="desk-hit" hidden><button class="pill" type="button" aria-label="Try it: open the switcher"><span class="pill-keys" aria-hidden="true"><kbd class="key"><svg><use href="#k-option"/></svg></kbd><kbd class="key"><svg><use href="#k-tab"/></svg></kbd></span><span class="pill-text">Try it</span></button></div>
           <div class="switcher" data-style="thumbnails" data-accent="blue">
-            <ul class="tiles" id="demo-tiles" aria-label="Open windows">
-              <li data-ar="1.55" class="tile" id="w1" data-app="Browser">
-                <div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#i-browser"/></svg><span class="tile-title">Japan itinerary</span></div>
-                <div class="thumb win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i><b></b></div><div class="win-body page"><span class="page-h">Japan itinerary</span><img src="/img/landscape.webp" alt="" width="800" height="256" loading="eager" decoding="async"><span class="page-s">Tokyo, Hakone, Kyoto</span></div></div>
-              </li>
-              <li data-ar="1.6" class="tile is-selected" id="w2" data-app="Browser">
-                <div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#i-browser"/></svg><span class="tile-title">Weekend recipes</span></div>
-                <div class="thumb win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i><b></b></div><div class="win-body page page-split"><div><span class="page-h">A little time.</span><span class="page-s2">Something good.</span><span class="bar w80"></span><span class="bar w60"></span><span class="pill"></span></div><img src="/img/noodle.webp" alt="" width="360" height="347" decoding="async"></div></div>
-              </li>
-              <li data-ar=".95" class="tile" id="w3" data-app="Lists">
-                <div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#i-lists"/></svg><span class="tile-title">Groceries</span></div>
-                <div class="thumb win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i></div><div class="win-body list"><span class="list-h">Groceries</span><span class="row done">Miso</span><span class="row done">Spring onions</span><span class="row">Soba noodles</span><span class="row">Eggs</span><span class="row">Nori</span></div></div>
-              </li>
-              <li data-ar="1.25" class="tile" id="w4" data-app="Draft">
-                <div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#i-draft"/></svg><span class="tile-title">Chapter 3</span></div>
-                <div class="thumb win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i></div><div class="win-body doc"><span class="doc-h">Chapter 3</span><span class="bar w100"></span><span class="bar w90"></span><span class="bar w95"></span><span class="bar w70"></span><span class="gap"></span><span class="bar w100"></span><span class="bar w85"></span><span class="bar w60"></span></div></div>
-              </li>
-              <li data-ar="1.5" class="tile" id="w5" data-app="Prompt">
-                <div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#i-prompt"/></svg><span class="tile-title">~/garden-planner</span></div>
-                <div class="thumb win win-dark" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i></div><div class="win-body term"><span class="t-line"><em>$</em> make test</span><span class="t-line t-dim">ran 42 tests</span><span class="t-line t-ok">all passed</span><span class="t-line"><em>$</em> git status</span><span class="t-line t-dim">nothing to commit</span><span class="t-line"><em>$</em> <u></u></span></div></div>
-              </li>
-              <li data-ar="1.5" class="tile" id="w6" data-app="Lens">
-                <div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#i-lens"/></svg><span class="tile-title">Hakone, day 2</span></div>
-                <div class="thumb win win-dark" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i></div><div class="win-body photo"><img src="/img/landscape.webp" alt="" width="800" height="256" decoding="async"></div></div>
-              </li>
-              <li data-ar=".95" class="tile" id="w7" data-app="Lists">
-                <div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#i-lists"/></svg><span class="tile-title">Packing for Kyoto</span></div>
-                <div class="thumb win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i></div><div class="win-body list"><span class="list-h">Packing</span><span class="row done">Passport</span><span class="row done">Rail pass</span><span class="row done">Charger</span><span class="row">Umbrella</span><span class="row">Camera</span></div></div>
-              </li>
-              <li data-ar="1.3" class="tile" id="w8" data-app="Draft">
-                <div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#i-draft"/></svg><span class="tile-title">Notes from Tuesday</span></div>
-                <div class="thumb win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i></div><div class="win-body doc"><span class="doc-h">Tuesday</span><span class="bar w85"></span><span class="bar w95"></span><span class="bar w60"></span><span class="gap"></span><span class="bar w90"></span><span class="bar w75"></span></div></div>
-              </li>
+            <ul class="tiles" id="demo-tiles" role="list" aria-label="Open windows">
+              <li class="tile" id="t-router" data-win="router" data-app="Editor" data-phone><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-editor"/></svg><span class="tile-title">router.swift — harbor</span></div><div class="thumb"><img src="/img/win/router.webp" width="708" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile is-selected" id="t-launch-chat" data-win="launch-chat" data-app="Chat"><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-chat"/></svg><span class="tile-title">#launch — Harbor team</span></div><div class="thumb"><img src="/img/win/launch-chat.webp" width="629" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-checklist" data-win="checklist" data-app="Browser"><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-browser"/></svg><span class="tile-title">Launch checklist – Team wiki</span></div><div class="thumb"><img src="/img/win/checklist.webp" width="708" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-budget" data-win="budget" data-app="Ledger" data-phone><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-ledger"/></svg><span class="tile-title">Launch budget 2027</span></div><div class="thumb"><img src="/img/win/budget.webp" width="709" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-lakeside" data-win="lakeside" data-app="Gallery"><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-gallery"/></svg><span class="tile-title">Lakeside at dawn</span></div><div class="thumb"><img src="/img/win/lakeside.webp" width="359" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-zsh" data-win="zsh" data-app="Shell"><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-shell"/></svg><span class="tile-title">harbor — zsh — 100×30</span></div><div class="thumb"><img src="/img/win/zsh.webp" width="687" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-june" data-win="june" data-app="Planner" data-phone><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-planner"/></svg><span class="tile-title">June 2027</span></div><div class="thumb"><img src="/img/win/june.webp" width="633" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-launch-day" data-win="launch-day" data-app="Lists"><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-lists"/></svg><span class="tile-title">Launch day</span></div><div class="thumb"><img src="/img/win/launch-day.webp" width="385" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-sourdough" data-win="sourdough" data-app="Browser"><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-browser"/></svg><span class="tile-title">Sourdough basics – Kitchen notes</span></div><div class="thumb"><img src="/img/win/sourdough.webp" width="591" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-readme" data-win="readme" data-app="Editor"><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-editor"/></svg><span class="tile-title">README.md — harbor</span></div><div class="thumb"><img src="/img/win/readme.webp" width="609" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-book-club" data-win="book-club" data-app="Chat"><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-chat"/></svg><span class="tile-title">Book club</span></div><div class="thumb"><img src="/img/win/book-club.webp" width="397" height="446" alt="" loading="lazy" decoding="async"></div></li>
+              <li class="tile" id="t-coastline" data-win="coastline" data-app="Gallery" data-phone><div class="tile-head"><svg class="app-icon" aria-hidden="true"><use href="#a-gallery"/></svg><span class="tile-title">Coastline trip</span></div><div class="thumb"><img src="/img/win/coastline.webp" width="721" height="446" alt="" loading="lazy" decoding="async"></div></li>
             </ul>
+            <p class="icons-title" aria-hidden="true"></p>
+          </div>
           </div>
         </div>
-        <figcaption class="caption">
-          <span class="caption-static">The switcher in the Thumbnails style, drawn to match the app. The apps and windows in it are made up.</span>
-          <span class="caption-live" hidden>A working copy of the switcher, drawn to match the app. Click a window, or select the panel and use Tab, Shift-Tab and the arrow keys; Esc leaves it. The apps and windows in it are made up.</span>
-        </figcaption>
-        <p class="sr-only" aria-live="polite" id="demo-status"></p>
+        <div class="demo-bar">
+          <div class="demo-controls">
+            <div class="seg" role="radiogroup" aria-label="Style">
+              <button type="button" role="radio" aria-checked="true" data-style="thumbnails">Thumbnails</button>
+              <button type="button" role="radio" aria-checked="false" data-style="app-icons">App Icons</button>
+              <button type="button" role="radio" aria-checked="false" data-style="titles">Titles</button>
+            </div>
+            <div class="swatches" role="radiogroup" aria-labelledby="accent-label">
+              <span class="swatches-label" id="accent-label">Accent</span>
+              <button type="button" role="radio" aria-checked="true" data-accent="blue"><span class="swatch-name">Blue</span></button>
+              <button type="button" role="radio" aria-checked="false" data-accent="purple"><span class="swatch-name">Purple</span></button>
+              <button type="button" role="radio" aria-checked="false" data-accent="orange"><span class="swatch-name">Orange</span></button>
+              <button type="button" role="radio" aria-checked="false" data-accent="graphite"><span class="swatch-name">Graphite</span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="caption" id="demo-caption"><span class="caption-text"><span class="js-only">The windows are made up.</span><span class="nojs-only">A still picture of <span class="cw">made-up</span> windows.</span></span> <span class="caption-keys"><a href="#shortcuts">All the shortcuts</a></span></figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="section" id="keys" aria-labelledby="keys-title">
+  <section class="section" id="search" aria-labelledby="search-title">
     <div class="wrap">
-      <h2 id="keys-title" class="h2">Everything happens while you hold <kbd class="key key-l"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></h2>
-      <p class="lead">These are the keys out of the box. You can change each of them in Settings, and add up to nine shortcut sets, each with its own keys and its own choice of windows. Try them here: a key you press on this page lights up its row.</p>
-      <div class="card" role="group" aria-label="Default shortcuts">
-        <dl class="keys-col">
-          <div class="krow" data-keys="Tab"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd></dt><dd>Open the switcher, then select the next window</dd></div>
-          <div class="krow" data-keys="Backquote"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key">`</kbd></dt><dd>The same, for the windows of the app you are in</dd></div>
-          <div class="krow" data-keys="Shift"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-shift"/></svg><span class="sr-only">Shift</span></kbd></dt><dd>Select the previous window</dd></div>
-          <div class="krow" data-keys="ArrowLeft ArrowRight ArrowUp ArrowDown"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-arrows"/></svg><span class="sr-only">Arrow keys</span></kbd></dt><dd>Move the selection in any direction</dd></div>
-          <div class="krow" data-keys="AltUp Enter"><dt><span class="release">Let go of <kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></span><span class="or">or</span><kbd class="key"><svg aria-hidden="true"><use href="#k-return"/></svg><span class="sr-only">Return</span></kbd></dt><dd>Bring the selected window to the front</dd></div>
-          <div class="krow" data-keys="Escape"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-escape"/></svg><span class="sr-only">Escape</span></kbd></dt><dd>Close the switcher and stay where you were</dd></div>
-        </dl>
-        <dl class="keys-col">
-          <div class="krow" data-keys="KeyS"><dt><kbd class="key">S</kbd></dt><dd>Search window titles by typing</dd></div>
-          <div class="krow" data-keys="KeyW"><dt><kbd class="key">W</kbd></dt><dd>Close the selected window</dd></div>
-          <div class="krow" data-keys="KeyM"><dt><kbd class="key">M</kbd></dt><dd>Minimize it, or bring it back</dd></div>
-          <div class="krow" data-keys="KeyF"><dt><kbd class="key">F</kbd></dt><dd>Make it full screen, or leave full screen</dd></div>
-          <div class="krow" data-keys="KeyH"><dt><kbd class="key">H</kbd></dt><dd>Hide its app, or show it again</dd></div>
-          <div class="krow" data-keys="KeyQ"><dt><kbd class="key">Q</kbd></dt><dd>Quit its app</dd></div>
-        </dl>
-      </div>
-      <p class="aside">You can also move with the mouse, the trackpad or vim-style keys, set a trackpad swipe to open the switcher, and drop a file onto a thumbnail to open it in that window's app.</p>
-      <figure class="search-fig">
-        <div class="shot shot-search" data-slot="search">
-          <picture>
-              <source srcset="/img/shots/search-dark.webp" media="(prefers-color-scheme: dark)">
-              <img class="capture" src="/img/shots/search-light.webp" width="2304" height="642" alt="Searching in the switcher: the query launch narrows twelve windows to four, with the matching letters highlighted in each title." loading="lazy" decoding="async">
-            </picture>
-        </div>
-        <figcaption>Press <kbd class="key">S</kbd> and type: "launch" narrows twelve windows to the four whose titles match. Screenshot of Kycle 1.0.0; the windows are made up.</figcaption>
+      <h2 id="search-title" class="h2">Type to find a window</h2>
+      <p class="lead">With the switcher open, press <kbd class="key">S</kbd>, <span class="nw">let go of <kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd>,</span> and&nbsp;type.</p>
+      <figure class="shot shot-search shot-bleed">
+        <picture>
+          <source media="(max-width: 899px) and (prefers-color-scheme: dark)" srcset="/img/shots/search-phone-dark-2.webp" width="960" height="720">
+          <source media="(max-width: 899px)" srcset="/img/shots/search-phone-light-2.webp" width="960" height="720">
+          <source media="(prefers-color-scheme: dark)" srcset="/img/shots/search-dark.webp">
+          <img class="capture" src="/img/shots/search-light.webp" width="2304" height="642" alt="The switcher with “launch” typed in its search field. Four of the twelve windows remain, among them Launch day and Launch budget 2027, with the matching letters highlighted." loading="lazy" decoding="async">
+        </picture>
       </figure>
     </div>
   </section>
 
-  <section class="section" id="styles" aria-labelledby="styles-title">
+  <section class="section section-follow" id="styles" aria-labelledby="styles-title">
     <div class="wrap">
-      <h2 id="styles-title" class="h2">Three ways to show your windows</h2>
-      <p class="lead">Each style comes in small, medium, large or auto size, and in light, dark or your system's theme. The selected window gets a ring in your Mac's accent colour, with a gap so it never covers the picture.</p>
-      <div class="styles">
-        <figure class="style-fig style-wide">
-          <div class="shot shot-wide" data-slot="style-thumbnails">
+      <h2 id="styles-title" class="h2">Pictures, icons or just titles</h2>
+      <p class="lead">Each style comes in four&nbsp;sizes.</p>
+      <figure class="styles-pair">
+        <div class="styles-grid">
+          <div class="shot shot-obj">
             <picture>
-              <source srcset="/img/shots/thumbnails-dark.webp" media="(prefers-color-scheme: dark)">
-              <img class="capture" src="/img/shots/thumbnails-light.webp" width="2304" height="1344" alt="Kycle's switcher in the Thumbnails style: twelve windows from made-up apps, each with its title and a picture of the window. The selected one has a blue ring." loading="lazy" decoding="async">
+              <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="/img/shots/app-icons-phone-dark-2.webp" width="1000" height="660">
+              <source media="(max-width: 600px)" srcset="/img/shots/app-icons-phone-light-2.webp" width="1000" height="660">
+              <source media="(prefers-color-scheme: dark)" srcset="/img/shots/app-icons-dark-2.webp">
+              <img class="capture" src="/img/shots/app-icons-light-2.webp" width="1480" height="609" alt="Part of the switcher in the App Icons style. The selected icon is ringed in blue, with its window’s title, harbor — zsh — 100×30, under it." loading="lazy" decoding="async">
             </picture>
           </div>
-          <figcaption><strong>Thumbnails.</strong> A live picture of each window, with its title and app icon. This style needs the Screen Recording permission.</figcaption>
-        </figure>
-        <figure class="style-fig">
-          <div class="shot" data-slot="style-app-icons">
+          <div class="shot shot-titles shot-bleed">
             <picture>
-              <source srcset="/img/shots/app-icons-dark.webp" media="(prefers-color-scheme: dark)">
-              <img class="capture" src="/img/shots/app-icons-light.webp" width="1200" height="329" alt="The switcher in the App Icons style: a row of app icons, the selected one ringed in blue with its window title under it." loading="lazy" decoding="async">
+              <source media="(prefers-color-scheme: dark)" srcset="/img/shots/titles-detail-dark.webp">
+              <img class="capture" src="/img/shots/titles-detail-light.webp" width="900" height="680" alt="Part of the switcher in the Titles style. Window titles sit beside their app icons, and harbor — zsh — 100×30 is ringed in blue." loading="lazy" decoding="async">
             </picture>
           </div>
-          <figcaption><strong>App Icons.</strong> One icon per window, with the selected window's title under it. Works without Screen Recording.</figcaption>
-        </figure>
-        <figure class="style-fig">
-          <div class="shot" data-slot="style-titles">
-            <picture>
-              <source srcset="/img/shots/titles-dark.webp" media="(prefers-color-scheme: dark)">
-              <img class="capture" src="/img/shots/titles-light.webp" width="900" height="699" alt="The switcher in the Titles style: a list of window titles with app icons, one row ringed in blue." loading="lazy" decoding="async">
-            </picture>
-          </div>
-          <figcaption><strong>Titles.</strong> A list of window titles beside their app icons. Works without Screen Recording.</figcaption>
-        </figure>
-      </div>
-      <p class="aside">These are screenshots of Kycle 1.0.0 in light or dark, matching this page. The apps and windows in them are made up for the pictures.</p>
-    </div>
-  </section>
-
-  <section class="section" id="filters" aria-labelledby="filters-title">
-    <div class="wrap">
-      <h2 id="filters-title" class="h2">Each shortcut can show different windows</h2>
-      <p class="lead">Give one shortcut every window on every screen, and another only the app you are in on this Space. Each shortcut set has its own answers to these:</p>
-      <table class="spec">
-        <tbody>
-          <tr><th scope="row">Apps</th><td>All apps, the active app, every other app, or the apps under the pointer</td></tr>
-          <tr><th scope="row">Spaces</th><td>All Spaces, visible Spaces, or the others</td></tr>
-          <tr><th scope="row">Screens</th><td>All screens, or the ones you pick</td></tr>
-          <tr><th scope="row">Minimized, hidden and full-screen windows, and apps with no windows</th><td>Shown, shown at the end, or left out</td></tr>
-          <tr><th scope="row">Order</th><td>Most recently used, most recently opened, alphabetical, or by Space</td></tr>
-          <tr><th scope="row">When you let go</th><td>Bring the window to the front, keep the switcher open, or start a search</td></tr>
-        </tbody>
-      </table>
-      <p class="aside">Settings also has per-app exceptions: leave an app's windows out of the switcher, or turn Kycle's shortcuts off while you work in that app.</p>
-    </div>
-  </section>
-
-  <section class="section" id="speed" aria-labelledby="speed-title">
-    <div class="wrap">
-      <h2 id="speed-title" class="h2">Faster when you have a lot of windows open</h2>
-      <p class="lead">Kycle 1.0.0 against the switcher code it inherited from AltTab 11.10.2, both built from this repository on the same Mac, using the project's own benchmark with 200 windows open.</p>
-      <div class="bench">
-        <div class="bench-row">
-          <p class="bench-figure"><span class="num">5</span> to <span class="num">7</span> times faster</p>
-          <p class="bench-what">for the switcher's own work to appear after you press the shortcut</p>
         </div>
-        <div class="bench-row">
-          <p class="bench-figure"><span class="num">3</span> to <span class="num">6</span> times faster</p>
-          <p class="bench-what">to filter the windows as you type a search</p>
-        </div>
-      </div>
-      <p class="aside">With a handful of windows open there was little to gain. The 100 ms the switcher waits before it appears is unchanged, and you can set it in Settings. <a href="https://github.com/amanthanvi/kycle/blob/v1.0.0/docs/benchmark.md">How it was measured</a>.</p>
+      </figure>
     </div>
   </section>
 
   <section class="section" id="free" aria-labelledby="free-title">
     <div class="wrap two">
       <div>
-        <h2 id="free-title" class="h2">Every feature, for everyone</h2>
-        <p class="lead">AltTab now sells some of its features in a paid Pro tier. That is its maintainer's choice, and its GPL licence is what lets this fork exist. Kycle started from AltTab 11.10.2, took out the licence checks, the trial and the upgrade prompts, and includes everything:</p>
-        <ul class="ticks">
-          <li>Search in the switcher</li>
-          <li>The App Icons and Titles styles</li>
-          <li>Auto size</li>
-          <li>Extra shortcut sets, up to nine</li>
-          <li>Search when you let go of the shortcut</li>
-        </ul>
-        <p>There is no paid tier, trial, licence key or account. The GPL-3.0 licence keeps every released version free to use, study, change and share.</p>
+        <h2 id="free-title" class="h2">Free and open source</h2>
+        <p class="lead">Kycle has no paid tier, trial or account, and its licence is <span class="nw">GPL-3.0</span>. It is a fork of AltTab 11.10.2 with its paid <span class="cw">features included.</span></p>
       </div>
-      <div class="note">
-        <h3 class="h3">Coming from AltTab</h3>
-        <p>The first time it opens, Kycle reads your AltTab settings and uses them, including any choices the end of AltTab's trial had switched off. It only reads them; AltTab's own settings stay as they were. If both apps are running, Kycle offers to quit AltTab so they don't both answer the same shortcut.</p>
-      </div>
+      <aside class="note" aria-labelledby="altab-title">
+        <h3 class="h3" id="altab-title">Coming from AltTab</h3>
+        <p>On first launch, Kycle imports the AltTab settings it supports. It never changes AltTab’s. <a class="cw" href="https://github.com/amanthanvi/kycle#where-kycle-comes-from">Where Kycle comes from</a></p>
+      </aside>
     </div>
   </section>
 
-  <section class="section" id="privacy" aria-labelledby="privacy-title">
-    <div class="wrap two">
-      <div>
-        <h2 id="privacy-title" class="h2">One network request, and you can turn it off</h2>
-        <p class="lead">Kycle has no telemetry and no third-party crash reporting, and the app has no networking code of its own. The one request it makes is the update check, through the Sparkle framework, to this project's GitHub releases.</p>
-        <p>It downloads an update only when you accept one. Starting a bug report also checks once, even with automatic checks off, so you don't report a bug that is already fixed.</p>
-        <p>This website keeps the same rule: it loads nothing from any other server and has no analytics.</p>
+  <section class="section" id="install" aria-labelledby="install-title">
+    <div class="wrap install">
+      <div class="install-main">
+        <h2 id="install-title" class="h2">Install</h2>
+        <ol class="steps" role="list">
+          <li><p>Download <span class="file">Kycle-1.0.0.tar.xz</span> and <span class="cw">double-click</span> to unpack&nbsp;it.</p></li>
+          <li><p>Move Kycle to Applications and open&nbsp;it.</p></li>
+          <li><p>Allow Accessibility when Kycle&nbsp;asks.</p></li>
+        </ol>
+        <div class="install-get" data-get>
+          <div class="actions">
+            <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
+            <a class="btn btn-primary" href="/download" data-download>Download for macOS</a>
+            <a class="btn-source" href="https://github.com/amanthanvi/kycle#build-from-source">Build it from source</a>
+          </div>
+          <div class="get-notes">
+            <p class="share-status" role="status" data-share-status></p>
+            <p class="meta">Built for macOS 12 or later, tested on macOS&nbsp;27.</p>
+          </div>
+        </div>
       </div>
-      <div class="req" role="group" aria-labelledby="req-title">
-        <h3 class="h3" id="req-title">The update check, in full</h3>
-        <p class="req-url"><span class="req-verb">GET</span> <code>github.com/amanthanvi/kycle/releases/latest/download/appcast.xml</code></p>
-        <dl class="req-list">
-          <div><dt>GitHub sees</dt><dd>Your IP address, the app's name, and the Kycle and Sparkle versions</dd></div>
-          <div><dt>How often</dt><dd>Once a week</dd></div>
-          <div><dt>Turn it off</dt><dd>Settings, automatic update checks</dd></div>
-        </dl>
-      </div>
-    </div>
-    <div class="wrap">
-      <h3 class="h3 perms-title">The permissions it asks for</h3>
-      <table class="spec spec-tight">
+      <table class="spec perms">
+        <caption class="h3">Permissions</caption>
         <tbody>
-          <tr><th scope="row">Accessibility</th><td>Required. It is how Kycle lists your windows, brings them forward, closes and minimizes them, and hears your shortcut. macOS 27 calls it Device Control and Data Access.</td></tr>
-          <tr><th scope="row">Screen Recording</th><td>Only for pictures of windows, in the Thumbnails style and the preview of the selected window. Skip it and use App Icons or Titles.</td></tr>
+          <tr><th scope="row">Accessibility</th><td>Required. Kycle uses it to list, switch and close your&nbsp;windows. <span class="perm-alt">Device Control and Data Access on macOS&nbsp;27.</span></td></tr>
+          <tr><th scope="row">Screen Recording</th><td>Optional, only for pictures of&nbsp;windows.</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <section class="section install" id="install" aria-labelledby="install-title">
-    <div class="wrap">
-      <h2 id="install-title" class="h2">Install</h2>
-      <ol class="steps">
-        <li><span class="step-n" aria-hidden="true">1</span><p>Download the latest release from GitHub, a <code>.tar.xz</code> file of about 2.5 MB.</p></li>
-        <li><span class="step-n" aria-hidden="true">2</span><p>Double-click it to unpack it, and move Kycle to your Applications folder.</p></li>
-        <li><span class="step-n" aria-hidden="true">3</span><p>Open Kycle and allow Accessibility, and Screen Recording if you want thumbnails.</p></li>
-        <li><span class="step-n" aria-hidden="true">4</span><p>Hold <kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd> and press <kbd class="key"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd>.</p></li>
-      </ol>
-      <div class="actions">
-        <a class="btn" href="https://github.com/amanthanvi/kycle/releases/latest"><svg class="btn-icon" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS</a>
-        <a class="btn btn-quiet" href="https://github.com/amanthanvi/kycle#building-from-source">Build it from source<svg class="btn-icon btn-icon-end" aria-hidden="true"><use href="#i-external"/></svg></a>
+  <section class="section" id="shortcuts" aria-labelledby="keys-title">
+    <div class="wrap" id="keys">
+      <h2 id="keys-title" class="h2">Default shortcuts</h2>
+      <p class="lead"><span class="nw">Hold <kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></span> to use these keys, and let go to switch. You can change them in&nbsp;Settings.</p>
+      <div class="card" role="group" aria-labelledby="keys-title">
+        <dl class="keys-col">
+          <div class="krow" data-keys="AltTab"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd></dt><dd>Select the next window</dd></div>
+          <div class="krow" data-keys="Backquote"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-grave"/></svg><span class="sr-only">key above Tab</span></kbd></dt><dd>Switch between the current app’s windows</dd></div>
+          <div class="krow" data-keys="Shift"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-shift"/></svg><span class="sr-only">Shift</span></kbd></dt><dd>Select the previous window</dd></div>
+          <div class="krow" data-keys="ArrowLeft ArrowRight ArrowUp ArrowDown"><dt><span class="arrows" role="img" aria-label="Arrow keys"><kbd class="key key-arrow"><svg><use href="#k-left"/></svg></kbd><span class="arrows-v"><kbd class="key key-arrow"><svg><use href="#k-up"/></svg></kbd><kbd class="key key-arrow"><svg><use href="#k-down"/></svg></kbd></span><kbd class="key key-arrow"><svg><use href="#k-right"/></svg></kbd></span></dt><dd>Move the selection in any direction</dd></div>
+          <div class="krow" data-keys="AltUp Enter"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-return"/></svg><span class="sr-only">Return</span></kbd></dt><dd>Switch to the selected window</dd></div>
+          <div class="krow" data-keys="Escape"><dt><kbd class="key key-word">esc</kbd></dt><dd>Close without switching</dd></div>
+        </dl>
+        <dl class="keys-col keys-col-letters">
+          <div class="krow" data-keys="KeyS"><dt><kbd class="key">S</kbd></dt><dd>Search window titles and app names</dd></div>
+          <div class="krow" data-keys="KeyW"><dt><kbd class="key">W</kbd></dt><dd>Close the selected window</dd></div>
+          <div class="krow" data-keys="KeyM"><dt><kbd class="key">M</kbd></dt><dd>Minimize or restore the window</dd></div>
+          <div class="krow" data-keys="KeyF"><dt><kbd class="key">F</kbd></dt><dd>Enter or leave full screen</dd></div>
+          <div class="krow" data-keys="KeyH"><dt><kbd class="key">H</kbd></dt><dd>Hide or show the window’s app</dd></div>
+          <div class="krow" data-keys="KeyQ"><dt><kbd class="key">Q</kbd></dt><dd>Quit the window’s app</dd></div>
+        </dl>
       </div>
-      <p class="meta">Kycle 1.0.0 was tested on macOS 27. It is built for macOS 12 and later, but older versions have not been tried yet, so <a href="https://github.com/amanthanvi/kycle/issues">reports are welcome</a>.</p>
+      <p class="card-note">The second shortcut uses the key above <kbd class="key key-in"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd>, whatever your keyboard prints on&nbsp;it.</p>
+      <div class="filters" id="filters">
+        <div>
+          <h3 class="h3" id="filters-title">Each shortcut can show different windows</h3>
+          <p class="body-2">Filter windows by app, Space and screen, and choose how minimized, hidden and <span class="cw">full-screen</span> windows appear. <a class="cw" href="https://github.com/amanthanvi/kycle#what-it-does">What else you can change</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="speed" aria-labelledby="speed-title">
+    <div class="wrap speed">
+      <h2 id="speed-title" class="h2">Faster with many windows open</h2>
+      <p class="lead">Measured on repeat opens against Kycle’s own earlier code, with 200 <span class="cw">synthetic windows.</span></p>
+      <div class="bench">
+        <p class="bench-row"><span class="bench-figure" aria-hidden="true">5<i class="en"></i>7<span class="x">×</span></span><span class="sr-only">5 to 7 times</span> <span class="bench-what">faster to appear, with the delay set to&nbsp;zero.</span> <span class="bench-default">1.3 to 1.5 times at the default 100&nbsp;ms&nbsp;delay.</span></p>
+        <p class="bench-row"><span class="bench-figure" aria-hidden="true">2<i class="en"></i>6<span class="x">×</span></span><span class="sr-only">2 to 6 times</span> <span class="bench-what">faster to filter as you&nbsp;type.</span></p>
+      </div>
+      <p class="bench-terms"><a class="cw" href="https://github.com/amanthanvi/kycle/blob/main/docs/benchmark.md#results">How it was measured</a></p>
+    </div>
+  </section>
+
+  <section class="section" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap privacy">
+      <h2 id="privacy-title" class="h2">No telemetry</h2>
+      <p class="lead">Kycle checks GitHub for updates once a week. You can turn off <span class="cw">scheduled checks.</span></p>
+      <p class="req-url"><span class="req-verb">GET</span> <code>github.com/<wbr>amanthanvi/<wbr>kycle/<wbr>releases/<wbr>latest/<wbr>download/<wbr>appcast.xml</code></p>
+      <p class="body-2">This site has no analytics either. <a class="cw" href="https://github.com/amanthanvi/kycle#privacy">Privacy in detail</a></p>
+    </div>
+  </section>
+
+  <section class="coda" aria-labelledby="coda-title">
+    <div class="wrap coda-row">
+      <h2 id="coda-title" class="coda-title"><span class="nw">Hold <kbd class="key key-xl"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></span> and <span class="nw">press <kbd class="key key-xl"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd>.</span></h2>
+      <div class="coda-get" data-get>
+        <div class="actions">
+          <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
+          <a class="btn btn-primary" href="/download" data-download>Download for macOS</a>
+        </div>
+        <div class="get-notes">
+          <p class="share-status" role="status" data-share-status></p>
+          <p class="meta">Kycle 1.0.0, 2.5&nbsp;MB. <a class="nw" href="https://github.com/amanthanvi/kycle/releases/latest">Release notes</a></p>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -364,7 +324,9 @@
       <a href="https://github.com/amanthanvi/kycle/blob/main/SECURITY.md">Security policy</a>
       <a href="https://github.com/amanthanvi/kycle/blob/main/NOTICE.md">Notice</a>
     </nav>
-    <p class="foot-notice">Kycle is a modified version of <a href="https://github.com/lwouis/alt-tab-macos">AltTab</a>, created by Louis Pontoise and the AltTab contributors and released under GPL-3.0. Kycle is not affiliated with or endorsed by the AltTab project. "AltTab" is used here only to describe where Kycle comes from.</p>
+    <div class="foot-legal">
+      <p>Kycle is a modified version of <a href="https://github.com/lwouis/alt-tab-macos">AltTab</a>, created by Louis Pontoise and the AltTab contributors and released under <span class="nw">GPL-3.0</span>. Kycle is not affiliated with or endorsed by the AltTab project. “AltTab” is used here only to describe where Kycle comes from.</p>
+    </div>
   </div>
 </footer>
 </body>

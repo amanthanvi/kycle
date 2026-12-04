@@ -1,0 +1,1008 @@
+/* Preloaded in the page's head, so it arrives with the stylesheet; "optional" draws it only if it is there when
+   the page is first laid out. When it is held up, the page keeps the system font for that visit and nothing
+   moves when it lands (a swap could push the hero's actions below the fold at large text sizes); the next
+   page draws it from the cache. */
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: optional;
+}
+
+:root {
+  --paper: #fcfbfe;
+  --paper-2: #f4f1f9;
+  --ink: #16121d;
+  --ink-2: #574f66;
+  --rule: #e6e1ee;
+  --rule-2: #cfc7dc;
+  --spot: #7339e0;
+  --spot-ink: #6328d0;
+  --key-face: #ffffff;
+  --key-edge: #cbc3d8;
+  --key-shadow: rgb(40 20 80 / 0.10);
+  --btn: #16121d;
+  --btn-hover: #2c2338;
+  --btn-ink: #ffffff;
+  --sel: rgb(115 57 224 / 0.16);
+  --link-line: rgb(22 18 29 / 0.5);
+  --shot-shadow: drop-shadow(0 18px 30px rgb(30 12 70 / 0.16)) drop-shadow(0 3px 6px rgb(30 12 70 / 0.12));
+
+  /* The demo switcher's material: lavender glass over the dusk, as the app's light captures show it. */
+  --panel: rgb(230 208 255 / 0.86);
+  --panel-icons: rgb(236 226 255 / 0.2);
+  --chip: rgb(255 255 255 / 0.92);
+  --chip-ink: #1d1d1f;
+  --panel-edge: rgb(255 255 255 / 0.55);
+  --tile-hover: rgb(255 255 255 / 0.42);
+  --label: #1d1d1f;
+  --ring-edge: rgb(29 14 66 / 0.6);
+  --blue: #007aff;
+  --purple: #953d96;
+  --orange: #f7821b;
+  --graphite: #8c8c8c;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --wrap: 72rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --section: clamp(3.5rem, 7vw, 6rem);
+  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4rem; --s9: 6rem;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #110d17;
+    --paper-2: #18131f;
+    --ink: #efebf5;
+    --ink-2: #aaa2b9;
+    --rule: #2a2433;
+    --rule-2: #3d3549;
+    --spot: #b591ff;
+    --spot-ink: #c4a6ff;
+    --key-face: #1f1928;
+    --key-edge: #463e53;
+    --key-shadow: rgb(0 0 0 / 0.5);
+    --btn: #efebf5;
+    --btn-hover: #ffffff;
+    --btn-ink: #110d17;
+    --sel: rgb(181 145 255 / 0.24);
+    --link-line: rgb(239 235 245 / 0.5);
+    --shot-shadow: drop-shadow(0 18px 32px rgb(0 0 0 / 0.5)) drop-shadow(0 3px 6px rgb(0 0 0 / 0.35));
+
+    --panel: rgb(58 35 110 / 0.8);
+    --panel-icons: rgb(24 12 52 / 0.24);
+    --chip: rgb(26 20 38 / 0.92);
+    --chip-ink: #f2f2f4;
+    --panel-edge: rgb(255 255 255 / 0.16);
+    --tile-hover: rgb(255 255 255 / 0.22);
+    --label: #f2f2f4;
+    --ring-edge: rgb(255 255 255 / 0.5);
+    --blue: #0a84ff;
+    --purple: #a550a7;
+    --orange: #f7821b;
+    --graphite: #a0a0a5;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+/* A section reached from a link lands clear of the sticky header, which is one 3.75rem row (5rem leaves 19px at the
+   default size), or two rows, 6.75rem, where enlarged text wraps it: its brand, links and button need about 17em
+   up to 600px, 26em to 860px and 42em wider, in the reader's text size, which is what an em in a media query is.
+   Wider than 860px, under about 32em the five links wrap too, to a third row (9.5rem). The script replaces this
+   with the header's measured height. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 5rem; }
+@media (max-width: 600px) and (max-width: 18em), (min-width: 601px) and (max-width: 860px) and (max-width: 27em), (min-width: 861px) and (max-width: 43.5em) {
+  html { scroll-padding-top: calc(6.75rem + 19px); }
+}
+@media (min-width: 861px) and (max-width: 33em) { html { scroll-padding-top: calc(9.5rem + 19px); } }
+/* Clicks on the page's own links ease; arriving at an address with a section in it jumps straight there, because
+   the script sets is-loaded only a frame after the page has loaded. */
+@media (prefers-reduced-motion: no-preference) { html.is-loaded { scroll-behavior: smooth; } }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-stretch: 100%;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--sel); color: inherit; }
+img, svg { display: block; }
+a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: var(--link-line); transition: text-decoration-color 150ms ease; }
+@media (hover: hover) { a:hover { text-decoration-color: currentColor; } }
+:focus-visible { outline: 2px solid var(--spot); outline-offset: 3px; border-radius: 4px; }
+p { margin: 0; }
+p, dd, figcaption { text-wrap: pretty; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em; }
+.nw { white-space: nowrap; }
+/* A compound word, and a file name, moves to the next line whole rather than break at its hyphen; only one wider
+   than a whole line (very large text on a phone) breaks, so the page never scrolls sideways. */
+.cw { display: inline-block; max-width: 100%; }
+.file { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; letter-spacing: -0.01em; }
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 50%; top: 0.5rem; z-index: 20; transform: translate(-50%, -200%); background: var(--btn); color: var(--btn-ink); padding: var(--s2) var(--s4); min-height: 2.75rem; display: inline-flex; align-items: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.skip:focus { transform: translate(-50%, 0); }
+
+.wrap { width: 100%; max-width: calc(var(--wrap) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+
+/* Keycaps: the legend of the whole page */
+.key {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.75em; height: 1.6em; padding: 0 0.4em;
+  font: 500 0.8em/1 "Archivo", system-ui, sans-serif; font-stretch: 100%;
+  color: var(--ink);
+  background: var(--key-face);
+  border: 1px solid var(--key-edge);
+  border-bottom-width: 2px;
+  border-radius: 0.32em;
+  box-shadow: 0 1px 2px var(--key-shadow);
+  vertical-align: 0.1em;
+  transition: transform 80ms var(--ease-out), border-bottom-width 80ms var(--ease-out), background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.key + .key { margin-left: 0.18em; }
+.key svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.key.is-down { transform: translateY(1px); border-bottom-width: 1px; background: var(--paper-2); border-color: var(--spot); color: var(--spot-ink); transition-duration: 0ms; }
+.key-xl { font-size: 0.68em; min-width: 1.46em; height: 1.36em; padding: 0 0.3em; border-radius: 0.22em; border-bottom-width: 0.07em; vertical-align: 0.07em; box-shadow: 0 0.04em 0.1em var(--key-shadow); }
+.key-xl svg { stroke-width: 2.2; width: 0.92em; height: 0.92em; }
+.key-xl.is-down { transform: translateY(0.05em); border-bottom-width: 1px; }
+.key-in { font-size: 0.78em; min-width: 1.6em; height: 1.45em; vertical-align: 0.06em; }
+.key-word { font-size: 0.68em; font-weight: 600; letter-spacing: 0.01em; padding: 0 0.55em; }
+
+/* Header */
+.top { position: sticky; top: 0; z-index: 10; background: rgb(252 251 254 / 0.92); border-bottom: 1px solid transparent; transition: border-color 200ms ease; }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .top { background: color-mix(in srgb, var(--paper) 84%, transparent); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); }
+}
+@media (prefers-color-scheme: dark) { .top { background-color: rgb(17 13 23 / 0.92); } }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, red, blue)) {
+  @media (prefers-color-scheme: dark) { .top { background-color: color-mix(in srgb, var(--paper) 84%, transparent); } }
+}
+.top.is-stuck { border-bottom-color: var(--rule); }
+/* Where the header would take more than about a third of the window's height (a short window with enlarged text,
+   or a very short one), it scrolls away with the page instead of sticking, and a section reached from a link lands
+   near the top. A third is its one row (3.75rem) under 11.25em of height, its two rows (6.75rem, the widths above)
+   under 20.25em, its three rows (9.5rem) under 28.5em; in em, so the reader's text size counts. */
+@media (max-height: 11.25em),
+  (max-width: 600px) and (max-width: 18em) and (max-height: 20.25em),
+  (min-width: 601px) and (max-width: 860px) and (max-width: 27em) and (max-height: 20.25em),
+  (min-width: 861px) and (max-width: 43.5em) and (max-height: 20.25em),
+  (min-width: 861px) and (max-width: 33em) and (max-height: 28.5em) {
+  html { scroll-padding-top: 1rem; }
+  .top { position: relative; }
+}
+/* One row at normal text sizes; with enlarged text the links and the button wrap instead of running off. */
+/* The padding and the row gap only show where enlarged text wraps the header; one row stays 3.75rem tall. */
+.top-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); min-height: 3.75rem; padding-block: 0.35rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; text-decoration: none; font-weight: 700; font-stretch: 112%; font-size: 1.125rem; letter-spacing: -0.01em; }
+.brand img { width: 1.75rem; height: 1.75rem; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 0 var(--s5); margin-left: auto; font-size: 0.9375rem; }
+.top-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; text-decoration: none; color: var(--ink-2); }
+@media (hover: hover) { .top-nav a:hover { color: var(--ink); } }
+@media (max-width: 860px) { .top-nav .nav-wide { display: none; } }
+@media (max-width: 600px) { .top-row .top-download { display: none; } .top-nav { gap: var(--s5); } }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
+  min-height: 2.875rem; padding: 0.4rem 1.25rem;
+  background: var(--btn); color: var(--btn-ink);
+  border: 1px solid var(--btn); border-radius: 0.6rem;
+  font: 600 1rem/1.2 "Archivo", system-ui, sans-serif; font-stretch: 104%;
+  text-decoration: none; text-align: center; cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn-quiet { background: transparent; color: var(--ink); border-color: var(--rule-2); }
+/* The colours ease only where a hover changes them, so a button is never seen part-way between two looks. */
+@media (hover: hover) {
+  .btn { transition: transform 140ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease; }
+  .btn:not(.btn-quiet):hover { background: var(--btn-hover); border-color: var(--btn-hover); box-shadow: 0 2px 10px rgb(22 18 29 / 0.16); }
+  .btn-quiet:hover { background: var(--paper-2); border-color: var(--ink-2); }
+}
+.btn-small { min-height: 2.25rem; padding: 0.3rem 0.95rem; font-size: 0.9375rem; border-radius: 0.5rem; }
+.btn[hidden] { display: none; }
+/* Building from source is for the few: a plain link beside the buttons (under them on a phone), with a 44px target. */
+.btn-source { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+/* The share button holds both of its labels in one place and shows one ("Copy link for your Mac" where there is no
+   share sheet), so its width never changes when the script picks. */
+.share-label { display: inline-grid; justify-items: center; }
+.share-label > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 0.55rem; }
+.share-copy, .btn-share.is-copy .share-send { visibility: hidden; }
+.btn-share.is-copy .share-copy { visibility: inherit; }
+/* For eight seconds after a tap the button says how it went, in a third label that is never wider than "Copy link
+   for your Mac" ("Link copied", "Link copied instead", "Couldn't copy the link", "Couldn't send the link"). */
+.share-done, .btn-share.is-done .share-send, .btn-share.is-done .share-copy { visibility: hidden; }
+.btn-share.is-done .share-done { visibility: inherit; }
+
+/* Hero */
+/* The hero's lines are short, and the room they leave is given to space around them: the plate stays where it
+   was when they were longer (top at 431px at 1440 × 900, 441 at 768 × 1024, 564 at 390 × 844). */
+.hero { padding-top: clamp(2.9rem, 2.65rem + 1.14vw, 3.75rem); }
+.hero-title {
+  /* The cap at 15vw only matters with enlarged text on narrow screens, where it keeps every word on the page. */
+  font-size: min(clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem), 15vw);
+  line-height: 1.14; font-weight: 680; font-stretch: 108%;
+  letter-spacing: -0.026em;
+}
+@media (min-width: 700px) { .h1-tail { display: block; } }
+/* Up to 384px and from 560px a line would end on "to"; keeping "to see" together there costs no line. Between, at
+   most widths, it would cost a third line. */
+@media (max-width: 384px), (min-width: 560px) { .to-see { white-space: nowrap; } }
+.hero-lead { margin-top: 1.25rem; max-width: 41rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.5; color: var(--ink); }
+.get { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
+.meta-list { font-size: 0.875rem; line-height: 1.65; color: var(--ink-2); }
+/* Two short lines beside the buttons wherever 22rem is left for them; where their lines need more than is left
+   (beside a touch screen's two buttons at 1024px, say), they wrap there rather than dropping below the buttons. */
+.get > .get-notes { flex: 1 1 22rem; }
+.meta-list .file { color: var(--ink); }
+/* The line that says how "Send to your Mac" went shares one place with the notes under the buttons. Screen readers
+   hear the whole of it; on screen the button's own label says how it went, and only when nothing was copied does the
+   line show, saying where to go instead, over the notes for eight seconds, so a tap moves nothing on the page. */
+.get-notes { display: grid; }
+.get-notes > * { grid-area: 1 / 1; }
+.share-status { max-width: 32rem; margin: 0; font-size: 0.875rem; color: var(--ink); }
+.share-status.is-shown + * { visibility: hidden; }
+.install-get .get-notes { margin-top: var(--s4); }
+.meta { margin: 0; font-size: 0.875rem; color: var(--ink-2); max-width: 32rem; }
+
+/* ===== The demo: a small desktop on the violet dusk, with the switcher over it ===== */
+.demo { margin: clamp(2.5rem, 3.4vw, 3rem) 0 0; container: demo / inline-size; }
+.plate {
+  --em: 13px;
+  --pt: 0.19px;
+  --bar: 3.75rem; /* the status line, with the capsule at its right end 10px from the edges */
+  --plate-h: 28rem;
+  /* The stage keeps its height; the status line above it grows if its text needs more lines (enlarged
+     text), and the plate grows with it, so nothing in the line is ever cut off. */
+  position: relative;
+  display: flex; flex-direction: column;
+  border-radius: 18px; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(60% 55% at 62% 26%, rgb(184 146 242 / 0.42), transparent 70%),
+    linear-gradient(180deg, #21114a 0%, #40287f 55%, #6c4dac 100%);
+  -webkit-user-select: none; user-select: none;
+}
+.plate::before {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 400 1640 540' preserveAspectRatio='none'%3E%3Cpath fill='%233e2a77' opacity='.85' d='M0 610c180-90 300-50 430-110s270-80 430-30 290 90 440 30 240-60 340-30v470H0Z'/%3E%3Cpath fill='%23301f64' d='M0 690c200-70 380-30 560-80s340-50 520 10 340 80 560 20v300H0Z'/%3E%3Cpath fill='%2324164f' d='M0 780c260-60 520-10 760-50s440-30 640 20 180 20 240 10v180H0Z'/%3E%3Cpath fill='%231a1039' d='M0 860c300-30 640 10 900-10s500-30 740 0v90H0Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+
+/* What to do, and what just happened: a line across the top of the desktop, where a menu bar would be. */
+.demo-status { position: relative; z-index: 50; flex: none; display: flex; align-items: center; text-wrap: pretty; min-height: var(--bar); padding: 0.4rem 1.25rem; font-size: 0.9375rem; line-height: 1.4; color: rgb(255 255 255 / 0.94); pointer-events: none; }
+.demo-status[hidden] { display: none; }
+.demo-status .key { font-size: 0.78em; color: #fff; background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.42); box-shadow: none; }
+.stage { position: relative; flex: none; height: calc(var(--plate-h) - var(--bar)); transition: opacity 200ms ease-out, visibility 0s; }
+/* With the script, the desktop appears only once its pictures have decoded, never as empty frames. */
+.js .plate:not(.is-ready) .stage { opacity: 0; visibility: hidden; } /* hidden, so nothing in it takes focus */
+/* A style, an accent or the ⌥⇥ chord chosen before then shows the switcher at once, over the bare dusk. Once
+   it closes, the windows are drawn as they are: one whose picture hasn't arrived is its title bar on a blank body. */
+.js .plate.is-chosen:not(.is-ready) .stage { opacity: 1; visibility: visible; }
+.js .plate.is-chosen:not(.is-ready):not(.has-desk) .desk { opacity: 0; visibility: hidden; }
+.js .plate.has-desk:not(.is-ready) .desk { transition: none; }
+/* Until the script has set the demo up, the plate is bare dusk, as while the script loads the pictures, with room
+   kept for the status line and the controls, so nothing moves when it takes over. If it hasn't taken over 1.5 s
+   after the page has arrived (blocked, failed or very slow), the still picture the page shows without JavaScript
+   appears instead, with that page's words; a script arriving later takes the still over where it stands.
+   The still keeps the controls' room, as the page without JavaScript does, so nothing under the demo moves
+   either way: beside the caption it stays empty, and where the two stack, the caption moves up into it and the
+   room is left under the caption. Browsers without :has() can't tell when the page has arrived, so they wait
+   4 s from the first paint. */
+html:not(.js) .plate .stage { opacity: 0; visibility: hidden; }
+html:not(.js) .plate .dwin .wt { visibility: hidden; } /* nothing has worked out which titles the switcher covers */
+html:not(.js) .demo-bar { visibility: hidden; overflow: hidden; }
+html:not(.js):has(body > footer) .plate .stage { animation: still-in 200ms ease-out 1.5s forwards; }
+html:not(.js):has(body > footer) .caption-text > .js-only { animation: still-out 0s 1.5s forwards; }
+html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-in 0s 1.5s forwards; }
+@media (max-width: 960px) {
+  html:not(.js):has(body > footer) .caption { animation: still-up 0s 1.5s forwards; }
+  html:not(.js):has(body > footer) .demo-bar { animation: still-under 0s 1.5s forwards; }
+}
+@supports not selector(:has(*)) {
+  html:not(.js) .plate .stage { animation: still-in 200ms ease-out 4s forwards; }
+  html:not(.js) .caption-text > .js-only { animation: still-out 0s 4s forwards; }
+  html:not(.js) .caption-text > .nojs-only { animation: still-in 0s 4s forwards; }
+  @media (max-width: 960px) {
+    html:not(.js) .caption { animation: still-up 0s 4s forwards; }
+    html:not(.js) .demo-bar { animation: still-under 0s 4s forwards; }
+  }
+}
+@keyframes still-in { to { opacity: 1; visibility: visible; } }
+@keyframes still-out { to { visibility: hidden; } }
+@keyframes still-up { to { grid-row: 2; } }
+@keyframes still-under { to { grid-row: 3; } }
+/* On a touch screen each Download (the hero's, Install's and the closing one) has one place before it for sending
+   the page to a Mac, in every state and as wide as the button's longer label, so nothing on the page moves as it
+   loads. The script puts its button there ("Send to your Mac", or "Copy link for your Mac") where the browser can
+   share or copy. Until it does, and where it can't, the place holds the sentence the page uses when sharing fails:
+   from the first paint with JavaScript off, and 0.1 s after the page is styled with it on (long enough for a
+   script that is on time, so the sentence doesn't flash before its button, and short enough that the place
+   doesn't read as a gap); a script that comes later puts its button in the sentence's place.
+   Every Download on a touch screen is the quiet button, from the first frame and whatever the browser can do,
+   and the header's steps back with them, so none outranks the way to send the page. */
+.share-slot { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .share-slot { display: inline-grid; }
+  .share-slot > * { grid-area: 1 / 1; }
+  .share-slot > .btn { width: 100%; }
+  .share-slot > .btn[hidden] { display: inline-flex; visibility: hidden; }
+  .share-alt { visibility: hidden; align-self: center; font-size: 0.9375rem; line-height: 1.35; color: var(--ink); }
+  .js .share-slot > [hidden] + .share-alt { visibility: visible; }
+  html:not(.js) .share-slot > [hidden] + .share-alt { animation: alt-in 0s 0.1s forwards; }
+  [data-download], .top-download { background: transparent; color: var(--ink); border-color: var(--rule-2); }
+  .top-download { min-height: max(2.25rem, 44px); } /* the touch floor, without growing a header that enlarged text has wrapped */
+}
+@keyframes alt-in { to { visibility: visible; } }
+/* Plates up to 720px wide show four of the twelve tiles, and the selected one is not among them, so in the
+   still the ring moves to the second tile shown: Kycle opens on the window after the front one. */
+@container demo (max-width: 720px) {
+  html:not(.js) .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
+  @media (forced-colors: active) { html:not(.js) .plate #t-budget { outline-color: Highlight; box-shadow: none; } }
+}
+@supports not (width: 1cqi) {
+  @media (max-width: 819px) {
+    html:not(.js) .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
+  }
+}
+
+/* Sizes follow the plate's width where container units exist (Safari 16 and later); older browsers get the fixed values above. */
+@supports (width: 1cqi) { .plate { --em: clamp(12px, 1.12cqi, 13.5px); --pt: max(0.17px, 0.0174cqi); --plate-h: clamp(27rem, 40cqi, 29rem); } }
+/* Screens under 900px tall (what most Macs give a browser window): less room above the demo, and the plate gives
+   up height so the whole of it shows on the first screen, down to what twelve Titles rows of at least 24px need
+   (below). The switcher sizes itself from the plate's height, so it keeps its room above and below. 25.75rem is the
+   header and hero above the plate, and 8px below it. */
+@media (min-width: 901px) and (max-height: 899px) {
+  .hero { padding-top: 2.5rem; }
+  .demo { margin-top: 2.375rem; }
+  .plate { --plate-min: calc(12 * max(24.25px, 1.93 * var(--em)) + 1.2 * var(--em) + 1.25rem + var(--bar)); --plate-h: clamp(var(--plate-min), calc(100vh - 25.75rem), 28rem); }
+  @supports (width: 1cqi) and (height: 1svh) { .plate { --plate-h: clamp(var(--plate-min), min(40cqi, calc(100svh - 25.75rem)), 29rem); } }
+}
+
+/* The desktop: the same twelve windows as the switcher, at their own sizes (points × --pt). */
+.desk { position: absolute; inset: 0; transition: opacity 200ms ease-out; }
+.dwin { --wb: #f2f2f4; --wt: #86868b; --wt-front: #2c2c30; --lc: #d1d1d6; position: absolute; left: var(--x); top: var(--y); height: calc(var(--h) * var(--pt)); border-radius: calc(16 * var(--pt)); overflow: hidden; background: var(--wb); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 0.3em 0.9em rgb(8 2 26 / 0.26); }
+.dwin img { height: 100%; width: auto; max-width: none; }
+.dwin.is-front { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.35), 0 1.6em 3.4em rgb(8 2 26 / 0.66), 0 0.3em 0.8em rgb(8 2 26 / 0.36); }
+/* Each window's title bar is drawn over the picture's own, with its real title (the pictures have placeholder
+   bars). Windows behind the front one have grey traffic lights and a grey title, as macOS draws them. */
+.wbar { position: absolute; inset: 0 0 auto; height: 1.75em; display: flex; align-items: center; justify-content: center; padding: 0 0.6em 0 3.8em; background: var(--wb); box-shadow: 0 1px 0 rgb(0 0 0 / 0.07); font: 500 max(12px, calc(var(--em) * 0.9))/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; color: var(--wt); white-space: nowrap; }
+.wt { overflow: hidden; text-overflow: ellipsis; }
+.lights { position: absolute; left: 0.7em; top: 50%; width: 0.6em; height: 0.6em; margin-top: -0.3em; border-radius: 50%; background: var(--lc); box-shadow: 1em 0 0 var(--lc), 2em 0 0 var(--lc); }
+.dwin.is-front .wbar { color: var(--wt-front); }
+.dwin.is-front .lights { background: #ff5f57; box-shadow: 1em 0 0 #febc2e, 2em 0 0 #28c840; }
+.dwin[data-win="router"], .dwin[data-win="lakeside"], .dwin[data-win="book-club"], .dwin[data-win="zsh"] { --wb: #282a30; --wt: #8e8e93; --wt-front: #ececf0; --lc: #55555b; }
+
+/* Sizes are chosen so that every title fits its window at 0.17px per point; the bottom centre stays clear
+   for the capsule. */
+.dwin[data-win="router"]      { --h: 945;  --x: 5.2%;  --y: 11%; }
+.dwin[data-win="launch-chat"] { --h: 840;  --x: 72.9%; --y: 8.7%; }
+.dwin[data-win="checklist"]   { --h: 900;  --x: 52.1%; --y: 13%; }
+.dwin[data-win="budget"]      { --h: 800;  --x: 38.2%; --y: 30.4%; }
+.dwin[data-win="lakeside"]    { --h: 1190; --x: 80.7%; --y: 33%; }
+.dwin[data-win="zsh"]         { --h: 780;  --x: 6.8%;  --y: 57%; }
+.dwin[data-win="june"]        { --h: 840;  --x: 60.8%; --y: 49.9%; }
+.dwin[data-win="launch-day"]  { --h: 900;  --x: 17.4%; --y: 36.9%; }
+.dwin[data-win="sourdough"]   { --h: 1190; --x: 31%;   --y: 4%; }
+.dwin[data-win="readme"]      { --h: 830;  --x: 21.5%; --y: 53%; }
+.dwin[data-win="book-club"]   { --h: 780;  --x: 86.8%; --y: 6.5%; }
+.dwin[data-win="coastline"]   { --h: 860;  --x: 71.2%; --y: 62.9%; }
+/* Plates from 601 to 979px keep the 0.17 floor, so the windows are arranged for that width instead. */
+@container demo (600px < width < 980px) {
+  .dwin[data-win="router"]      { --x: 2%;  --y: 10%; }
+  .dwin[data-win="launch-chat"] { --x: 66%; --y: 30%; }
+  .dwin[data-win="checklist"]   { --x: 57%; --y: 8%; }
+  .dwin[data-win="budget"]      { --x: 33%; --y: 38%; }
+  .dwin[data-win="lakeside"]    { --x: 72%; --y: 45%; }
+  .dwin[data-win="zsh"]         { --x: 1%;  --y: 62%; }
+  .dwin[data-win="june"]        { --x: 63%; --y: 60%; }
+  .dwin[data-win="launch-day"]  { --x: 20%; --y: 34%; }
+  .dwin[data-win="sourdough"]   { --x: 30%; --y: 4%; }
+  .dwin[data-win="readme"]      { --x: 4%;  --y: 40%; }
+  .dwin[data-win="book-club"]   { --x: 78%; --y: 4%; }
+  .dwin[data-win="coastline"]   { --x: 60%; --y: 20%; }
+}
+/* On phones the windows overlap too much for any title but the front one to read. */
+@media (max-width: 600px) { .dwin:not(.is-front) .wt { visibility: hidden; } }
+/* Wider, a title stays only where nothing covers or cuts it (demo-2.js marks the rest). */
+.dwin .wt.is-covered { visibility: hidden; }
+
+/* Covers the desktop and the status line while the switcher is closed: a click anywhere on them opens the
+   switcher. The capsule sits at the right end of the status line, so it never covers a window; the status
+   text keeps clear of it. */
+.desk-hit { --pill-h: 2.5rem; --inset: calc((var(--bar) - var(--pill-h)) / 2); position: absolute; inset: calc(-1 * var(--bar)) 0 0; z-index: 30; display: grid; place-items: start end; padding: var(--inset) var(--inset) 0 0; color: #fff; cursor: pointer; }
+.plate[data-state="closed"] .demo-status { padding-right: calc(0.625rem + 9rem + 1rem); }
+/* Touch screens keep the 48px capsule; the bar grows so its insets stay equal (12px). */
+@media (hover: none) and (pointer: coarse) {
+  .plate { --bar: 4.5rem; }
+  .desk-hit { --pill-h: 3rem; }
+  .desk-hit .pill { font-size: 1rem; gap: 0.7rem; padding: 0 1.4rem 0 0.8rem; }
+  .desk-hit .pill .key { font-size: 0.92rem; }
+  .plate[data-state="closed"] .demo-status { padding-right: calc(0.75rem + 14.25rem + 1rem); }
+}
+/* A dark, translucent capsule like a macOS HUD: white text stays above 4.5:1 over the lightest window behind it. */
+/* The capsule is the button (keyboard focus lands on it, never on the whole desktop); a click anywhere on the
+   desktop reaches the same handler through the plate. */
+.pill { -webkit-appearance: none; appearance: none; border: 0; margin: 0; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 0.6rem; height: var(--pill-h); padding: 0 1.1rem 0 0.6rem; border-radius: 999px; background: rgb(20 11 40 / 0.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); font: 500 0.9375rem/1 "Archivo", system-ui, sans-serif; letter-spacing: 0.005em; transition: background-color 150ms ease; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .pill { background: rgb(20 11 40 / 0.7); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); } }
+.pill-keys { display: inline-flex; gap: 0.25rem; }
+.pill-keys[hidden] { display: none; }
+.pill .key { font-size: 0.85rem; color: #fff; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.5); box-shadow: none; }
+@media (hover: hover) { .desk-hit:hover .pill { background: rgb(20 11 40 / 0.86); } }
+/* The keycaps show only where the page answers the chord (demo-2.js). Their room stays when they go, so the capsule
+   never changes size or place: at least as wide as with them in any font and text size (8.9em), and the text alone
+   centred, as far in as the right padding (1.1rem) plus half the rest. Touch screens show no keycaps, and the
+   capsule fits its words there, the text 1.4rem in from each end. */
+.pill { min-width: 8.9em; justify-content: center; }
+.pill-keys[hidden] + .pill-text { margin-left: 0.5rem; }
+@media (hover: none) and (pointer: coarse) { .pill { min-width: 0; } .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; } }
+.desk-hit[hidden] { display: none; }
+/* Not drawn for 600 ms after a switch, but still named (a touch screen names the button from this text). */
+.desk-hit.is-waiting .pill { opacity: 0; }
+.desk-hit.is-waiting .pill:focus { opacity: 1; }
+/* A white ring between two dark bands, so it shows over the capsule and over a white window alike. It is drawn
+   on :focus and taken away again only where :focus-visible is understood, so Safari 15.0-15.3 still draws it. */
+.desk-hit .pill:focus { outline: 3px solid #fff; outline-offset: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 8px #2a1260; }
+.desk-hit.is-waiting .pill:focus:not(:focus-visible) { opacity: 0; }
+.desk-hit .pill:focus:not(:focus-visible) { outline: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0.6rem 1.8rem rgb(8 2 26 / 0.4); }
+
+/* ===== The switcher, matched to the app (docs/design-direction.md and the press-kit captures) ===== */
+.switcher {
+  --accent: var(--blue);
+  --ring: 0.19em;
+  position: absolute; inset: 0; z-index: 40; margin: auto;
+  width: fit-content; height: fit-content;
+  max-width: calc(100% - 1.5rem);
+  font-size: var(--em);
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
+  color: var(--label);
+  background: var(--panel);
+  border-radius: 1.85em;
+  padding: 0.85em;
+  box-shadow: inset 0 0 0 1px var(--panel-edge), inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1.4em 3.4em rgb(10 4 30 / 0.42), 0 0.2em 0.6em rgb(10 4 30 / 0.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+}
+.plate[data-state="closed"] .switcher { visibility: hidden; }
+.switcher[data-accent="purple"] { --accent: var(--purple); }
+.switcher[data-accent="orange"] { --accent: var(--orange); }
+/* Graphite has no hue; the app draws the ring in the label colour at 60% instead. */
+.switcher[data-accent="graphite"] { --accent: var(--graphite); }
+
+.tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; max-width: 62em; border-radius: 1.1em; }
+.tiles:focus { outline: 2px solid var(--spot-ink); outline-offset: 0.4em; }
+/* A click draws no ring. Browsers without :focus-visible (Safari 15.0-15.3) drop this rule and keep the ring. */
+.tiles:focus:not(:focus-visible) { outline: none; }
+/* Opened with a click or a tap, the list has focus but no ring until a key is pressed (demo-2.js marks it). */
+.tiles.is-pointer:focus { outline: none; }
+.tile { position: relative; border-radius: 0.85em; }
+/* Only the live demo answers a pointer; the still picture (no script, or not yet) takes no hand and no hover ring. */
+.js .tile { cursor: pointer; }
+.tile-head { display: flex; align-items: center; gap: 0.38em; min-width: 0; }
+.app-icon { width: 1.35em; height: 1.35em; flex: none; }
+.tile-title { font-size: 1em; line-height: 1.25; white-space: nowrap; letter-spacing: -0.005em; }
+
+/* Selection: a ring at the tile's edge (the tile's padding is the gap), with a 1px companion edge so it
+   reads against light glass too. No fill in Thumbnails, no animation. An outline survives forced colours. */
+.tile.is-selected { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
+/* Hover is a neutral wash, not a second ring, so it shows over any icon and never reads as the selection, in any
+   accent, Graphite included. */
+@media (hover: hover) and (pointer: fine) {
+  .js .tile:not(.is-selected):hover { background-color: var(--tile-hover); }
+}
+@media (prefers-contrast: more) { .switcher { --ring: 0.26em; --ring-edge: currentColor; } }
+
+/* Thumbnails */
+[data-style="thumbnails"] .tile { padding: 0.5em; }
+[data-style="thumbnails"] .tile-head { margin-bottom: 0.38em; }
+/* Thumbnails are as tall as three rows allow in the stage under the status line, with 10px to spare above
+   and below the panel (three rows of tile padding, title and gap: 8.19em; the panel's padding: 1.7em). */
+.thumb { --th: min(6.6em, calc((var(--plate-h) - var(--bar) - 1.25rem - 9.89em) / 3)); height: var(--th); }
+.thumb img { height: 100%; width: auto; max-width: none; margin-inline: auto; border-radius: 0.3em; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 0.12em 0.4em rgb(0 0 0 / 0.18); }
+
+/* App Icons: clear glass; the selected window's title sits under its icon. */
+.switcher[data-style="app-icons"] { background: var(--panel-icons); }
+/* Clear glass can sit over anything, so its ring gets a dark and a light edge, and wherever it sits one of the two
+   holds 3:1 against what is behind it. */
+[data-style="app-icons"] .tile.is-selected { box-shadow: 0 0 0 1px rgb(20 10 46 / 0.9), 0 0 0 2px rgb(255 255 255 / 0.75); }
+/* Each row of icons has a lane under it for the selected window's title, as in the app. */
+[data-style="app-icons"] .tiles { max-width: 58em; row-gap: 1.7em; padding-bottom: 1.7em; }
+[data-style="app-icons"] .tile { padding: 0.42em; }
+[data-style="app-icons"] .tile-title, [data-style="app-icons"] .thumb { display: none; }
+[data-style="app-icons"] .app-icon { width: 5.2em; height: 5.2em; }
+/* The glass is clear, so the title gets its own backing: 4.5:1 or more whatever is behind it. */
+.icons-title { display: none; position: absolute; margin: 0; padding: 0.1em 0.5em; border-radius: 0.4em; white-space: nowrap; font-size: 0.95em; font-weight: 600; line-height: 1.3; color: var(--chip-ink); background: var(--chip); pointer-events: none; }
+[data-style="app-icons"] .icons-title { display: block; }
+/* Thumbnails on the narrowest phones: the same chip shows the selected title whole where the tile cuts it short. */
+[data-style="thumbnails"] .icons-title.is-cut { display: block; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 0.1em 0.45em rgb(0 0 0 / 0.2); }
+/* Keyboard focus in App Icons: the glass is clear and the title chip sits at the list's bottom edge, so the
+   ring goes round the whole panel instead, white between two dark bands as on the capsule, which shows over
+   anything. Browsers without :has() keep the list's own ring. */
+@supports selector(:has(*)) {
+  [data-style="app-icons"] .tiles:focus { outline: none; }
+  .switcher[data-style="app-icons"]:has(.tiles:focus-visible:not(.is-pointer)) { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px #2a1260, inset 0 0 0 1px var(--panel-edge), inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1.4em 3.4em rgb(10 4 30 / 0.42), 0 0.2em 0.6em rgb(10 4 30 / 0.25); }
+}
+
+/* Titles */
+[data-style="titles"] .tiles { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: 31em; max-width: 100%; }
+/* Twelve rows fit the stage with 10px to spare: the rows give up padding before the panel grows past it. */
+[data-style="titles"] .tile { padding: min(0.36em, calc(((var(--plate-h) - var(--bar) - 1.25rem - 1.7em) / 12 - 1.7em) / 2)) 0.6em; border-radius: 0.62em; }
+[data-style="titles"] .thumb { display: none; }
+[data-style="titles"] .app-icon { width: 1.7em; height: 1.7em; }
+[data-style="titles"] .tile-head { gap: 0.55em; }
+[data-style="titles"] .tile-title { font-size: 1.05em; overflow: hidden; text-overflow: ellipsis; }
+[data-style="titles"] .tile.is-selected { --ring: 0.14em; background: rgb(0 122 255 / 0.08); }
+@supports (color: color-mix(in srgb, red, blue)) { [data-style="titles"] .tile.is-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); } }
+/* Under 900px tall the rows share what the shorter plate leaves (its floor, above, keeps them at 24px or more): the
+   icon gives up size first, so the ring always keeps 0.25em clear of it (the padding is the ring and that room),
+   the title is set at 1em on a 1.15 line, and the panel's padding is 0.6em. */
+@media (min-width: 901px) and (max-height: 899px) {
+  .switcher[data-style="titles"] { padding: 0.6em; }
+  [data-style="titles"] .tile { --row: calc((var(--plate-h) - var(--bar) - 1.25rem - 1.2em) / 12); --icon: clamp(1.15em, calc(var(--row) - 0.78em), 1.7em); padding: calc((var(--row) - max(var(--icon), 1.15em)) / 2) 0.6em; }
+  [data-style="titles"] .app-icon { width: var(--icon); height: var(--icon); }
+  [data-style="titles"] .tile-title { font-size: 1em; line-height: 1.15; }
+}
+
+/* Plates from 601 to 720px: twelve thumbnails would need four rows, so the switcher lists the four windows a
+   phone lists, two by two, as large as the stage allows. */
+@container demo (600px < width <= 720px) {
+  .tile:not([data-phone]) { display: none; }
+  [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; }
+  /* As tall as two rows allow, but never wider than two of the widest pictures (1.62:1) side by side, with the
+     tiles' padding (1em each), the panel's (1.7em) and its margin (1.5rem): enlarged text raises the height
+     budget, not the room across. A title no wider than its picture, as on phones. */
+  .thumb { --th: min(calc((var(--plate-h) - var(--bar) - 1.25rem - 7.16em) / 2), calc((100cqi - 1.5rem - 3.7em) / 3.24)); }
+  [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+  [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  [data-style="titles"] .tile { padding-block: 0.36em; }
+}
+
+/* Narrow plates: fewer, larger windows, titles at 12px or more. */
+@container demo (max-width: 600px) {
+  .plate { --em: 12px; --pt: max(0.135px, 0.03cqi); --plate-h: 27rem; border-radius: 14px; }
+  /* The capsule centred between the status line's words and the windows under it (15px of air above, 16px
+     below), above the windows a phone can switch to. */
+  .plate { --bar: 3.6rem; }
+  .desk-hit { inset: 0; place-items: start center; padding: 0; }
+  .desk-hit .pill { margin-top: -0.25rem; }
+  .demo-status, .plate[data-state="closed"] .demo-status { padding: 0.4rem 1rem; font-size: 0.875rem; }
+  .switcher { max-width: calc(100% - 1rem); padding: 0.55em; border-radius: 1.4em; }
+  .tile:not([data-phone]) { display: none; }
+  /* Two columns as wide as their pictures, so the glass hugs them when the height sets the pictures' size. */
+  [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; max-width: calc(100cqi - 2.1rem); }
+  [data-style="thumbnails"] .tile { padding: 0.42em; }
+  /* Two by two: a tile is as wide as its picture, as in the app, and a longer title ends in an ellipsis. */
+  [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+  [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .thumb { --th: min(calc((100cqi - 2.1rem - 4 * 0.84em) / 3.12), calc((var(--plate-h) - var(--bar) - 1.25rem - 6.24em) / 2)); }
+  [data-style="app-icons"] .app-icon { width: 4.2em; height: 4.2em; }
+  [data-style="titles"] .tiles { width: calc(100cqi - 3rem); }
+  [data-style="titles"] .tile { padding: 0.55em 0.65em; }
+  /* The front title starts after the lights. The four windows a phone can switch to sit below the capsule and
+     inside the plate, at sizes where their titles fit; the rest are background, and none starts above 16% of the
+     stage, so the capsule sits on bare dusk. */
+  .wbar { justify-content: flex-start; }
+  .dwin[data-win="router"]      { --x: 3%;   --y: 19%; }
+  .dwin[data-win="coastline"]   { --x: 31%;  --y: 33%; }
+  .dwin[data-win="budget"]      { --h: 880;  --x: 8%;   --y: 52%; }
+  .dwin[data-win="june"]        { --x: 40%;  --y: 70%; }
+  .dwin[data-win="launch-chat"] { --x: 60%;  --y: 17%; }
+  .dwin[data-win="checklist"]   { --x: 52%;  --y: 16%; }
+  .dwin[data-win="lakeside"]    { --x: 82%;  --y: 24%; }
+  .dwin[data-win="zsh"]         { --x: -30%; --y: 74%; }
+  .dwin[data-win="launch-day"]  { --x: -12%; --y: 36%; }
+  .dwin[data-win="sourdough"]   { --x: 20%;  --y: 16%; }
+  .dwin[data-win="readme"]      { --x: 70%;  --y: 46%; }
+  .dwin[data-win="book-club"]   { --x: 80%;  --y: 70%; }
+}
+
+/* Without container queries, phones get the same four windows by viewport width. */
+@supports not (width: 1cqi) {
+  @media (max-width: 640px) {
+    .plate { --pt: 0.135px; --bar: 3.6rem; --plate-h: 27rem; }
+    .desk-hit { inset: 0; place-items: start center; padding: 0; }
+    .desk-hit .pill { margin-top: -0.25rem; }
+    .demo-status, .plate[data-state="closed"] .demo-status { padding: 0.4rem 1rem; font-size: 0.875rem; }
+    .tile:not([data-phone]) { display: none; }
+    .switcher { --em: 12px; padding: 0.55em; }
+    .thumb { --th: 5.2em; }
+    [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+    [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  }
+  /* Up to 819px wide, twelve thumbnails would need four rows, so these widths list the four windows a phone
+     lists too, two by two and as large as the stage allows (the plate is the page width less its gutters). */
+  @media (min-width: 641px) and (max-width: 819px) {
+    .tile:not([data-phone]) { display: none; }
+    [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; }
+    .thumb { --th: min(calc((var(--plate-h) - var(--bar) - 1.25rem - 7.16em) / 2), calc((100vw - 2 * var(--gutter) - 1.5rem - 3.7em) / 3.24)); }
+    [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+    [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  }
+}
+
+/* Under the plate: the label, and the app's own choices. */
+.demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s6); align-items: start; }
+.plate { grid-column: 1 / -1; }
+.demo-bar { grid-column: 2; grid-row: 2; margin-top: var(--s3); }
+.demo-bar[hidden] { display: none; }
+.demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; gap: 2px; border: 1px solid var(--rule-2); border-radius: 0.65rem; background: var(--paper-2); }
+.seg button { min-height: 2.25rem; font: 500 0.875rem/1 "Archivo", system-ui, sans-serif; color: var(--ink-2); background: transparent; border: 1px solid transparent; border-radius: 0.45rem; padding: 0 0.8rem; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+@media (hover: hover) { .seg button:hover { color: var(--ink); } }
+.seg button[aria-checked="true"] { background: var(--key-face); color: var(--ink); font-weight: 600; border-color: var(--ink-2); box-shadow: 0 1px 2px var(--key-shadow); }
+.swatches { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; }
+.swatches-label { font-size: 0.875rem; color: var(--ink-2); margin-right: 0.35rem; }
+.swatches button { position: relative; width: 2rem; height: 2rem; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+.swatches button::before { content: ""; position: absolute; inset: 0.4rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+.swatches button[aria-checked="true"]::after { content: ""; position: absolute; inset: 0.1rem; border-radius: 50%; border: 2px solid var(--ink); }
+.swatches button:focus-visible { outline-offset: 0; border-radius: 50%; }
+.swatch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-accent="blue"] { --c: var(--blue); }
+[data-accent="purple"] { --c: var(--purple); }
+[data-accent="orange"] { --c: var(--orange); }
+[data-accent="graphite"] { --c: var(--graphite); }
+.caption { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--s4); margin-top: var(--s3); font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); max-width: 34rem; }
+/* The demo's words and the still picture's share one place as wide and as tall as the longer, so the caption keeps
+   one shape whichever it shows. The link is outside them and stays put, so it keeps keyboard focus when the still
+   takes over from the words, or the demo from the still. */
+.caption-text { display: grid; }
+.caption-text > * { grid-area: 1 / 1; }
+.caption-text > .nojs-only { display: block; visibility: hidden; }
+/* Where the header has no room for its Shortcuts link, the caption carries one, at its end or under its words. */
+.caption-keys { display: none; }
+@media (max-width: 860px) { .caption-keys { display: block; } }
+.caption-keys a { color: var(--ink); white-space: nowrap; }
+.demo-bar:not([hidden]) + .caption { padding-top: 0.45rem; }
+@media (max-width: 960px) {
+  .demo { grid-template-columns: minmax(0, 1fr); }
+  .demo-bar { grid-column: 1; }
+  .caption { grid-row: 3; max-width: none; }
+  .demo-bar:not([hidden]) + .caption { padding-top: 0; }
+}
+
+/* Sections */
+.section { padding-block: var(--section); border-top: 1px solid var(--rule); }
+.section-follow { border-top: 0; padding-top: 0; }
+.hero + .section { margin-top: var(--section); }
+/* The cap at 12vw only matters with enlarged text on narrow screens, where it keeps whole words on a line. */
+.h2 { font-size: min(clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem), 12vw); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
+/* Text for pages with or without the script; nojs-2.css swaps them, and so does the still the demo falls back to. */
+.nojs-only { display: none; }
+.h3 { font-size: 1.125rem; line-height: 1.3; font-weight: 640; font-stretch: 104%; letter-spacing: -0.008em; }
+.lead { margin-top: var(--s4); max-width: 37rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink); }
+.lead .key { font-size: 0.74em; }
+.body-2 { margin-top: var(--s4); max-width: 35rem; color: var(--ink-2); }
+
+/* Real captures: on paper, with a hairline frame and the panel's own shadow */
+.shot { margin: 0; position: relative; border: 1px solid var(--rule); border-radius: 16px; background: var(--paper-2); display: grid; place-items: center; padding: clamp(1rem, 3vw, 2.5rem); }
+.shot picture { display: contents; }
+.shot img.capture { width: 100%; height: auto; filter: var(--shot-shadow); }
+.shot-search { margin-top: clamp(1.75rem, 3vw, 2.5rem); padding: clamp(1rem, 2.6vw, 2rem) clamp(0.75rem, 3vw, 2.5rem); }
+/* Styles: the tall Titles capture beside the heading and the wide App Icons capture. */
+.styles-pair { margin: clamp(1.75rem, 3vw, 2.5rem) 0 0; }
+.styles-grid { display: grid; gap: var(--s5); align-items: stretch; }
+@media (min-width: 900px) { .styles-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+/* App Icons is the panel as an object: its real right edge and rounded corners on the frame's paper, running off
+   the left edge, the mirror of Titles, which runs off the right and the bottom. It takes the Titles frame's height.
+   Phones get a tighter detail crop, where the selected title still reads: the panel's real top edge, inset like
+   the other two cards, running off both sides and the bottom (a real corner would shrink the title past reading). */
+@media (min-width: 601px) {
+  .shot-obj { --obj-pad: clamp(0.875rem, 2vw, 1.5rem); position: relative; overflow: hidden; padding: 0; }
+  /* No shadow: the frame cuts the capture at its left edge, and a cut shadow reads as a smudge (Titles has none either). */
+  .shot-obj img.capture { position: absolute; top: var(--obj-pad); bottom: var(--obj-pad); right: var(--obj-pad); width: auto; height: calc(100% - 2 * var(--obj-pad)); max-width: none; filter: none; }
+}
+@media (min-width: 601px) and (max-width: 899px) {
+  .shot-obj { aspect-ratio: 1.845; --obj-pad: 1rem; }
+  /* The inset scales with the frame, so the crop stays in the same gap at any text size. */
+  @supports (width: 1cqi) { .shot-obj { container-type: inline-size; --obj-pad: 2.95cqi; } }
+}
+@media (min-width: 900px) { .shot-obj { min-height: 14rem; } }
+@media (max-width: 600px) { .shot-obj { padding: 0.875rem 0 0; overflow: hidden; border-radius: 14px; place-items: start; } .shot-obj img.capture { filter: none; } }
+.shot-titles { padding: clamp(0.875rem, 2vw, 1.5rem) 0 0 clamp(0.875rem, 2vw, 1.5rem); overflow: hidden; place-items: start; }
+.shot-titles img.capture { filter: none; }
+/* Stacked (601 to 899px), the two style captures and the search crop keep one width, 34rem, so their edges line up
+   and no card grows taller than a tablet's screen. */
+@media (max-width: 899px) { .shot-titles, .shot-obj { max-width: 34rem; } }
+/* On phones the search and Titles captures are crops that run off the frame's right and bottom edges; the search
+   crop carries on to 899px, at the style captures' width. */
+@media (max-width: 600px) {
+  .shot-bleed { padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
+  .shot-bleed img.capture { filter: none; width: 100%; }
+}
+@media (min-width: 601px) and (max-width: 899px) {
+  .shot-search { max-width: 34rem; padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
+  .shot-search img.capture { filter: none; width: 100%; }
+}
+/* From 900 to 999px, above the full-width Styles grid, the frame fills the column with a crop of the whole-panel
+   picture: its right edge always in the gap between the third and fourth windows (x 1664 to 1707 of the picture's
+   2304, so the width is the frame's 2304/1685.5), the field and three titles whole and their text 12.5px or more.
+   The frame keeps one height (326px for the picture), so the section moves under 60px at 900 and at 1000px: the
+   picture is centred in it up to about 950px, then sits at its top and, from about 985px, runs off its bottom
+   through the panel's empty foot. The picture's source elements would each take a row of the frame's grid and push
+   the picture below centre, so here they take none. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .shot-search source { display: none; }
+  .shot-search { height: calc(326px + 1.75rem); padding: 0.875rem 0 0.875rem 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; align-items: safe center; }
+  .shot-search img.capture { width: calc(100% * 2304 / 1685.5); max-width: none; filter: none; }
+}
+/* From 1000px the whole panel shows, 1rem in from the frame's sides (910px wide at 1024px) and 1.5rem from its top
+   and bottom, which keeps the section's height close to the crop's at 999px and the wider frame's at 1100px. */
+@media (min-width: 1000px) and (max-width: 1099px) {
+  .shot-search { padding: 1.5rem 1rem; }
+}
+
+/* Free and open source */
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s7) clamp(var(--s7), 6vw, var(--s9)); align-items: start; }
+/* The split follows the reader's text size: 900px at the default size, wider with enlarged text. */
+@media (max-width: 56.25em) { .two { grid-template-columns: minmax(0, 1fr); } }
+.note { max-width: 36rem; border: 1px solid var(--rule-2); border-radius: 14px; padding: min(var(--s5), 7vw); background: var(--paper-2); }
+.note p { margin-top: var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
+
+/* Install */
+.install { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s7) clamp(2.5rem, 6vw, 5rem); }
+/* Side by side from 960px at the default text size, later with enlarged text (an em in a media query is the reader's
+   text size). The table's first hairline is level with the steps' first one: the heading's line box and the steps'
+   margin, less the caption's line box, its padding and half the collapsed border. */
+@media (min-width: 60em) { .install { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .install .perms { margin-top: calc(1.12 * clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem) + var(--s5) - 1.4625rem - var(--s3) - 0.5px); } }
+.steps { list-style: none; margin: var(--s5) 0 0; padding: 0; counter-reset: step; max-width: 34rem; }
+/* The number column gives up a little room on narrow screens, so a long word (Accessibility) fits a step with large text. */
+.steps li { display: grid; grid-template-columns: min(2rem, 1.25rem + 2.5vw) minmax(0, 1fr); padding: 0.85rem 0; border-top: 1px solid var(--rule); counter-increment: step; }
+.steps li:last-child { border-bottom: 1px solid var(--rule); }
+.steps li::before { content: counter(step); font-weight: 700; font-stretch: 112%; color: var(--spot-ink); font-variant-numeric: tabular-nums; }
+/* With text at 150% or 200% on a narrow screen, the number goes above its step, so the file name has the whole line. */
+@media (max-width: 14.5em) { .steps li { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; } }
+.spec { margin-top: var(--s7); width: 100%; border-collapse: collapse; font-size: 1rem; }
+.spec caption { text-align: left; padding-bottom: var(--s3); }
+.spec th, .spec td { text-align: left; vertical-align: top; padding: 0.9rem 0; border-top: 1px solid var(--rule); }
+.spec tr:last-child th, .spec tr:last-child td { border-bottom: 1px solid var(--rule); }
+.spec th { width: 30%; padding-right: var(--s6); font-weight: 600; hyphens: auto; overflow-wrap: break-word; }
+.spec td { color: var(--ink-2); }
+/* The name macOS 27 gives the same permission, small at the end of its row, where the description's column has room. */
+.perm-alt { display: block; margin-top: 0.2rem; font-size: 0.8125rem; line-height: 1.4; font-weight: 400; color: var(--ink-2); hyphens: manual; }
+/* Beside the steps (from 60em, as .install), a label keeps to one line: Screen Recording would take two from 960 to
+   1100px. Narrower, the table has the page's width and the label fits, or with enlarged text it may wrap. */
+@media (min-width: 60em) { .perms th { white-space: nowrap; } }
+@media (max-width: 640px) {
+  .spec th, .spec td { display: block; width: auto; }
+  .spec th { padding-bottom: 0.2rem; }
+  .spec td { border-top: 0; padding-top: 0; }
+  .spec tr:last-child th { border-bottom: 0; }
+}
+.perms { margin-top: 0; }
+.install-get { margin-top: var(--s6); }
+
+/* The shortcut card */
+.card { margin-top: clamp(1.75rem, 3vw, 2.5rem); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); border: 1px solid var(--rule-2); border-radius: 14px; background: var(--paper); overflow: hidden; }
+.keys-col { margin: 0; }
+.keys-col + .keys-col { border-left: 1px solid var(--rule); }
+.krow { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: var(--s4); min-height: 3.6rem; padding: 0.7rem var(--s5); border-top: 1px solid var(--rule); transition: background-color 220ms ease; }
+.keys-col-letters .krow { grid-template-columns: 2.25rem minmax(0, 1fr); }
+.krow:first-child { border-top: 0; }
+.krow dt { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; font-size: 1.25rem; }
+.krow dt .key + .key { margin-left: 0; }
+.krow dd { margin: 0; }
+.krow.is-lit { background: var(--sel); transition-duration: 0ms; }
+/* A lit row's keys are pressed and filled with the spot colour, so a key held anywhere on the page is plain to see
+   in either scheme (paper on violet: 5.8:1 light, 8:1 dark). */
+.krow.is-lit dt .key { transform: translateY(1px); background: var(--spot); border-color: var(--spot); border-bottom-width: 1px; color: var(--paper); box-shadow: none; transition-duration: 0ms; }
+.arrows { display: inline-flex; align-items: flex-end; gap: 2px; }
+.arrows-v { display: inline-flex; flex-direction: column; gap: 2px; }
+.key-arrow { font-size: 0.62em; min-width: 1.75em; height: 1.45em; padding: 0; border-radius: 0.28em; vertical-align: 0; }
+.key-arrow svg { width: 1.1em; height: 1.1em; stroke-width: 2.4; }
+.arrows > .key-arrow { height: 1.45em; }
+.card-note { margin-top: var(--s3); max-width: 40rem; font-size: 0.875rem; color: var(--ink-2); }
+.card-note .key-in { font-size: 0.86em; }
+/* Side by side, both columns share the card's six rows, so a taller row (the arrows) keeps the hairlines in line. */
+@media print, (min-width: 821px) {
+  @supports (grid-template-rows: subgrid) {
+    .card { grid-template-rows: repeat(6, auto); }
+    .keys-col { display: grid; grid-row: 1 / span 6; grid-template-rows: subgrid; }
+  }
+}
+/* Narrow screens stack the card; print keeps its two columns (the sheet is narrower than 820px). */
+@media screen and (max-width: 820px) {
+  .card { grid-template-columns: 1fr; }
+  .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
+  .keys-col-letters { display: grid; grid-template-columns: 1fr 1fr; }
+  .keys-col-letters .krow:nth-child(2) { border-top: 0; }
+  .keys-col-letters .krow:nth-child(even) { border-left: 1px solid var(--rule); }
+}
+@media screen and (max-width: 520px) {
+  .krow { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s3); padding: 0.7rem var(--s4); }
+  .krow dd { font-size: 0.9375rem; }
+  .keys-col-letters .krow { grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s2); padding: 0.7rem 0.75rem; align-items: start; }
+  .keys-col-letters .krow dd { font-size: 0.875rem; line-height: 1.4; padding-top: 0.1rem; }
+}
+/* The card also follows its own width measured in its own text size, so enlarged text stacks what no longer fits
+   side by side, as a narrower screen does: the two columns (where 820px puts them at the default size), the tighter
+   rows (520px), then the letter keys one to a row, then each key above its description. Print keeps two columns. */
+#shortcuts .wrap { container: shortcuts / inline-size; }
+@media screen {
+  @container shortcuts (width < 44.3em) {
+    .card { grid-template-columns: 1fr; grid-template-rows: none; }
+    .keys-col { display: block; grid-row: auto; grid-template-rows: none; }
+    .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
+    .keys-col-letters { display: grid; grid-template-columns: 1fr 1fr; }
+    .keys-col-letters .krow:nth-child(2) { border-top: 0; }
+    .keys-col-letters .krow:nth-child(even) { border-left: 1px solid var(--rule); }
+  }
+  @container shortcuts (width < 28.1em) {
+    .krow { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s3); padding: 0.7rem var(--s4); }
+    .krow dd { font-size: 0.9375rem; }
+    .keys-col-letters .krow { grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s2); padding: 0.7rem 0.75rem; align-items: start; }
+    .keys-col-letters .krow dd { font-size: 0.875rem; line-height: 1.4; padding-top: 0.1rem; }
+  }
+  /* One letter key to a row, the letter rows take the top rows' key column, so the card reads as one table with
+     one indent. */
+  @container shortcuts (width < 18em) {
+    .keys-col-letters { grid-template-columns: 1fr; }
+    .keys-col-letters .krow:nth-child(2) { border-top: 1px solid var(--rule); }
+    .keys-col-letters .krow:nth-child(even) { border-left: 0; }
+    .keys-col-letters .krow { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s3); padding: 0.7rem var(--s4); align-items: center; }
+    .keys-col-letters .krow dd { font-size: 0.9375rem; line-height: inherit; padding-top: 0; }
+  }
+  @container shortcuts (width < 16em) {
+    .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
+  }
+}
+/* Browsers without container queries can't measure the card, so they can't tell enlarged text from a roomy card.
+   On screens up to 820px (where the card is stacked; in em, so a larger default text size counts too) they get the
+   one layout that can't clip at any text size: one column, each key above its description. */
+@supports not (width: 1cqi) {
+  @media screen and (max-width: 51.25em) {
+    .keys-col-letters { grid-template-columns: 1fr; }
+    .keys-col-letters .krow:nth-child(2) { border-top: 1px solid var(--rule); }
+    .keys-col-letters .krow:nth-child(even) { border-left: 0; }
+    .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
+  }
+  @media screen and (max-width: 520px) {
+    .keys-col-letters .krow { padding: 0.7rem var(--s4); }
+    .keys-col-letters .krow dd { font-size: 0.9375rem; line-height: inherit; padding-top: 0; }
+  }
+}
+.filters { margin-top: clamp(2.5rem, 5vw, 3.5rem); }
+.filters .body-2 { margin-top: var(--s2); }
+
+/* Speed */
+/* Each condition sits beside the figure it qualifies, at every width. */
+.bench { margin-top: clamp(1.5rem, 3vw, 2.25rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }
+.bench-row { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s5) var(--s6) var(--s5) 0; }
+.bench-row + .bench-row { border-left: 1px solid var(--rule); padding-left: var(--s6); }
+.bench-figure { font-size: clamp(2.5rem, 1.9rem + 2.2vw, 3.5rem); line-height: 1; font-weight: 640; font-stretch: 104%; letter-spacing: -0.03em; font-variant-numeric: tabular-nums lining-nums; }
+.bench-figure .en { display: inline-block; width: 0.38em; height: 0.07em; margin: 0 0.07em; background: currentColor; vertical-align: 0.3em; }
+.bench-figure .x { font-weight: 500; color: var(--ink-2); margin-left: 0.04em; }
+.bench-what { color: var(--ink); max-width: 26rem; font-weight: 580; }
+.bench-terms { margin-top: var(--s4); max-width: 34rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
+@media (max-width: 640px) { .bench { grid-template-columns: 1fr; } .bench-row + .bench-row { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; } }
+/* What a visitor on the default setting gets, under the figure for no delay. */
+.bench-default { display: block; max-width: 26rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
+
+/* Privacy: the one request Kycle makes, as it is sent. The address breaks only at its slashes. */
+.req-url { margin-top: var(--s5); display: flex; gap: var(--s2) var(--s3); align-items: baseline; width: fit-content; max-width: 100%; padding: var(--s3) min(var(--s4), 4vw); border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2); font-size: 0.9375rem; line-height: 1.5; }
+.req-url code { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+/* Where a line is very short (large text on a phone), the address goes under GET, to break only at its slashes. */
+@media (max-width: 15em) { .req-url { flex-wrap: wrap; } }
+.req-verb { font-weight: 700; font-stretch: 112%; font-size: 0.75rem; color: var(--spot-ink); border: 1px solid currentColor; border-radius: 4px; padding: 0.05em 0.4em; flex: none; }
+.privacy .body-2 { margin-top: var(--s5); }
+/* From 56.25em (900px at the default size), as Free's note does, the request sits beside the text in a track of its
+   own, its top level with the heading's, so the section is not one column with nothing beside it. */
+@media (min-width: 56.25em) {
+  .privacy { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: clamp(var(--s7), 6vw, var(--s9)); align-items: start; }
+  .privacy > * { grid-column: 1; }
+  .privacy > .req-url { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; }
+}
+
+/* The close: the page ends on the chord it opened with */
+.coda { border-top: 1px solid var(--rule); padding-block: clamp(3rem, 7vw, 5.5rem); }
+.coda-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s5) var(--s7); }
+.coda-title { font-size: min(clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem), 15vw); line-height: 1.14; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
+.coda-get .get-notes { margin-top: var(--s3); }
+
+/* Footer */
+.foot { border-top: 1px solid var(--rule); padding-block: var(--s7) var(--s8); font-size: 0.875rem; color: var(--ink-2); }
+.foot-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s5) var(--s7); }
+.foot-id { display: flex; flex-direction: column; gap: var(--s2); }
+.foot-id .brand { color: var(--ink); font-size: 1rem; align-self: start; }
+.foot-id .brand img { width: 1.5rem; height: 1.5rem; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0 var(--s5); align-content: start; }
+.foot-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; text-decoration: none; color: var(--ink); }
+@media (hover: hover) { .foot-links a:hover { text-decoration: underline; text-decoration-color: var(--link-line); } }
+.foot-legal { grid-column: 1 / -1; padding-top: var(--s5); border-top: 1px solid var(--rule); }
+.foot-legal p { max-width: 40rem; }
+@media (max-width: 640px) { .foot-grid { grid-template-columns: 1fr; } .foot-links { gap: 0 var(--s5); } }
+
+/* Touch screens: the demo and the card speak to fingers. */
+@media (hover: none) and (pointer: coarse) {
+  /* Links inside sentences get a 44px tall tap area without moving the lines (1.1em is Archivo's content height). */
+  p a, dd a, .caption-keys a { padding-block: max(0.8rem, calc(22px - 0.55em)); }
+  /* A link kept whole (.cw) is an inline-block, whose padding would make its line taller: margins take it back. */
+  p a.cw { margin-block: calc(-1 * max(0.8rem, calc(22px - 0.55em))); }
+  .seg button { min-height: 2.75rem; }
+  .swatches button { width: 2.75rem; height: 2.75rem; }
+  .swatches button::before { inset: 0.7rem; }
+  .swatches button[aria-checked="true"]::after { inset: 0.35rem; }
+}
+@media (max-width: 600px) {
+  .get, .coda-get, .install-get { width: 100%; }
+  .actions { flex-direction: column; align-items: stretch; width: 100%; }
+  .actions .btn { width: 100%; min-height: 3rem; }
+  .actions .btn-source { align-self: flex-start; }
+  .meta-list { max-width: none; }
+  .demo-controls { width: 100%; justify-content: space-between; }
+  .seg { flex: 1 1 100%; }
+  .seg button { flex: 1; padding: 0 0.4rem; }
+}
+
+@media (forced-colors: active) {
+  /* App Icons' ring round the panel loses its dark bands here, so a Canvas band backs it over the artwork. */
+  @supports selector(:has(*)) {
+    .switcher[data-style="app-icons"]:has(.tiles:focus-visible:not(.is-pointer))::after { content: ""; position: absolute; inset: -7px; border: 7px solid Canvas; border-radius: calc(1.85em + 7px); pointer-events: none; }
+  }
+  .tile.is-selected { outline-color: Highlight; box-shadow: none; }
+  .switcher, .key, .seg button[aria-checked="true"] { forced-color-adjust: auto; }
+  .seg button[aria-checked="true"] { border-color: Highlight; color: Highlight; }
+  .swatches button::before { forced-color-adjust: none; }
+  .swatches button[aria-checked="true"]::after { display: none; }
+  .swatch-name { position: static; width: auto; height: auto; clip-path: none; font-size: 0.75rem; }
+  .swatches button { width: auto; height: auto; min-height: 2rem; padding: 0 0.5rem; border-radius: 0.4rem; border: 1px solid ButtonText; }
+  .swatches button::before { display: none; }
+  /* The chosen accent is marked by its border, so focus can add an outline set apart from it. */
+  .swatches button[aria-checked="true"] { border: 2px solid Highlight; padding: 0 calc(0.5rem - 1px); }
+  .swatches button:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; border-radius: 0.4rem; }
+  @media (hover: none) and (pointer: coarse) { .swatches button { min-width: 2.75rem; min-height: 2.75rem; } }
+  .desk-hit .pill:focus { outline-color: Highlight; }
+  .pill { border: 1px solid ButtonText; }
+  .krow.is-lit { outline: 2px solid Highlight; outline-offset: -2px; }
+  .krow.is-lit dt .key { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing moves; the still picture the demo falls back to (above) still appears on its delay, without a fade. */
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+/* Printed, the page becomes the reference card it is modelled on: the default shortcuts and filters on one sheet. */
+@media print {
+  @page { margin: 12mm 14mm; }
+  :root { --paper: #fff; --paper-2: #f4f1f9; --ink: #000; --ink-2: #3d3548; --rule: #d9d2e4; --rule-2: #b9afc9; --key-face: #fff; --key-edge: #9d93ae; --spot-ink: #4b1fb0; }
+  body { background: #fff; color: #000; font-size: 10.5pt; }
+  .skip, .top, .hero, .section:not(#shortcuts), .coda, .foot-links, .foot-id { display: none !important; }
+  #shortcuts { border: 0; padding: 0; }
+  #shortcuts .wrap { max-width: none; padding: 0; }
+  #shortcuts::before { content: "kycle.app"; display: block; margin-bottom: 6mm; font-weight: 700; font-stretch: 112%; font-size: 12pt; }
+  .h2 { font-size: 20pt; max-width: none; }
+  .lead { font-size: 11pt; max-width: none; }
+  .card, .krow { break-inside: avoid; }
+  /* A slightly heavier outer rule (borders print in whole pixels, a shadow does not), so each edge prints as a
+     firm line on Letter and A4 alike. */
+  .card { margin-top: 4mm; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); box-shadow: 0 0 0 0.5px var(--rule-2); }
+  .krow { min-height: 0; padding: 1.4mm 3.5mm; grid-template-columns: 20mm minmax(0, 1fr); gap: 3mm; }
+  .keys-col-letters .krow { grid-template-columns: 8.5mm minmax(0, 1fr); }
+  .krow dd { font-size: 9.5pt; }
+  .krow.is-lit { background: none; }
+  .key { box-shadow: none; }
+  .filters { margin-top: 5mm; }
+  .filters .body-2 { margin-top: 1mm; }
+  .filters a { display: none; } /* a link goes nowhere on paper */
+  a { text-decoration: none; }
+  .foot { border: 0; padding: 6mm 0 0; font-size: 8.5pt; }
+  .foot-grid { display: block; }
+  .foot .wrap { max-width: none; padding: 0; }
+  .foot-legal { border: 0; padding: 0; }
+}
+
+/* The 404 page */
+.lost { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.lost-main { flex: 1; display: flex; align-items: center; padding-block: clamp(3rem, 10vh, 7rem); }
+.lost-title { font-size: clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem); line-height: 1.12; font-weight: 680; font-stretch: 108%; letter-spacing: -0.026em; }
+.lost-actions { margin-top: var(--s6); }
+/* On a phone or tablet the download goes nowhere useful; the home page offers to send the link to a Mac. */
+@media (hover: none) and (pointer: coarse) { .lost-actions a[href="/download"] { display: none; } }
+.lost .foot { padding-block: var(--s6); }
