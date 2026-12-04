@@ -124,13 +124,13 @@ and the page's pictures, demo and controls cannot say it. Everything else goes t
 one link, or away. A section is a heading, at most one short sentence, and the thing itself.
 
 The budget: 600 words or fewer for the whole page, not counting the demo's window titles and control labels or
-the footer's licence notice (about 420 since round 10, from about 1,250 by the same count); no block over 25
+the footer's licence notice (about 450 since round 11, from about 1,250 by the same count); no block over 25
 words; headings of six words or fewer; at most one sentence under a heading before the picture, card or list it
 introduces (two only in Free and open source). No caption that says what its picture shows, and no sentence
 that tells the visitor the page can do something. No facts strung with dots, no colon as a connector, no arrows
 or icons on buttons and links, whole plain sentences. Each claim keeps what makes it true in few words: the speed
-figures their condition and what was compared, macOS 12 or later and tested on macOS 27, the update check weekly
-by default and able to be turned off. The README and the docs hold the rest: the per-style benchmark figures and
+figures their condition and what was compared, macOS 12 or later and tested on macOS 27, the update check once a
+week and scheduled checks able to be turned off. The README and the docs hold the rest: the per-style benchmark figures and
 the terms of the runs (`docs/benchmark.md`), the filter options, the update check's details and the local usage
 history.
 
@@ -190,8 +190,8 @@ actions below the fold), and the next page draws it from the cache.
 - **Label** (0.875rem): meta lines, captions.
 - **Figures** (640, 40 to 56px, tabular lining numerals): the benchmark's two ranges, with the × in
   Second Ink. Under each, what it measures with its condition, in Ink at 580; under the first, at label size in
-  Second Ink, the range at the default delay. One line at label size under both says what was compared, with
-  the link to how it was measured.
+  Second Ink, the range at the default delay. The section's lead says what was compared; under both figures,
+  at label size, only the link to how it was measured.
 
 ### Named Rules
 **Keys are typography.** A key is named by a keycap, inline in the sentence, at the size of the text.
@@ -363,7 +363,7 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it. In
   Thumbnails, where a phone under 390px (or larger text) cuts the selected title short, the same chip shows it
   whole along the bottom edge of the selected window's picture, where it covers no other window's title.
-- Hover is a neutral wash on the tile (white at 42%, 13% in dark), not a second ring, so it shows over any
+- Hover is a neutral wash on the tile (white at 42%, 22% in dark), not a second ring, so it shows over any
   icon and never reads as the selection, in any accent, Graphite included. Hover marks a window and a click
   switches to it; hover doesn't select, as in the app, where "Select windows on mouse hover" is off by default.
   The still picture (no script, or not yet) takes no hand cursor and no hover wash. Focus
