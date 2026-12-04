@@ -2,13 +2,13 @@
 
 Kycle includes the third-party software below. Each component remains under its own license, reproduced in full at the end of this section.
 
-**Sparkle 2.9.1**
-Software update framework, by Andy Matuschak, Mayur Pawashe and the Sparkle contributors. Licensed under the MIT license below, which also carries the notices for the third-party code Sparkle includes. [Website](https://sparkle-project.org) - [Source](https://github.com/sparkle-project/Sparkle/tree/2.9.1)
+**Sparkle 2.10.1**
+Software update framework, by Andy Matuschak, Mayur Pawashe and the Sparkle contributors. Licensed under the MIT license below, which also carries the notices for the third-party code Sparkle includes. [Website](https://sparkle-project.org) - [Source](https://github.com/sparkle-project/Sparkle/tree/ab7d71291238df6e0492143b120c9b696a35f603)
 
 **ShortcutRecorder**
 Keyboard shortcut recorder control, copyright 2006-2019 ShortcutRecorder Contributors: originally created by David Dauer and Jesper, and maintained by Ilya Kulakov. Licensed under the Creative Commons Attribution 4.0 International Public License (CC BY 4.0) below; the warranty disclaimer is in its section 5. Kycle uses a modified copy: Louis Pontoise's fork for AltTab (alt-tab-current branch, commit 52c6273d), which modifies the original, further adapted by Kycle to load its resources when linked into the app. [Original](https://github.com/Kentzo/ShortcutRecorder) - [Fork used](https://github.com/lwouis/ShortcutRecorder/tree/52c6273d233f7794e4fd5d22f50d2de0e4e41b19) - [License](https://creativecommons.org/licenses/by/4.0/)
 
-Kycle builds `Sparkle.framework` from the source in `vendor/Sparkle`. The two helpers inside it, `Autoupdate` and `Updater.app`, are the prebuilt ones from Sparkle's 2.9.1 release; their source is the `2.9.1` tag of <https://github.com/sparkle-project/Sparkle>. Kycle's only changes to them are an edited `Info.plist` in `Updater.app` (`vendor/scripts/update_sparkle.sh`) and new code signatures (that script, and `scripts/copy_sparkle_helpers.sh` at every build).
+Kycle builds `Sparkle.framework` from the source in `vendor/Sparkle`. Its helpers, `Autoupdate` and `Updater.app`, come from the same Sparkle release. Kycle edits `Updater.app`'s `Info.plist` to list its supported languages and re-signs the helpers during the app build. The pinned source commit and archive digest are recorded in `vendor/Sparkle/UPSTREAM`. [Sparkle 2.10.1 release](https://github.com/sparkle-project/Sparkle/releases/tag/2.10.1)
 
 ## Sparkle license
 
