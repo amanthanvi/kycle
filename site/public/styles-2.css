@@ -876,6 +876,8 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 @media (hover: none) and (pointer: coarse) {
   /* Links inside sentences get a 44px tall tap area without moving the lines (1.1em is Archivo's content height). */
   p a, dd a, .caption-keys a { padding-block: max(0.8rem, calc(22px - 0.55em)); }
+  /* A link kept whole (.cw) is an inline-block, whose padding would make its line taller: margins take it back. */
+  p a.cw { margin-block: calc(-1 * max(0.8rem, calc(22px - 0.55em))); }
   .seg button { min-height: 2.75rem; }
   .swatches button { width: 2.75rem; height: 2.75rem; }
   .swatches button::before { inset: 0.7rem; }
