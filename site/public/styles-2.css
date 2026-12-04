@@ -707,7 +707,8 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 
 /* Free and open source */
 .two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s7) clamp(var(--s7), 6vw, var(--s9)); align-items: start; }
-@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
+/* The split follows the reader's text size: 900px at the default size, wider with enlarged text. */
+@media (max-width: 56.25em) { .two { grid-template-columns: minmax(0, 1fr); } }
 .note { max-width: 36rem; border: 1px solid var(--rule-2); border-radius: 14px; padding: var(--s5); background: var(--paper-2); }
 .note p { margin-top: var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
 
@@ -842,18 +843,11 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 /* What a visitor on the default setting gets, under the figure for no delay. */
 .bench-default { display: block; max-width: 26rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
 
-/* Privacy */
-.req { border: 1px solid var(--rule-2); border-radius: 14px; overflow: hidden; background: var(--paper); }
-.req .h3 { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--rule); font-size: 1rem; }
-.req-url { display: flex; gap: var(--s3); align-items: baseline; padding: var(--s4) var(--s5); background: var(--paper-2); border-bottom: 1px solid var(--rule); font-size: 0.875rem; line-height: 1.5; }
-.req-url code { color: var(--ink); overflow-wrap: break-word; min-width: 0; }
+/* Privacy: the one request Kycle makes, as it is sent. The address breaks only at its slashes. */
+.req-url { margin-top: var(--s5); display: flex; gap: var(--s3); align-items: baseline; width: fit-content; max-width: 100%; padding: var(--s3) var(--s4); border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2); font-size: 0.9375rem; line-height: 1.5; }
+.req-url code { color: var(--ink); min-width: 0; }
 .req-verb { font-weight: 700; font-stretch: 112%; font-size: 0.75rem; color: var(--spot-ink); border: 1px solid currentColor; border-radius: 4px; padding: 0.05em 0.4em; flex: none; }
-.req-list { margin: 0; }
-.req-list > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--s4); padding: 0.8rem var(--s5); border-top: 1px solid var(--rule); font-size: 0.9375rem; }
-.req-list > div:first-child { border-top: 0; }
-.req-list dt { font-weight: 600; }
-.req-list dd { margin: 0; color: var(--ink-2); overflow-wrap: break-word; min-width: 0; }
-@media (max-width: 420px) { .req-list > div { grid-template-columns: 1fr; gap: 0.15rem; } }
+.privacy .body-2 { margin-top: var(--s5); }
 
 /* The close: the page ends on the chord it opened with */
 .coda { border-top: 1px solid var(--rule); padding-block: clamp(3rem, 7vw, 5.5rem); }
