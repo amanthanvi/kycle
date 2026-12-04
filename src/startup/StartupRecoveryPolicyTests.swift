@@ -432,18 +432,72 @@ final class StartupRecoveryPolicyTests: XCTestCase {
 
     // MARK: - G. Permissions before startup
 
+    /// Each check is followed by the read it scheduled, as the permission-check queue runs them.
+    private func reads(_ grace: inout StartupRecoveryPermissionGrace, at times: [TimeInterval], granted: Bool = false)
+        -> [StartupRecoveryPermissionGrace.Decision] {
+        times.map { time in
+            let decision = grace.decide(recovering: true, accessibilityGranted: granted, at: time)
+            grace.readStarted()
+            return decision
+        }
+    }
+
     func testDuringAnEpisodeAccessibilityNotGrantedHoldsThePermissionsWindowForTenSeconds() {
         var grace = StartupRecoveryPermissionGrace()
-        let holds = [100, 105, 109.5, 110, 111].map { grace.hold(recovering: true, accessibilityGranted: false, at: $0) }
-        XCTAssertEqual(holds.map { $0.delay }, [1, 1, 0.5, nil, nil])
-        XCTAssertEqual(holds.map { $0.note }, ["before startup: accessibility not granted; permissions window held for up to 10s", nil, nil,
-                                               "before startup: accessibility still not granted; permissions window shown", nil])
+        let decisions = reads(&grace, at: [100, 105, 109.5, 110])
+        XCTAssertEqual(decisions.map { $0.holdWindow }, [true, true, true, false])
+        XCTAssertEqual(decisions.map { $0.readAgainAfter }, [1, 1, 0.5, 5])
+        XCTAssertEqual(decisions.map { $0.note }, ["before startup: accessibility not granted; permissions window held for up to 10s", nil, nil,
+                                                   "before startup: accessibility still not granted after 10s; permissions window requested"])
+    }
+
+    func testAfterTheWaitAccessibilityIsReadAgainOnTheRecoveryWindowsCadence() {
+        var grace = StartupRecoveryPermissionGrace()
+        let decisions = reads(&grace, at: [100] + (0...25).map { 110 + TimeInterval($0) })
+        XCTAssertEqual(decisions.dropFirst().map { $0.readAgainAfter }, Array(repeating: 5, count: 24) + [60, 60])
+        XCTAssertEqual(decisions.dropFirst(2).compactMap { $0.note }, [])
+    }
+
+    func testAGrantThatComesWithoutANotificationAfterTheWaitIsRead() {
+        var grace = StartupRecoveryPermissionGrace()
+        var now: TimeInterval = 100
+        while now < 115, let delay = grace.decide(recovering: true, accessibilityGranted: false, at: now).readAgainAfter {
+            grace.readStarted()
+            now += delay
+        }
+        XCTAssertGreaterThanOrEqual(now, 115)
+        XCTAssertLessThanOrEqual(now, 120)
+        XCTAssertEqual(grace.decide(recovering: true, accessibilityGranted: true, at: now), StartupRecoveryPermissionGrace.Decision())
+    }
+
+    func testChecksBetweenReadsScheduleNoSecondChain() {
+        var grace = StartupRecoveryPermissionGrace()
+        let first = grace.decide(recovering: true, accessibilityGranted: false, at: 100)
+        let burst = [100.1, 100.2, 100.5].map { grace.decide(recovering: true, accessibilityGranted: false, at: $0) }
+        XCTAssertEqual(first.readAgainAfter, 1)
+        XCTAssertEqual(burst.map { $0.readAgainAfter }, [nil, nil, nil])
+        XCTAssertEqual(burst.map { $0.holdWindow }, [true, true, true])
+        grace.readStarted()
+        XCTAssertEqual(grace.decide(recovering: true, accessibilityGranted: false, at: 101).readAgainAfter, 1)
+        _ = reads(&grace, at: [110])
+        XCTAssertNotNil(grace.decide(recovering: true, accessibilityGranted: false, at: 115).readAgainAfter)
+        XCTAssertNil(grace.decide(recovering: true, accessibilityGranted: false, at: 115.5).readAgainAfter)
+    }
+
+    func testAGrantedReadEndsTheWait() {
+        var grace = StartupRecoveryPermissionGrace()
+        _ = reads(&grace, at: [100])
+        XCTAssertEqual(reads(&grace, at: [102], granted: true), [StartupRecoveryPermissionGrace.Decision()])
+        let after = reads(&grace, at: [105, 110])
+        XCTAssertEqual(after.map { $0.holdWindow }, [false, false])
+        XCTAssertEqual(after.map { $0.note }, [nil, nil])
+        XCTAssertEqual(after.map { $0.readAgainAfter }, [5, 5])
     }
 
     func testWithoutARecordOrWithAccessibilityGrantedNothingIsHeld() {
         var grace = StartupRecoveryPermissionGrace()
-        XCTAssertNil(grace.hold(recovering: false, accessibilityGranted: false, at: 100).delay)
-        XCTAssertNil(grace.hold(recovering: true, accessibilityGranted: true, at: 100).delay)
-        XCTAssertNil(grace.hold(recovering: false, accessibilityGranted: false, at: 100).note)
+        XCTAssertEqual(grace.decide(recovering: false, accessibilityGranted: false, at: 100), StartupRecoveryPermissionGrace.Decision())
+        XCTAssertEqual(grace.decide(recovering: false, accessibilityGranted: false, at: 200), StartupRecoveryPermissionGrace.Decision())
+        XCTAssertEqual(grace.decide(recovering: true, accessibilityGranted: true, at: 100), StartupRecoveryPermissionGrace.Decision())
     }
 }

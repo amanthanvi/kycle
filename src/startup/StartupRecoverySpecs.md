@@ -10,7 +10,7 @@ So an episode restarts by itself at most nine times: six timed restarts and thre
 
 Reopening Kycle while it recovers (from Finder, Spotlight or the Dock) brings the window forward if it is up, and otherwise does nothing, instead of opening Settings for the next restart to close.
 
-Before startup, the permission check reads Accessibility on every launch, the timed restarts included. When a readable record of this boot was on disk at launch and Accessibility reads as not granted, hold the permissions window back and read again once a second, through the ordinary permission check, until 10 seconds have passed since the first such read. A grant within them starts as usual; still not granted after them, the window shows as it would without a record. Without a record (a first run, an ordinary launch), or with Accessibility granted and Screen Recording missing, nothing is held. The post-startup "accessibility revoked" path is not held: with Accessibility really gone, live active taps can stall input.
+Before startup, the permission check reads Accessibility on every launch, the timed restarts included. When a readable record of this boot was on disk at launch and Accessibility reads as not granted, hold the permissions window back and read again once a second, through the ordinary permission check, until 10 seconds have passed since the first such read. A grant within them starts as usual. Still not granted after them, request the window as without a record, but keep reading on the recovery window's cadence (every 5 seconds for 24 reads, then every 60 seconds) for as long as startup has not begun, since a grant can arrive with no TCC notification; a read that says granted starts as usual, and the start closes the permissions window. A read that says granted also ends the wait, so a later "not granted" requests the window at once. One read is scheduled at a time: a permission check between reads, such as a burst of TCC notifications right after login, schedules none of its own. Without a record (a first run, an ordinary launch), nothing is held or read; with Accessibility granted and Screen Recording missing, nothing is held. The post-startup "accessibility revoked" path is not held: with Accessibility really gone, live active taps can stall input.
 
 Persist the failure, and each restart after a check, before scheduling the restart. Share the budget across failing controls and processes, serialize read/modify/write with a separate file lock (`startup-recovery.lock`, the file 1.0.0 locks too; retried when a signal interrupts the wait, and failing with the real error), and replace one complete record atomically. The record, `startup-recovery-2.json`, holds the failure count, the restarts after a check, a random generation, whether Try again started the episode, and the boot's `kern.bootsessionuuid`. A missing record, or one written in another boot, starts a fresh episode. A corrupt, out-of-range or unwritable record stops automatic recovery at a failure rather than granting unlimited retries. Try again writes a new record without reading the old one, so it recovers from any of these; it must succeed before relaunching.
 
@@ -26,7 +26,7 @@ Beside the record, `startup-recovery.log` keeps the latest 100 lines, oldest fir
 - each restart after a check, and each refusal with its reason;
 - each Try again;
 - each completed startup while a record exists, including one it could not read, and the removal of such a record 60 seconds later;
-- before startup, Accessibility read as not granted while a record of this boot exists, and the permissions window shown after the hold.
+- before startup, Accessibility read as not granted while a record of this boot exists, and the permissions window requested when the wait ends.
 
 A startup with no record writes nothing. Clearing the record and Try again leave the log. It names no window, app or anything else the user does, except that turning off Kycle's Accessibility while it runs is a failure like any other. Writing it is best effort under the same lock: an error never changes what the budget allows, and may drop the log (one that is not UTF-8 is replaced whole by the next line). The debug profile that Send Feedback copies includes it as "Startup recovery", or `none`; the README's privacy section describes both files.
 
@@ -96,5 +96,9 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the ch
 
 ### G. Permissions before startup
 
-- **testDuringAnEpisodeAccessibilityNotGrantedHoldsThePermissionsWindowForTenSeconds** — reads again once a second up to 10 seconds from the first read, with a line at the start and at the end.
-- **testWithoutARecordOrWithAccessibilityGrantedNothingIsHeld** — the window shows at once, and nothing is logged.
+- **testDuringAnEpisodeAccessibilityNotGrantedHoldsThePermissionsWindowForTenSeconds** — reads again once a second up to 10 seconds from the first read, then requests the window, with a line at the start and at the end.
+- **testAfterTheWaitAccessibilityIsReadAgainOnTheRecoveryWindowsCadence** — after the wait, reads every 5 seconds for 24 reads, then every 60 seconds, with no more lines.
+- **testAGrantThatComesWithoutANotificationAfterTheWaitIsRead** — with no notification at all, a grant at 15 seconds is read by 20 seconds, and that read schedules nothing.
+- **testChecksBetweenReadsScheduleNoSecondChain** — checks while a read is scheduled, during the wait and after it, schedule none.
+- **testAGrantedReadEndsTheWait** — after a granted read, "not granted" no longer holds the window and writes no line, but is still read on the cadence.
+- **testWithoutARecordOrWithAccessibilityGrantedNothingIsHeld** — without a record nothing is held, read or logged; with Accessibility granted nothing is held.

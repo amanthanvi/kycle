@@ -95,12 +95,21 @@ class SystemPermissions {
     }
 
     private static func holdWindowDuringRecovery() -> Bool {
-        let hold = recoveryGrace.hold(recovering: StartupRecovery.hadRecordAtLaunch,
+        let decision = recoveryGrace.decide(recovering: StartupRecovery.hadRecordAtLaunch,
             accessibilityGranted: AccessibilityPermission.status == .granted, at: ProcessInfo.processInfo.systemUptime)
-        if let note = hold.note { StartupRecovery.note(note) }
-        guard let delay = hold.delay else { return false }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { checkPermissionsSoon() }
-        return true
+        if let note = decision.note { StartupRecovery.note(note) }
+        if let delay = decision.readAgainAfter { readAgainDuringRecovery(after: delay) }
+        return decision.holdWindow
+    }
+
+    private static func readAgainDuringRecovery(after delay: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            BackgroundWork.permissionsCheckQueue.addOperation {
+                recoveryGrace.readStarted()
+                guard !preStartupPermissionsPassed else { return }
+                checkPermissionsSoon()
+            }
+        }
     }
 
     private static func checkPermissionsPostStartup() {

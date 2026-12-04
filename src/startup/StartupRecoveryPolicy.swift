@@ -274,22 +274,55 @@ struct StartupRecoveryPolicy {
 }
 
 /// Before startup, with a record of this boot on disk, Accessibility read as not granted may be a busy Mac's moment
-/// rather than a revocation: hold the permissions window back, reading again, for up to 10 seconds.
+/// rather than a revocation. Hold the permissions window back for up to 10 seconds, reading again once a second; then
+/// request the window, but keep reading on the recovery window's cadence, since a grant can arrive with no TCC
+/// notification. A read that says granted ends the wait. One read is scheduled at a time. Owned by the permission-check
+/// queue.
 struct StartupRecoveryPermissionGrace {
     static let duration: TimeInterval = 10
     private var since: TimeInterval?
     private var over = false
+    private var reads = 0
+    private var readScheduled = false
 
-    /// How long to wait before reading again instead of showing the window (nil: show it), and a line for the log.
-    mutating func hold(recovering: Bool, accessibilityGranted: Bool, at uptime: TimeInterval) -> (delay: TimeInterval?, note: String?) {
-        guard recovering, !accessibilityGranted, !over else { return (nil, nil) }
+    struct Decision: Equatable {
+        var holdWindow = false
+        var readAgainAfter: TimeInterval?
+        var note: String?
+    }
+
+    /// For each permission check before startup that finds the permissions incomplete.
+    mutating func decide(recovering: Bool, accessibilityGranted: Bool, at uptime: TimeInterval) -> Decision {
+        guard recovering else { return Decision() }
+        guard !accessibilityGranted else {
+            over = over || since != nil
+            return Decision()
+        }
+        if over { return Decision(readAgainAfter: readOnCadence()) }
         guard let since else {
             since = uptime
-            return (1, "before startup: accessibility not granted; permissions window held for up to 10s")
+            return Decision(holdWindow: true, readAgainAfter: read(after: 1),
+                note: "before startup: accessibility not granted; permissions window held for up to 10s")
         }
         let left = Self.duration - (uptime - since)
-        guard left <= 0 else { return (min(1, left), nil) }
+        if left > 0 { return Decision(holdWindow: true, readAgainAfter: read(after: min(1, left))) }
         over = true
-        return (nil, "before startup: accessibility still not granted; permissions window shown")
+        return Decision(readAgainAfter: readOnCadence(),
+            note: "before startup: accessibility still not granted after 10s; permissions window requested")
+    }
+
+    /// The scheduled read has started, so the next check may schedule another.
+    mutating func readStarted() { readScheduled = false }
+
+    private mutating func readOnCadence() -> TimeInterval? {
+        guard let delay = read(after: StartupRecoveryPolicy.checkDelay(after: reads)) else { return nil }
+        reads += 1
+        return delay
+    }
+
+    private mutating func read(after delay: TimeInterval) -> TimeInterval? {
+        guard !readScheduled else { return nil }
+        readScheduled = true
+        return delay
     }
 }
