@@ -549,9 +549,11 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 /* Narrow plates: fewer, larger windows, titles at 12px or more. */
 @container demo (max-width: 600px) {
   .plate { --em: 12px; --pt: max(0.135px, 0.03cqi); --plate-h: 27rem; border-radius: 14px; }
-  /* The capsule centred just under the status line, above the windows a phone can switch to. */
+  /* The capsule centred between the status line's words and the windows under it (15px of air above, 16px
+     below), above the windows a phone can switch to. */
   .plate { --bar: 3.6rem; }
-  .desk-hit { inset: 0; place-items: start center; padding: 0.5rem 0 0; }
+  .desk-hit { inset: 0; place-items: start center; padding: 0; }
+  .desk-hit .pill { margin-top: -0.25rem; }
   .demo-status, .plate[data-state="closed"] .demo-status { padding: 0.4rem 1rem; font-size: 0.875rem; }
   .switcher { max-width: calc(100% - 1rem); padding: 0.55em; border-radius: 1.4em; }
   .tile:not([data-phone]) { display: none; }
@@ -587,7 +589,8 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 @supports not (width: 1cqi) {
   @media (max-width: 640px) {
     .plate { --pt: 0.135px; --bar: 3.6rem; --plate-h: 27rem; }
-    .desk-hit { inset: 0; place-items: start center; padding: 0.5rem 0 0; }
+    .desk-hit { inset: 0; place-items: start center; padding: 0; }
+    .desk-hit .pill { margin-top: -0.25rem; }
     .demo-status, .plate[data-state="closed"] .demo-status { padding: 0.4rem 1rem; font-size: 0.875rem; }
     .tile:not([data-phone]) { display: none; }
     .switcher { --em: 12px; padding: 0.55em; }
