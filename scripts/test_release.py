@@ -52,6 +52,14 @@ def own_draft_note(tag_commit=None, checked=True):
     return note
 
 
+def mismatch_note():
+    """What the script says when the draft the listing gave the address gh printed doesn't hold this build's assets."""
+    return (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is published there, leave it in place and check '
+            f'it as docs/releasing.md, "Publishing", describes. Release 1001 has the address gh release create printed for '
+            "the draft this run created, but not this build's two assets, so it may be another run's draft: find out what "
+            'it is and whose before deleting it or running --publish again.')
+
+
 def sent_note(tag_commit=None):
     """What the script says when it stops after sending the publish request without seeing the release public."""
     note = (f'A request to publish release 1001, the draft this run created, as {TAG} was sent, and GitHub may still apply '
@@ -222,6 +230,8 @@ case "$call" in
         if [ -f "$FIXTURE/head-moves-to" ]; then "$REAL_GIT" -C "$FIXTURE/repo" reset --quiet --hard "$(cat "$FIXTURE/head-moves-to")"; fi
         if [ -f "$FIXTURE/second-draft" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true}]'; fi
         if [ -f "$FIXTURE/published-twin" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'; fi
+        # The new release listed as published, alone.
+        if [ -f "$FIXTURE/created-published" ]; then update_releases 'map(if .id == 1001 then .draft = false else . end)'; fi
         # This run's draft is 1002, which the listing doesn't show yet; 1001 is another run's, with the same assets.
         if [ -f "$FIXTURE/listed-other-draft" ]; then
             update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true, "unlisted": true}]'
@@ -1573,8 +1583,10 @@ exec '{fixture}' "$@"
         (self.root / 'corrupt').touch()
         result = self.release('--publish')
         self.assert_refused(result, 'uploaded assets differ from the verified build')
-        # The listing gave release 1001 the address gh printed, so it is this run's draft, whatever its assets hold.
-        self.assert_note(result, own_draft_note(checked=False))
+        # The listing gave release 1001 the address gh printed, but without this build's assets it may be another run's
+        # (were GitHub to give two drafts one address), so the note gives no draft to delete.
+        self.assert_note(result, mismatch_note())
+        self.assertNotIn('delete it and run', result.stderr)
         self.assertFalse((self.repo / 'build/release/lock').exists())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
@@ -1675,14 +1687,21 @@ exec '{fixture}' "$@"
         self.assertEqual({release['id']: release['draft'] for release in releases}, {500: False, 1001: False, 1002: True})
 
     def test_listing_shows_a_published_release_for_the_tag(self):
-        self.simulate_verified_build()
-        (self.root / 'published-twin').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, f'GitHub lists a published release for {TAG} beside the new draft: 1001 true '
-                            f'https://github.com/amanthanvi/kycle/releases/tag/untagged-1001;1002 false '
-                            f'https://github.com/amanthanvi/kycle/releases/tag/{TAG}')
-        self.assert_note(result, LISTED_PUBLIC_NOTE)
-        self.assertNotIn('delete', result.stderr)
+        # Beside the new draft, or alone: the message gives the listing as it is.
+        for fixture, listing in (
+                ('published-twin', '1001 true https://github.com/amanthanvi/kycle/releases/tag/untagged-1001;1002 false '
+                                   f'https://github.com/amanthanvi/kycle/releases/tag/{TAG}'),
+                ('created-published', f'1001 false https://github.com/amanthanvi/kycle/releases/tag/{TAG}')):
+            with self.subTest(fixture=fixture):
+                self.setUp()
+                self.simulate_verified_build()
+                (self.root / fixture).touch()
+                result = self.release('--publish')
+                self.assert_refused(result, f'GitHub lists a published release for {TAG}. Its listing for {TAG}: {listing}')
+                self.assert_note(result, LISTED_PUBLIC_NOTE)
+                self.assertNotIn('delete', result.stderr)
+                self.assertNotIn('draft:', result.stderr)
+                self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_reads_of_the_releases_that_fail(self):
         # A tool that prints what it was given and fails: its output is not used. sed splits each read of the draft
@@ -1700,9 +1719,16 @@ exec /usr/bin/sed "$@"
 case "$*" in *'found = 1'*) echo 'awk: fixture failure' >&2; exit 2 ;; esac
 exec /usr/bin/awk "$@"
 '''
+        # shasum hashes the assets downloaded from the draft: a failure is not taken for other assets.
+        shasum = r'''
+case "$PWD" in */draft) echo 'shasum: fixture failure' >&2; exit 1 ;; esac
+exec /usr/bin/shasum "$@"
+'''
         for tool, script, reason, note, calls in (
                 ('sed', sed, f'could not read release 1001, the draft this run created for {TAG}',
                  own_draft_note(checked=False), DRAFT_CALLS[:5]),
+                ('shasum', shasum, 'could not hash the assets downloaded from the draft', own_draft_note(checked=False),
+                 DRAFT_CALLS),
                 ('awk', awk, f"could not read GitHub's listing of the releases for {TAG} (awk exited with 2)", pending_note(),
                  DRAFT_CALLS[:4])):
             with self.subTest(tool=tool):
@@ -1769,7 +1795,8 @@ exec /usr/bin/awk "$@"
         result = self.release('--publish')
         self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets, {ASSETS[0]} and '
                             f'appcast.xml (GitHub lists: {ASSETS[0]}, appcast.xml, extra.txt)')
-        self.assert_note(result, own_draft_note(checked=False))
+        self.assert_note(result, mismatch_note())
+        self.assertNotIn('delete it and run', result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
 
     def test_draft_asset_named_like_both(self):

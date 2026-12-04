@@ -368,12 +368,18 @@ pending_note() {
 }
 
 # The note once the listing has given release $RELEASE_ID the address gh release create printed for the draft it
-# made, until the publish request: it is this run's draft, so it is not public while it is a draft. With "checked",
-# it held this build's assets when the run downloaded them. Adds TAG_NOTE once the run may have created the tag.
+# made, until the publish request: the note takes it for this run's draft, not public while it is a draft. With
+# "checked", it held this build's assets when the run downloaded them. With "mismatch", the run found it without
+# them: were GitHub to give two drafts one address, it could be another run's, so the note says only to find out
+# what it is and whose. Adds TAG_NOTE once the run may have created the tag.
 own_draft_note() {
-    local held=""
-    [ "${1:-}" != checked ] || held=", and it held this build's two assets when the run checked them"
-    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Release $RELEASE_ID is the draft this run created$held. While it is a draft, it is not public: delete it and run --publish again.$TAG_NOTE"
+    local found="Release $RELEASE_ID is the draft this run created"
+    case "${1:-}" in
+        checked) found="$found, and it held this build's two assets when the run checked them. While it is a draft, it is not public: delete it and run --publish again." ;;
+        mismatch) found="Release $RELEASE_ID has the address gh release create printed for the draft this run created, but not this build's two assets, so it may be another run's draft: find out what it is and whose before deleting it or running --publish again." ;;
+        *) found="$found. While it is a draft, it is not public: delete it and run --publish again." ;;
+    esac
+    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. $found$TAG_NOTE"
 }
 
 # The note for a run that can't tell which draft is its own, or finds its draft other than it left it: it can't
@@ -383,13 +389,16 @@ inspect_note() {
 }
 
 # Downloads RELEASE_ASSETS, those of $2, into the new folder $1; they must be exactly the archive and appcast.xml.
+# With $3, a run that stops because they are not sets own_draft_note "$3" first.
 download_release_assets() {
     local id name names
     # Compared one name per line; joined only for the message.
     names="$(cut -d ' ' -f 2- <<< "$RELEASE_ASSETS" | LC_ALL=C sort)"
-    [ "$names" = "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ] \
-        || die "$2 does not have exactly the expected assets, $ARCHIVE_NAME and appcast.xml" \
+    if [ "$names" != "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ]; then
+        [ -z "${3:-}" ] || own_draft_note "$3"
+        die "$2 does not have exactly the expected assets, $ARCHIVE_NAME and appcast.xml" \
             "(GitHub lists: $(awk 'NR > 1 { printf ", " } { printf "%s", $0 } END { if ($0 == "") printf "none" }' <<< "$names"))"
+    fi
     mkdir "$1"
     # </dev/null: the loop reads its lines from stdin, and gh must not take them.
     while read -r id name; do
@@ -445,7 +454,7 @@ publish_release() {
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
     if lists_published <<< "$releases"; then
         FAILURE_NOTE="GitHub lists a published release for $TAG, so a release for $TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\". Any draft for $TAG, the one this run created included, is a leftover to look at, not one to publish."
-        die "GitHub lists a published release for $TAG beside the new draft: $(paste -s -d ';' - <<< "$releases")"
+        die "GitHub lists a published release for $TAG. Its listing for $TAG: $(paste -s -d ';' - <<< "$releases")"
     fi
     # One address: no space or control character (the command substitution has dropped the newline gh ends it with).
     matches=""
@@ -472,8 +481,12 @@ publish_release() {
             || inspect_note "GitHub no longer shows release $RELEASE_ID, the draft this run created, as a draft for $TAG (it shows '$RELEASE_STATE')."
         die "GitHub does not show release $RELEASE_ID as a draft for $TAG (it shows '$RELEASE_STATE')"
     fi
-    download_release_assets "$SCRATCH/draft" "the draft for $TAG"
-    artifact_manifest "$SCRATCH/draft" | cmp -s "$SCRATCH/publish.sha256" - || die "the uploaded assets differ from the verified build"
+    download_release_assets "$SCRATCH/draft" "the draft for $TAG" mismatch
+    artifact_manifest "$SCRATCH/draft" > "$SCRATCH/draft.sha256" || die "could not hash the assets downloaded from the draft"
+    if ! cmp -s "$SCRATCH/publish.sha256" "$SCRATCH/draft.sha256"; then
+        own_draft_note mismatch
+        die "the uploaded assets differ from the verified build"
+    fi
     # Kept in byte order, so that the same assets listed in another order compare equal.
     checked_assets="$(LC_ALL=C sort <<< "$RELEASE_ASSETS")"
     own_draft_note checked
