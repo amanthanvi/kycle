@@ -4,73 +4,114 @@ import Darwin
 struct StartupRecoveryRecord: Codable, Equatable {
     /// One delay per timed restart; the failure after the last one shows the window.
     static let restartDelays: [TimeInterval] = [1, 3, 5, 10, 20, 30]
-    static let maxFailures = restartDelays.count + 1
+    /// An episode the user started with Try again answers as quickly as 1.0.0 did.
+    static let restartDelaysAfterTryAgain: [TimeInterval] = [1, 3]
     static let maxResumes = 3
     var failures: Int
     var resumes = 0
     var generation: UUID
+    var boot: String
+    /// Written by Try again with no failure yet; the episode's later failures keep it.
+    var afterTryAgain = false
+
+    var delays: [TimeInterval] { afterTryAgain ? Self.restartDelaysAfterTryAgain : Self.restartDelays }
+    var maxFailures: Int { delays.count + 1 }
+    var isAtWindow: Bool { failures == maxFailures }
+    var canResume: Bool { resumes < Self.maxResumes }
+    var isValid: Bool { ((afterTryAgain ? 0 : 1)...maxFailures).contains(failures) && (0...Self.maxResumes).contains(resumes) }
 
     var retryDelay: TimeInterval? {
-        guard (1...Self.restartDelays.count).contains(failures) else { return nil }
-        return Self.restartDelays[failures - 1]
+        guard (1...delays.count).contains(failures) else { return nil }
+        return delays[failures - 1]
     }
-
-    var canResume: Bool { resumes < Self.maxResumes }
 }
 
-extension StartupRecoveryRecord {
-    /// A record written before automatic resumes existed has no `resumes`, so it has used none.
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        failures = try container.decode(Int.self, forKey: .failures)
-        resumes = try container.decodeIfPresent(Int.self, forKey: .resumes) ?? 0
-        generation = try container.decode(UUID.self, forKey: .generation)
-    }
+/// What a completed startup found, so that 60 seconds later it clears only that.
+enum StartupRecoveryMark: Equatable {
+    case record(UUID)
+    /// The bytes of a record this version cannot read.
+    case unreadable(Data)
 }
 
 /// One record for all mandatory-input failures. A different failing control cannot reset the budget.
-/// The separate lock file survives atomic replacement of the record, including across processes.
+/// The separate lock file survives atomic replacement of the record, including across processes; 1.0.0 locks the same
+/// file. 1.0.0 named its record `startup-recovery.json` and rejects counts above 3, so this version writes another file
+/// and removes 1.0.0's whenever it writes or clears its own.
 /// Beside the record, `startup-recovery.log` keeps the latest events of every episode for bug reports. Clearing the
-/// record leaves it. Each line starts with the seconds of system uptime the caller passes.
+/// record leaves it. Each line starts with a tag of the boot and the seconds of system uptime the caller passes.
 final class StartupRecoveryStore {
     static let historyLimit = 100
+    /// Unique per boot, and says nothing about when the Mac started. "unknown" if the sysctl ever goes away, which makes
+    /// records of every boot count as this boot's.
+    static let currentBoot: String = {
+        var size = 0
+        guard sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0) == 0, size > 0 else { return "unknown" }
+        var bytes = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) == 0 else { return "unknown" }
+        return String(cString: bytes)
+    }()
     let directory: URL
-    private var recordURL: URL { directory.appendingPathComponent("startup-recovery.json") }
+    let boot: String
+    private var recordURL: URL { directory.appendingPathComponent("startup-recovery-2.json") }
+    private var legacyRecordURL: URL { directory.appendingPathComponent("startup-recovery.json") }
     var historyURL: URL { directory.appendingPathComponent("startup-recovery.log") }
+    private var bootTag: String { String(boot.lowercased().filter { $0 != "-" }.prefix(8)) }
 
-    init(directory: URL) { self.directory = directory }
+    init(directory: URL, boot: String = StartupRecoveryStore.currentBoot) {
+        self.directory = directory
+        self.boot = boot
+    }
 
     func recordFailure(_ control: String, at uptime: TimeInterval) throws -> StartupRecoveryRecord {
         try locked {
-            let previous = try readUnlocked()
-            let failures = min(StartupRecoveryRecord.maxFailures, (previous?.failures ?? 0) + 1)
-            let record = StartupRecoveryRecord(failures: failures, resumes: previous?.resumes ?? 0, generation: UUID())
-            try write(record)
+            let event = "failure ?: \(control)"
+            var record = try read(logging: event, "window shown", at: uptime) ?? StartupRecoveryRecord(failures: 0, generation: UUID(), boot: boot)
+            record.failures = min(record.maxFailures, record.failures + 1)
+            record.generation = UUID()
+            try write(record, logging: event, "window shown", at: uptime)
             let next = record.retryDelay.map { "restart in \(Int($0))s" } ?? "window shown"
-            appendHistory("failure \(failures): \(control); \(next)", at: uptime)
+            appendHistory("failure \(record.failures): \(control); \(next)", at: uptime)
             return record
         }
     }
 
-    /// Spends one automatic resume of the episode, before the restart it allows. False when none is left, or when
-    /// there is no failure to resume from.
-    func recordResume(at uptime: TimeInterval) throws -> Bool {
+    /// Spends one automatic resume, before the restart it allows, for the window of the failure that wrote `generation`.
+    /// False when the record has changed since (another failure, or Try again), or when none is left.
+    func recordResume(of generation: UUID, at uptime: TimeInterval) throws -> Bool {
         try locked {
-            guard var record = try readUnlocked(), record.canResume else { return false }
+            let event = "input works again"
+            guard var record = try read(logging: event, "no restart", at: uptime) else {
+                appendHistory("\(event); no restart: no record", at: uptime)
+                return false
+            }
+            guard record.generation == generation, record.isAtWindow else {
+                appendHistory("\(event); no restart: record changed", at: uptime)
+                return false
+            }
+            guard record.canResume else {
+                appendHistory("\(event); no restart: none left", at: uptime)
+                return false
+            }
             record.resumes += 1
             record.generation = UUID()
-            try write(record)
-            appendHistory("input works again; restart \(record.resumes) of \(StartupRecoveryRecord.maxResumes)", at: uptime)
+            try write(record, logging: event, "no restart", at: uptime)
+            appendHistory("\(event); restart \(record.resumes) of \(StartupRecoveryRecord.maxResumes)", at: uptime)
             return true
         }
     }
 
-    /// The record a completed startup may clear later. Only a startup that follows a failure is logged.
-    func recordStart(at uptime: TimeInterval) throws -> StartupRecoveryRecord? {
+    /// What a completed startup may clear later. Only a startup that follows a failure or Try again is logged.
+    func recordStart(at uptime: TimeInterval) throws -> StartupRecoveryMark? {
         try locked {
-            guard let record = try readUnlocked() else { return nil }
-            appendHistory("started after failure \(record.failures)", at: uptime)
-            return record
+            do {
+                guard let record = try readUnlocked() else { return nil }
+                appendHistory(record.failures == 0 ? "started after Try again" : "started after failure \(record.failures)", at: uptime)
+                return .record(record.generation)
+            } catch {
+                let bytes = try Data(contentsOf: recordURL)
+                appendHistory("started; record unreadable", at: uptime)
+                return .unreadable(bytes)
+            }
         }
     }
 
@@ -78,49 +119,102 @@ final class StartupRecoveryStore {
 
     func history() -> String? { try? String(contentsOf: historyURL, encoding: .utf8) }
 
-    /// An older healthy instance must not erase a failure recorded by a newer instance.
-    func clear(ifUnchanged generation: UUID) throws {
+    /// An older healthy instance must not erase a failure recorded by a newer instance, nor a newer unreadable record.
+    func clear(_ mark: StartupRecoveryMark, at uptime: TimeInterval) throws {
         try locked {
-            guard try readUnlocked()?.generation == generation else { return }
-            try FileManager.default.removeItem(at: recordURL)
+            switch mark {
+            case .record(let generation):
+                guard try readUnlocked()?.generation == generation else { return }
+                try remove()
+            case .unreadable(let bytes):
+                guard (try? Data(contentsOf: recordURL)) == bytes else { return }
+                try remove()
+                appendHistory("removed a record it could not read", at: uptime)
+            }
         }
     }
 
+    /// Starts an episode of its own, which a corrupt or unreadable record cannot stop since nothing is read.
     func retryManually(at uptime: TimeInterval) throws {
         try locked {
-            if FileManager.default.fileExists(atPath: recordURL.path) { try FileManager.default.removeItem(at: recordURL) }
+            let record = StartupRecoveryRecord(failures: 0, generation: UUID(), boot: boot, afterTryAgain: true)
+            try write(record, logging: "Try again", "window shown", at: uptime)
             appendHistory("Try again", at: uptime)
         }
     }
 
-    private func write(_ record: StartupRecoveryRecord) throws {
-        try JSONEncoder().encode(record).write(to: recordURL, options: .atomic)
+    /// Best effort, like every log line.
+    func note(_ event: String, at uptime: TimeInterval) { _ = try? locked { appendHistory(event, at: uptime) } }
+
+    #if DEBUG
+    /// QA starts each scenario from no record at all, not from a Try again.
+    func resetForQa() throws { try locked { if FileManager.default.fileExists(atPath: recordURL.path) { try remove() } } }
+    #endif
+
+    private func read(logging event: String, _ outcome: String, at uptime: TimeInterval) throws -> StartupRecoveryRecord? {
+        do { return try readUnlocked() } catch {
+            appendHistory("\(event); record unreadable; \(outcome)", at: uptime)
+            throw error
+        }
     }
 
-    /// Best effort: the log never changes what the budget allows, so an error writing it is ignored.
-    private func appendHistory(_ event: String, at uptime: TimeInterval) {
-        let previous = history()?.split(separator: "\n").map(String.init) ?? []
-        let lines = (previous + ["uptime \(Int(uptime))s: \(event)"]).suffix(Self.historyLimit)
-        try? (lines.joined(separator: "\n") + "\n").write(to: historyURL, atomically: true, encoding: .utf8)
+    private func write(_ record: StartupRecoveryRecord, logging event: String, _ outcome: String, at uptime: TimeInterval) throws {
+        do { try JSONEncoder().encode(record).write(to: recordURL, options: .atomic) } catch {
+            appendHistory("\(event); record unwritable; \(outcome)", at: uptime)
+            throw error
+        }
+        removeLegacyRecord()
     }
 
+    private func remove() throws {
+        try FileManager.default.removeItem(at: recordURL)
+        removeLegacyRecord()
+    }
+
+    private func removeLegacyRecord() { try? FileManager.default.removeItem(at: legacyRecordURL) }
+
+    /// A record of another boot is no record: restarting the Mac ends the episode.
     private func readUnlocked() throws -> StartupRecoveryRecord? {
         guard FileManager.default.fileExists(atPath: recordURL.path) else { return nil }
         let record = try JSONDecoder().decode(StartupRecoveryRecord.self, from: Data(contentsOf: recordURL))
-        guard (1...StartupRecoveryRecord.maxFailures).contains(record.failures),
-              (0...StartupRecoveryRecord.maxResumes).contains(record.resumes) else { throw CocoaError(.fileReadCorruptFile) }
+        guard record.boot == boot else { return nil }
+        guard record.isValid else { throw CocoaError(.fileReadCorruptFile) }
         return record
+    }
+
+    /// Best effort: the log never changes what the budget allows, so an error writing it is ignored, and a log that is
+    /// not UTF-8 is replaced whole.
+    private func appendHistory(_ event: String, at uptime: TimeInterval) {
+        let previous = history()?.split(separator: "\n").map(String.init) ?? []
+        let lines = (previous + ["boot \(bootTag) uptime \(Int(uptime))s: \(event)"]).suffix(Self.historyLimit)
+        try? (lines.joined(separator: "\n") + "\n").write(to: historyURL, atomically: true, encoding: .utf8)
     }
 
     private func locked<T>(_ body: () throws -> T) throws -> T {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let fd = open(directory.appendingPathComponent("startup-recovery.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw POSIXError(.EIO) }
+        guard fd >= 0 else { throw Self.posixError() }
         defer { close(fd) }
-        guard flock(fd, LOCK_EX) == 0 else { throw POSIXError(.EIO) }
+        while flock(fd, LOCK_EX) != 0 {
+            guard errno == EINTR else { throw Self.posixError() }
+        }
         defer { flock(fd, LOCK_UN) }
         return try body()
     }
+
+    private static func posixError() -> POSIXError { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+}
+
+enum StartupRecoveryCheck: Equatable {
+    case works
+    case accessibilityNotGranted
+    case tapRefused
+}
+
+enum StartupRecoveryNext: Equatable {
+    case checkAgain
+    case restart
+    case stop
 }
 
 struct StartupRecoveryPolicy {
@@ -130,6 +224,38 @@ struct StartupRecoveryPolicy {
 
     /// While the window is up: every 5 s for its first two minutes, then once a minute.
     static func checkDelay(after checks: Int) -> TimeInterval { checks < 24 ? 5 : 60 }
+
+    /// After a failure: the timed restart's delay, or nil for the window; and whether that window checks. No record means
+    /// it could not be read or written, which allows neither.
+    static func afterFailure(_ record: StartupRecoveryRecord?) -> (delay: TimeInterval?, checks: Bool) {
+        guard let record else { return (nil, false) }
+        if let delay = record.retryDelay { return (delay, false) }
+        return (nil, record.canResume)
+    }
+
+    /// Accessibility first; then, when a tap failed, whether WindowServer accepts one. A failure that is not a tap
+    /// (Accessibility read as revoked) is checked by Accessibility alone.
+    static func check(accessibility: () -> Bool, tap: (() -> Bool)?) -> StartupRecoveryCheck {
+        guard accessibility() else { return .accessibilityNotGranted }
+        guard let tap else { return .works }
+        return tap() ? .works : .tapRefused
+    }
+
+    /// A check that passes restarts only if the store grants it; a refusal or an error ends the window's checks.
+    static func afterCheck(_ check: StartupRecoveryCheck, resume: () throws -> Bool) -> StartupRecoveryNext {
+        guard check == .works else { return .checkAgain }
+        return (try? resume()) == true ? .restart : .stop
+    }
+
+    /// The log line for a failing check: the first one, and then only a change of reason.
+    static func checkNote(_ check: StartupRecoveryCheck, after previous: StartupRecoveryCheck?) -> String? {
+        guard check != previous else { return nil }
+        switch check {
+        case .works: return nil
+        case .accessibilityNotGranted: return "check: accessibility not granted"
+        case .tapRefused: return "check: tap refused"
+        }
+    }
 
     mutating func beginFailure() -> Bool {
         guard !failed else { return false }

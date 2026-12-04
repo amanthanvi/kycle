@@ -1,6 +1,6 @@
 import Cocoa
 
-/// A required tap's creation parameters, kept so the recovery window's check can try the same kind again.
+/// A required tap's creation parameters, kept so the recovery window's check can try a tap of the same kind.
 struct InputTap {
     let control: String
     let location: CGEventTapLocation
@@ -14,6 +14,16 @@ struct InputTap {
         return CGEvent.tapCreate(tap: location, place: .headInsertEventTap, options: options,
             eventsOfInterest: mask, callback: callback, userInfo: nil)
     }
+
+    /// A listen-only tap at the same place for the same events. An active one that nothing services would sit in the
+    /// path of the user's input, Try again's click included, for as long as this thread is not scheduled (#5911 in
+    /// `TrackpadEvents` is the same mechanism). So this shows that WindowServer accepts a tap from this process, not that
+    /// it would accept the exact tap that failed.
+    func listenerIsAccepted(_ callback: @escaping CGEventTapCallBack) -> Bool {
+        guard let port = InputTap(control: control, location: location, options: .listenOnly, mask: mask).create(callback) else { return false }
+        CFMachPortInvalidate(port)
+        return true
+    }
 }
 
 /// Main-thread coordinator: failure suspends startup; only a fresh process retries initialization.
@@ -24,9 +34,12 @@ enum StartupRecovery {
     private(set) static var retryDelay: TimeInterval?
     /// The first required tap this process could not create. Set on the main thread, where startup creates them.
     static var failedTap: InputTap?
-    private static var canResume = false
+    /// The generation of this process's failure while its window checks; nil once it stops.
+    private static var checkingFor: UUID?
     private static var checks = 0
-    private static let checkQueue = DispatchQueue(label: "StartupRecovery.check", qos: .utility)
+    /// Touched only on `checkQueue`.
+    private static var lastCheck: StartupRecoveryCheck?
+    private static let checkQueue = DispatchQueue(label: "StartupRecovery.check", qos: .userInitiated)
     private static let passThrough: CGEventTapCallBack = { _, _, event, _ in Unmanaged.passUnretained(event) }
     static var isRecovering: Bool { policy.failed }
     static var directory: URL {
@@ -41,10 +54,13 @@ enum StartupRecovery {
     private static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
     static var history: String? { store.history() }
 
+    static func note(_ event: String) { store.note(event, at: uptime) }
+
     static func failed(_ reason: String) {
         precondition(Thread.isMainThread)
         guard policy.beginFailure() else { return }
-        Logger.error { "Mandatory input unavailable: \(reason)" }
+        let control = failedTap?.control ?? reason
+        Logger.error { "Mandatory input unavailable: \(control)" }
         App.hideUi()
         KeyboardEvents.stopForRecovery()
         CursorEvents.stopForRecovery()
@@ -53,18 +69,16 @@ enum StartupRecovery {
         #if DEBUG
         QaLifecycle.finishedLaunching = false
         #endif
-        do {
-            let record = try store.recordFailure(reason, at: uptime)
-            failureCount = record.failures
-            retryDelay = record.retryDelay
-            canResume = record.canResume
-        } catch {
-            Logger.error { "Cannot persist recovery budget: \(error)" }
-            retryDelay = nil
-            canResume = false
+        let record = recordFailure(control)
+        let next = StartupRecoveryPolicy.afterFailure(record)
+        failureCount = record?.failures ?? 0
+        retryDelay = next.delay
+        if failedTap != nil { noteAccessibility() }
+        guard let delay = next.delay else {
+            DispatchQueue.main.async { waitInWindow(checking: next.checks ? record?.generation : nil) }
+            return
         }
-        guard let delay = retryDelay else { DispatchQueue.main.async { waitInWindow() }; return }
-        Logger.warning { "Input recovery attempt \(failureCount)/\(StartupRecoveryRecord.maxFailures); restart in \(delay)s" }
+        Logger.warning { "Input recovery attempt \(failureCount)/\(record?.maxFailures ?? 0); restart in \(delay)s" }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard !App.isTerminating else { return }
             App.restart()
@@ -74,15 +88,16 @@ enum StartupRecovery {
     static func becameReady() {
         precondition(Thread.isMainThread)
         policy.becameReady(at: uptime)
-        guard let record = try? store.recordStart(at: uptime) else { return }
+        guard let mark = try? store.recordStart(at: uptime) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + StartupRecoveryPolicy.stableInterval) {
             guard !App.isTerminating, policy.canClear(at: uptime) else { return }
-            do { try store.clear(ifUnchanged: record.generation) }
+            do { try store.clear(mark, at: uptime) }
             catch { Logger.warning { "Cannot clear recovery budget: \(error)" } }
         }
     }
 
     static func retryManually() {
+        checkingFor = nil
         do {
             try store.retryManually(at: uptime)
             window?.close()
@@ -90,6 +105,21 @@ enum StartupRecovery {
         } catch {
             Logger.error { "Cannot reset recovery budget: \(error)" }
             showWindow()
+        }
+    }
+
+    private static func recordFailure(_ control: String) -> StartupRecoveryRecord? {
+        do { return try store.recordFailure(control, at: uptime) } catch {
+            Logger.error { "Cannot persist recovery budget: \(error)" }
+            return nil
+        }
+    }
+
+    /// Tells "WindowServer refused the tap" from "Accessibility was not answering" in the log.
+    private static func noteAccessibility() {
+        checkQueue.async {
+            let granted = AccessibilityPermission.detect() == .granted
+            note("after the failure: accessibility \(granted ? "granted" : "not granted")")
         }
     }
 
@@ -101,43 +131,53 @@ enum StartupRecovery {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    private static func waitInWindow() {
+    private static func waitInWindow(checking generation: UUID?) {
         showWindow()
-        if canResume { scheduleCheck() }
+        checkingFor = generation
+        scheduleCheck()
     }
 
-    /// Nothing notifies when WindowServer would accept a tap again, so the window polls, one check at a time.
+    /// Nothing notifies when WindowServer would accept a tap again, so the window polls, one check at a time. A TCC
+    /// change does notify, and this process listens for it, but only for Accessibility; the 5 s cadence covers the first
+    /// two minutes either way.
     private static func scheduleCheck() {
+        guard let generation = checkingFor else { return }
         let tap = failedTap
         DispatchQueue.main.asyncAfter(deadline: .now() + StartupRecoveryPolicy.checkDelay(after: checks)) {
-            guard !App.isTerminating else { return }
+            guard !App.isTerminating, checkingFor == generation else { return }
             checks += 1
             checkQueue.async {
-                let works = inputWorks(tap)
-                DispatchQueue.main.async { works ? resume() : scheduleCheck() }
+                let next = check(tap, generation)
+                DispatchQueue.main.async { carryOn(next, generation) }
             }
         }
     }
 
-    /// Off the main thread: both reads are synchronous IPC (tccd, WindowServer), which a busy system can stall.
-    /// The tap is never added to a run loop, and is invalidated as soon as it exists.
-    private static func inputWorks(_ tap: InputTap?) -> Bool {
-        guard AccessibilityPermission.detect() == .granted else { return false }
-        guard let tap else { return true }
-        guard let port = tap.create(passThrough) else { return false }
-        CFMachPortInvalidate(port)
-        return true
+    /// Off the main thread: the reads are synchronous IPC (tccd, WindowServer), which a busy system can stall, and
+    /// spending a restart takes the store's file lock.
+    private static func check(_ tap: InputTap?, _ generation: UUID) -> StartupRecoveryNext {
+        let result = StartupRecoveryPolicy.check(accessibility: { AccessibilityPermission.detect() == .granted },
+            tap: tap.map { tap in { tap.listenerIsAccepted(passThrough) } })
+        if let line = StartupRecoveryPolicy.checkNote(result, after: lastCheck) { note(line) }
+        lastCheck = result
+        return StartupRecoveryPolicy.afterCheck(result) {
+            do { return try store.recordResume(of: generation, at: uptime) } catch {
+                Logger.error { "Cannot persist automatic restart: \(error)" }
+                throw error
+            }
+        }
     }
 
-    private static func resume() {
-        guard !App.isTerminating else { return }
-        do {
-            guard try store.recordResume(at: uptime) else { return }
+    /// A Try again or a Quit that ran first wins: it ended the checks or the process.
+    private static func carryOn(_ next: StartupRecoveryNext, _ generation: UUID) {
+        guard !App.isTerminating, checkingFor == generation else { return }
+        switch next {
+        case .checkAgain: scheduleCheck()
+        case .stop: checkingFor = nil
+        case .restart:
             Logger.warning { "Input works again; restarting" }
             window?.close()
             App.restart()
-        } catch {
-            Logger.error { "Cannot persist automatic restart: \(error)" }
         }
     }
 
@@ -146,13 +186,14 @@ enum StartupRecovery {
 
     static func configureForQa(control: String, recoverAfter: Int?) throws {
         guard QaLifecycle.enabled else { return }
-        try store.retryManually(at: uptime)
+        try store.resetForQa()
         let defaults = UserDefaults(suiteName: QaLifecycle.defaultsSuite)!
         defaults.set(control, forKey: "qa.inputFailure")
         defaults.set(recoverAfter, forKey: "qa.inputRecoveryAfter")
         guard defaults.synchronize() else { throw CocoaError(.fileWriteUnknown) }
     }
 
+    /// The count stops at the record's last failure, so a `recoverAfter` above it can never be reached.
     static func shouldFail(_ control: String) -> Bool {
         guard QaLifecycle.enabled else { return false }
         let defaults = UserDefaults(suiteName: QaLifecycle.defaultsSuite)!
