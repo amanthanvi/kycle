@@ -72,6 +72,18 @@ NUMBER='(0|[1-9][0-9]{0,8})'
 [ "${BASH_REMATCH[1]}" -ge 1 ] || die "version must be 1.0.0 or above: the build number has to stay above upstream's (see docs/releasing.md)"
 BUILD_VERSION="$((BASH_REMATCH[1] + BUILD_MAJOR_OFFSET)).${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
 
+# The check of the build log looks for the checkout's path written plain and with spaces escaped, but Xcode escapes
+# other characters too (= ( ) [ ] " $ > and more), and gh reads # in an asset's path as the start of its label. So
+# the checkout's path, as cd gave it and with links resolved, may hold only these characters (listed, not ranges,
+# which can match other letters in some locales).
+RESOLVED_ROOT="$(pwd -P)" || die "could not resolve the path of this checkout"
+for path in "$ROOT" "$RESOLVED_ROOT"; do
+    odd="${path//[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._\/+@~ -]/}"
+    [ -z "$odd" ] || die "the path of this checkout, $path, holds '${odd:0:1}', which the release checks can't follow: Xcode's" \
+        "log writes such characters escaped, where the check of what the build read doesn't look for them, and gh reads" \
+        "# in a file's path as the start of a label. Move the checkout to a path of ASCII letters, digits, spaces and . _ / + @ ~ -"
+done
+
 TAG="v$VERSION"
 ARCHIVE_NAME="$APP_NAME-$VERSION.tar.xz"
 DOWNLOAD_URL="https://github.com/$REPO_SLUG/releases/download/$TAG/$ARCHIVE_NAME"

@@ -421,6 +421,53 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(reason, result.stderr)
 
+    PATH_REFUSAL = ("the path of this checkout, {}, holds '{}', which the release checks can't follow: Xcode's log writes "
+                    "such characters escaped, where the check of what the build read doesn't look for them, and gh reads # "
+                    "in a file's path as the start of a label. Move the checkout to a path of ASCII letters, digits, spaces "
+                    "and . _ / + @ ~ -")
+
+    def test_checkout_path_the_checks_cannot_follow(self):
+        # origin set to another repository: a run that gets past the path check stops at the next one.
+        self.git('remote', 'set-url', 'origin', 'https://github.com/someone/kycle')
+        real = self.root / 'real'
+        real.mkdir()
+        self.repo.rename(real / 'repo')
+        for name, resolved, args, char in (
+                # The path as cd gives it: through a link so named.
+                ('ky(cle', None, (), '('), ('ky=cle', None, (), '='), ('ky#cle', None, ('--publish',), '#'),
+                ('ky$cle', None, (), '$'), ('ky"cle', None, (), '"'), ('ky\\cle', None, (), '\\'), ('ky>cle', None, (), '>'),
+                ('ky*cle', None, (), '*'), ('ky\tcle', None, (), '\t'), ('kyécle', None, (), None),
+                # With links resolved: the checkout in a folder so named, run through a link without it.
+                ('kycle-link', 'ky)cle', (), ')'),
+                # Nothing but the characters allowed.
+                ('a+b@c~d-e.f_g h', None, (), '')):
+            with self.subTest(name=name, resolved=resolved):
+                folder = self.root / (resolved or 'real')
+                if resolved:
+                    (self.root / 'real').rename(folder)
+                link = self.root / name
+                link.symlink_to(folder / 'repo')
+                shown = os.path.realpath(link) if resolved else link
+                try:
+                    result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0', *args], cwd=link,
+                                            env={**self.env, 'PWD': str(link)}, stdin=subprocess.DEVNULL,
+                                            capture_output=True, text=True, encoding='utf-8', errors='replace',
+                                            preexec_fn=default_signals)
+                finally:
+                    link.unlink()
+                    if resolved:
+                        folder.rename(self.root / 'real')
+                if char == '':
+                    self.assertNotIn('the path of this checkout', result.stderr)
+                    self.assert_refused(result, 'origin must be the GitHub repository amanthanvi/kycle')
+                elif char is None:
+                    # Under LC_ALL=C bash names the first byte of the character, which is not UTF-8 alone.
+                    prefix, suffix = self.PATH_REFUSAL.format(link, '\0').split('\0')
+                    self.assert_refused(result, prefix)
+                    self.assertIn(suffix, result.stderr)
+                else:
+                    self.assert_refused(result, self.PATH_REFUSAL.format(shown, char))
+
     def test_origin_is_another_repository(self):
         self.git('remote', 'set-url', 'origin', 'https://github.com/someone/kycle')
         self.assert_refused(self.release(), 'origin must be the GitHub repository amanthanvi/kycle')
