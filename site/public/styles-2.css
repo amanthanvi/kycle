@@ -713,12 +713,6 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
 .note { max-width: 36rem; border: 1px solid var(--rule-2); border-radius: 14px; padding: var(--s5); background: var(--paper-2); }
 .note p { margin-top: var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
-.ticks { list-style: none; margin: var(--s5) 0 0; padding: 0; max-width: 40rem; }
-/* Two columns only once every item fits on one line in its column. */
-@media (min-width: 1160px) { .ticks { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); } .ticks li:nth-last-child(2):nth-child(even) { border-bottom: 1px solid var(--rule); } }
-.ticks li { display: flex; gap: var(--s3); align-items: baseline; padding: 0.6rem 0; border-top: 1px solid var(--rule); font-weight: 500; }
-.ticks li:last-child { border-bottom: 1px solid var(--rule); }
-.ticks li::before { content: ""; width: 0.8rem; height: 0.45rem; flex: none; border-left: 2px solid var(--spot); border-bottom: 2px solid var(--spot); transform: translateY(-0.22rem) rotate(-45deg); }
 
 /* Install */
 .install { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s7) clamp(2.5rem, 6vw, 5rem); }
