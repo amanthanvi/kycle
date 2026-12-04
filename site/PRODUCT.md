@@ -96,9 +96,9 @@ has no analytics either; that holds only with Cloudflare's injected Web Analytic
   medians of the warm opens. On the first open after launch the first frame gained less in all three styles
   (1.3 to 1.4 with no delay and no search, 1.1 to 1.2 at the default delay), while App Icons' search gained
   more (2.97 against 1.97), as `docs/benchmark.md` and the README say. The page keeps each figure's
-  condition beside it, and one line under them says what was compared (Kycle's own earlier code, 200 synthetic
-  windows), with the link to how it was measured; the terms of the runs (warm opens, and that the filter figures
-  come from the default-delay runs, the only ones that typed a search) are in `docs/benchmark.md`. The faster
+  condition beside it, and its lead says what was measured (repeat opens against Kycle's own earlier code, with
+  200 synthetic windows), with the link to how it was measured under the figures; the rest of the terms (that
+  the filter figures come from the default-delay runs, the only ones that typed a search) are in `docs/benchmark.md`. The faster
   build measured was commit 224d5218, 15 commits before the v1.0.0 tag (`apps` in the raw output), so the page
   never ties the figures to a version.
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
