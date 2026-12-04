@@ -414,8 +414,11 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   14px frames: Search and Titles start at the panel's real top-left corner, 14px in, and run off the right
   and bottom; App Icons starts at the panel's real top edge, 14px down, and runs off both sides and the
   bottom (a corner would shrink the selected title past reading). The phone Search crop moves the search
-  field to the middle on its own outline, so no seam shows, and carries on up to 1099px at 34rem: narrower than
-  1100px, the whole panel's titles and their highlights would be under 11px. A changed image gets a new file name, because
+  field to the middle on its own outline, so no seam shows, and carries on up to 899px at 34rem, the style
+  captures' width there. From 900 to 1099px, above the full-width Styles grid, the Search frame fills the column and
+  shows the whole-panel picture larger than fits (its titles and highlights would be under 11px whole), left-aligned
+  and running at least 3rem off the right: 1150px wide at 900px, about 1050px at 1099px. The section's height moves
+  by 61px at most across 600 to 1200px at the default text size. A changed image gets a new file name, because
   images are cached for a week.
 
 ## Do's and Don'ts

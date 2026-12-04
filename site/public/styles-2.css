@@ -701,18 +701,26 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 @media (max-width: 600px) { .shot-obj { padding: 0.875rem 0 0; overflow: hidden; border-radius: 14px; place-items: start; } .shot-obj img.capture { filter: none; } }
 .shot-titles { padding: clamp(0.875rem, 2vw, 1.5rem) 0 0 clamp(0.875rem, 2vw, 1.5rem); overflow: hidden; place-items: start; }
 .shot-titles img.capture { filter: none; }
-/* Stacked, both cards keep the caption's width, so their edges line up. */
+/* Stacked (601 to 899px), the two style captures and the search crop keep one width, 34rem, so their edges line up
+   and no card grows taller than a tablet's screen. */
 @media (max-width: 899px) { .shot-titles, .shot-obj { max-width: 34rem; } }
-/* On phones the search and Titles captures are crops that run off the frame's right and bottom edges. The search
-   crop carries on to 1099px, at the styles captures' width: narrower than 1100px the whole panel's titles and their
-   highlights would be under 11px. */
+/* On phones the search and Titles captures are crops that run off the frame's right and bottom edges; the search
+   crop carries on to 899px, at the style captures' width. */
 @media (max-width: 600px) {
   .shot-bleed { padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
   .shot-bleed img.capture { filter: none; width: 100%; }
 }
-@media (min-width: 601px) and (max-width: 1099px) {
+@media (min-width: 601px) and (max-width: 899px) {
   .shot-search { max-width: 34rem; padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
   .shot-search img.capture { filter: none; width: 100%; }
+}
+/* From 900 to 1099px, above the full-width Styles grid, the frame fills the column. The whole panel would be too small
+   to read there (its titles and highlights under 11px), so it shows larger than fits, left-aligned with the selected
+   window first: 1150px wide at 900px, shrinking as the column grows to about 1050px at 1099px, where it still runs
+   3rem off the frame's right edge. From 1100px the whole panel shows. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .shot-search { padding: 0.875rem 0 0.875rem 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
+  .shot-search img.capture { width: max(calc(100% + 3rem), calc(1150px - (100vw - 900px) * 0.5)); max-width: none; filter: none; }
 }
 
 /* Free and open source */
