@@ -45,7 +45,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --wrap: 72rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
-  --section: clamp(3rem, 5.4vw, 4rem);
+  --section: clamp(3.5rem, 7vw, 6rem);
   --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4rem; --s9: 6rem;
   color-scheme: light dark;
 }
@@ -646,10 +646,6 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 
 /* Sections */
 .section { padding-block: var(--section); border-top: 1px solid var(--rule); }
-/* Two chapter breaks (what you get, then how it works), and the benchmark read as part of the shortcuts. */
-#free, #shortcuts { padding-top: clamp(4rem, 8vw, 6rem); }
-#shortcuts { padding-bottom: 0; }
-#speed { border-top: 0; padding-top: clamp(2.5rem, 4vw, 3rem); }
 .section-follow { border-top: 0; padding-top: 0; }
 .hero + .section { margin-top: var(--section); }
 .h2 { font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
@@ -660,10 +656,6 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .lead { margin-top: var(--s4); max-width: 37rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink); }
 .lead .key { font-size: 0.74em; }
 .body-2 { margin-top: var(--s4); max-width: 35rem; color: var(--ink-2); }
-@media (min-width: 1040px) {
-  .head-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s7); align-items: start; }
-  .head-split .lead { margin-top: 0; }
-}
 
 /* Real captures: on paper, with a hairline frame and the panel's own shadow */
 .shot { margin: 0; position: relative; border: 1px solid var(--rule); border-radius: 16px; background: var(--paper-2); display: grid; place-items: center; padding: clamp(1rem, 3vw, 2.5rem); }
@@ -695,12 +687,13 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 /* Stacked, both cards keep the caption's width, so their edges line up. */
 @media (max-width: 899px) { .shot-titles, .shot-obj { max-width: 34rem; } }
 /* On phones the search and Titles captures are crops that run off the frame's right and bottom edges. The search
-   crop carries on to 768px, at the styles captures' width (the whole panel there would be about 520px wide). */
+   crop carries on to 1099px, at the styles captures' width: narrower than 1100px the whole panel's titles and their
+   highlights would be under 11px. */
 @media (max-width: 600px) {
   .shot-bleed { padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
   .shot-bleed img.capture { filter: none; width: 100%; }
 }
-@media (min-width: 601px) and (max-width: 768px) {
+@media (min-width: 601px) and (max-width: 1099px) {
   .shot-search { max-width: 34rem; padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
   .shot-search img.capture { filter: none; width: 100%; }
 }
