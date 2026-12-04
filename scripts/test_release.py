@@ -933,7 +933,12 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         app's team with timestamp and hardened runtime. Its main executable holds main; with dsyms, the build leaves
         both dSYMs, and the run goes on to packaging. Each fake tool fails as a file in $FIXTURE says:
         grep-fails names the -rqF pattern grep can't search for ("home" for the home folder's), find-fails a piece of
-        find's arguments, file-cannot-open the end of a file's path, and codesign-fails a pattern for codesign's."""
+        find's arguments, file-cannot-open the end of a file's path, codesign-fails a pattern for codesign's (it
+        prints as usual, then fails), plutil-fails an Info.plist key (likewise), readlink-fails the end of a link's
+        path, and ls-fails makes the listing of the unpacked archive fail after printing it. codesign shows the files
+        whose paths end as $FIXTURE/universal says as universal (x86_64 arm64), each slice read with -a, and
+        slice-without-runtime names a slice signed without the hardened runtime. With unpacked-link-newline, the
+        unpacked app's Frameworks/Current link points to "Helper" and a newline."""
         self.commit_sources()
         self.write_tool('xcodebuild', f"""
 while [ "$1" != -derivedDataPath ]; do shift; done
@@ -956,14 +961,42 @@ ln -s Helper "$app/Contents/Frameworks/Current"
 {'mkdir "$products/Kycle.app.dSYM" "$products/Sparkle.framework.dSYM"' if dsyms else ':'}
 """)
         self.write_tool('codesign', r"""
-[ ! -f "$FIXTURE/codesign-fails" ] || [[ "$*" != $(cat "$FIXTURE/codesign-fails") ]] || exit 1
+fail=no
+[ ! -f "$FIXTURE/codesign-fails" ] || [[ "$*" != $(cat "$FIXTURE/codesign-fails") ]] || fail=yes
+arch=""
+if [ "$#" -gt 2 ] && [ "$2" = -a ]; then arch="$3"; set -- "$1" "${@:4}"; fi
+for file; do :; done
+format='Mach-O thin (arm64)'
+if [ -n "$arch" ]; then format="Mach-O thin ($arch)"
+elif [ -f "$FIXTURE/universal" ] && [[ "$file" == *"$(cat "$FIXTURE/universal")" ]]; then format='Mach-O universal (x86_64 arm64)'; fi
+flags='flags=0x10000(runtime)'
+if [ -f "$FIXTURE/slice-without-runtime" ] && [ "$arch" = "$(cat "$FIXTURE/slice-without-runtime")" ]; then flags='flags=0x0(none)'; fi
 case "$1" in
     --verify) ;;
-    -dv) printf 'Executable=%s\nTeamIdentifier=TEAM123456\nSealed Resources version=2\n' "$2" >&2 ;;
-    -dvv) printf 'Authority=Developer ID Application: Test (TEAM123456)\nTimestamp=Dec 3, 2026\nflags=0x10000(runtime)\nTeamIdentifier=TEAM123456\n' >&2 ;;
+    -dvv) printf 'Format=%s\nAuthority=Developer ID Application: Test (TEAM123456)\nTimestamp=Dec 3, 2026\n%s\nTeamIdentifier=TEAM123456\n' \
+              "$format" "$flags" >&2 ;;
     -d) printf '<plist version="1.0"><dict/></plist>\n' ;;
     *) exit 1 ;;
 esac
+[ "$fail" = no ]
+""")
+        self.write_tool('plutil', r"""
+if [ -f "$FIXTURE/plutil-fails" ] && [ "$1 $2" = "-extract $(cat "$FIXTURE/plutil-fails")" ]; then /usr/bin/plutil "$@"; exit 1; fi
+exec /usr/bin/plutil "$@"
+""")
+        self.write_tool('readlink', r"""
+if [ -f "$FIXTURE/readlink-fails" ]; then
+    for arg; do [[ "$arg" != *"$(cat "$FIXTURE/readlink-fails")" ]] || { echo 'readlink: fixture failure' >&2; exit 1; }; done
+fi
+exec /usr/bin/readlink "$@"
+""")
+        self.write_tool('tar', r"""
+/usr/bin/tar "$@"
+if [ "$1" = -x ] && [ -f "$FIXTURE/unpacked-link-newline" ]; then ln -sfn $'Helper\n' "$5/Kycle.app/Contents/Frameworks/Current"; fi
+""")
+        self.write_tool('ls', r"""
+if [ -f "$FIXTURE/ls-fails" ] && [[ "$*" == */unpacked ]]; then /bin/ls "$@"; exit 1; fi
+exec /bin/ls "$@"
 """)
         self.write_tool('file', r"""
 [ "$1 $2" = "-b -E" ] || { echo "unexpected file $*" >&2; exit 1; }
@@ -1004,17 +1037,26 @@ exec /usr/bin/find "$@"
                 ('executable named elsewhere', {'plist_extra': '<key>CFBundleExecutable</key><string>Other</string>'}, None,
                  "the app's main executable, Contents/MacOS/Other, is not among the 2 Mach-O files checked"),
                 ('no executable named', {'plist_extra': ''}, None, "the app's Info.plist has no CFBundleExecutable"),
-                ('team', {}, ('codesign-fails', '-dv */Kycle.app'), 'could not read the signature of Kycle.app'),
-                ('team of a file', {}, ('codesign-fails', '-dv */Helper'), 'could not read the signature of Contents/Frameworks/Helper'),
+                # codesign failing after printing what a check looks for.
+                ('signature', {}, ('codesign-fails', '-dvv */Kycle.app'), 'could not read the signature of Kycle.app'),
+                ('signature of a file', {}, ('codesign-fails', '-dvv */Helper'), 'Contents/Frameworks/Helper is not signed'),
                 ('entitlements', {}, ('codesign-fails', '-d --entitlements*'), 'could not read the entitlements of Contents/'),
+                ('Info.plist', {}, ('plutil-fails', 'CFBundleShortVersionString'),
+                 "could not read CFBundleShortVersionString from the app's Info.plist"),
+                ('hashes', {'dsyms': True}, ('find-fails', '-type f -exec shasum'), f'could not list the files, links and modes of {app}'),
                 ('links', {'dsyms': True}, ('find-fails', '-type l -exec'), f'could not list the files, links and modes of {app}'),
+                ('link target', {'dsyms': True}, ('readlink-fails', '/Frameworks/Current'),
+                 f'could not list the files, links and modes of {app}'),
+                ('link target with a newline', {'dsyms': True}, ('unpacked-link-newline', ''),
+                 'the unpacked Kycle-1.1.0.tar.xz differs from the built app'),
+                ('unpacked listing', {'dsyms': True}, ('ls-fails', ''), 'could not list what Kycle-1.1.0.tar.xz unpacks to'),
                 ('stray', {'dsyms': True}, ('find-fails', '-name ._*'), 'could not search the unpacked Kycle-1.1.0.tar.xz')):
             with self.subTest(case=case):
                 self.setUp()
                 real = os.path.realpath(self.repo)
                 self.signed_build(**kwargs)
-                if fixture:
-                    (self.root / fixture[0]).write_text(fixture[1].format(real=real), encoding='utf-8')
+                for name, content in (fixture if fixture and isinstance(fixture[0], tuple) else [fixture] if fixture else []):
+                    (self.root / name).write_text(content.format(real=real), encoding='utf-8')
                 result = self.release()
                 self.assert_refused(result, reason.format(real=real))
                 if case == 'none':
@@ -1092,7 +1134,7 @@ exec /usr/bin/find "$@"
                 if shown:
                     self.assert_refused(result, self.LOG_REFUSAL.format(shown() if callable(shown) else shown))
                 else:
-                    self.assert_refused(result, "CFBundleShortVersionString is '', expected 1.1.0")
+                    self.assert_refused(result, "could not read CFBundleShortVersionString from the app's Info.plist")
 
     def build_folder(self):
         """The resolved path of the folder the last fake build ran in (record_builds)."""
@@ -1128,7 +1170,7 @@ exec /usr/bin/find "$@"
                 if shown:
                     self.assert_refused(result, self.LOG_REFUSAL.format(shown() if callable(shown) else shown))
                 else:
-                    self.assert_refused(result, "CFBundleShortVersionString is '', expected 1.1.0")
+                    self.assert_refused(result, "could not read CFBundleShortVersionString from the app's Info.plist")
 
     def test_build_log_that_cannot_be_read(self):
         self.commit_sources()

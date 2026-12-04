@@ -728,17 +728,21 @@ outside="$(LC_ALL=C LOG_ROOTS="$log_roots" LOG_ALLOWED="$log_allowed" awk '
     "xcodebuild runs each script phase with PATH, and the Sparkle helpers phase runs rsync, codesign and plutil through it"
 
 step "Checking the app's version and code signatures"
-info() { plutil -extract "$1" raw -o - "$APP/Contents/Info.plist"; }
-[ "$(info CFBundleShortVersionString)" = "$VERSION" ] || die "CFBundleShortVersionString is '$(info CFBundleShortVersionString)', expected $VERSION"
-[ "$(info CFBundleVersion)" = "$BUILD_VERSION" ] || die "CFBundleVersion is '$(info CFBundleVersion)', expected $BUILD_VERSION"
-[ "$(info LSMinimumSystemVersion)" = "$MIN_SYSTEM_VERSION" ] || die "LSMinimumSystemVersion is '$(info LSMinimumSystemVersion)', expected $MIN_SYSTEM_VERSION"
-[ "$(info CFBundleIdentifier)" = "$BUNDLE_ID" ] || die "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
-[ "$(info KycleSourceCommit)" = "$COMMIT" ] || die "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
-[ "$(info SURequireSignedFeed)" = true ] || die "Sparkle must require a signed feed"
-[ "$(info SUVerifyUpdateBeforeExtraction)" = true ] || die "Sparkle must verify updates before extraction"
-# Paths baked into the binary would publish the builder's user name and folder layout. The export's path starts with
-# the checkout's as cd gave it; with symbolic links resolved, as a build may write it, it starts with the checkout's
-# resolved path, unless build/ or build/release is a link, so the export's own resolved path is searched for too.
+# Key $1 of the app's Info.plist, from plutil's output only when plutil succeeded.
+info() { local value; value="$(plutil -extract "$1" raw -o - "$APP/Contents/Info.plist")" || return 1; printf '%s\n' "$value"; }
+# Dies unless key $1 reads as $2: with message $3 if given, else naming the value read.
+require_info() {
+    local value
+    value="$(info "$1")" || die "could not read $1 from the app's Info.plist"
+    [ "$value" = "$2" ] || die "${3:-"$1 is '$value', expected $2"}"
+}
+require_info CFBundleShortVersionString "$VERSION"
+require_info CFBundleVersion "$BUILD_VERSION"
+require_info LSMinimumSystemVersion "$MIN_SYSTEM_VERSION"
+require_info CFBundleIdentifier "$BUNDLE_ID" "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
+require_info KycleSourceCommit "$COMMIT" "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
+require_info SURequireSignedFeed true "Sparkle must require a signed feed"
+require_info SUVerifyUpdateBeforeExtraction true "Sparkle must verify updates before extraction"
 # 0 if a file in the app contains $1. grep exits 1 when it finds nothing and 2 when it can't search; only 1 passes.
 # $2 names what is looked for in the message.
 app_contains() {
@@ -747,6 +751,9 @@ app_contains() {
     [ "$status" -le 1 ] || die "could not search $APP for $2 (grep exited with $status)"
     return "$status"
 }
+# Paths baked into the binary would publish the builder's user name and folder layout. The export's path starts with
+# the checkout's as cd gave it; with symbolic links resolved, as a build may write it, it starts with the checkout's
+# resolved path, unless build/ or build/release is a link, so the export's own resolved path is searched for too.
 for path in "$ROOT" "$(pwd -P)" "$RESOLVED_EXPORT"; do
     ! app_contains "$path" "$path" || die "the built app contains $path, the path of this checkout or of the export the build read; look for #file or #filePath in the sources"
 done
@@ -754,13 +761,14 @@ done
 ED_PUBLIC_KEY="$(info SUPublicEDKey)" || die "the app's Info.plist has no SUPublicEDKey"
 [ "$ED_PUBLIC_KEY" = "$COMMITTED_ED_PUBLIC_KEY" ] || die "the app embeds SUPublicEDKey '$ED_PUBLIC_KEY', not the committed one in config/base.xcconfig; remove the override from config/local.xcconfig"
 codesign --verify --deep --strict "$APP" || die "codesign --verify --deep --strict rejected $APP"
-# awk reads to the end, so that codesign never writes into a closed pipe, which pipefail would report.
-signature_field() { codesign -dv "$2" 2>&1 | awk -F= -v k="$1" '!found && $1 == k { print substr($0, length(k) + 2); found = 1 }'; }
-APP_TEAM="$(signature_field TeamIdentifier "$APP")" || die "could not read the signature of $APP_NAME.app"
+# Field $1 of the signature details $2 (codesign -dvv's output, read with its status checked).
+signature_field() { awk -F= -v k="$1" '$1 == k { print substr($0, length(k) + 2); exit }' <<< "$2"; }
+app_signature="$(codesign -dvv "$APP" 2>&1)" || die "could not read the signature of $APP_NAME.app"
+APP_TEAM="$(signature_field TeamIdentifier "$app_signature")"
 if [ -z "$APP_TEAM" ] || [ "$APP_TEAM" = "not set" ]; then
     die "$APP_NAME.app has no team identifier; Release must be signed with a Developer ID (set CODE_SIGN_IDENTITY in config/local.xcconfig)"
 fi
-grep -q '^Authority=Developer ID Application' <<< "$(codesign -dvv "$APP" 2>&1)" || die "$APP_NAME.app is not signed with a 'Developer ID Application' certificate"
+grep -q '^Authority=Developer ID Application' <<< "$app_signature" || die "$APP_NAME.app is not signed with a 'Developer ID Application' certificate"
 # Every Mach-O inside the bundle must carry the app's own team, a secure timestamp and the hardened
 # runtime: notarization rejects anything else, and nothing may keep someone else's signature. A file that can't be
 # listed or classified stops the run, and the app's main executable must be among those checked.
@@ -774,7 +782,7 @@ while IFS= read -r -d '' file; do
     kind="$(file -b -E "$file")" && [[ "$kind" != "cannot open"* ]] || die "could not tell whether $rel is a Mach-O file"
     [[ "$kind" == Mach-O* ]] || continue
     details="$(codesign -dvv "$file" 2>&1)" || die "$rel is not signed"
-    team="$(signature_field TeamIdentifier "$file")" || die "could not read the signature of $rel"
+    team="$(signature_field TeamIdentifier "$details")"
     [ "$team" = "$APP_TEAM" ] || die "$rel is signed by team '$team', not the app's team"
     grep -q '^Timestamp=' <<< "$details" || die "$rel has no secure timestamp"
     grep -q 'flags=.*runtime' <<< "$details" || die "$rel lacks the hardened runtime"
@@ -806,8 +814,9 @@ if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
     step "Notarizing with keychain profile '$KYCLE_NOTARY_PROFILE' (this uploads a zip of the app to Apple)"
     xcrun notarytool submit "$NOTARY_ZIP" --keychain-profile "$KYCLE_NOTARY_PROFILE" --wait --timeout 30m \
         --output-format json > "$SCRATCH/notary.json" || true
-    status="$(plutil -extract status raw -o - "$SCRATCH/notary.json" 2>/dev/null || true)"
-    submission="$(plutil -extract id raw -o - "$SCRATCH/notary.json" 2>/dev/null || true)"
+    # A value counts only when plutil read it.
+    status="$(plutil -extract status raw -o - "$SCRATCH/notary.json" 2>/dev/null)" || status=""
+    submission="$(plutil -extract id raw -o - "$SCRATCH/notary.json" 2>/dev/null)" || submission=""
     if [ "$status" != "Accepted" ]; then
         [ -n "$submission" ] && xcrun notarytool log "$submission" --keychain-profile "$KYCLE_NOTARY_PROFILE" >&2 || true
         die "notarization did not succeed (status '${status:-unknown}', submission '${submission:-none}')"
@@ -829,12 +838,16 @@ fi
 
 step "Packaging $ARCHIVE_NAME"
 # What the release is made of, for comparing the app with what comes out of the archive: a hash for every file,
-# every symlink's target, and every entry's type and permission bits. Not mtimes or extended attributes,
-# which the code signature does not cover.
+# every symlink's target (its exact bytes, in hex, read with readlink's status checked), and every entry's type and
+# permission bits. Not mtimes or extended attributes, which the code signature does not cover.
 tree_digest() {
     (cd "$1" && {
         find . -type f -exec shasum -a 256 {} + \
-            && find . -type l -exec sh -c 'for link; do printf "link %s -> %s\n" "$link" "$(readlink "$link")"; done' sh {} + \
+            && find . -type l -exec bash -c 'set -o pipefail
+                for link; do
+                    target="$(readlink -n -- "$link" | od -An -v -tx1 | tr -d " \n")" || exit 1
+                    printf "link %s -> %s\n" "$link" "$target"
+                done' bash {} + \
             && find . -exec stat -f 'mode %Lp %HT %N' {} +
     } | LC_ALL=C sort)
 }
@@ -863,7 +876,8 @@ mkdir "$SCRATCH/unpacked"
 tar -x -f "$ARCHIVE" -C "$SCRATCH/unpacked"
 UNPACKED_APP="$SCRATCH/unpacked/$APP_NAME.app"
 [ -d "$UNPACKED_APP" ] || die "$ARCHIVE_NAME does not unpack to $APP_NAME.app"
-[ "$(ls -A "$SCRATCH/unpacked")" = "$APP_NAME.app" ] || die "$ARCHIVE_NAME unpacks to more than $APP_NAME.app"
+unpacked="$(ls -A "$SCRATCH/unpacked")" || die "could not list what $ARCHIVE_NAME unpacks to"
+[ "$unpacked" = "$APP_NAME.app" ] || die "$ARCHIVE_NAME unpacks to more than $APP_NAME.app"
 stray="$(find "$SCRATCH/unpacked" \( -name '._*' -o -name '__MACOSX' \) | sed -n 1p)" || die "could not search the unpacked $ARCHIVE_NAME"
 [ -z "$stray" ] || die "$ARCHIVE_NAME contains macOS metadata files (${stray#"$SCRATCH"/unpacked/}); the tar options did not keep them out"
 tree_digest "$APP" > "$SCRATCH/app.digest" || die "could not list the files, links and modes of $APP"
