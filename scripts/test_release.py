@@ -489,15 +489,22 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         # be made there, and the log would name them escaped. Refused before anything is built or exported.
         self.commit_sources()
         self.record_builds()
-        target = self.repo / 'build/rel=cache'
         release = self.repo / 'build/release'
-        release.rename(target)
-        release.symlink_to(target)
-        result = self.release()
-        self.assert_refused(result, self.PATH_REFUSAL.format(os.path.realpath(target), '=', what='build/release',
-                                                             move='the folder that build/release leads to'))
-        self.assertFalse((self.root / 'build-folder').exists())
-        self.assertEqual(sorted(p.name for p in target.iterdir()), [TAG])
+        # The second target's name ends in a newline, which a command substitution would drop from the resolved path.
+        for name, char in (('rel=cache', '='), ('release-output\n', '\n')):
+            with self.subTest(name=name):
+                target = self.repo / 'build' / name
+                release.rename(target)
+                release.symlink_to(target)
+                try:
+                    result = self.release()
+                    self.assert_refused(result, self.PATH_REFUSAL.format(os.path.realpath(target), char, what='build/release',
+                                                                         move='the folder behind build/release'))
+                    self.assertFalse((self.root / 'build-folder').exists())
+                    self.assertEqual(sorted(p.name for p in target.iterdir()), [TAG])
+                finally:
+                    release.unlink()
+                    target.rename(release)
 
     def test_origin_is_another_repository(self):
         self.git('remote', 'set-url', 'origin', 'https://github.com/someone/kycle')

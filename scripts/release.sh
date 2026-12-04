@@ -83,7 +83,13 @@ require_plain_path() {
         "such characters escaped, where the check of what the build read doesn't look for them, and gh reads # in a" \
         "file's path as the start of a label. Move $3 to a path of ASCII letters, digits, spaces and . _ / + -"
 }
-RESOLVED_ROOT="$(pwd -P)" || die "could not resolve the path of this checkout"
+# A command substitution drops every newline that ends its output, and a folder's name can end in one, which the
+# rule above must see. So each resolved path is read with a character after pwd's own newline, and exactly those two
+# are taken off.
+NEWLINE=$'\n'
+RESOLVED_ROOT="$(pwd -P && printf x)" || die "could not resolve the path of this checkout"
+RESOLVED_ROOT=${RESOLVED_ROOT%x}
+RESOLVED_ROOT=${RESOLVED_ROOT%"$NEWLINE"}
 for path in "$ROOT" "$RESOLVED_ROOT"; do
     require_plain_path "this checkout" "$path" "the checkout"
 done
@@ -607,8 +613,10 @@ trap 'exit 143' TERM
 mkdir -p "$RELEASE_DIR"
 # The export and DerivedData are made in it, so a link (build/ or build/release) must lead to a path the checks can
 # follow too.
-resolved_release_dir="$(cd "$RELEASE_DIR" && pwd -P)" || die "could not resolve the path of $RELEASE_DIR"
-require_plain_path build/release "$resolved_release_dir" "the folder that build/release leads to"
+resolved_release_dir="$(cd "$RELEASE_DIR" && pwd -P && printf x)" || die "could not resolve the path of $RELEASE_DIR"
+resolved_release_dir=${resolved_release_dir%x}
+resolved_release_dir=${resolved_release_dir%"$NEWLINE"}
+require_plain_path build/release "$resolved_release_dir" "the folder behind build/release"
 if ! mkdir "$LOCK" 2>/dev/null; then
     die "another run of scripts/release.sh is using this checkout ($(cat "$LOCK/owner" 2>/dev/null || echo 'owner not recorded'))." \
         "If no run is going on, one was stopped before it could clean up: remove the lock with rm -r ${LOCK#"$ROOT"/} and try again"
