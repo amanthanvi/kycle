@@ -697,8 +697,6 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .shot-titles img.capture { filter: none; }
 /* Stacked, both cards keep the caption's width, so their edges line up. */
 @media (max-width: 899px) { .shot-titles, .shot-obj { max-width: 34rem; } }
-.styles-caption { margin-top: var(--s4); max-width: 34rem; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
-.styles-caption strong { color: var(--ink); font-weight: 650; }
 /* On phones the search and Titles captures are crops that run off the frame's right and bottom edges. The search
    crop carries on to 768px, at the styles captures' width (the whole panel there would be about 520px wide). */
 @media (max-width: 600px) {
