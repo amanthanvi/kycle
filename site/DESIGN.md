@@ -182,7 +182,7 @@ actions below the fold), and the next page draws it from the cache.
 ### Hierarchy
 - **Display** (680, 36 to 60px, 1.14, wdth 108): the hero headline with keycaps inline; "Hold ⌥" and
   "press ⇥" never break from their key, and up to 384px and from 560px "to see" stays together, so no line ends on
-  "to" (between, that would cost a third line). The page ends on the same chord at the same size.
+  "to" (between, at most widths, that would cost a third line). The page ends on the same chord at the same size.
 - **Headline** (660, 28 to 40px, 1.12, wdth 106): section titles, at most 34ch, capped at 12vw (which only
   matters with enlarged text on a phone, where it keeps whole words on a line).
 - **Title** (640, 1.125rem, wdth 104): sub-blocks and table captions.
@@ -350,9 +350,9 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
   from `src/debug/DemoSceneArt.swift`. No animation anywhere: the panel appears 100ms after ⌥⇥, the
   ring jumps, and letting go brings the chosen window to the front.
-- It answers the real chord only while the demo is on screen (its status line, where the capsule sits, at least
-  partly in view below the header, or 40% of the plate) and focus is on the page or the hero, never plain Tab,
-  and stops after the first plain Tab. The same test decides whether the capsule shows the chord's keycaps, so
+- It answers the real chord only while the demo is on screen (the middle of the capsule, where its keycaps sit,
+  in view below the header, or 40% of the plate) and focus is on the page or the hero, never plain Tab, never on
+  a touch screen, and stops after the first plain Tab. The same test decides whether the capsule shows the chord's keycaps, so
   they show exactly where the chord works; without them it says only "Try it", in the same place and size. Every chord starts from the window behind the front one, even when
   the panel is already open. ⇧ on its own steps back, and ⇥ does nothing while ⇧ is held, as in the app; Arrows move the selection, Return switches, esc closes
   and returns focus to the capsule (or the control that opened the switcher), scrolled clear of the sticky
@@ -424,7 +424,7 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   a crop of the whole-panel picture whose right edge always falls in the gap between the third and fourth windows,
   so the field and three titles are whole (their text 12.5px or more); the frame keeps one height and the picture
   runs off its bottom, through the panel's empty foot, near 999px. From 1000 to 1099px the whole panel shows 1rem
-  from the frame's sides and 1.5rem from its top and bottom (912px wide at 1024px). The section's height moves by
+  from the frame's sides and 1.5rem from its top and bottom (910px wide at 1024px). The section's height moves by
   58px at most across 600 to 1200px at the default text size. A changed image gets a new file name, because
   images are cached for a week.
 

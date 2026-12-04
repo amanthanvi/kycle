@@ -235,8 +235,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   letter-spacing: -0.026em;
 }
 @media (min-width: 700px) { .h1-tail { display: block; } }
-/* Up to 384px and from 560px a line would end on "to"; keeping "to see" together there costs no line. Between, it
-   would cost a third line. */
+/* Up to 384px and from 560px a line would end on "to"; keeping "to see" together there costs no line. Between, at
+   most widths, it would cost a third line. */
 @media (max-width: 384px), (min-width: 560px) { .to-see { white-space: nowrap; } }
 .hero-lead { margin-top: 1.25rem; max-width: 41rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.5; color: var(--ink); }
 .get { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
@@ -726,12 +726,14 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
    2304, so the width is the frame's 2304/1685.5), the field and three titles whole and their text 12.5px or more.
    The frame keeps one height (326px for the picture), so the section moves under 60px at 900 and at 1000px: the
    picture is centred in it up to about 950px, then sits at its top and, from about 985px, runs off its bottom
-   through the panel's empty foot. */
+   through the panel's empty foot. The picture's source elements would each take a row of the frame's grid and push
+   the picture below centre, so here they take none. */
 @media (min-width: 900px) and (max-width: 999px) {
+  .shot-search source { display: none; }
   .shot-search { height: calc(326px + 1.75rem); padding: 0.875rem 0 0.875rem 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; align-items: safe center; }
   .shot-search img.capture { width: calc(100% * 2304 / 1685.5); max-width: none; filter: none; }
 }
-/* From 1000px the whole panel shows, 1rem in from the frame's sides (912px wide at 1024px) and 1.5rem from its top
+/* From 1000px the whole panel shows, 1rem in from the frame's sides (910px wide at 1024px) and 1.5rem from its top
    and bottom, which keeps the section's height close to the crop's at 999px and the wider frame's at 1100px. */
 @media (min-width: 1000px) and (max-width: 1099px) {
   .shot-search { padding: 1.5rem 1rem; }

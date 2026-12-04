@@ -248,19 +248,23 @@
 
     // The real chord: ⌥ held and ⇥ pressed, only while the demo is on screen and focus is not somewhere
     // else on the page. Plain Tab always moves focus; after the first plain Tab the page stops answering
-    // ⌥⇥ too, because Safari uses it to move between links. On screen means the status line, where the
-    // capsule sits, at least partly in view below the header, or 40% of the plate in view.
+    // ⌥⇥ too, because Safari uses it to move between links. On screen means the middle of the capsule, where its
+    // keycaps sit, in view below the header, or 40% of the plate in view. While no capsule is drawn (the switcher
+    // open, as it starts with reduced motion) the status line stands in for it. Never on a touch screen, where
+    // the capsule shows no keycaps: a keyboard attached to one keeps ⌥⇥ for the browser.
     const seenShare = () => {
       const r = plate.getBoundingClientRect();
       return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height;
     };
     const lineSeen = () => {
-      const r = status.getBoundingClientRect();
-      return r.bottom > Math.max(0, header.getBoundingClientRect().bottom) && r.top < innerHeight;
+      const p = pill.getBoundingClientRect();
+      const r = p.height ? p : status.getBoundingClientRect();
+      const middle = (r.top + r.bottom) / 2;
+      return middle > Math.max(0, header.getBoundingClientRect().bottom) && middle < innerHeight;
     };
     const chordAllowed = () => {
       const a = document.activeElement;
-      return !plainTabSeen && (!a || a === document.body || hero.contains(a)) && (lineSeen() || seenShare() >= 0.4);
+      return !touch.matches && !plainTabSeen && (!a || a === document.body || hero.contains(a)) && (lineSeen() || seenShare() >= 0.4);
     };
 
     // While the switcher is closed, a capsule in the status line invites a try: the chord on a keyboard, a tap on touch.
@@ -269,7 +273,7 @@
     const pillKeys = pill.querySelector(".pill-keys");
     const pillText = pill.querySelector(".pill-text");
     const applyPill = () => {
-      const keys = !touch.matches && chordAllowed();
+      const keys = chordAllowed();
       if (pillKeys.hidden === keys) pillKeys.hidden = !keys;
       const text = touch.matches ? "Tap to open the switcher" : "Try it";
       if (pillText.textContent !== text) pillText.textContent = text;
