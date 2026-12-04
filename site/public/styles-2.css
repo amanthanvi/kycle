@@ -721,6 +721,8 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .steps li { display: grid; grid-template-columns: min(2rem, 1.25rem + 2.5vw) minmax(0, 1fr); padding: 0.85rem 0; border-top: 1px solid var(--rule); counter-increment: step; }
 .steps li:last-child { border-bottom: 1px solid var(--rule); }
 .steps li::before { content: counter(step); font-weight: 700; font-stretch: 112%; color: var(--spot-ink); font-variant-numeric: tabular-nums; }
+/* With text at 150% or 200% on a narrow screen, the number goes above its step, so the file name has the whole line. */
+@media (max-width: 14.5em) { .steps li { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; } }
 .spec { margin-top: var(--s7); width: 100%; border-collapse: collapse; font-size: 1rem; }
 .spec caption { text-align: left; padding-bottom: var(--s3); }
 .spec th, .spec td { text-align: left; vertical-align: top; padding: 0.9rem 0; border-top: 1px solid var(--rule); }
