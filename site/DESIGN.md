@@ -233,9 +233,9 @@ text stays readable.
 
 No word splits and nothing scrolls sideways with Chromium's own text size at 16, 24 or 32px (100, 150 and
 200%) from 320 to 1920px wide, with the script on or off: the header and controls wrap, headings are capped at
-12vw and the two big headlines at 15vw, compounds (open-source, double-click, full-screen, made-up) and the file
-name move to the next line whole, and only the file name, where no line can hold it (a phone at 150% or 200%),
-breaks, at its hyphen. "Hold ⌥" and "press ⇥" never break; "to see your open windows" may. A header that
+12vw and the two big headlines at 15vw, compounds (open-source, double-click, full-screen, made-up), the file
+name and a link that ends a line move to the next line whole, Install's step numbers go above their steps below
+14.5em, and only the file name, where no line can hold it (a phone under about 405px at 200%), breaks, at its hyphen. "Hold ⌥" and "press ⇥" never break; "to see your open windows" may. A header that
 enlarged text wraps gets room above, between and below its rows, and a section reached from a link lands clear
 of it at whatever height it has: with the script, by its measured height; without, by em media queries for
 where the header takes two rows (6.75rem) or three (9.5rem).
