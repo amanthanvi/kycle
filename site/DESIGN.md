@@ -181,8 +181,8 @@ actions below the fold), and the next page draws it from the cache.
 
 ### Hierarchy
 - **Display** (680, 36 to 60px, 1.14, wdth 108): the hero headline with keycaps inline; "Hold ⌥" and
-  "press ⇥" never break from their key, and from 560px "to see" stays together, so no line ends on "to" (narrower,
-  that would cost a third line). The page ends on the same chord at the same size.
+  "press ⇥" never break from their key, and up to 384px and from 560px "to see" stays together, so no line ends on
+  "to" (between, that would cost a third line). The page ends on the same chord at the same size.
 - **Headline** (660, 28 to 40px, 1.12, wdth 106): section titles, at most 34ch, capped at 12vw (which only
   matters with enlarged text on a phone, where it keeps whole words on a line).
 - **Title** (640, 1.125rem, wdth 104): sub-blocks and table captions.
