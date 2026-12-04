@@ -159,7 +159,8 @@ These do IPC and are allowed to block: nothing the user is mid-gesture for waits
 - `ExceptionsTab` — `NSWorkspace.icon(forFile:)`, `urlForApplication`, `runningApplications`, `Bundle(url:)`
   (LaunchServices + disk). Settings UI.
 - `MoveToApplicationsFolder.isApplicationRunning` — `runningApplications` (LaunchServices). Launch only: a Release
-  copy not directly in /Applications, once the user has chosen "Move" and a copy is already there, to tell whether
+  copy outside every Applications folder or nested in another app (`isInApplicationsFolder`,
+  `isNestedInAnotherApp`), once the user has chosen "Move" and a copy is already in /Applications, to tell whether
   that copy runs.
 - `Applications.addInitialRunningApplications` — `runningApplications` (LaunchServices). Launch only, once the
   permissions are granted (`Applications.initialDiscovery`).
