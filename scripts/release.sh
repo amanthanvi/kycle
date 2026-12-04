@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Builds a Kycle release on the maintainer's Mac: Release build signed with their Developer ID,
 # optional notarization, tar.xz archive and a signed one-item appcast.xml.
 # A separate --publish invocation uploads and verifies a draft before making it public.
