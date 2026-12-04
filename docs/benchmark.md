@@ -15,6 +15,33 @@ per metric, and `comparison` gives `base / cand` ratios of the medians and p95s 
 faster or smaller). `--scenarios` picks a subset, `--iterations` sets the warm summons per run (default 20),
 `--launch-runs` the launches per round of the launch scenarios (default 20).
 
+## Results
+
+PR #18 compared the optimized switcher with Kycle's previous switcher code on `main`, using the same
+benchmark harness and 200 synthetic windows. Each figure is the previous code's median divided by the new
+code's, so 2.0 means the new code took half as long:
+
+| Measure | Scenarios | Thumbnails | App Icons | Titles |
+|---|---|---|---|---|
+| Time to first frame | `<style>-large@0/nosearch`: no delay, no search typed | 5.4 | 6.1 | 6.9 |
+| Time to first frame | `<style>-large`: default 100 ms delay, each summon also types a search | 1.5 | 1.3 | 1.4 |
+| Search keystroke to filtered frame | `<style>-large` | 3.3 | 2.0 | 5.8 |
+
+Each build had 40 warm summons per scenario (20 per run, 2 rounds), so each first-frame median above is of
+40 samples and each search-keystroke median of 120 (three keystrokes per summon). With few windows there is
+little to speed up: with 10 synthetic windows (`thumbnails-small`) the first-frame and search-keystroke
+ratios were 1.0 and 1.2, and on the windows open on that Mac (`real-thumbnails`) they were 0.98 and 0.93,
+so the new code was slightly slower there. With 50 synthetic windows, which were run in Thumbnails and
+Titles only (`thumbnails-medium`, `titles-medium`), the first-frame ratio was 1.1 in both and the
+search-keystroke ratios were 2.3 and 2.6.
+These are warm figures. For the first time the switcher opens after launch, each median is of only two
+launches per build. With 200 synthetic windows the ratio was 1.3 to 1.4 with no delay and no search, and
+1.1 to 1.2 at the default delay; with 50 it was 1.2 and 1.1; with 10, and on the windows open on that Mac,
+it was 0.96 and 0.92, so the new code was slightly slower there.
+The machine was busy, so read the ratios rather than the absolute times.
+[Full results in PR #18](https://github.com/amanthanvi/kycle/pull/18) (its table rounds the Thumbnails
+first-frame figure, 5.45, up to 5.5).
+
 ## What a run does
 
 `bench.py` starts the built binary directly (so it inherits the terminal's Accessibility and Screen Recording
@@ -46,7 +73,7 @@ display refresh, which adds up to one refresh interval no code in the app can sh
 
 | Metric | Unit | From → to |
 |---|---|---|
-| `firstFrame` | ms | `App.showUi` → the commit that orders the panel in. Includes the "Show after" delay (default 100ms) |
+| `firstFrame` | ms | `App.showUi` → the commit that orders the panel in. Includes the "Delay before the switcher appears" setting (default 100ms) |
 | `complete` | ms | `App.showUi` → the first commit where every tile in the viewport has its title, icon and, in Thumbnails, a window screenshot rather than the icon placeholder |
 | `thumbnailsFresh` | ms | `App.showUi` → every viewport thumbnail replaced by one captured during this summon (Thumbnails only) |
 | `navigation` | ms | `App.cycleSelection` → the commit that repaints the selection |
@@ -99,7 +126,7 @@ comparison across days. `launch` (synthetic) and `launch-real` start the app and
 
 Two suffixes work on any scenario:
 
-- `@MS` sets the "Show after" delay (`windowDisplayDelay`, default 100ms), e.g. `thumbnails-large@0`. With the
+- `@MS` sets "Delay before the switcher appears" (`windowDisplayDelay`, default 100ms), e.g. `thumbnails-large@0`. With the
   default, `firstFrame` can never drop below 100ms, so `@0` is what shows the switcher's own work.
 - `/nosearch` (after any `@MS`) leaves out the search. Most summons in real use follow one that had no search,
   and find every title as the last summon left it. With the search, each summon follows one whose search
