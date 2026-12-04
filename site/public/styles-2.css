@@ -756,8 +756,10 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .spec tr:last-child th, .spec tr:last-child td { border-bottom: 1px solid var(--rule); }
 .spec th { width: 30%; padding-right: var(--s6); font-weight: 600; hyphens: auto; overflow-wrap: break-word; }
 .spec td { color: var(--ink-2); }
-/* The name macOS 27 gives the same permission, small under it. */
+/* The name macOS 27 gives the same permission, small at the end of its row, where the description's column has room. */
 .perm-alt { display: block; margin-top: 0.2rem; font-size: 0.8125rem; line-height: 1.4; font-weight: 400; color: var(--ink-2); hyphens: manual; }
+/* Where the table has two columns, a label keeps to one line (Screen Recording would take two from 960 to 1100px). */
+@media (min-width: 641px) { .perms th { white-space: nowrap; } }
 @media (max-width: 640px) {
   .spec th, .spec td { display: block; width: auto; }
   .spec th { padding-bottom: 0.2rem; }
