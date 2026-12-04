@@ -109,12 +109,13 @@ final class SettingsSectionSearchContent {
     }
 
     /// Whether a click in the Settings sidebar brings the selected section's first match back: one released on the
-    /// row selected once it is over (`clickedRow` is -1 below the rows). A click on the row already selected changes
-    /// no selection, so no notice of one reaches `SettingsWindow`, which then scrolls as for a pick in the filtered
-    /// sidebar; a click that selected another row has scrolled there already, and scrolls to the same place again.
-    /// Only while a query is active; with none, such a click does nothing, as on main.
-    static func clickScrollsToFirstMatch(clickedRow: Int, selectedRow: Int, query: String) -> Bool {
-        clickedRow >= 0 && clickedRow == selectedRow && !SettingsSearch.isQueryEmpty(query)
+    /// row selected once it is over (`clickedRow` is -1 below the rows, `clickedColumn` -1 beside them). A click on
+    /// the row already selected changes no selection, so no notice of one reaches `SettingsWindow`, which then
+    /// scrolls as for a pick in the filtered sidebar; a click that selected another row has scrolled there already,
+    /// and scrolls to the same place again. Only while a query is active; with none, such a click does nothing, as
+    /// on main.
+    static func clickScrollsToFirstMatch(clickedRow: Int, clickedColumn: Int, selectedRow: Int, query: String) -> Bool {
+        clickedRow >= 0 && clickedColumn >= 0 && clickedRow == selectedRow && !SettingsSearch.isQueryEmpty(query)
     }
 
     func highlightMatches(_ query: String) {

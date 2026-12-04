@@ -1174,13 +1174,13 @@ extension SettingsWindow: NSTableViewDataSource, NSTableViewDelegate {
         return cell
     }
 
-    /// The sidebar's action, sent when a click is released, with `clickedRow` the row it was released on (-1 below the
-    /// rows): a click on the row already selected sends no selection change, so it is handled here
-    /// (`SettingsSectionSearchContent.clickScrollsToFirstMatch`).
+    /// The sidebar's action, sent when a click is released, with `clickedRow` and `clickedColumn` where it was
+    /// released (-1 below or beside the rows): a click on the row already selected sends no selection change, so it
+    /// is handled here (`SettingsSectionSearchContent.clickScrollsToFirstMatch`).
     @objc private func sidebarClicked(_ sender: NSTableView) {
         let row = sender.clickedRow
         let scrolls = SettingsSectionSearchContent.clickScrollsToFirstMatch(
-            clickedRow: row, selectedRow: sender.selectedRow, query: searchQuery)
+            clickedRow: row, clickedColumn: sender.clickedColumn, selectedRow: sender.selectedRow, query: searchQuery)
         guard scrolls, row < visibleSections.count else { return }
         selectSection(visibleSections[row], scroll: true, selectInSidebar: false)
     }
