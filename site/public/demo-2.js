@@ -601,11 +601,16 @@
     }, Math.max(0, Math.ceil(hold - (performance.now() - entry.since))));
   });
   const held = new Map();
+  // Letting go of ⌥ switches only after ⌥⇥ in the same hold, and not after esc closed the switcher, so only then
+  // does it light the row it shares with Return.
+  let switching = false;
   addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey) return;
     heroCaps.forEach((k) => { if (k.dataset.key === e.key) k.classList.add("is-down"); });
     if (e.repeat) return;
     const code = codeFor(e);
+    if (e.key === "Alt" || e.key === "Escape") switching = false;
+    else if (code === "AltTab") switching = true;
     held.set(e.code, code);
     on(code);
   });
@@ -613,7 +618,7 @@
     heroCaps.forEach((k) => { if (k.dataset.key === e.key) k.classList.remove("is-down"); });
     off(held.get(e.code) || codeFor(e), 280);
     held.delete(e.code);
-    if (e.key === "Alt") { on("AltUp"); off("AltUp", 650); }
+    if (e.key === "Alt") { if (switching) { on("AltUp"); off("AltUp", 650); } switching = false; }
   });
   addEventListener("blur", () => {
     heroCaps.forEach((k) => k.classList.remove("is-down"));
@@ -621,6 +626,7 @@
     lit.forEach((entry) => clearTimeout(entry.timer));
     lit.clear();
     held.clear();
+    switching = false;
   });
 
   // Smooth scrolling starts a frame after the page has loaded, once the browser has jumped to any section named
