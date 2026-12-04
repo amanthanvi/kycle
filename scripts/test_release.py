@@ -885,6 +885,10 @@ case "${@: -1}" in */export/config/local.xcconfig) printf 'OTHER_SWIFT_FLAGS = -
         self.assert_refused(self.release(), f"the export of commit {self.commit} holds paths that the commit doesn't: "
                             'config/local.xcconfig (1 in all)')
         self.assertEqual((self.repo / 'config/local.xcconfig').read_text(encoding='utf-8'), 'DEVELOPMENT_TEAM = TEAMID\n')
+        # shasum printing the hash after the build and failing: its output is not used.
+        self.record_builds('touch "$FIXTURE/post-build"')
+        self.write_tool('shasum', '/usr/bin/shasum "$@"\nif [ -e "$FIXTURE/post-build" ]; then exit 9; fi\n')
+        self.assert_refused(self.release(), "could not hash the export's config/local.xcconfig after the build")
 
     def test_link_target_ending_in_a_newline(self):
         self.commit_sources()
@@ -1105,6 +1109,10 @@ exec /usr/bin/find "$@"
                 ('version', {}, ('plutil-says', 'CFBundleShortVersionString 9.9.9'),
                  "CFBundleShortVersionString is '9.9.9', expected 1.1.0"),
                 ('signed feed', {}, ('plutil-says', 'SURequireSignedFeed false'), 'Sparkle must require a signed feed'),
+                # A message given for the key names the value read, whatever it holds.
+                ('bundle identifier', {}, ('plutil-says', 'CFBundleIdentifier com.example.%s&/'),
+                 "CFBundleIdentifier is 'com.example.%s&/', expected com.amanthanvi.kycle; remove the override from "
+                 'config/local.xcconfig'),
                 ('hashes', {'dsyms': True}, ('find-fails', '-type f -exec shasum'), f'could not list the files, links and modes of {app}'),
                 ('links', {'dsyms': True}, ('find-fails', '-type l -exec'), f'could not list the files, links and modes of {app}'),
                 ('digest of the unpacked app', {'dsyms': True}, ('find-fails-in', '/unpacked/Kycle.app'),
@@ -1125,6 +1133,22 @@ exec /usr/bin/find "$@"
                 self.assert_refused(result, reason.format(real=real))
                 if case == 'none':
                     self.assertIn("codesign --verify --deep --strict: OK; 2 Mach-O files signed by the app's team", result.stdout)
+
+    def test_info_plist_key_read_once(self):
+        # plutil failing on its first read of CFBundleIdentifier and giving another value after: the run stops at the
+        # failed read, with plutil's error shown once.
+        self.signed_build()
+        self.write_tool('plutil', r'''
+case "$*" in *CFBundleIdentifier*)
+    echo >> "$FIXTURE/plutil-calls"
+    if [ "$(wc -l < "$FIXTURE/plutil-calls")" -eq 1 ]; then echo 'plutil: fixture failure' >&2; exit 1; fi
+    echo com.example.other; exit 0 ;;
+esac
+exec /usr/bin/plutil "$@"
+''')
+        result = self.release()
+        self.assert_refused(result, "could not read CFBundleIdentifier from the app's Info.plist")
+        self.assertEqual(result.stderr.count('plutil: fixture failure'), 1)
 
     LOG_REFUSAL = ('the build log names paths in this checkout other than the export and DerivedData, which the build '
                    'should not have read or searched: {} (1 in all). Look for a reference in the project or the xcconfigs '
@@ -1320,6 +1344,21 @@ exec '{fixture}' "$@"
                 self.tamper_with_the_export(commands)
                 self.assert_refused(self.release(), f'the export of commit {self.commit} {found} Something changed it as it '
                                     "was written, or this volume can't hold those names or kinds of file")
+                self.assertFalse((self.root / 'build-folder').exists())
+
+    def test_objects_of_the_repository_not_found(self):
+        # git rev-parse --git-path objects failing, or printing nothing: in bash 3.2, cd "" succeeds and stays put.
+        self.commit_sources()
+        self.record_builds()
+        fixture = self.root / 'bin/git-fixture'
+        (self.root / 'bin/git').rename(fixture)
+        for status in (1, 0):
+            with self.subTest(status=status):
+                self.write_tool('git', f'''
+[ "$*" != "rev-parse --git-path objects" ] || exit {status}
+exec '{fixture}' "$@"
+''')
+                self.assert_refused(self.release(), "could not find this repository's objects")
                 self.assertFalse((self.root / 'build-folder').exists())
 
     def test_export_where_two_names_are_one(self):
@@ -1626,6 +1665,36 @@ exec '{fixture}' "$@"
                             f'https://github.com/amanthanvi/kycle/releases/tag/{TAG}')
         self.assert_note(result, LISTED_PUBLIC_NOTE)
         self.assertNotIn('delete', result.stderr)
+
+    def test_reads_of_the_releases_that_fail(self):
+        # A tool that prints what it was given and fails: its output is not used. sed splits each read of the draft
+        # into its state and its assets; awk tells whether the listing after the upload holds a published release.
+        sed = r'''
+if [ "$*" = "-n 1p" ]; then
+    input="$(cat)"
+    printf '%s\n' "$input" | /usr/bin/sed "$@"
+    case "$input" in "true v1.1.0"* | "false v1.1.0"*) exit 23 ;; esac
+    exit 0
+fi
+exec /usr/bin/sed "$@"
+'''
+        awk = r'''
+case "$*" in *'found = 1'*) echo 'awk: fixture failure' >&2; exit 2 ;; esac
+exec /usr/bin/awk "$@"
+'''
+        for tool, script, reason, note, calls in (
+                ('sed', sed, f'could not read release 1001, the draft this run created for {TAG}',
+                 own_draft_note(checked=False), DRAFT_CALLS[:5]),
+                ('awk', awk, f"could not read GitHub's listing of the releases for {TAG} (awk exited with 2)", pending_note(),
+                 DRAFT_CALLS[:4])):
+            with self.subTest(tool=tool):
+                self.setUp()
+                self.simulate_verified_build()
+                self.write_tool(tool, script)
+                result = self.release('--publish')
+                self.assert_refused(result, reason)
+                self.assert_note(result, note)
+                self.assertEqual(self.github_calls(), calls)
 
     def test_leftover_draft(self):
         # Another checkout's run may be using it, so the run says what to find out, not what to delete.

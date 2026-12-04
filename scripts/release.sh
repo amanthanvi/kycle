@@ -128,7 +128,9 @@ isolated_git() { env -i PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/de
 # conversion, filters, ident and working-tree encodings. Whatever those did, the checks below see the result.
 export_commit() {
     local objects
-    objects="$(cd "$(git rev-parse --git-path objects)" && pwd -P)" || die "could not find this repository's objects"
+    # Its own status, and not empty: in bash 3.2, cd "" succeeds and stays in the checkout.
+    { objects="$(git rev-parse --git-path objects)" && [ -n "$objects" ] && objects="$(cd "$objects" && pwd -P)"; } \
+        || die "could not find this repository's objects"
     mkdir "$EXPORT" || die "could not create $EXPORT"
     isolated_git init --quiet --bare --template= "$SCRATCH/export.git" || die "could not create a repository to export from"
     mkdir -p "$SCRATCH/export.git/objects/info" "$SCRATCH/export.git/info"
@@ -335,8 +337,14 @@ tag_releases() {
     gh_api --paginate "repos/$REPO_SLUG/releases" --jq ".[] | select(.tag_name == \"$TAG\") | \"\\(.id) \\(.draft) \\(.html_url)\""
 }
 
-# 0 if the tag_releases lines on stdin include a published release.
-lists_published() { awk '$2 == "false" { found = 1 } END { exit !found }'; }
+# 0 if the tag_releases lines on stdin include a published release, 1 if not. awk exits 2 when it fails, which stops
+# the run rather than reading as none.
+lists_published() {
+    local status=0
+    awk '$2 == "false" { found = 1 } END { exit !found }' || status=$?
+    [ "$status" -le 1 ] || die "could not read GitHub's listing of the releases for $TAG (awk exited with $status)"
+    return "$status"
+}
 
 # Reads release $RELEASE_ID: RELEASE_STATE is "<draft flag> <tag>", RELEASE_ASSETS one "<asset id> <name>" line
 # per asset. Every read of the release comes here, so that once one shows it isn't a draft, under whatever tag,
@@ -345,8 +353,7 @@ read_release() {
     local details
     details="$(gh_api "repos/$REPO_SLUG/releases/$RELEASE_ID" --jq '"\(.draft) \(.tag_name)", (.assets[] | "\(.id) \(.name)")')" \
         || return 1
-    RELEASE_STATE="$(sed -n 1p <<< "$details")"
-    RELEASE_ASSETS="$(sed 1d <<< "$details")"
+    RELEASE_STATE="$(sed -n 1p <<< "$details")" && RELEASE_ASSETS="$(sed 1d <<< "$details")" || return 1
     if [[ "$RELEASE_STATE" == "false "* ]]; then
         FAILURE_NOTE="GitHub shows release $RELEASE_ID as published, under the tag ${RELEASE_STATE#false }, so it is public. Leave it in place and do not run --publish again; look at $RELEASES_PAGE and see docs/releasing.md, \"Publishing\"."
     fi
@@ -661,7 +668,12 @@ check_export "Something changed the export during the build, and the build may h
     ./alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/ \
     ./vendor/Sparkle/.swiftpm/ ./vendor/Sparkle/.swiftpm/xcode/ ./vendor/ShortcutRecorder/.swiftpm/ ./vendor/ShortcutRecorder/.swiftpm/xcode/
 if [ ${#LOCAL_SETTINGS[@]} -gt 0 ]; then
-    { [ -f "$EXPORT/config/local.xcconfig" ] && [ "$(shasum -a 256 < "$EXPORT/config/local.xcconfig")" = "$LOCAL_SETTINGS_SUM" ]; } \
+    settings_sum=""
+    if [ -f "$EXPORT/config/local.xcconfig" ]; then
+        settings_sum="$(shasum -a 256 < "$EXPORT/config/local.xcconfig")" \
+            || die "could not hash the export's config/local.xcconfig after the build"
+    fi
+    [ "$settings_sum" = "$LOCAL_SETTINGS_SUM" ] \
         || die "the export's copy of config/local.xcconfig is not as it was checked before the build. Something changed it" \
             "during the build, and the build may have read the change"
 fi
@@ -681,8 +693,8 @@ fi
 log_forms() { local path; for path; do printf '%s\n' "$path" "${path// /\\ }"; done | LC_ALL=C sort -u; }
 RESOLVED_EXPORT="$(cd "$EXPORT" && pwd -P)" || die "could not resolve the path of $EXPORT"
 resolved_derived_data="$(cd "$DERIVED_DATA" && pwd -P)" || die "could not resolve the path of $DERIVED_DATA"
-log_roots="$(log_forms "$ROOT" "$(pwd -P)")"
-log_allowed="$(log_forms "$EXPORT" "$DERIVED_DATA" "$(pwd -P)/${EXPORT#"$ROOT"/}" "$(pwd -P)/${DERIVED_DATA#"$ROOT"/}" \
+log_roots="$(log_forms "$ROOT" "$RESOLVED_ROOT")"
+log_allowed="$(log_forms "$EXPORT" "$DERIVED_DATA" "$RESOLVED_ROOT/${EXPORT#"$ROOT"/}" "$RESOLVED_ROOT/${DERIVED_DATA#"$ROOT"/}" \
     "$RESOLVED_EXPORT" "$resolved_derived_data")"
 outside="$(LC_ALL=C LOG_ROOTS="$log_roots" LOG_ALLOWED="$log_allowed" awk '
     # The quote still open at position p of s, or "". The word holding p starts after whitespace that no backslash
@@ -763,17 +775,17 @@ outside="$(LC_ALL=C LOG_ROOTS="$log_roots" LOG_ALLOWED="$log_allowed" awk '
 step "Checking the app's version and code signatures"
 # Key $1 of the app's Info.plist, from plutil's output only when plutil succeeded.
 info() { local value; value="$(plutil -extract "$1" raw -o - "$APP/Contents/Info.plist")" || return 1; printf '%s\n' "$value"; }
-# Dies unless key $1 reads as $2: with message $3 if given, else naming the value read.
+# Dies unless key $1 reads as $2: with message $3 if given, where %s stands for the value read, else naming it.
 require_info() {
-    local value
+    local value message="${3:-"$1 is '%s', expected $2"}"
     value="$(info "$1")" || die "could not read $1 from the app's Info.plist"
-    [ "$value" = "$2" ] || die "${3:-"$1 is '$value', expected $2"}"
+    [ "$value" = "$2" ] || die "${message//%s/$value}"
 }
 require_info CFBundleShortVersionString "$VERSION"
 require_info CFBundleVersion "$BUILD_VERSION"
 require_info LSMinimumSystemVersion "$MIN_SYSTEM_VERSION"
-require_info CFBundleIdentifier "$BUNDLE_ID" "CFBundleIdentifier is '$(info CFBundleIdentifier)', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
-require_info KycleSourceCommit "$COMMIT" "the app's KycleSourceCommit is '$(info KycleSourceCommit)', expected $COMMIT"
+require_info CFBundleIdentifier "$BUNDLE_ID" "CFBundleIdentifier is '%s', expected $BUNDLE_ID; remove the override from config/local.xcconfig"
+require_info KycleSourceCommit "$COMMIT" "the app's KycleSourceCommit is '%s', expected $COMMIT"
 require_info SURequireSignedFeed true "Sparkle must require a signed feed"
 require_info SUVerifyUpdateBeforeExtraction true "Sparkle must verify updates before extraction"
 # 0 if a file in the app contains $1. grep exits 1 when it finds nothing and 2 when it can't search; only 1 passes.
@@ -787,7 +799,7 @@ app_contains() {
 # Paths baked into the binary would publish the builder's user name and folder layout. The export's path starts with
 # the checkout's as cd gave it; with symbolic links resolved, as a build may write it, it starts with the checkout's
 # resolved path, unless build/ or build/release is a link, so the export's own resolved path is searched for too.
-for path in "$ROOT" "$(pwd -P)" "$RESOLVED_EXPORT"; do
+for path in "$ROOT" "$RESOLVED_ROOT" "$RESOLVED_EXPORT"; do
     ! app_contains "$path" "$path" || die "the built app contains $path, the path of this checkout or of the export the build read; look for #file or #filePath in the sources"
 done
 ! app_contains "$HOME/" "the path of your home folder" || die "the built app contains a path under your home folder"
