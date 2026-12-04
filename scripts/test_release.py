@@ -1742,26 +1742,45 @@ exec /usr/bin/sed "$@"
 case "$*" in *'found = 1'*) echo 'awk: fixture failure' >&2; exit 2 ;; esac
 exec /usr/bin/awk "$@"
 '''
+        # The assets, read after the state: of a draft, a failure stops the run; of a release shown as published, the
+        # note it set stands.
+        assets = r'''
+if [ "$*" = 1d ]; then
+    input="$(cat)"
+    printf '%s\n' "$input" | /usr/bin/sed "$@"
+    case "$input" in "true v1.1.0"* | "false v9.9.9"*) exit 23 ;; esac
+    exit 0
+fi
+exec /usr/bin/sed "$@"
+'''
         # shasum hashes the assets downloaded from the draft: a failure is not taken for other assets.
         shasum = r'''
 case "$PWD" in */draft) echo 'shasum: fixture failure' >&2; exit 1 ;; esac
 exec /usr/bin/shasum "$@"
 '''
-        for tool, script, reason, note, calls in (
-                ('sed', sed, f'could not read release 1001, the draft this run created for {TAG}',
+        for case, tool, script, fixtures, reason, note, calls in (
+                ('state', 'sed', sed, (), f'could not read release 1001, the draft this run created for {TAG}',
                  own_draft_note(checked=False), DRAFT_CALLS[:5]),
-                ('shasum', shasum, 'could not hash the assets downloaded from the draft', own_draft_note(checked=False),
-                 DRAFT_CALLS),
-                ('awk', awk, f"could not read GitHub's listing of the releases for {TAG} (awk exited with 2)", pending_note(),
-                 DRAFT_CALLS[:4])):
-            with self.subTest(tool=tool):
+                ('assets of a draft', 'sed', assets, (), f'could not read release 1001, the draft this run created for {TAG}',
+                 own_draft_note(checked=False), DRAFT_CALLS[:5]),
+                ('assets of a published release', 'sed', assets, ('not-a-draft', 'wrong-tag'),
+                 f'could not read release 1001, the draft this run created for {TAG}', public_note('v9.9.9'), DRAFT_CALLS[:5]),
+                ('hash', 'shasum', shasum, (), 'could not hash the assets downloaded from the draft',
+                 own_draft_note(checked=False), DRAFT_CALLS),
+                ('listing', 'awk', awk, (), f"could not read GitHub's listing of the releases for {TAG} (awk exited with 2)",
+                 pending_note(), DRAFT_CALLS[:4])):
+            with self.subTest(case=case):
                 self.setUp()
                 self.simulate_verified_build()
                 self.write_tool(tool, script)
+                for fixture in fixtures:
+                    (self.root / fixture).touch()
                 result = self.release('--publish')
                 self.assert_refused(result, reason)
                 self.assert_note(result, note)
                 self.assertEqual(self.github_calls(), calls)
+                if fixtures:
+                    self.assertNotIn('delete', result.stderr)
 
     def test_leftover_draft(self):
         # Another checkout's run may be using it, so the run says what to find out, not what to delete.

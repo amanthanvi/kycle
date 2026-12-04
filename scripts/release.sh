@@ -357,10 +357,12 @@ read_release() {
     local details
     details="$(gh_api "repos/$REPO_SLUG/releases/$RELEASE_ID" --jq '"\(.draft) \(.tag_name)", (.assets[] | "\(.id) \(.name)")')" \
         || return 1
-    RELEASE_STATE="$(sed -n 1p <<< "$details")" && RELEASE_ASSETS="$(sed 1d <<< "$details")" || return 1
+    # The state first, and the note if it is published, so that a failed read of the assets can't leave another.
+    RELEASE_STATE="$(sed -n 1p <<< "$details")" || return 1
     if [[ "$RELEASE_STATE" == "false "* ]]; then
         FAILURE_NOTE="GitHub shows release $RELEASE_ID as published, under the tag ${RELEASE_STATE#false }, so it is public. Leave it in place and do not run --publish again; look at $RELEASES_PAGE and see docs/releasing.md, \"Publishing\"."
     fi
+    RELEASE_ASSETS="$(sed 1d <<< "$details")" || return 1
 }
 
 # The note for a run that stops between starting to create the draft and knowing which release it is: gh release
