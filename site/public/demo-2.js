@@ -44,7 +44,6 @@
   const shareUrl = "https://kycle.app/";
   const hasSheet = typeof navigator.share === "function";
   const canShare = hasSheet || !!(navigator.clipboard && navigator.clipboard.writeText);
-  const onMac = " Paste it into a message you can open on your Mac, or go to kycle.app there.";
   const gets = [...document.querySelectorAll("[data-get]")];
   // Each button holds both labels with their icons, so it is as wide as the longer one whichever it shows.
   if (!hasSheet) gets.forEach((g) => g.querySelector("[data-share]").classList.add("is-copy"));
@@ -60,7 +59,16 @@
   gets.forEach((g) => {
     const share = g.querySelector("[data-share]");
     const status = g.querySelector("[data-share-status]");
+    // The line covers the notes under the buttons while it has words, so it clears after a while and the notes
+    // (and the release-notes link among them) come back.
+    let clearing = 0;
+    const tell = (words) => {
+      status.textContent = words;
+      clearTimeout(clearing);
+      clearing = setTimeout(() => { status.textContent = ""; }, 8000);
+    };
     share.addEventListener("click", async () => {
+      clearTimeout(clearing);
       status.textContent = "";
       let shareFailed = false;
       if (hasSheet) {
@@ -74,9 +82,9 @@
       }
       try {
         await navigator.clipboard.writeText(shareUrl);
-        status.textContent = (shareFailed ? "Sharing didn’t work, so the link was copied instead." : "Link copied.") + onMac;
+        tell((shareFailed ? "Sharing failed. The link is copied." : "Link copied.") + " Send it to your Mac.");
       } catch (e) {
-        status.textContent = (hasSheet ? "Couldn’t share or copy the link." : "Couldn’t copy the link.") + " On your Mac, go to kycle.app.";
+        tell((hasSheet ? "Couldn’t share or copy the link." : "Couldn’t copy the link.") + " On your Mac, go to kycle.app.");
       }
     });
   });
