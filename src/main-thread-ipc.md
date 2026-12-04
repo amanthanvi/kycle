@@ -156,8 +156,13 @@ These do IPC and are allowed to block: nothing the user is mid-gesture for waits
 - `SystemPermissions` — `TCCAccessCheckAuditToken`, `CGPreflightScreenCaptureAccess` (tccd),
   `CGWindowListCopyWindowInfo`, `SCShareableContent` (WindowServer). All on `permissionsCheckQueue`. What the show path reads
   (`ScreenRecordingPermission.status`) is a cached static.
-- `ExceptionsTab`, `MoveToApplicationsFolder` — `NSWorkspace.icon(forFile:)`, `urlForApplication`,
-  `runningApplications`, `Bundle(url:)` (LaunchServices + disk). Settings UI.
+- `ExceptionsTab` — `NSWorkspace.icon(forFile:)`, `urlForApplication`, `runningApplications`, `Bundle(url:)`
+  (LaunchServices + disk). Settings UI.
+- `MoveToApplicationsFolder.isApplicationRunning` — `runningApplications` (LaunchServices). Launch only: a Release
+  copy not directly in /Applications, once the user has chosen "Move" and a copy is already there, to tell whether
+  that copy runs.
+- `Applications.addInitialRunningApplications` — `runningApplications` (LaunchServices). Launch only, once the
+  permissions are granted (`Applications.initialDiscovery`).
 - `NSWorkspace.shared.open` for the support URL (LaunchServices). Menu actions.
 - `Application.fetchAppIcon`, `Applications.updateAppIcons` — `NSRunningApplication.icon` (IconServices).
   Already on `screenshotsQueue`, which the class's documented thread safety makes correct rather than lucky.
