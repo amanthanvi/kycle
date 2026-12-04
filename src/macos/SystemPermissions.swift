@@ -14,6 +14,8 @@ class SystemPermissions {
     private static var permissionRetry = PermissionCheckRetry()
     private static let pendingCheckLock = NSLock()
     private static var checkIsPending = false
+    /// Owned by the serial permissions queue, like `permissionRetry`.
+    private static var recoveryGrace = StartupRecoveryPermissionGrace()
 
     static func ensurePermissionsAreGranted() {
         #if DEBUG
@@ -77,6 +79,8 @@ class SystemPermissions {
     }
 
     private static func checkPermissionsPreStartup() {
+        // Before the coordinator branches: a granted read that completes the permissions never reaches `holdWindow`.
+        if AccessibilityPermission.status == .granted { recoveryGrace.readGranted() }
         PermissionStartup(
             isComplete: { PermissionFlow.isComplete(accessibility: AccessibilityPermission.status, screenRecording: ScreenRecordingPermission.status) },
             hasStarted: { preStartupPermissionsPassed },
@@ -87,8 +91,27 @@ class SystemPermissions {
                 App.continueAppLaunchAfterPermissionsAreGranted()
             },
             showWindow: { App.showPermissionsWindow() },
-            checkAgain: { checkPermissionsSoon() }
+            checkAgain: { checkPermissionsSoon() },
+            holdWindow: { holdWindowDuringRecovery() }
         ).check()
+    }
+
+    private static func holdWindowDuringRecovery() -> Bool {
+        let decision = recoveryGrace.decide(recovering: StartupRecovery.hadRecordAtLaunch,
+            accessibilityGranted: AccessibilityPermission.status == .granted, at: ProcessInfo.processInfo.systemUptime)
+        if let note = decision.note { StartupRecovery.note(note) }
+        if let delay = decision.readAgainAfter { readAgainDuringRecovery(after: delay) }
+        return decision.holdWindow
+    }
+
+    private static func readAgainDuringRecovery(after delay: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            BackgroundWork.permissionsCheckQueue.addOperation {
+                recoveryGrace.readStarted()
+                guard !preStartupPermissionsPassed else { return }
+                checkPermissionsSoon()
+            }
+        }
     }
 
     private static func checkPermissionsPostStartup() {
@@ -153,7 +176,7 @@ class AccessibilityPermission {
     // value, which then sticks until the next post (measured on macOS 27, in both directions). The private
     // `TCCAccessCheckAuditToken` asks tccd each time (~10ms) and is already correct when `com.apple.tcc.access.changed`
     // arrives. It's exported since at least macOS 10.11; we fall back to `AXIsProcessTrusted` if it's ever gone.
-    private static func detect() -> PermissionStatus {
+    static func detect() -> PermissionStatus {
         #if DEBUG
         if QaLifecycle.enabled { return QaLifecycle.permission(0) ? .granted : .notGranted }
         #endif

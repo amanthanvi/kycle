@@ -631,6 +631,10 @@ extension App: NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !StartupRecovery.isRecovering else {
+            StartupRecovery.reopen()
+            return false
+        }
         App.showSettingsWindow()
         return true
     }
