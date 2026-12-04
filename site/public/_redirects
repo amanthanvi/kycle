@@ -1,0 +1,3 @@
+# The Download buttons point here, so a release changes one line: bump the version in both places
+# (see site/README.md, "Releasing").
+/download https://github.com/amanthanvi/kycle/releases/download/v1.0.0/Kycle-1.0.0.tar.xz 302
