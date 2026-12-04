@@ -939,6 +939,7 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
   .key { box-shadow: none; }
   .filters { margin-top: 5mm; }
   .filters .body-2 { margin-top: 1mm; }
+  .filters a { display: none; } /* a link goes nowhere on paper */
   a { text-decoration: none; }
   .foot { border: 0; padding: 6mm 0 0; font-size: 8.5pt; }
   .foot-grid { display: block; }
