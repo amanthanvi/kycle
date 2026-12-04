@@ -22,6 +22,7 @@ class DebugProfile {
             ("Applications", String(Applications.list.count)),
             ("App icons", appIcons()),
             ("Windows", String(Windows.list.count)),
+            ("Startup recovery", startupRecovery()),
             // os
             ("OS architecture", Sysctl.run("hw.machine")),
             ("Locale", Locale.current.debugDescription),
@@ -77,6 +78,11 @@ class DebugProfile {
             .map { $0.0 + intraSeparator + $0.1 }
             .joined(separator: interSeparator)
             + "}"
+    }
+
+    private static func startupRecovery() -> String {
+        let lines = StartupRecovery.history?.split(separator: "\n") ?? []
+        return lines.isEmpty ? "none" : nestedSeparator + lines.joined(separator: nestedSeparator)
     }
 
     private static func appPreferences() -> String {

@@ -38,6 +38,8 @@ enum StartupRecovery {
         return root
     }
     private static var store: StartupRecoveryStore { StartupRecoveryStore(directory: directory) }
+    private static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    static var history: String? { store.history() }
 
     static func failed(_ reason: String) {
         precondition(Thread.isMainThread)
@@ -52,7 +54,7 @@ enum StartupRecovery {
         QaLifecycle.finishedLaunching = false
         #endif
         do {
-            let record = try store.recordFailure()
+            let record = try store.recordFailure(reason, at: uptime)
             failureCount = record.failures
             retryDelay = record.retryDelay
             canResume = record.canResume
@@ -71,10 +73,10 @@ enum StartupRecovery {
 
     static func becameReady() {
         precondition(Thread.isMainThread)
-        policy.becameReady(at: ProcessInfo.processInfo.systemUptime)
-        guard let record = try? store.read() else { return }
+        policy.becameReady(at: uptime)
+        guard let record = try? store.recordStart(at: uptime) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + StartupRecoveryPolicy.stableInterval) {
-            guard !App.isTerminating, policy.canClear(at: ProcessInfo.processInfo.systemUptime) else { return }
+            guard !App.isTerminating, policy.canClear(at: uptime) else { return }
             do { try store.clear(ifUnchanged: record.generation) }
             catch { Logger.warning { "Cannot clear recovery budget: \(error)" } }
         }
@@ -82,7 +84,7 @@ enum StartupRecovery {
 
     static func retryManually() {
         do {
-            try store.retryManually()
+            try store.retryManually(at: uptime)
             window?.close()
             App.restart()
         } catch {
@@ -130,7 +132,7 @@ enum StartupRecovery {
     private static func resume() {
         guard !App.isTerminating else { return }
         do {
-            guard try store.recordResume() else { return }
+            guard try store.recordResume(at: uptime) else { return }
             Logger.warning { "Input works again; restarting" }
             window?.close()
             App.restart()
@@ -144,7 +146,7 @@ enum StartupRecovery {
 
     static func configureForQa(control: String, recoverAfter: Int?) throws {
         guard QaLifecycle.enabled else { return }
-        try store.retryManually()
+        try store.retryManually(at: uptime)
         let defaults = UserDefaults(suiteName: QaLifecycle.defaultsSuite)!
         defaults.set(control, forKey: "qa.inputFailure")
         defaults.set(recoverAfter, forKey: "qa.inputRecoveryAfter")

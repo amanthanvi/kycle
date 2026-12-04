@@ -12,6 +12,8 @@ Persist the failure, and each automatic restart after a check, before scheduling
 
 Only a completed startup followed by 60 seconds without entering recovery clears the budget. Use monotonic process uptime for this interval. A stable older instance cannot erase a newer failure: clearing compares the record generation captured at successful startup, and every failure and automatic restart after a check writes a new one. Closing or crashing early retains the budget; a manual launch alone does not reset it.
 
+Beside the record, `startup-recovery.log` keeps the latest 100 lines, oldest first, each starting with `uptime <n>s:`, the whole seconds of `ProcessInfo.systemUptime` (time awake since the Mac started; a smaller number than the line before means a new boot). It gets a line for each failure (its number, the control that failed, or `accessibility revoked`, and the restart delay or `window shown`), each restart after a passing check (its number of three), each Try again, and each completed startup while a record exists (the failure count it follows). A startup with no record writes nothing. Clearing the record and Try again leave the log. It names no window, app or anything else about what the user is doing. Writing it is best effort under the same lock: an error never changes what the budget allows. The debug profile that Send Feedback copies includes it as "Startup recovery", or `none`; the README's privacy section describes both.
+
 DEBUG lifecycle QA uses the session's isolated Application Support directory. It can fail individual real input-installation sites until a configured number of failures, and inspect the persisted count; the window's check goes through the same injection. It uses production delays, real process relaunches and the real recovery window. Cleanup removes that session's recovery directory and its defaults suite. No signature identity change is part of this feature.
 
 ---
@@ -39,7 +41,15 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1. The window, the checks' IPC and 
 - **testARestartAfterACheckReplacesTheGenerationAStableInstanceCaptured** — a stable instance holding the failure's generation cannot clear the record after a restart was spent.
 - **testTheWindowChecksEveryFiveSecondsForTwoMinutesThenEveryMinute** — 24 checks 5 seconds apart, then 60 seconds apart.
 
-### C. One process
+### C. Log
+
+- **testTheLogNamesEachFailureAndWhatFollowedWithSecondsOfUptime** — failures, a restart after a check, a completed startup and Try again each write one line with whole seconds of uptime, across instances.
+- **testTheLogSurvivesTryAgainAndTheStableClear** — clearing the record and Try again keep earlier lines.
+- **testOnlyAStartupThatFollowsAFailureIsLogged** — a startup with no record returns none and writes no log; one after a failure returns its record and logs it.
+- **testTheLogKeepsItsLatest100Lines** — 150 events leave the latest 100.
+- **testAnUnwritableLogNeverChangesTheBudget** — with the log path unwritable, failures still get their restart delays.
+
+### D. One process
 
 - **testRepeatedFailureNotificationsAreHandledOncePerProcess** — a second failure in the same process is ignored, and a failed process never clears the budget.
 - **testClearNeedsOneMinuteAfterReadyNotAfterProcessLaunch** — clearing needs 60 seconds after the completed startup.
