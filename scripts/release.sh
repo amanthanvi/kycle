@@ -441,7 +441,8 @@ publish_release() {
                 "This run has not confirmed that they are on, and publishes anyway." \
                 "Check it yourself in Settings > General > Releases (docs/releasing.md, \"Repository settings\"): while they are off, the published release's assets and tag can still change after the checks below." ;;
     esac
-    # Start with no release or draft for the tag, so the draft made below is the only one.
+    # Refuse to start while GitHub lists a release or draft for the tag. That does not make the draft made below
+    # the only one: the listing showed a new draft a second or two late in a rehearsal (docs/releasing.md).
     # A failed lookup (signed out, offline, rate-limited) proves nothing.
     existing="$(tag_releases 2>"$SCRATCH/lookup-error")" \
         || die "could not ask GitHub whether $TAG already has a release: $(cat "$SCRATCH/lookup-error")"
@@ -461,8 +462,8 @@ publish_release() {
     # gh release create prints the new release's html_url on stdout, after the uploads, and nothing else there
     # (pkg/cmd/release/create/create.go, gh 2.96.0 to 2.105.0). From here on the draft is addressed by the id of the
     # one release for the tag that the listing gives that address. That the listing gives the new draft that
-    # address is GitHub's behaviour, observed once in a rehearsal; that it gives no other draft the same one is not
-    # observed (docs/releasing.md). The hash check below still requires the draft to hold exactly this build's two
+    # address is GitHub's behaviour, observed in two runs of a rehearsal; that it never gives two drafts the same
+    # one is not observed (docs/releasing.md). The hash check below still requires the draft to hold exactly this build's two
     # assets.
     created="$(gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml")"
