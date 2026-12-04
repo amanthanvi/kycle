@@ -32,6 +32,12 @@ PUBLISHED_CALLS = ['api GET releases/1001', 'api PATCH releases/1001', 'api GET 
                    'api GET releases/assets/11', 'api GET releases/assets/12', f'curl {LATEST_APPCAST}']
 
 
+# What the run shows of GitHub's answer when the fake refuses the publish request as GitHub did in a rehearsal.
+SPENT_TAG_ANSWER = ('{"message":"Validation Failed","errors":[{"resource":"Release","code":"custom","field":"tag_name",'
+                    '"message":"tag_name was used by an immutable release"}],'
+                    '"documentation_url":"https://docs.github.com/rest/releases/releases#update-a-release","status":"422"}')
+
+
 def pending_note():
     """What the script says when it stops between starting to create the draft and knowing which release it is."""
     return (f'Look at https://github.com/amanthanvi/kycle/releases. If {TAG} is published there, leave it in place and check '
@@ -156,8 +162,9 @@ done < "$refs"
 ''')
         # Like the real gh: `gh api` runs its --jq expression over the response (here with jq itself) and prints
         # the result, and on an HTTP error prints the JSON body on stdout and "gh: <message> (HTTP <status>)" on
-        # stderr. The releases GitHub has are $FIXTURE/releases.json; the listing returns one release per page,
-        # so only --paginate sees past the first. Release 1001's assets are the files in $FIXTURE/uploaded.
+        # stderr (a body that is not JSON it prints as it is, gh 2.96.0, with "gh: HTTP <status>"). The releases
+        # GitHub has are $FIXTURE/releases.json; the listing returns one release per page, so only --paginate sees
+        # past the first. Release 1001's assets are the files in $FIXTURE/uploaded.
         self.write_tool('gh', r'''
 call="$1 $2"
 method=GET endpoint= fields= header= hostname= paginate=no jq_expression=
@@ -200,6 +207,10 @@ signal_at() {
     rm "$FIXTURE/signal"
 }
 if [ -f "$FIXTURE/signed-out" ] && [ "${call%% *}" = api ]; then http_error 401 'Bad credentials'; fi
+if [ -f "$FIXTURE/no-colour-setting-elsewhere" ] && [ "$call" != 'api PATCH releases/1001' ] && [ -n "${NO_COLOR:-}" ]; then
+    echo "NO_COLOR reached $call" >&2
+    exit 1
+fi
 case "$call" in
     'release create')
         shift 2
@@ -336,11 +347,37 @@ case "$call" in
         fi
         if cut -f 2 "$FIXTURE/remote-refs" | grep -qxF "$(field ref)"; then http_error 422 'Reference already exists'; fi
         [ -f "$FIXTURE/tag-not-created" ] || printf '%s\t%s\n' "$(field sha)" "$(field ref)" >> "$FIXTURE/remote-refs"
+        if [ -f "$FIXTURE/answer-unwritable" ]; then mkdir "$(ls -d "$FIXTURE"/repo/build/release/scratch.*)/publish-answer"; fi
         ;;
     'api PATCH releases/1001')
         for field in '-F draft=false' '-f make_latest=true' '-f tag_name=v1.1.0'; do grep -qxe "$field" <<< "$fields" || exit 1; done
         touch "$FIXTURE/patched"
         if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ] || [ -f "$FIXTURE/publish-applied-late" ]; then
+            http_error 502 'Bad Gateway'
+        fi
+        # GitHub's answer for a tag whose published immutable release had been deleted: message and errors as
+        # recorded in a rehearsal, documentation_url and status as GitHub's error bodies have them. With colour
+        # forced, gh 2.96.0 colours and indents the body even into a file; NO_COLOR with an empty CLICOLOR_FORCE
+        # stops that.
+        if [ -f "$FIXTURE/publish-tag-spent" ]; then
+            if [ -n "${CLICOLOR_FORCE:-}" ] || { [ -n "${GH_FORCE_TTY:-}" ] && [ -z "${NO_COLOR:-}" ]; }; then
+                printf '\033[1;37m{\033[m\n  \033[1;34m"message"\033[m\033[1;37m:\033[m \033[32m"Validation Failed"\033[m\n\033[1;37m}\033[m\n'
+            else
+                printf '%s' '{"message":"Validation Failed","errors":[{"resource":"Release","code":"custom","field":"tag_name","message":"tag_name was used by an immutable release"}],"documentation_url":"https://docs.github.com/rest/releases/releases#update-a-release","status":"422"}'
+            fi
+            echo 'gh: Validation Failed (HTTP 422)' >&2
+            exit 1
+        fi
+        # An answer that is not GitHub's: an escape sequence, other control bytes, valid UTF-8 outside ASCII, two
+        # bytes that are not valid UTF-8 (a bare 8-bit CSI among them), and more than 1000 bytes.
+        if [ -f "$FIXTURE/publish-answer-hostile" ]; then
+            printf 'first\033[2Jline\r\nsecond\tline\302\233 caf\303\251 \233\377\177%01200d' 0
+            echo 'gh: HTTP 502' >&2
+            exit 1
+        fi
+        # GitHub applied the request, and what answered was an error with a body.
+        if [ -f "$FIXTURE/publish-error-after-applying" ]; then
+            update_releases 'map(if .id == 1001 then .draft = false else . end)'
             http_error 502 'Bad Gateway'
         fi
         if [ -f "$FIXTURE/tag-vanishes" ]; then grep -v refs/tags/ "$FIXTURE/remote-refs" > "$FIXTURE/refs" && mv "$FIXTURE/refs" "$FIXTURE/remote-refs"; fi
@@ -350,6 +387,8 @@ case "$call" in
         signal_at publish
         # The change went through, but gh never saw the answer.
         if [ -f "$FIXTURE/publish-response-lost" ]; then echo 'net/http: timeout awaiting response headers' >&2; exit 1; fi
+        # GitHub answers an accepted request with the release.
+        printf '%s' '{"id":1001,"tag_name":"v1.1.0"}'
         ;;
     *) exit 1 ;;
 esac
@@ -400,10 +439,19 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                                '-c', 'commit.gpgsign=false', *args], cwd=self.repo, env=self.env,
                               check=True, capture_output=True, text=True, encoding='utf-8')
 
-    def release(self, *args, version='1.1.0', stderr_closed=False):
-        command = ['bash', 'scripts/release.sh', version, *args]
+    def release(self, *args, version='1.1.0', stderr_closed=False, stderr_broken=False, bash_options=()):
+        command = ['bash', *bash_options, 'scripts/release.sh', version, *args]
         if stderr_closed:
             command = ['bash', '-c', 'exec 2>&-; exec "$@"', 'release', *command]
+        elif stderr_broken:
+            # A pipe whose reader is already gone: any write to it is a SIGPIPE.
+            reader, writer = os.pipe()
+            os.close(reader)
+            try:
+                return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                      stderr=writer, text=True, encoding='utf-8', preexec_fn=default_signals)
+            finally:
+                os.close(writer)
         return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                               encoding='utf-8', preexec_fn=default_signals)
 
@@ -1949,8 +1997,111 @@ exec /usr/bin/shasum "$@"
         result = self.release('--publish')
         self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
         self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
+        self.assertIn('\nThe answer to the publish request: {"message":"Bad Gateway","status":"502"}\n', result.stderr)
         self.assert_note(result, sent_note(self.commit))
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3])
+
+    def test_publishing_is_refused_and_the_reason_is_shown(self):
+        # gh's own line names no reason, and the reason decides what to do next: here, that the tag can never be used.
+        self.simulate_verified_build()
+        (self.root / 'publish-tag-spent').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
+        self.assertIn('gh: Validation Failed (HTTP 422)', result.stderr)
+        self.assertIn(f'\nThe answer to the publish request: {SPENT_TAG_ANSWER}\n', result.stderr)
+        self.assert_note(result, sent_note(self.commit))
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3])
+
+    def assert_answer_without_colour(self, variable):
+        # With either variable set, gh colours and indents an error's body even into a file.
+        for inherited in 'CLICOLOR_FORCE', 'GH_FORCE_TTY', 'NO_COLOR', 'CLICOLOR':
+            self.env.pop(inherited, None)
+        self.env[variable] = '1'
+        self.simulate_verified_build()
+        (self.root / 'publish-tag-spent').touch()
+        result = self.release('--publish')
+        self.assertIn(f'\nThe answer to the publish request: {SPENT_TAG_ANSWER}\n', result.stderr)
+
+    def test_the_answer_is_asked_for_without_colour_forced_by_clicolor_force(self):
+        self.assert_answer_without_colour('CLICOLOR_FORCE')
+
+    def test_the_answer_is_asked_for_without_colour_forced_by_gh_force_tty(self):
+        self.assert_answer_without_colour('GH_FORCE_TTY')
+
+    def test_a_failed_publish_requests_answer_reaches_the_terminal_as_plain_text(self):
+        # Whatever answered chose the bytes: only printable ASCII gets through, with a space for each tab and line
+        # end, from the first 1000 bytes and no more, whatever the maintainer's locale makes of the others.
+        self.simulate_verified_build()
+        self.env['LC_ALL'] = 'en_US.UTF-8'
+        (self.root / 'publish-answer-hostile').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
+        shown = 'first[2Jline  second line caf ' + '0' * 962 + ' (the first 1000 of 1238 bytes)'
+        self.assertIn(f'\nThe answer to the publish request: {shown}\n', result.stderr)
+        # Nothing of the answer anywhere else, as it came or filtered.
+        self.assertEqual((result.stdout + result.stderr).count('second'), 1)
+        self.assertEqual((result.stdout + result.stderr).count('0' * 962), 1)
+        self.assertNotIn('0' * 963, result.stdout + result.stderr)
+        for raw in '\x1b', '\r', '\t', '\x7f', '\x9b', 'é':
+            self.assertNotIn(raw, result.stdout + result.stderr)
+        self.assert_note(result, sent_note(self.commit))
+
+    def test_a_published_release_shows_no_answer(self):
+        # The answer to an accepted request is the whole release; none of it is printed.
+        self.simulate_verified_build()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('The answer to the publish request', result.stdout + result.stderr)
+        self.assertNotIn('"id":1001', result.stdout + result.stderr)
+
+    def test_the_answer_file_is_opened_once(self):
+        # With noclobber set, a second open of the file would fail, and the request would not be sent.
+        self.simulate_verified_build()
+        result = self.release('--publish', bash_options=['-C'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_the_settings_against_colour_reach_the_publish_request_only(self):
+        # In bash's POSIX mode, a setting put in front of a function call stays for the calls after it.
+        self.env.pop('NO_COLOR', None)
+        self.env['POSIXLY_CORRECT'] = '1'
+        self.simulate_verified_build()
+        (self.root / 'no-colour-setting-elsewhere').touch()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_the_answer_file_cannot_be_made(self):
+        # The run stops before the request, where the draft is still its own to delete, and sends nothing.
+        self.simulate_verified_build()
+        (self.root / 'answer-unwritable').touch()
+        result = self.release('--publish')
+        self.assert_refused(result, 'for the answer to the publish request')
+        self.assert_note(result, own_draft_note(self.commit))
+        self.assertNotIn('api PATCH releases/1001', self.github_calls())
+
+    def test_an_error_with_an_answer_after_github_published(self):
+        self.simulate_verified_build()
+        (self.root / 'publish-error-after-applying').touch()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('\nThe answer to the publish request: {"message":"Bad Gateway","status":"502"}\n', result.stderr)
+        self.assertIn(f'gh reported an error, but GitHub shows {TAG} as published; checking it as usual', result.stdout)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def assert_run_goes_on_without_the_answer(self, **stderr):
+        # The run still reads the release and checks what was published.
+        self.simulate_verified_build()
+        (self.root / 'publish-error-after-applying').touch()
+        result = self.release('--publish', **stderr)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_an_answer_that_cannot_be_printed_with_stderr_closed(self):
+        self.assert_run_goes_on_without_the_answer(stderr_closed=True)
+
+    def test_an_answer_that_cannot_be_printed_with_stderrs_reader_gone(self):
+        self.assert_run_goes_on_without_the_answer(stderr_broken=True)
 
     def test_failed_publish_request_applied_later(self):
         # The note sends the maintainer back to look again before deleting anything, and by then it is public.
@@ -1978,6 +2129,8 @@ exec /usr/bin/shasum "$@"
         result = self.release('--publish')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f'gh reported an error, but GitHub shows {TAG} as published; checking it as usual', result.stdout)
+        # gh printed no answer, so there is none to show.
+        self.assertNotIn('The answer to the publish request', result.stdout + result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_publishing_fails_and_github_cannot_be_asked(self):
@@ -1985,6 +2138,7 @@ exec /usr/bin/shasum "$@"
         (self.root / 'offline-after-publishing').touch()
         result = self.release('--publish')
         self.assert_refused(result, f'could not tell whether {TAG} is now public')
+        self.assertIn('\nThe answer to the publish request: {"message":"Bad Gateway","status":"502"}\n', result.stderr)
         self.assert_note(result, sent_note(self.commit))
 
     def test_published_under_another_tag(self):
