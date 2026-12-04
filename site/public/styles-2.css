@@ -280,16 +280,16 @@ html:not(.js) .plate .stage { opacity: 0; visibility: hidden; }
 html:not(.js) .plate .dwin .wt { visibility: hidden; } /* nothing has worked out which titles the switcher covers */
 html:not(.js) .demo-bar { visibility: hidden; overflow: hidden; }
 html:not(.js):has(body > footer) .plate .stage { animation: still-in 200ms ease-out 1.5s forwards; }
-html:not(.js):has(body > footer) .caption > .js-only, html:not(.js):has(body > footer) .kbd-only { animation: still-out 0s 1.5s forwards; }
-html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 1.5s forwards; }
+html:not(.js):has(body > footer) .caption-text > .js-only, html:not(.js):has(body > footer) .kbd-only { animation: still-out 0s 1.5s forwards; }
+html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-in 0s 1.5s forwards; }
 @media (max-width: 960px) {
   html:not(.js):has(body > footer) .caption { animation: still-up 0s 1.5s forwards; }
   html:not(.js):has(body > footer) .demo-bar { animation: still-under 0s 1.5s forwards; }
 }
 @supports not selector(:has(*)) {
   html:not(.js) .plate .stage { animation: still-in 200ms ease-out 4s forwards; }
-  html:not(.js) .caption > .js-only, html:not(.js) .kbd-only { animation: still-out 0s 4s forwards; }
-  html:not(.js) .caption > .nojs-only { animation: still-in 0s 4s forwards; }
+  html:not(.js) .caption-text > .js-only, html:not(.js) .kbd-only { animation: still-out 0s 4s forwards; }
+  html:not(.js) .caption-text > .nojs-only { animation: still-in 0s 4s forwards; }
   @media (max-width: 960px) {
     html:not(.js) .caption { animation: still-up 0s 4s forwards; }
     html:not(.js) .demo-bar { animation: still-under 0s 4s forwards; }
@@ -621,20 +621,22 @@ html:not(.js):has(body > footer) .caption > .nojs-only { animation: still-in 0s 
 [data-accent="purple"] { --c: var(--purple); }
 [data-accent="orange"] { --c: var(--orange); }
 [data-accent="graphite"] { --c: var(--graphite); }
-.caption { grid-column: 1; grid-row: 2; display: grid; margin-top: var(--s3); font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); max-width: 34rem; }
-/* The demo's words and the still picture's share one place as tall as the longer, so the caption has one height
-   whichever it shows. Each ends with its own copy of the link; the one not shown is hidden, so it takes no focus. */
-.caption > * { grid-area: 1 / 1; }
-.caption > .nojs-only { display: block; visibility: hidden; }
-/* Where the header has no room for its Shortcuts link, the caption carries one. */
+.caption { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--s4); margin-top: var(--s3); font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); max-width: 34rem; }
+/* The demo's words and the still picture's share one place as wide and as tall as the longer, so the caption keeps
+   one shape whichever it shows. The link is outside them and stays put, so it keeps keyboard focus when the still
+   takes over from the words, or the demo from the still. */
+.caption-text { display: grid; }
+.caption-text > * { grid-area: 1 / 1; }
+.caption-text > .nojs-only { display: block; visibility: hidden; }
+/* Where the header has no room for its Shortcuts link, the caption carries one, at its end or under its words. */
 .caption-keys { display: none; }
-@media (max-width: 860px) { .caption-keys { display: inline; } }
+@media (max-width: 860px) { .caption-keys { display: block; } }
 .caption-keys a { color: var(--ink); white-space: nowrap; }
 .demo-bar:not([hidden]) + .caption { padding-top: 0.45rem; }
 @media (max-width: 960px) {
   .demo { grid-template-columns: minmax(0, 1fr); }
   .demo-bar { grid-column: 1; }
-  .caption { grid-row: 3; }
+  .caption { grid-row: 3; max-width: none; }
   .demo-bar:not([hidden]) + .caption { padding-top: 0; }
 }
 

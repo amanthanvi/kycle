@@ -11,7 +11,7 @@ html:not(.js) .plate .stage { opacity: 1 !important; visibility: visible !import
 @media (max-width: 960px) { .caption { grid-row: 2 !important; animation: none !important; } .demo-bar { grid-row: 3 !important; } }
 /* No promises the page cannot keep: the caption describes a picture, and no row lights up on a key. */
 .kbd-only { display: none !important; }
-.caption > .js-only { visibility: hidden !important; animation: none !important; }
-.caption > .nojs-only { visibility: visible !important; animation: none !important; }
+.caption-text > .js-only { visibility: hidden !important; animation: none !important; }
+.caption-text > .nojs-only { visibility: visible !important; animation: none !important; }
 /* On a touch screen each place for sending the page to a Mac holds its sentence from the first paint. */
 .share-slot > [hidden] + .share-alt { visibility: visible !important; animation: none !important; }
