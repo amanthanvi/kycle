@@ -988,8 +988,10 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         prints as usual, then fails), plutil-fails an Info.plist key (likewise), readlink-fails the end of a link's
         path, and ls-fails makes the listing of the unpacked archive fail after printing it; plutil-says gives an
         Info.plist key and the value plutil reads for it. codesign shows the files
-        whose paths end as $FIXTURE/universal says as universal (x86_64 arm64), each slice read with -a, and
-        slice-without-runtime names a slice signed without the hardened runtime. With unpacked-link-newline, the
+        whose paths end as $FIXTURE/universal says as universal (x86_64 arm64), each slice read with -a;
+        slice-without-runtime names a slice signed without the hardened runtime, slice-authority a slice and the
+        certificate it is signed with, and executable-shown what codesign shows as the file's path (Executable=). With
+        unpacked-link-newline, the
         unpacked app's Frameworks/Current link points to "Helper" and a newline."""
         self.commit_sources()
         self.write_tool('xcodebuild', f"""
@@ -1023,10 +1025,18 @@ if [ -n "$arch" ]; then format="Mach-O thin ($arch)"
 elif [ -f "$FIXTURE/universal" ] && [[ "$file" == *"$(cat "$FIXTURE/universal")" ]]; then format='Mach-O universal (x86_64 arm64)'; fi
 flags='flags=0x10000(runtime)'
 if [ -f "$FIXTURE/slice-without-runtime" ] && [ "$arch" = "$(cat "$FIXTURE/slice-without-runtime")" ]; then flags='flags=0x0(none)'; fi
+authority='Developer ID Application'
+if [ -f "$FIXTURE/slice-authority" ] && [ "$arch" = "$(cut -d ' ' -f 1 "$FIXTURE/slice-authority")" ]; then
+    authority="$(cut -d ' ' -f 2- "$FIXTURE/slice-authority")"
+fi
+shown="$file"
+[ ! -f "$FIXTURE/executable-shown" ] || shown="$(cat "$FIXTURE/executable-shown")"
 case "$1" in
     --verify) ;;
-    -dvv) printf 'Format=%s\nAuthority=Developer ID Application: Test (TEAM123456)\nTimestamp=Dec 3, 2026\n%s\nTeamIdentifier=TEAM123456\n' \
-              "$format" "$flags" >&2 ;;
+    -dvv) printf 'Executable=%s\nIdentifier=com.example\nFormat=%s\nCodeDirectory v=20500 size=512 %s hashes=10+7 location=embedded\n' \
+              "$shown" "$format" "$flags" >&2
+          printf 'Authority=%s: Test (TEAM123456)\nAuthority=Apple Root CA\nTimestamp=Dec 3, 2026\nTeamIdentifier=TEAM123456\n' \
+              "$authority" >&2 ;;
     -d) printf '<plist version="1.0"><dict/></plist>\n' ;;
     *) exit 1 ;;
 esac
@@ -1100,6 +1110,12 @@ exec /usr/bin/find "$@"
                 # Each slice of a universal binary.
                 ('slice', {}, (('universal', '/Helper'), ('slice-without-runtime', 'x86_64')),
                  'Contents/Frameworks/Helper (x86_64) lacks the hardened runtime'),
+                # The runtime flag from the CodeDirectory line, not from the path codesign shows.
+                ('runtime in the path', {}, (('universal', '/Helper'), ('slice-without-runtime', 'x86_64'),
+                                             ('executable-shown', '/fixture/flags=0x10000(runtime)/Helper')),
+                 'Contents/Frameworks/Helper (x86_64) lacks the hardened runtime'),
+                ('certificate of a slice', {}, (('universal', '/Helper'), ('slice-authority', 'x86_64 Apple Development')),
+                 "Contents/Frameworks/Helper (x86_64) is not signed with a 'Developer ID Application' certificate"),
                 ('signature of a slice', {}, (('universal', '/Helper'), ('codesign-fails', '-dvv -a arm64 *')),
                  'Contents/Frameworks/Helper (arm64) is not signed'),
                 ('entitlements of a slice', {}, (('universal', '/Helper'), ('codesign-fails', '-d -a arm64 --entitlements*')),

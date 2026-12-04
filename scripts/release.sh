@@ -836,8 +836,12 @@ while IFS= read -r -d '' file; do
         slice="$rel${arch:+ ($arch)}"
         team="$(signature_field TeamIdentifier "$details")"
         [ "$team" = "$APP_TEAM" ] || die "$slice is signed by team '$team', not the app's team"
+        grep -q '^Authority=Developer ID Application' <<< "$details" \
+            || die "$slice is not signed with a 'Developer ID Application' certificate"
         grep -q '^Timestamp=' <<< "$details" || die "$slice has no secure timestamp"
-        grep -q 'flags=.*runtime' <<< "$details" || die "$slice lacks the hardened runtime"
+        # From the CodeDirectory line's flags only: other lines, such as Executable=, hold paths.
+        grep -Eq '^CodeDirectory .*flags=0x[[:xdigit:]]+\(([^)]*,)?runtime[,)]' <<< "$details" \
+            || die "$slice lacks the hardened runtime"
         # Release keeps macOS library validation; only Debug signs with alt_tab_macos.entitlements (config/debug.xcconfig).
         entitlements="$(codesign -d ${arch:+-a "$arch"} --entitlements - --xml "$file" 2>/dev/null)" \
             || die "could not read the entitlements of $slice"
