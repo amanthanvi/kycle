@@ -234,6 +234,20 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertEqual(granted, 3)
     }
 
+    func testTwelveChecksForTheSameWindowGrantExactlyOneRestart() throws {
+        let window = try failUntilWindow(makeStore())
+        let lock = NSLock()
+        var granted = 0
+        var refused = 0
+        DispatchQueue.concurrentPerform(iterations: 12) { _ in
+            let result = (try? makeStore().recordResume(of: window.generation, at: 0)) == true
+            lock.lock(); if result { granted += 1 } else { refused += 1 }; lock.unlock()
+        }
+        XCTAssertEqual(granted, 1)
+        XCTAssertEqual(refused, 11)
+        XCTAssertEqual(try makeStore().read()?.resumes, 1)
+    }
+
     func testARestartAfterACheckReplacesTheGenerationAStableInstanceCaptured() throws {
         let store = makeStore()
         let window = try failUntilWindow(store)
@@ -359,6 +373,18 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertEqual(Array(lines(store).suffix(3)), ["boot 11111111 uptime 50s: failure ?: escape; record unreadable; window requested",
                                                        "boot 11111111 uptime 51s: input works again; record unreadable; no restart",
                                                        "boot 11111111 uptime 52s: Try again; record unwritable; no restart"])
+    }
+
+    func testARecordThatCannotBeWrittenIsStillLoggedForAFailureAndARestart() throws {
+        let store = makeStore()
+        let window = try failUntilWindow(store)
+        XCTAssertEqual(chflags(recordURL.path, UInt32(UF_IMMUTABLE)), 0)
+        defer { chflags(recordURL.path, 0) }
+        XCTAssertThrowsError(try store.recordFailure("mouse", at: 60))
+        XCTAssertThrowsError(try store.recordResume(of: window.generation, at: 61))
+        XCTAssertEqual(try store.read(), window)
+        XCTAssertEqual(Array(lines(store).suffix(2)), ["boot 11111111 uptime 60s: failure ?: mouse; record unwritable; window requested",
+                                                       "boot 11111111 uptime 61s: input works again; record unwritable; no restart"])
     }
 
     func testTheLogSurvivesTryAgainAndTheStableClear() throws {

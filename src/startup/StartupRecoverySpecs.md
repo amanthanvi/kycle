@@ -66,6 +66,7 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the ch
 - **testACheckSpendsARestartOnlyForItsOwnWindow** — after a newer failure at the window, only the newer window's check is granted; after another instance's Try again and failure, an older window's check is refused, and the next failure still gets its timed restart.
 - **testACheckBeforeTheWindowIsRefused** — a restart for a failure that got a timed restart is refused.
 - **testConcurrentChecksCannotSpendMoreThanThreeRestarts** — twelve instances failing and checking at once never spend more than three, and the record counts exactly what was granted.
+- **testTwelveChecksForTheSameWindowGrantExactlyOneRestart** — twelve instances spending a restart for the same window at once: exactly one is granted and eleven are refused.
 - **testARestartAfterACheckReplacesTheGenerationAStableInstanceCaptured** — a stable instance holding the failure's generation cannot clear the record after a restart was spent.
 - **testTheWindowChecksEveryFiveSecondsForTwoMinutesThenEveryMinute** — 24 checks 5 seconds apart, then 60 seconds apart.
 - **testAWindowBroughtBackByACheckWaitsAMinutePerRestartSpent** — the first check waits 60 seconds per restart after a check already spent, and the later ones keep the usual cadence.
@@ -83,6 +84,7 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the ch
 - **testTheLogNamesEachFailureAndWhatFollowedWithSecondsOfUptime** — failures, a restart after a check, completed startups and Try again each write one line, across instances.
 - **testEachLineNamesItsBoot** — lines from two boots carry their own tags.
 - **testAFailureWhoseRecordIsUnusableIsStillLogged** — a failure and a restart after a check with an unreadable record, and Try again with an unwritable one, each write a line.
+- **testARecordThatCannotBeWrittenIsStillLoggedForAFailureAndARestart** — with the record unwritable, a failure and a restart after a check each write a line, and the record is unchanged.
 - **testTheLogSurvivesTryAgainAndTheStableClear** — clearing the record and Try again keep earlier lines.
 - **testOnlyAStartupThatFollowsAFailureIsLogged** — a startup with no record returns none and writes no log; one after a failure returns its record and logs it.
 - **testAnUnreadableRecordIsRemovedOnlyIfUnchangedAfterAStableStartup** — changed bytes keep it; unchanged bytes remove it, with a line.
