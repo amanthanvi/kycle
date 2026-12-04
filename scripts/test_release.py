@@ -1733,10 +1733,15 @@ exec '{fixture}' "$@"
         result = self.release('--publish')
         self.assert_refused(result, f"after the request to publish {TAG}, GitHub shows release 1001 as 'true v1.1.1', "
                             f'not as published for {TAG}')
-        self.assert_note(result, inspect_note(f'A request to publish release 1001 as {TAG} was sent, and GitHub may still '
-                                              f"apply it, but it no longer shows the release as a draft for {TAG} (it shows "
-                                              "'true v1.1.1').", self.commit))
-        self.assertNotIn('delete it', result.stderr)
+        # The request may still publish it as the tag: no deletion.
+        self.assert_note(result, f'A request to publish release 1001, the draft this run created, as {TAG} was sent, and '
+                         f'GitHub may still apply it, but it no longer shows the release as a draft for {TAG} (it shows '
+                         "'true v1.1.1'). Don't delete it: the request may still make it public. Look at "
+                         f'https://github.com/amanthanvi/kycle/releases: if {TAG} is published there, leave it in place and '
+                         'check it as docs/releasing.md, "Publishing", describes; otherwise find out what changed it before '
+                         'running --publish again (docs/releasing.md, "After an uncertain publish request"). The tag '
+                         f'{TAG} may now exist on GitHub; a later run reuses it only if it points to {self.commit}.')
+        self.assertNotIn('before deleting', result.stderr)
 
     def test_higher_version_tagged_just_after_publishing(self):
         # Origin's fourth read is the first after the release went public. The order of versions is checked

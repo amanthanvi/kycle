@@ -508,7 +508,7 @@ publish_release() {
         unknown) die "could not tell whether $TAG is now public" ;;
         *)
             [[ "$RELEASE_STATE" == "false "* ]] \
-                || inspect_note "A request to publish release $RELEASE_ID as $TAG was sent, and GitHub may still apply it, but it no longer shows the release as a draft for $TAG (it shows '$RELEASE_STATE')."
+                || FAILURE_NOTE="A request to publish release $RELEASE_ID, the draft this run created, as $TAG was sent, and GitHub may still apply it, but it no longer shows the release as a draft for $TAG (it shows '$RELEASE_STATE'). Don't delete it: the request may still make it public. Look at $RELEASES_PAGE: if $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes; otherwise find out what changed it before running --publish again (docs/releasing.md, \"After an uncertain publish request\").$TAG_NOTE"
             die "after the request to publish $TAG, GitHub shows release $RELEASE_ID as '$RELEASE_STATE', not as published for $TAG"
             ;;
     esac
