@@ -84,7 +84,7 @@
         await navigator.clipboard.writeText(shareUrl);
         tell((shareFailed ? "Sharing failed. The link is copied." : "Link copied.") + " Send it to your Mac.");
       } catch (e) {
-        tell((hasSheet ? "Couldn’t share or copy the link." : "Couldn’t copy the link.") + " On your Mac, go to kycle.app.");
+        tell((hasSheet ? "Couldn’t send it." : "Couldn’t copy it.") + " On your Mac, go to kycle.app.");
       }
     });
   });
