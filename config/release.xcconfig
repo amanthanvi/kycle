@@ -21,5 +21,5 @@ STRIP_INSTALLED_PRODUCT = YES
 STRIP_STYLE = all
 OTHER_LDFLAGS = $(OTHER_LDFLAGS) -Wl,-no_function_starts // the function-start table (16 KB per slice) only helps tools that symbolicate without the dSYM, which is kept
 
-// Per-developer override of CODE_SIGN_IDENTITY; scripts/release.sh refuses any other setting in it.
+// Per-developer CODE_SIGN_IDENTITY and DEVELOPMENT_TEAM; scripts/release.sh refuses any other setting in it.
 #include? "local.xcconfig"
