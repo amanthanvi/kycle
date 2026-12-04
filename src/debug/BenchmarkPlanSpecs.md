@@ -40,11 +40,13 @@ iterations rejects the whole configuration, so a typo cannot silently measure th
 
 ## Navigation samples
 
-A navigation step is timed only when it moved the selection to another window. A step that left the same window
-selected (one window, or the switcher gone) is counted under `timeouts.navigationDidNotMove` and leaves no
-`navigation` sample: no highlight moved, so the next commit would time something else. The window is compared, not the
+A navigation step is timed only when it moved the selection to another window. A step that did not (one window, or
+the switcher gone) is counted under `timeouts.navigationDidNotMove` and leaves no `navigation` sample: no highlight
+moved, so the next commit would time something else. The window is compared, not the
 index: after an earlier row has gone and before the deferred repaint has reconciled the selection, a step rewrites the
-index while the same window stays selected, and that step counts as one that did not move.
+index while the same window stays selected, and that step counts as one that did not move. A step from no window
+(the selected one closed before that repaint) to one that remains is timed: a highlight lands on a tile, which is the
+repaint the sample measures.
 
 ## Scenarios
 
@@ -65,5 +67,5 @@ index while the same window stays selected, and that step counts as one that did
 | Window count and app range | N windows, each pointing at an app index in range |
 | Titles distinct | no two titles equal in a 200-window plan |
 | Sizes include extremes | a 200-window plan holds the wide and the tall size |
-| Navigation timed only when it moved | a moved selection, wrapping included, is timed; one that stayed, or no selection left, is not |
+| Navigation timed only when it moved | a moved selection, wrapping included, is timed, and so is one from no window to one that remains; one that stayed, its index moved or not, or no selection left, is not |
 | LCG reference values | the generator's first outputs match the Numerical Recipes constants |

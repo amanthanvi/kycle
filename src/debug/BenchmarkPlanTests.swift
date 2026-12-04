@@ -105,11 +105,13 @@ final class BenchmarkPlanTests: XCTestCase {
         XCTAssertTrue(sizes.contains("1100x1300"))
     }
 
-    /// A step that left the same window selected is not a latency sample, even when it rewrote the index.
+    /// A step that left the same window selected is not a latency sample, even when it rewrote the index. One from no
+    /// window to one that remains is.
     func testNavigationIsTimedOnlyWhenTheSelectionMoved() {
         func timed(_ windows: [String], _ before: BenchmarkNavigation.Selection,
                    _ after: BenchmarkNavigation.Selection?) -> Bool {
-            BenchmarkNavigation.isTimed(windows, selectionBefore: before, after: after, id: { $0 })
+            let windowBefore = BenchmarkNavigation.selectedWindow(windows, before, id: { $0 })
+            return BenchmarkNavigation.isTimed(windowBefore: windowBefore, windows, after: after, id: { $0 })
         }
         let windows = ["a", "b", "c", "d", "e"]
         XCTAssertTrue(timed(windows, (0, "a"), (1, "b")))
@@ -118,6 +120,8 @@ final class BenchmarkPlanTests: XCTestCase {
         XCTAssertFalse(timed(windows, (0, "a"), nil), "the switcher is gone")
         XCTAssertFalse(timed(["survivor"], (1, "survivor"), (0, "survivor")),
                        "the window before it has gone, the selection not reconciled: the index moves, the window not")
+        XCTAssertTrue(timed(["survivor"], (1, "gone"), (0, "survivor")),
+                      "the selected window closed before the repaint: the highlight lands on the one that remains")
     }
 
     /// Numerical Recipes: state' = state * 1664525 + 1013904223 (mod 2^32), output state' >> 8.

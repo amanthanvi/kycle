@@ -75,23 +75,27 @@ struct BenchmarkSuiteOptions: Equatable {
     }
 }
 
-/// A navigation step is timed only when it moved the selection to another window. One that left the same window
-/// selected (a single window, or the switcher gone) moves no highlight, so the next commit is unrelated to it; the
-/// suite counts it as `navigationDidNotMove` instead. The window is the one the switcher resolves from the index and
+/// A navigation step is timed only when it moved the selection to another window. One that did not (a single window,
+/// or the switcher gone) moves no highlight, so the next commit is unrelated to it; the suite counts it as
+/// `navigationDidNotMove` instead. The window is the one the switcher resolves from the index and
 /// its target (`SelectionResolver.selectedWindow`), not the index: after an earlier row has gone and before the
-/// deferred repaint has reconciled the selection, a step rewrites the index while the same window stays selected.
-/// Both selections are read against `windows`, which a step does not change.
+/// deferred repaint has reconciled the selection, a step rewrites the index while the same window stays selected. A
+/// step from no window (the selected one closed before that repaint) to one that remains is timed: a highlight lands
+/// on a tile, which is the repaint the sample measures.
 enum BenchmarkNavigation {
     typealias Selection = (index: Int, target: String?)
 
-    static func isTimed<Window>(_ windows: [Window], selectionBefore: Selection, after: Selection?,
+    /// The id of the window `selection` selects in `windows`. The suite reads the one before a step before its clock
+    /// starts, so only the read after the step is inside the sample.
+    static func selectedWindow<Window>(_ windows: [Window], _ selection: Selection, id: (Window) -> String) -> String? {
+        SelectionResolver.selectedWindow(in: windows, at: selection.index, target: selection.target, id: id).map(id)
+    }
+
+    /// `windows` is the list after the step, which a step does not change.
+    static func isTimed<Window>(windowBefore: String?, _ windows: [Window], after: Selection?,
                                 id: (Window) -> String) -> Bool {
-        guard let after, let windowAfter = SelectionResolver.selectedWindow(in: windows, at: after.index,
-                                                                            target: after.target, id: id)
-        else { return false }
-        let windowBefore = SelectionResolver.selectedWindow(in: windows, at: selectionBefore.index,
-                                                            target: selectionBefore.target, id: id)
-        return windowBefore.map(id) != id(windowAfter)
+        guard let after, let windowAfter = selectedWindow(windows, after, id: id) else { return false }
+        return windowBefore != windowAfter
     }
 }
 
