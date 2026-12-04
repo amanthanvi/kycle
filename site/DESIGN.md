@@ -218,8 +218,8 @@ trackpad the whole plate shows with 9px to spare at 1512 × 870 and 1470 × 840 
 (search), App Icons and Titles side by side at 7:5 and the same height (styles; equal columns would cut the
 selected App Icons title off), a side note beside the text whose top lines up with the heading (free), steps
 beside a table (install, the two tables' first hairlines level, side by side from 60em, which is 960px at the
-default text size), a ruled card with one sentence on the filters under it (shortcuts), two figures with their
-conditions under them (speed), the request line (privacy), and the closing chord beside the download.
+default text size), a ruled card with one sentence on the filters under it (shortcuts), what was measured as the
+lead, then two figures with their conditions under them and the link (speed), the request line (privacy), and the closing chord beside the download.
 The header lists Styles, Install, Shortcuts, Privacy and Source in page order; below 861px it keeps Install
 and Source, and the demo's caption carries a link to the shortcuts instead, at its end or under its words. From
 601 to 899px the two style captures stack at 34rem, so their edges line up, and the App Icons crop (1.845:1,
@@ -328,8 +328,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   under the demo moves whether the script comes late or is blocked: beside the caption the room stays empty, and
   where the two stack the caption moves up into it and the room is left under the caption. The page without
   JavaScript (whose stylesheet holds up its first paint, so it is never anything else) keeps no room: its
-  caption sits right under the picture. The caption's two texts ("The windows are made up." and "A picture of
-  the switcher with made-up windows.") share one place as wide and tall as the longer, and its link to the
+  caption sits right under the picture. The caption's two texts ("The windows are made up." and "A still
+  picture of made-up windows.", short enough that the link fits beside either on one line from 390px) share one place as wide and tall as the longer, and its link to the
   shortcuts sits outside them, so the caption keeps one shape and the link keeps keyboard focus through both
   hand-overs. A script that arrives after that takes the
   still over where it stands: the switcher stays open, the controls appear, and the intro is skipped for that
