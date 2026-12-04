@@ -259,7 +259,8 @@ case "$call" in
         respond <<< "{\"enabled\": $enabled, \"enforced_by_owner\": false}"
         ;;
     'api GET releases')
-        # A draft's html_url is unique to it (untagged-<hex>); a published release's names its tag.
+        # A draft's html_url is untagged-<hex> (here its id), as observed read-only on GitHub; a published release's
+        # names its tag. Fixtures give two drafts one address to show what the run does if GitHub ever did.
         pages="$("$JQ" -c '.[] | select(.unlisted | not)
             | .html_url //= "https://github.com/amanthanvi/kycle/releases/tag/" + (if .draft then "untagged-\(.id)" else .tag_name end)
             | [.]' "$FIXTURE/releases.json")"
@@ -1148,7 +1149,9 @@ exec /usr/bin/find "$@"
                 ('link target with a newline', {'dsyms': True}, ('unpacked-link-newline', ''),
                  'the unpacked Kycle-1.1.0.tar.xz differs from the built app'),
                 ('unpacked listing', {'dsyms': True}, ('ls-fails', ''), 'could not list what Kycle-1.1.0.tar.xz unpacks to'),
-                ('stray', {'dsyms': True}, ('find-fails', '-name ._*'), 'could not search the unpacked Kycle-1.1.0.tar.xz')):
+                ('stray', {'dsyms': True}, ('find-fails', '-name ._*'), 'could not search the unpacked Kycle-1.1.0.tar.xz'),
+                # Nothing fails before the fixture's sign_update.
+                ('packaged', {'dsyms': True}, None, 'sign_update failed with the configured Sparkle key')):
             with self.subTest(case=case):
                 self.setUp()
                 real = os.path.realpath(self.repo)
@@ -1159,6 +1162,10 @@ exec /usr/bin/find "$@"
                 self.assert_refused(result, reason.format(real=real))
                 if case == 'none':
                     self.assertIn("codesign --verify --deep --strict: OK; 2 Mach-O files signed by the app's team", result.stdout)
+                if case == 'packaged':
+                    # A record for each file's hash, each link's target, and each entry's mode: 4 + 1 + 10.
+                    self.assertIn('Unpacked Kycle-1.1.0.tar.xz is identical to the built app (15 records: file hashes, link '
+                                  'targets and modes)', result.stdout)
 
     def test_info_plist_key_read_once(self):
         # plutil failing on its first read of CFBundleIdentifier and giving another value after: the run stops at the

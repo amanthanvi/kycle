@@ -51,8 +51,9 @@
 	<!-- Kycle's release rule, not Sparkle's: scripts/release.sh signs every appcast and archive with SUPublicEDKey's
 	     private key and verifies both. Sparkle itself falls back: after 20 days of failing feed checks it reads the
 	     feed in a restricted mode, and it accepts an archive that fails the EdDSA check if the download is
-	     Developer ID-signed by the installed copy's team (docs/releasing.md, "Key recovery and rotation").
-	     SUSignedFeedFailureExpirationInterval stays at Sparkle's default. -->
+	     Developer ID-signed by the installed copy's team and the archive verifies with the new app's key
+	     (docs/releasing.md, "Key recovery and rotation"). SUSignedFeedFailureExpirationInterval stays at
+	     Sparkle's default. -->
 	<key>SURequireSignedFeed</key>
 	<true/>
 	<key>SUVerifyUpdateBeforeExtraction</key>

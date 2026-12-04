@@ -446,9 +446,10 @@ publish_release() {
     step "Creating draft and uploading both assets"
     pending_note
     # gh release create prints the new release's html_url on stdout, after the uploads, and nothing else there
-    # (pkg/cmd/release/create/create.go, gh 2.96.0 to 2.105.0); a draft's is unique to it. From here on the draft
-    # is addressed by the id of the one release for the tag that the listing gives that address, so no other
-    # release or draft for the tag can stand in for it.
+    # (pkg/cmd/release/create/create.go, gh 2.96.0 to 2.105.0). From here on the draft is addressed by the id of the
+    # one release for the tag that the listing gives that address. That the listing gives the new draft that
+    # address, and no other draft the same one, is GitHub's behaviour, not observed (docs/releasing.md); the hash
+    # check below still requires the draft to hold exactly this build's two assets.
     created="$(gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml")"
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
@@ -503,7 +504,8 @@ publish_release() {
     step "Publishing $TAG as the latest release"
     # Origin's tags once more, right before the request: the tag must be at $COMMIT, and a higher version
     # tagged since the checks above (from another checkout, say) must not lose the latest release to this one.
-    # That narrows the window to the one request below; it is not a lock.
+    # That narrows the window to the two requests below, the read of the draft and the publish request; it is not
+    # a lock.
     read_remote_refs
     version_is_highest || die "version must be above the latest release tag $NEWEST_TAG"
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "origin has no tag $TAG at $COMMIT just before publishing"
@@ -955,7 +957,7 @@ tree_digest "$APP" > "$SCRATCH/app.digest" || die "could not list the files, lin
 tree_digest "$UNPACKED_APP" > "$SCRATCH/unpacked.digest" || die "could not list the files, links and modes of the unpacked $ARCHIVE_NAME"
 cmp -s "$SCRATCH/app.digest" "$SCRATCH/unpacked.digest" || die "the unpacked $ARCHIVE_NAME differs from the built app (file hashes, links and modes: $(diff "$SCRATCH/app.digest" "$SCRATCH/unpacked.digest" | sed -n 1,5p | tr '\n' ';'))"
 codesign --verify --deep --strict "$UNPACKED_APP" || die "codesign --verify --deep --strict rejected the app unpacked from $ARCHIVE_NAME"
-echo "Unpacked $ARCHIVE_NAME is identical to the built app ($(wc -l < "$SCRATCH/app.digest" | tr -d ' ') entries) and passes codesign --verify --deep --strict"
+echo "Unpacked $ARCHIVE_NAME is identical to the built app ($(wc -l < "$SCRATCH/app.digest" | tr -d ' ') records: file hashes, link targets and modes) and passes codesign --verify --deep --strict"
 
 sign_update() {
     if [ -n "${KYCLE_SPARKLE_KEY_FILE:-}" ]; then
