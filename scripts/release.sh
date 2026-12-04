@@ -657,9 +657,12 @@ fi
 # export and DerivedData: the dry run found Xcode searching a framework reference that climbed four folders out of
 # the project. The checkout's path is looked for as cd gave it and with links resolved. The export and DerivedData
 # are allowed as named from either, and with links resolved, in case build/release is a link; each path is also
-# written with spaces escaped, as Xcode writes some paths. An occurrence of the checkout's path passes only if one of
-# them follows: then the end of the path, or more of it with no ".." segment. One followed by a character a file name
-# may go on with is another folder whose name starts with the checkout's. LC_ALL=C: bytes, whatever the locale.
+# written with spaces escaped, as Xcode writes some paths. Each occurrence is read as the log wrote the path: to the
+# closing quote if a quote opened its word, else to the first whitespace that no backslash escapes. It passes only
+# if one of the allowed paths starts it, followed by the end of the path, or by more of it with no ".." segment.
+# Another folder whose name starts with the checkout's (any other character after it, or in an unquoted path, any
+# but : , ; ) and quotes, which end a path in a list or a diagnostic) is skipped. Anything else stops the run, as a
+# path that can't be told apart cheaply should. LC_ALL=C: bytes, whatever the locale.
 log_forms() { local path; for path; do printf '%s\n' "$path" "${path// /\\ }"; done | LC_ALL=C sort -u; }
 RESOLVED_EXPORT="$(cd "$EXPORT" && pwd -P)" || die "could not resolve the path of $EXPORT"
 resolved_derived_data="$(cd "$DERIVED_DATA" && pwd -P)" || die "could not resolve the path of $DERIVED_DATA"
@@ -667,23 +670,54 @@ log_roots="$(log_forms "$ROOT" "$(pwd -P)")"
 log_allowed="$(log_forms "$EXPORT" "$DERIVED_DATA" "$(pwd -P)/${EXPORT#"$ROOT"/}" "$(pwd -P)/${DERIVED_DATA#"$ROOT"/}" \
     "$RESOLVED_EXPORT" "$resolved_derived_data")"
 outside="$(LC_ALL=C LOG_ROOTS="$log_roots" LOG_ALLOWED="$log_allowed" awk '
-    # The path at the start of s: up to the first character that ends one in the log, keeping escaped spaces.
-    function path_at(s,   w) { gsub(/\\ /, "\001", s); split(s, w, /[[:space:]"\047:,;)]/); gsub(/\001/, "\\ ", w[1]); return w[1] }
+    # The quote that opened the word holding position p of s, if it is still open there, or "". Words end at
+    # whitespace that no backslash escapes.
+    function open_quote(s, p,   k, q) {
+        for (k = p - 1; k >= 1; k--) if (substr(s, k, 1) ~ /[[:space:]]/ && substr(s, k - 1, 1) != "\\") break
+        q = substr(s, k + 1, 1)
+        if (q != "\"" && q != "\047") return ""
+        return index(substr(s, k + 2, p - k - 2), q) ? "" : q
+    }
+    # The path at the start of s: to the quote q, or with none, to whitespace. A backslash keeps the next character.
+    function path_at(s, q,   n, k, c) {
+        n = length(s)
+        for (k = 1; k <= n; k++) {
+            c = substr(s, k, 1)
+            if (c == "\\") k++
+            else if (q != "" ? c == q : c ~ /[[:space:]]/) return substr(s, 1, k - 1)
+        }
+        return s
+    }
+    # The path for the message: an unquoted one up to what ends a path in a list or a diagnostic.
+    function shown(s, q,   n, k, c) {
+        n = q == "" ? length(s) : 0
+        for (k = 1; k <= n; k++) {
+            c = substr(s, k, 1)
+            if (c == "\\") k++
+            else if (c ~ /["\047:,;)]/) return substr(s, 1, k - 1)
+        }
+        return s
+    }
     BEGIN { nroots = split(ENVIRON["LOG_ROOTS"], roots, "\n"); nallowed = split(ENVIRON["LOG_ALLOWED"], allowed, "\n") }
     {
         for (r = 1; r <= nroots; r++) {
-            line = $0
-            while ((i = index(line, roots[r])) > 0) {
-                at = substr(line, i)
-                line = substr(line, i + length(roots[r]))
-                if (line ~ /^([A-Za-z0-9._+@~-]|\\ )/ || substr(line, 1, 1) > "~") continue
+            from = 1
+            while ((i = index(substr($0, from), roots[r])) > 0) {
+                at = from + i - 1
+                from = at + length(roots[r])
+                q = open_quote($0, at)
+                # The path of the checkout and the allowed paths are matched as written, spaces and all; the rest
+                # of the path is read after them.
+                after = path_at(substr($0, from), q)
+                c = substr(after, 1, 1)
+                if (c != "" && c != "/" && (q != "" || c !~ /[:,;)"\047]/)) continue
                 ok = 0
                 for (a = 1; a <= nallowed && !ok; a++) {
-                    if (index(at, allowed[a]) != 1) continue
-                    rest = path_at(substr(at, length(allowed[a]) + 1))
-                    ok = rest == "" || (rest ~ /^\// && rest !~ /\/\.\.(\/|$)/)
+                    if (index(substr($0, at), allowed[a]) != 1) continue
+                    rest = path_at(substr($0, at + length(allowed[a])), q)
+                    ok = rest == "" || (rest ~ /^\// && rest !~ /\/\.\.([\/:,;)"\047]|$)/)
                 }
-                if (!ok) print roots[r] path_at(line)
+                if (!ok) print roots[r] shown(after, q)
             }
         }
     }' "$BUILD_LOG" | LC_ALL=C sort -u)" || die "could not search $BUILD_LOG"

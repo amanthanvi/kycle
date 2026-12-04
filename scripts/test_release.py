@@ -1062,13 +1062,29 @@ exec /usr/bin/find "$@"
                 ('$(pwd -P)/../../../../src/a.swift', lambda: self.build_folder() + '/../../../../src/a.swift'),
                 # The release folder holds only the export and DerivedData that the log may name.
                 (physical + '/build/release', f'{real}/build/release'),
+                # Read as the log wrote them: a quoted path to its closing quote, an unquoted one to whitespace, with
+                # backslash escapes. A comma or a space inside a quoted path, and an escaped ) in an unquoted one,
+                # belong to the path.
+                (f'CompileSwift "{plain}/build/release/DerivedData,old/Example.swift"',
+                 f'{link}/build/release/DerivedData,old/Example.swift'),
+                (f'CompileSwift "{plain}/build/release/DerivedData/ordinary,folder/../../../src/App.swift"',
+                 f'{link}/build/release/DerivedData/ordinary,folder/../../../src/App.swift'),
+                (f"CompileSwift '{plain}/build/release/DerivedData/my dir/../../../src/App.swift'",
+                 f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
+                (f'"-I{plain}/build/release/DerivedData/my dir/../../../src"',
+                 f'{link}/build/release/DerivedData/my dir/../../../src'),
+                (escape + '/build/release/DerivedData/a\\)b/../../../src/App.swift',
+                 escaped + '/build/release/DerivedData/a\\)b/../../../src/App.swift'),
                 # Only the export and DerivedData, as cd gave them, with links resolved and with spaces escaped, and
                 # folders beside the checkout: the run goes on to the version check.
                 (f'$(pwd)/src/a.swift "$(pwd -P)/src/b.swift" {export_escaped}/c.swift:1:2: {plain}/build/release/DerivedData/x '
                  f"'{physical}/build/release/DerivedData' {escape}/build/release/DerivedData {plain}-old/src "
-                 f'{escape}\\ 2/x {plain}.bak {plain}\u00e9/x', None)):
+                 f'{escape}\\ 2/x {plain}.bak {plain}\u00e9/x "{plain} 2/src/App.swift" '
+                 # Characters a name may go on with (the here-document needs $ escaped).
+                 + ' '.join(f'{plain}{c}a' for c in ('#', '{', '=', '!', '\\$', '%', '&', '?', '[', ']', '^', '|')), None)):
             with self.subTest(written=written):
-                self.record_builds(f'echo "scanning {written}"\n')
+                # A here-document keeps the quotes as written; $(...) runs, and a backslash quotes only \, $ and `.
+                self.record_builds(f'cat <<LOG\nscanning {written}\nLOG\n')
                 result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
                                         stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
                                         preexec_fn=default_signals)
