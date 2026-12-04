@@ -331,8 +331,8 @@ final class StartupRecoveryPolicyTests: XCTestCase {
             boot 11111111 uptime 45s: failure 4: mouse; restart in 10s
             boot 11111111 uptime 46s: failure 5: mouse; restart in 20s
             boot 11111111 uptime 47s: failure 6: mouse; restart in 30s
-            boot 11111111 uptime 120s: failure 7: accessibility revoked; window shown
-            boot 11111111 uptime 126s: input works again; restart 1 of 3
+            boot 11111111 uptime 120s: failure 7: accessibility revoked; window requested
+            boot 11111111 uptime 126s: input works again; restart 1 of 3 granted
             boot 11111111 uptime 131s: started after failure 7
             boot 11111111 uptime 140s: Try again
             boot 11111111 uptime 142s: started after Try again
@@ -356,9 +356,9 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         try FileManager.default.removeItem(at: recordURL)
         try FileManager.default.createDirectory(at: recordURL, withIntermediateDirectories: true)
         XCTAssertThrowsError(try store.retryManually(at: 52))
-        XCTAssertEqual(Array(lines(store).suffix(3)), ["boot 11111111 uptime 50s: failure ?: escape; record unreadable; window shown",
+        XCTAssertEqual(Array(lines(store).suffix(3)), ["boot 11111111 uptime 50s: failure ?: escape; record unreadable; window requested",
                                                        "boot 11111111 uptime 51s: input works again; record unreadable; no restart",
-                                                       "boot 11111111 uptime 52s: Try again; record unwritable; window shown"])
+                                                       "boot 11111111 uptime 52s: Try again; record unwritable; no restart"])
     }
 
     func testTheLogSurvivesTryAgainAndTheStableClear() throws {

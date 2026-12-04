@@ -18,12 +18,12 @@ Persist the failure, and each restart after a check, before scheduling the resta
 
 Only a completed startup followed by 60 seconds without entering recovery clears the budget, timed with `ProcessInfo.systemUptime` (time awake since boot). A stable older instance cannot erase a newer failure: clearing compares the record generation captured at successful startup, and every failure, restart after a check and Try again writes a new one. A record this version cannot read is removed the same way, if its bytes are unchanged since that startup, with a line in the log; at the moment of a failure it still fails closed. Closing, quitting or crashing early retains the budget, and a manual launch alone does not reset it; restarting the Mac does.
 
-Beside the record, `startup-recovery.log` keeps the latest 100 lines, oldest first. Each starts with `boot <tag> uptime <n>s:`: the first eight hex digits of the boot's `kern.bootsessionuuid`, which tell boots apart without saying when the Mac started, and the whole seconds of `ProcessInfo.systemUptime`. Lines are in the order they were appended, which across processes need not be the order of their uptimes. There is a line for:
+Beside the record, `startup-recovery.log` keeps the latest 100 lines, oldest first. Each starts with `boot <tag> uptime <n>s:`: the first eight hex digits of the boot's `kern.bootsessionuuid`, which tell boots apart without saying when the Mac started, and the whole seconds of `ProcessInfo.systemUptime`. Lines are in the order they were appended, which across processes need not be the order of their uptimes. Each line states what was decided when it was written, not an outcome still to come. There is a line for:
 
-- each failure: its number, the control of the tap that failed (`keyboard`, `escape`, `mouse`, `trackpad`, `trackpad-detect` or `scroll`) or `accessibility revoked`, and the restart delay or `window shown`; after a tap failure, also what Accessibility read just after it;
+- each failure: its number, the control of the tap that failed (`keyboard`, `escape`, `mouse`, `trackpad`, `trackpad-detect` or `scroll`) or `accessibility revoked`, and the restart delay or `window requested`; after a tap failure, also what Accessibility read just after it;
 - a failure whose record could not be read or written (`failure ?`), and the same for a restart after a check and for Try again;
 - the first failing check, and each change of its reason (`accessibility not granted`, `tap refused`), and a window's checks stopping because its record changed;
-- each restart after a check, and each refusal with its reason;
+- each restart after a check that the store granted (`granted`, written before the main thread restarts, where a Try again or a Quit can still come first), and each refusal with its reason;
 - each Try again;
 - each completed startup while a record exists, including one it could not read, and the removal of such a record 60 seconds later;
 - before startup, Accessibility read as not granted while a record of this boot exists, and the permissions window requested when the wait ends.

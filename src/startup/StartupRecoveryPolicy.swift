@@ -65,11 +65,11 @@ final class StartupRecoveryStore {
     func recordFailure(_ control: String, at uptime: TimeInterval) throws -> StartupRecoveryRecord {
         try locked {
             let event = "failure ?: \(control)"
-            var record = try read(logging: event, "window shown", at: uptime) ?? StartupRecoveryRecord(failures: 0, generation: UUID(), boot: boot)
+            var record = try read(logging: event, "window requested", at: uptime) ?? StartupRecoveryRecord(failures: 0, generation: UUID(), boot: boot)
             record.failures = min(record.maxFailures, record.failures + 1)
             record.generation = UUID()
-            try write(record, logging: event, "window shown", at: uptime)
-            let next = record.retryDelay.map { "restart in \(Int($0))s" } ?? "window shown"
+            try write(record, logging: event, "window requested", at: uptime)
+            let next = record.retryDelay.map { "restart in \(Int($0))s" } ?? "window requested"
             appendHistory("failure \(record.failures): \(control); \(next)", at: uptime)
             return record
         }
@@ -95,7 +95,7 @@ final class StartupRecoveryStore {
             record.resumes += 1
             record.generation = UUID()
             try write(record, logging: event, "no restart", at: uptime)
-            appendHistory("\(event); restart \(record.resumes) of \(StartupRecoveryRecord.maxResumes)", at: uptime)
+            appendHistory("\(event); restart \(record.resumes) of \(StartupRecoveryRecord.maxResumes) granted", at: uptime)
             return true
         }
     }
@@ -138,7 +138,7 @@ final class StartupRecoveryStore {
     func retryManually(at uptime: TimeInterval) throws {
         try locked {
             let record = StartupRecoveryRecord(failures: 0, generation: UUID(), boot: boot, afterTryAgain: true)
-            try write(record, logging: "Try again", "window shown", at: uptime)
+            try write(record, logging: "Try again", "no restart", at: uptime)
             appendHistory("Try again", at: uptime)
         }
     }
