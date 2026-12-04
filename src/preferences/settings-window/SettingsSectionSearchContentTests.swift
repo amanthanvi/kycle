@@ -258,7 +258,7 @@ final class SettingsSectionSearchContentTests: XCTestCase {
 
     /// A click released on the sidebar row selected once it is over brings its first match back while a query is
     /// active. Not with no query, not for a click released on a row that is not the selected one, below the rows or
-    /// beside them, and not in a sidebar the query left with no rows.
+    /// off the selected row's one column, and not in a sidebar the query left with no rows.
     func testAClickOnTheSelectedSidebarRowBringsTheFirstMatchBack() {
         func scrolls(_ row: Int, _ column: Int, _ selected: Int, _ query: String) -> Bool {
             SettingsSectionSearchContent.clickScrollsToFirstMatch(clickedRow: row, clickedColumn: column,
@@ -269,7 +269,7 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertFalse(scrolls(2, 0, 2, "  "), "a blank query is no query")
         XCTAssertFalse(scrolls(3, 0, 2, "anim"), "released on a row that is not the selected one")
         XCTAssertFalse(scrolls(-1, -1, 2, "anim"), "released below the rows")
-        XCTAssertFalse(scrolls(2, -1, 2, "anim"), "released beside the selected row, outside the table")
+        XCTAssertFalse(scrolls(2, -1, 2, "anim"), "released on the selected row off its column: beside, or in a margin")
         XCTAssertFalse(scrolls(-1, -1, -1, "anim"), "no rows: a click arrives on row -1 with none selected")
         XCTAssertFalse(scrolls(-1, 0, -1, "anim"), "no row, whatever the column")
     }

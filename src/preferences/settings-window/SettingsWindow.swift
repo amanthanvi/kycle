@@ -1175,7 +1175,8 @@ extension SettingsWindow: NSTableViewDataSource, NSTableViewDelegate {
     }
 
     /// The sidebar's action, sent when a click is released, with `clickedRow` and `clickedColumn` where it was
-    /// released (-1 below or beside the rows): a click on the row already selected sends no selection change, so it
+    /// released (the row -1 below the rows; the column -1 off the one column, so beside the sidebar and in the
+    /// 10-point margin at each end of a row): a click on the row already selected sends no selection change, so it
     /// is handled here (`SettingsSectionSearchContent.clickScrollsToFirstMatch`).
     @objc private func sidebarClicked(_ sender: NSTableView) {
         let row = sender.clickedRow
