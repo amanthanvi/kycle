@@ -933,7 +933,7 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         app's team with timestamp and hardened runtime. Its main executable holds main; with dsyms, the build leaves
         both dSYMs, and the run goes on to packaging. Each fake tool fails as a file in $FIXTURE says:
         grep-fails names the -rqF pattern grep can't search for ("home" for the home folder's), find-fails a piece of
-        find's arguments, file-cannot-open the end of a file's path, codesign-fails a pattern for codesign's (it
+        find's arguments and find-fails-in the end of the folder it runs in, file-cannot-open the end of a file's path, codesign-fails a pattern for codesign's (it
         prints as usual, then fails), plutil-fails an Info.plist key (likewise), readlink-fails the end of a link's
         path, and ls-fails makes the listing of the unpacked archive fail after printing it; plutil-says gives an
         Info.plist key and the value plutil reads for it. codesign shows the files
@@ -1021,6 +1021,7 @@ exec /usr/bin/grep "$@"
 """)
         self.write_tool('find', r"""
 if [ -f "$FIXTURE/find-fails" ] && [[ " $* " == *"$(cat "$FIXTURE/find-fails")"* ]]; then echo 'find: fixture failure' >&2; exit 1; fi
+if [ -f "$FIXTURE/find-fails-in" ] && [[ "$PWD" == *"$(cat "$FIXTURE/find-fails-in")" ]]; then echo 'find: fixture failure' >&2; exit 1; fi
 exec /usr/bin/find "$@"
 """)
         self.write_tool('spctl', 'exit 3\n')
@@ -1059,6 +1060,8 @@ exec /usr/bin/find "$@"
                 ('signed feed', {}, ('plutil-says', 'SURequireSignedFeed false'), 'Sparkle must require a signed feed'),
                 ('hashes', {'dsyms': True}, ('find-fails', '-type f -exec shasum'), f'could not list the files, links and modes of {app}'),
                 ('links', {'dsyms': True}, ('find-fails', '-type l -exec'), f'could not list the files, links and modes of {app}'),
+                ('digest of the unpacked app', {'dsyms': True}, ('find-fails-in', '/unpacked/Kycle.app'),
+                 'could not list the files, links and modes of the unpacked Kycle-1.1.0.tar.xz'),
                 ('link target', {'dsyms': True}, ('readlink-fails', '/Frameworks/Current'),
                  f'could not list the files, links and modes of {app}'),
                 ('link target with a newline', {'dsyms': True}, ('unpacked-link-newline', ''),
@@ -1114,6 +1117,8 @@ exec /usr/bin/find "$@"
                 (plain + '/build/release/../../src/a.swift', f'{link}/build/release/../../src/a.swift'),
                 (plain + '/build/release/DerivedData/../../../src/a.swift',
                  f'{link}/build/release/DerivedData/../../../src/a.swift'),
+                # A ".." segment that ends where a diagnostic goes on.
+                (plain + '/build/release/DerivedData/..:1:2: warning', f'{link}/build/release/DerivedData/..'),
                 (escape + '/build/release/DerivedData/a\\ b/../../../../src/a.swift',
                  escaped + '/build/release/DerivedData/a\\ b/../../../../src/a.swift'),
                 ('$(pwd -P)/../../../../src/a.swift', lambda: self.build_folder() + '/../../../../src/a.swift'),
