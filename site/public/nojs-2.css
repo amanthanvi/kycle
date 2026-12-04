@@ -5,10 +5,11 @@ html:not(.js) .plate .stage { opacity: 1 !important; visibility: visible !import
 /* There is no status line without the script, so the stage takes the whole plate. */
 .plate .demo-status { display: none !important; }
 .plate .stage { height: var(--plate-h); }
-/* There are no controls either, but their room is kept, as while the script loads, so the page is one height
-   however it loads: where the caption stacks with them, it takes their place and the room is left under it. */
-.demo-bar { visibility: hidden !important; animation: none !important; }
-@media (max-width: 960px) { .caption { grid-row: 2 !important; animation: none !important; } .demo-bar { grid-row: 3 !important; } }
+/* There are no controls either. This stylesheet holds up the first paint, so this page is never anything but
+   itself, and the caption sits right under the picture with no room kept for them. (The still that stands in for a
+   late or blocked script keeps the room, so nothing moves when the script takes over.) */
+.demo-bar { display: none !important; }
+.caption { animation: none !important; padding-top: 0 !important; }
 /* The caption describes a picture. */
 .caption-text > .js-only { visibility: hidden !important; animation: none !important; }
 .caption-text > .nojs-only { visibility: visible !important; animation: none !important; }
