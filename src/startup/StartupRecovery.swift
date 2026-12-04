@@ -110,6 +110,12 @@ enum StartupRecovery {
         }
     }
 
+    /// Reopening Kycle (Finder, Spotlight, the Dock) while it recovers: no Settings window for a restart to kill.
+    static func reopen() {
+        guard window?.isVisible == true else { return }
+        showWindow()
+    }
+
     private static func recordFailure(_ control: String) -> StartupRecoveryRecord? {
         do { return try store.recordFailure(control, at: uptime) } catch {
             Logger.error { "Cannot persist recovery budget: \(error)" }
