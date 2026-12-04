@@ -79,6 +79,8 @@ class SystemPermissions {
     }
 
     private static func checkPermissionsPreStartup() {
+        // Before the coordinator branches: a granted read that completes the permissions never reaches `holdWindow`.
+        if AccessibilityPermission.status == .granted { recoveryGrace.readGranted() }
         PermissionStartup(
             isComplete: { PermissionFlow.isComplete(accessibility: AccessibilityPermission.status, screenRecording: ScreenRecordingPermission.status) },
             hasStarted: { preStartupPermissionsPassed },

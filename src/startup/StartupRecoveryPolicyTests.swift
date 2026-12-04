@@ -541,6 +541,19 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertEqual(after.map { $0.readAgainAfter }, [5, 5])
     }
 
+    func testAGrantedReadThatQueuedTheStartEndsTheWaitToo() {
+        var held = StartupRecoveryPermissionGrace()
+        _ = reads(&held, at: [100])
+        held.readGranted()
+        XCTAssertEqual(reads(&held, at: [105]).map { $0.holdWindow }, [false])
+        var fresh = StartupRecoveryPermissionGrace()
+        XCTAssertEqual(reads(&fresh, at: [100], granted: true), [StartupRecoveryPermissionGrace.Decision()])
+        let after = reads(&fresh, at: [102])
+        XCTAssertEqual(after.map { $0.holdWindow }, [false])
+        XCTAssertEqual(after.map { $0.note }, [nil])
+        XCTAssertEqual(after.map { $0.readAgainAfter }, [5])
+    }
+
     func testWithoutARecordOrWithAccessibilityGrantedNothingIsHeld() {
         var grace = StartupRecoveryPermissionGrace()
         XCTAssertEqual(grace.decide(recovering: false, accessibilityGranted: false, at: 100), StartupRecoveryPermissionGrace.Decision())

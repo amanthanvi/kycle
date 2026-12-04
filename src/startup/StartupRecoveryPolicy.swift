@@ -288,7 +288,7 @@ struct StartupRecoveryPolicy {
 /// Before startup, with a record of this boot on disk, Accessibility read as not granted may be a busy Mac's moment
 /// rather than a revocation. Hold the permissions window back for up to 10 seconds, reading again once a second; then
 /// request the window, but keep reading on the recovery window's cadence, since a grant can arrive with no TCC
-/// notification. A read that says granted ends the wait. One read is scheduled at a time. Owned by the permission-check
+/// notification. A read that says granted ends the wait, whether or not it began. One read is scheduled at a time. Owned by the permission-check
 /// queue.
 struct StartupRecoveryPermissionGrace {
     static let duration: TimeInterval = 10
@@ -307,7 +307,7 @@ struct StartupRecoveryPermissionGrace {
     mutating func decide(recovering: Bool, accessibilityGranted: Bool, at uptime: TimeInterval) -> Decision {
         guard recovering else { return Decision() }
         guard !accessibilityGranted else {
-            over = over || since != nil
+            readGranted()
             return Decision()
         }
         if over { return Decision(readAgainAfter: readOnCadence()) }
@@ -322,6 +322,10 @@ struct StartupRecoveryPermissionGrace {
         return Decision(readAgainAfter: readOnCadence(),
             note: "before startup: accessibility still not granted after 10s; permissions window requested")
     }
+
+    /// Accessibility read as granted, in any check before startup, also one that found the permissions complete and
+    /// queued the start: the wait is over, so a later "not granted" requests the window at once.
+    mutating func readGranted() { over = true }
 
     /// The scheduled read has started, so the next check may schedule another.
     mutating func readStarted() { readScheduled = false }
