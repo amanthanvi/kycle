@@ -425,7 +425,7 @@ publish_release() {
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
     local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable checked_assets
-    local assets_now higher="" answer
+    local assets_now higher="" answer answer_size
     local created matches printed drafts latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
@@ -540,6 +540,9 @@ publish_release() {
         die "release $RELEASE_ID's assets changed after this run checked them: it checked $(joined "$checked_assets")," \
             "and GitHub now lists $(joined "$assets_now") (id and name)"
     fi
+    # Where the answer to the publish request goes, to show it if the request fails. Made here, so that a scratch
+    # folder that can't be written stops the run before the request, not in place of it.
+    : > "$SCRATCH/publish-answer" || die "could not create a file in $SCRATCH for the answer to the publish request"
     # A request gh reports as failed may still have reached GitHub, so what GitHub shows afterwards decides
     # what comes next. From the request on, GitHub may still apply it whatever it shows, and a read of the state and
     # a delete are two requests, so the note directs no deletion: finishing the publish by hand ends the same way
@@ -547,14 +550,19 @@ publish_release() {
     FAILURE_NOTE="A request to publish release $RELEASE_ID, the draft this run created, as $TAG was sent, and GitHub may still apply it; nothing says for certain when it no longer can. Look at $RELEASES_PAGE: if $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If it is still a draft, don't delete it: docs/releasing.md, \"After an uncertain publish request\", says how to finish the release without destroying anything.$TAG_NOTE"
     publish_failed=no
     # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
-    gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" \
-        > "$SCRATCH/publish-answer" || publish_failed=yes
+    # No colour: with CLICOLOR_FORCE or GH_FORCE_TTY set, gh colours and indents an error's body even into a file.
+    CLICOLOR_FORCE= NO_COLOR=1 gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" \
+        -F draft=false -f make_latest=true -f "tag_name=$TAG" > "$SCRATCH/publish-answer" || publish_failed=yes
     # gh prints only a summary of an error on stderr; GitHub's own reason is in the answer, on stdout, and says
-    # what to do next (docs/releasing.md, "After an uncertain publish request", step 4). Whatever answered chose
-    # those bytes, so only printable ASCII, and at most 1000 bytes of the answer, reach the terminal.
+    # what to do next (docs/releasing.md, "After an uncertain publish request"). Whatever answered chose those
+    # bytes, so this line shows at most the answer's first 1000, with tabs and line ends as spaces and nothing
+    # else outside printable ASCII. Nothing here may stop the run before it reads the release: every step is
+    # allowed to fail, and the line is printed in a subshell, which a closed or broken stderr ends in its place.
     if [ "$publish_failed" = yes ]; then
-        answer="$(head -c 1000 "$SCRATCH/publish-answer" | LC_ALL=C tr -cd '\040-\176')" || answer=""
-        [ -z "$answer" ] || printf "\nThe answer to the publish request: %s\n" "$answer" >&2
+        answer="$(head -c 1000 "$SCRATCH/publish-answer" | LC_ALL=C tr '\011\012\015' '   ' | LC_ALL=C tr -cd '\040-\176')" || answer=""
+        answer_size="$(wc -c < "$SCRATCH/publish-answer")" || answer_size=0
+        [ -z "$answer" ] || [ "$((answer_size))" -le 1000 ] || answer="$answer (the first 1000 of $((answer_size)) bytes)"
+        [ -z "$answer" ] || (printf "\nThe answer to the publish request: %s\n" "$answer" >&2) || true
     fi
     read_release || RELEASE_STATE=unknown
     case "$RELEASE_STATE" in
