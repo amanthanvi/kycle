@@ -506,9 +506,11 @@ class AppearanceTab: NSObject {
         }
     }
 
+    /// The shortcut and its Appearance pane first, so that while a search is active the scroll to the first match finds
+    /// it in what the link shows.
     @objc static func overrideInfoClicked(_ sender: NSButton) {
-        SettingsWindow.shared?.navigateToSection("controls")
         ControlsTab.selectShortcutAndShowAppearance(sender.tag)
+        SettingsWindow.shared?.navigateToSection("controls")
     }
 
     private static func addAfterKeysReleasedRow(_ table: TableGroupView) {

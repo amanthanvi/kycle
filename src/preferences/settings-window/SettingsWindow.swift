@@ -131,29 +131,23 @@ private final class SettingsFlippedView: NSView {
 }
 
 private final class SidebarTableView: NSTableView {
-    weak var tabPeer: NSView?
-
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
         super.mouseDown(with: event)
     }
 
-    // Pin Tab navigation to a closed search ↔ sidebar loop. nextKeyView assignments alone
-    // weren't enough — AppKit's auto-walker was still discovering inner sub-views of the
-    // search field, the scroll view, and the split view. Overriding the *valid* variants
-    // short-circuits the walker because that's the method AppKit calls during dispatch.
-    override var nextValidKeyView: NSView? { tabPeer }
-    override var previousValidKeyView: NSView? { tabPeer }
+    // Here and in `SidebarSearchField`: AppKit's own walker would find the inner parts of the search field, the
+    // scroll view and the split view, so whatever asks these two for a neighbour gets the window's loop instead.
+    override var nextValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: true) }
+    override var previousValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: false) }
 }
 
 private final class SidebarSearchField: NSSearchField {
-    weak var tabPeer: NSView?
-
-    override var nextValidKeyView: NSView? { tabPeer }
-    override var previousValidKeyView: NSView? { tabPeer }
+    override var nextValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: true) }
+    override var previousValidKeyView: NSView? { (window as? SettingsWindow)?.keyViewNeighbour(of: self, forward: false) }
 }
 
-class SettingsWindow: NSWindow {
+class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     static let contentWidth = CGFloat(710)
     /// Horizontal margin inside each section between the section's container and the
     /// TableGroupView's rounded background, so the gray-bg blocks "float" inside the section
@@ -221,6 +215,7 @@ class SettingsWindow: NSWindow {
     private var sectionSelectionTriggerRatio = SettingsWindow.sectionSelectionTriggerRatioWhenScrollingDown
     private var lastContentScrollY: CGFloat?
     private var isProgrammaticScrollInProgress = false
+    private var searchQuery = ""
 
     convenience init() {
         // Leading pad is the title-to-divider gap; trailing pad is the card-outer-edge-to-window
@@ -301,12 +296,6 @@ class SettingsWindow: NSWindow {
         setupSearchField(sidebarContainer, below: logo)
         setupQuitButton(sidebarContainer)
         setupSidebarTable(sidebarContainer)
-        // Match macOS System Settings: Tab cycles between the search field and the sidebar
-        // table only. The nextValidKeyView overrides on these two subclasses keep AppKit's
-        // chain walker from discovering inner sub-controls of the search field, scroll view,
-        // or split view — without them we'd see 9 stops instead of 2.
-        searchField.tabPeer = sidebarTableView
-        sidebarTableView.tabPeer = searchField
     }
 
     private func setupContentPane() {
@@ -411,6 +400,8 @@ class SettingsWindow: NSWindow {
         sidebarTableView.style = .sourceList
         sidebarTableView.delegate = self
         sidebarTableView.dataSource = self
+        sidebarTableView.target = self
+        sidebarTableView.action = #selector(sidebarClicked(_:))
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(rawValue: "SettingsSidebarColumn"))
         column.resizingMask = .autoresizingMask
         sidebarTableView.addTableColumn(column)
@@ -620,7 +611,9 @@ class SettingsWindow: NSWindow {
             if !value.isEmpty {
                 textValues.append(value)
             }
-            if let target = SettingsWindow.highlightTarget(button) {
+            // A plain button has no highlight of its own; the pop-up, segmented control and info button above and below
+            // have one whenever they have text, so only this site and the text view's can use a place.
+            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(button), for: button, texts: [value]) {
                 highlightTargets.append(target)
             }
         } else if let segmentedControl = root as? NSSegmentedControl {
@@ -644,6 +637,9 @@ class SettingsWindow: NSWindow {
             let value = textView.string.trimmingCharacters(in: .whitespacesAndNewlines)
             if !value.isEmpty {
                 textValues.append(value)
+            }
+            if let place = SettingsSearchHighlight.targetOrPlace(nil, for: textView, texts: [value]) {
+                highlightTargets.append(place)
             }
         }
         root.subviews.forEach { collectSearchContent($0, &textValues, &highlightTargets, skipSidebarRows: skipSidebarRows) }
@@ -711,7 +707,7 @@ class SettingsWindow: NSWindow {
             SettingsWindow.applySegmentedControlHighlight(to: segmentedControl, segmentIndexes: matchingSegmentIndexes)
         }, {
             SettingsWindow.clearSegmentedControlHighlight(from: segmentedControl)
-        })
+        }, view: segmentedControl)
     }
 
     static func highlightTarget(_ infoButton: ClickHoverImageView) -> SettingsSearchHighlightTarget? {
@@ -730,7 +726,7 @@ class SettingsWindow: NSWindow {
             SettingsWindow.applyControlHighlight(to: control)
         }, {
             SettingsWindow.clearControlHighlight(from: control)
-        })
+        }, view: control)
     }
 
     private static func clearControlHighlight(from view: NSView) {
@@ -972,9 +968,72 @@ class SettingsWindow: NSWindow {
         } ?? visibleSections[0]
     }
 
+    /// A link to a section the search has filtered out clears the search first: otherwise it would select a section
+    /// that is hidden, with no row in the sidebar to show it.
     func navigateToSection(_ sectionId: String) {
         guard let section = sections.first(where: { $0.id == sectionId }) else { return }
+        if !visibleSections.contains(where: { $0.id == sectionId }) {
+            searchField.stringValue = ""
+            applySearch("", scroll: false)
+        }
         selectSection(section, scroll: true)
+    }
+
+    // Tab and Shift-Tab follow `SettingsKeyViewLoop` rather than AppKit's loop for the window.
+    override func selectNextKeyView(_ sender: Any?) {
+        moveFocus(from: firstResponder as? NSView, forward: true)
+    }
+
+    override func selectPreviousKeyView(_ sender: Any?) {
+        moveFocus(from: firstResponder as? NSView, forward: false)
+    }
+
+    override func selectKeyView(following view: NSView) {
+        moveFocus(from: view, forward: true)
+    }
+
+    override func selectKeyView(preceding view: NSView) {
+        moveFocus(from: view, forward: false)
+    }
+
+    /// The loop runs through the section holding `view`, else the one selected in the sidebar.
+    func keyViewNeighbour(of view: NSView?, forward: Bool) -> NSView? {
+        let section = view.flatMap { view in sections.first { view.isDescendant(of: $0.container) } }
+            ?? visibleSections.first { $0.id == selectedSectionId }
+        let loop = SettingsKeyViewLoop.loop(searchField: searchField, sidebar: sidebarTableView, section: section?.container) { $0.canBecomeKeyView }
+        return SettingsKeyViewLoop.neighbour(of: view, in: loop, section: section?.container, forward: forward)
+    }
+
+    /// The scroll that brings a control into view is marked programmatic, so it does not move the sidebar's selection
+    /// away from the section the focus is in. The sidebar is set to that section instead: the user may have scrolled
+    /// its selection to another one since the focus got there.
+    private func moveFocus(from view: NSView?, forward: Bool) {
+        guard let next = keyViewNeighbour(of: view, forward: forward) else { return }
+        isProgrammaticScrollInProgress = true
+        defer { isProgrammaticScrollInProgress = false }
+        guard makeFirstResponder(next), next.isDescendant(of: sectionsDocumentView) else { return }
+        scrollFullyIntoView(next)
+        guard let section = sections.first(where: { next.isDescendant(of: $0.container) }), section.id != selectedSectionId else { return }
+        selectSection(section, scroll: false)
+    }
+
+    /// After the scroll to the heading, the section's first match is scrolled fully into view. Marked programmatic, so the
+    /// sidebar keeps the section.
+    private func scrollToFirstMatch(in section: SettingsSection) {
+        let rightToLeft = App.shared.userInterfaceLayoutDirection == .rightToLeft
+        guard isVisible, !SettingsSearch.isQueryEmpty(searchQuery),
+              let match = section.search.firstMatch(searchQuery, in: section.container, rightToLeft: rightToLeft) else { return }
+        isProgrammaticScrollInProgress = true
+        defer { isProgrammaticScrollInProgress = false }
+        scrollFullyIntoView(match)
+    }
+
+    /// Scrolls `view` fully into view by the least distance, which is none when it already is. Twice: a view in a list with
+    /// its own scroll view (the Exceptions list) is first scrolled into view in that list, which `scrollToVisible` alone
+    /// stops at, then the list within the sections.
+    private func scrollFullyIntoView(_ view: NSView) {
+        view.scrollToVisible(view.bounds)
+        sectionsDocumentView.scrollToVisible(view.convert(view.bounds, to: sectionsDocumentView))
     }
 
     /// Run `changes` while preserving the user's scroll position. If the change in document height
@@ -994,6 +1053,7 @@ class SettingsWindow: NSWindow {
         }
     }
 
+    /// `scroll`: bring the section into view, at its heading, or while a query is active at its first match.
     private func selectSection(_ section: SettingsSection, scroll: Bool, selectInSidebar: Bool = true) {
         selectedSectionId = section.id
         if selectInSidebar, let row = visibleSections.firstIndex(where: { $0.id == section.id }), sidebarTableView.selectedRow != row {
@@ -1001,6 +1061,7 @@ class SettingsWindow: NSWindow {
         }
         guard scroll else { return }
         scrollToSection(section)
+        scrollToFirstMatch(in: section)
     }
 
     private func scrollToSection(_ section: SettingsSection) {
@@ -1015,7 +1076,9 @@ class SettingsWindow: NSWindow {
         lastContentScrollY = targetY
     }
 
-    private func applySearch(_ query: String) {
+    /// `scroll: false` when the caller selects and scrolls to a section of its own right after (`navigateToSection`).
+    private func applySearch(_ query: String, scroll: Bool = true) {
+        searchQuery = query
         Popover.shared.updateSearchContext(query) { query, text in
             SettingsSearch.match(query, in: text)?.ranges ?? []
         }
@@ -1040,11 +1103,7 @@ class SettingsWindow: NSWindow {
             sidebarTableView.deselectAll(nil)
             return
         }
-        if let selectedSectionId, let row = visibleSections.firstIndex(where: { $0.id == selectedSectionId }) {
-            selectSection(visibleSections[row], scroll: true)
-            return
-        }
-        selectSection(visibleSections[0], scroll: true)
+        selectSection(visibleSections.first { $0.id == selectedSectionId } ?? visibleSections[0], scroll: scroll)
     }
 
     override func close() {
@@ -1113,6 +1172,25 @@ extension SettingsWindow: NSTableViewDataSource, NSTableViewDelegate {
         }()
         cell.configure(section)
         return cell
+    }
+
+    /// The sidebar's action, sent when a click is released, with `clickedRow` and `clickedColumn` where it was
+    /// released (the row -1 below the rows; the column -1 off the one column, so beside the sidebar and in the
+    /// 10-point margin at each end of a row): a click on the row already selected sends no selection change, so it
+    /// is handled here (`SettingsSectionSearchContent.clickScrollsToFirstMatch`).
+    @objc private func sidebarClicked(_ sender: NSTableView) {
+        let row = sender.clickedRow
+        let scrolls = SettingsSectionSearchContent.clickScrollsToFirstMatch(
+            clickedRow: row, clickedColumn: sender.clickedColumn, selectedRow: sender.selectedRow, query: searchQuery)
+        guard scrolls, row < visibleSections.count else { return }
+        selectSection(visibleSections[row], scroll: true, selectInSidebar: false)
+    }
+
+    /// A Cmd-click on the selected row keeps it selected, so a shown section always has its row selected. Not
+    /// `allowsEmptySelection = false`: with it, `reloadData` selects the first row and posts a selection change, which
+    /// would make `applySearch` keep that row's section rather than the one selected.
+    func tableView(_ tableView: NSTableView, selectionIndexesForProposedSelection proposed: IndexSet) -> IndexSet {
+        proposed.isEmpty ? tableView.selectedRowIndexes : proposed
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {

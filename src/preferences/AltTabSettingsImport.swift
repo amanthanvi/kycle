@@ -49,8 +49,12 @@ enum AltTabSettingsImport {
     /// by `migrate` from AltTab's version stamp, then cut down to the keys Kycle keeps. Returns whether anything
     /// was imported.
     static func importIfFirstLaunch(_ defaults: UserDefaults, _ domainName: String, _ ownedKeys: Set<String>, _ migrate: (String) -> Void) -> Bool {
-        guard domainName != bundleIdentifier, isFirstLaunch(defaults.persistentDomain(forName: domainName) ?? [:], ownedKeys),
-              let source = readDomain(bundleIdentifier), !source.isEmpty else { return false }
+        let existing = defaults.persistentDomain(forName: domainName) ?? [:]
+        guard domainName != bundleIdentifier, isFirstLaunch(existing, ownedKeys) else { return false }
+        guard let source = readDomain(bundleIdentifier), !source.isEmpty else {
+            discardStagedImport(defaults, domainName, existing)
+            return false
+        }
         defaults.setPersistentDomain(source.filter { !bookkeepingKeys.contains($0.key) }.merging([doneKey: false]) { $1 }, forName: domainName)
         if let version = source["preferencesVersion"] as? String { migrate(version) }
         let kept = keptKeys(ownedKeys)
@@ -61,6 +65,15 @@ enum AltTabSettingsImport {
         defaults.setPersistentDomain(imported, forName: domainName)
         Logger.info { "AltTab \(source["preferencesVersion"] ?? "nil"): imported \(imported.keys.sorted()), restored \(restored), skipped \(source.keys.filter { imported[$0] == nil }.sorted())" }
         return !imported.isEmpty
+    }
+
+    /// A domain marked `doneKey = false` holds only what an interrupted import staged: AltTab's raw values, which the
+    /// caller would otherwise stamp with Kycle's version. With no AltTab domain to import again, the launch starts
+    /// from Kycle's defaults instead.
+    private static func discardStagedImport(_ defaults: UserDefaults, _ domainName: String, _ existing: [String: Any]) {
+        guard existing[doneKey] as? Bool == false else { return }
+        defaults.setPersistentDomain([:], forName: domainName)
+        Logger.info { "AltTab's domain is gone; discarded the values an interrupted import staged: \(existing.keys.sorted())" }
     }
 
     private static func isFirstLaunch(_ existing: [String: Any], _ ownedKeys: Set<String>) -> Bool {

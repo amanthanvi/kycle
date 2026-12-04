@@ -2,6 +2,7 @@ import Cocoa
 
 class RunningApplicationsEvents {
     private static var appsObserver: NSKeyValueObservation!
+    private static var quitObserver: NSKeyValueObservation?
     // Many short-lived helper processes (e.g. `*.CompileAppleScript`) launch and quit within ~80ms.
     // Eagerly tracking each is a wasted Application init + deinit, sometimes ~1/sec (#5721). We defer tracking
     // a newly-launched app by this delay and skip it if it's already gone, so transient helpers cost nothing.
@@ -13,6 +14,24 @@ class RunningApplicationsEvents {
         // we can't observe NSWorkspace.didLaunchApplicationNotification or NSWorkspace.didTerminateApplicationNotification
         // these only trigger for some apps, mostly GUI app. We need to track all processes as any could spawn a window
         appsObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.old, .new], changeHandler: { (_, change) in handleEvent(change) })
+    }
+
+    /// From launch, before the "Move to Applications" alert and the permission gate, unlike `observe`: a Kycle still on
+    /// either has no shortcut registered, so writing its own state turns the native ⌘⇥ on, which another Kycle or an
+    /// AltTab killed without its cleanup may have left off. The apps running when it starts and each one that launches
+    /// are recorded while they run, since an app that has quit no longer reports its identifier. Registered, and the
+    /// apps running read, on the watcher's own queue (`startQuitWatcherForNativeCommandTab`), not the main thread.
+    static func observeQuitsForNativeCommandTab() {
+        startQuitWatcherForNativeCommandTab {
+            quitObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.old, .new]) { _, change in
+                if let launched = change.newValue {
+                    recordAppsForNativeCommandTab(launched)
+                }
+                if let quit = change.oldValue {
+                    reapplyNativeCommandTab(afterQuitOf: quit)
+                }
+            }
+        }
     }
 
     private static func handleEvent(_ change: NSKeyValueObservedChange<[NSRunningApplication]>) {

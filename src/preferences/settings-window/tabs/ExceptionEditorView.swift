@@ -11,7 +11,7 @@ class ExceptionEditorView: NSView {
     private let outerStack = NSStackView()
     private let headerIconView = NSImageView()
     private let headerNameLabel = NSTextField(labelWithString: "")
-    private let bundleIdField = NSTextField(string: "")
+    private let bundleIdField = SettingsTextField(string: "")
     private let hideDropdown = PopupButtonLikeSystemSettings()
     private let ignoreDropdown = PopupButtonLikeSystemSettings()
     private var patternsRow: NSView?
@@ -211,7 +211,7 @@ class ExceptionEditorView: NSView {
     }
 
     private func makePatternFieldRow(initial: String) -> NSView {
-        let field = NSTextField(string: initial)
+        let field = SettingsTextField(string: initial)
         field.translatesAutoresizingMaskIntoConstraints = false
         field.placeholderString = NSLocalizedString("e.g. Debug", comment: "")
         field.delegate = self
