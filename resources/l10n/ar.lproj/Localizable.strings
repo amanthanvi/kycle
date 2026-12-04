@@ -135,7 +135,6 @@
 "No Window" = "لا توجد نافذة";
 "Non-active apps" = "التطبيقات غير النشطة";
 "Non-visible Spaces" = "المساحات غير المرئية";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "لن يتم إرسال أي شيء حتى تضغط على «Submit» في GitHub. سيتم نسخ ملف تعريف التصحيح (الإصدارات والإعدادات والأجهزة) إلى الحافظة. الصقه في المشكلة إذا كنت موافقًا على مشاركته.";
 "OK" = "موافق";
 "Only on different screen" = "فقط على شاشة مختلفة";
 "Open Trackpad Settings…" = "فتح إعدادات لوحة التعقب…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "قد تحتاج إلى تعطيل بعض إيماءات النظام المتعارضة";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "أنت تستخدم الإصدار v%1$@. الإصدار v%2$@ متاح. ربما تم إصلاح الخلل الذي تراه بالفعل — يرجى التحديث أولاً والتحقق قبل الإبلاغ.";
 "Your browser will open a prefilled GitHub issue." = "سيفتح المتصفح مشكلة على GitHub معبّأة مسبقًا.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "تقريرك أطول من أن يتسع في رابط، لذا سيتم اقتطاعه فيه. لن يتم إرسال أي شيء حتى تضغط على «Submit» في GitHub. سيتم نسخ تقريرك الكامل وملف تعريف التصحيح (الإصدارات والإعدادات والأجهزة) إلى الحافظة. الصق في المشكلة ما تحتاج إليه إذا كنت موافقًا على مشاركته.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "تصل مسودتك إلى GitHub عند فتح الصفحة، ولا تُنشر إلا عندما ترسلها هناك. سيتم نسخ ملف تعريف التصحيح (الإصدارات والإعدادات والأجهزة) إلى الحافظة. الصقه في المشكلة إذا كنت موافقًا على مشاركته.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "تقريرك أطول من أن يتسع في رابط، لذا سيتم اقتطاعه فيه. تصل مسودتك إلى GitHub عند فتح الصفحة، ولا تُنشر إلا عندما ترسلها هناك. سيتم نسخ تقريرك الكامل وملف تعريف التصحيح (الإصدارات والإعدادات والأجهزة) إلى الحافظة. الصق في المشكلة ما تحتاج إليه إذا كنت موافقًا على مشاركته.";
 "Your settings reset every time Kycle restarts." = "تتم إعادة تعيين إعداداتك في كل مرة يُعاد فيها تشغيل Kycle.";

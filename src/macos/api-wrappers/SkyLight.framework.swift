@@ -90,14 +90,117 @@ func CGSCopySpacesForWindows(_ cid: CGSConnectionID, _ mask: CGSSpaceMask.RawVal
 @_silgen_name("CGSSetSymbolicHotKeyEnabled") @discardableResult
 func CGSSetSymbolicHotKeyEnabled(_ hotKey: CGSSymbolicHotKey.RawValue, _ isEnabled: Bool) -> CGError
 
+/// Every write of the setting from this process, so that an exit path's write is the last one.
+private let nativeCommandTabWrites = NativeCommandTabWrites()
+
+/// From the main thread, where the state is computed (`ControlsTab.toggleNativeCommandTabIfNeeded`): the write itself is
+/// made on the gate's serial queue, after every write asked for before it.
 func setNativeCommandTabEnabled(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey] = CGSSymbolicHotKey.allCases) {
+    nativeCommandTabWrites.enqueue { writeNativeCommandTab(isEnabled, hotkeys) }
+}
+
+/// `writing: false` runs everything but the WindowServer calls (`prepareNativeCommandTabRestore`).
+private func writeNativeCommandTab(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHotKey], writing: Bool = true) {
     #if DEBUG
     // A benchmark instance binds no shortcut, and this setting is shared by the whole login session: turning it
     // back on at each quit would hand command+tab to the Dock while the Kycle being used still claims it.
     guard BenchmarkRunner.config == nil else { return }
     #endif
-    for hotkey in hotkeys {
+    for hotkey in hotkeys where writing {
         CGSSetSymbolicHotKeyEnabled(hotkey.rawValue, isEnabled)
+    }
+}
+
+/// For the exit paths (`applicationWillTerminate`, main.swift's handlers): the setting outlives the process, so every
+/// exit of every Kycle, development or installed, gives command+tab back to macOS; a Kycle that keeps running writes
+/// its own state again when it sees this one gone (`NativeCommandTabPolicy.reapplyCauses`). Nothing else this process
+/// writes after it goes through (`NativeCommandTabWrites`). The wait for a write under way ends at `bound`; the exit's
+/// own write is the one call made without a bound: it is what gives command+tab back. It writes nothing once
+/// `endNativeCommandTabWritesWithoutRestoring` began, since that may already be ending the process.
+func restoreNativeCommandTabOnExit(isCrashing: Bool) {
+    let bound = isCrashing ? NativeCommandTabWrites.crashWait : NativeCommandTabWrites.quitWait
+    nativeCommandTabWrites.close()
+    nativeCommandTabWrites.writeAtExit(waitingAtMost: bound) { writeNativeCommandTab(true, allNativeHotkeys) }
+}
+
+/// For an `exit` made before this Kycle has registered its shortcuts (`MoveToApplicationsFolder`, a rejected benchmark
+/// launch): it has claimed nothing, and after `MoveToApplicationsFolder` a Kycle in /Applications runs or is about to
+/// and may claim command+tab, so this turns no key on. It only stops this process's writes and waits, at most
+/// `quitWait`, for one under way (a re-apply queued while the "Move to Applications" alert was open, or a restore on
+/// another thread), so that the process does not end between its two keys.
+func endNativeCommandTabWritesWithoutRestoring() {
+    nativeCommandTabWrites.closeWithoutWriting(waitingAtMost: NativeCommandTabWrites.quitWait)
+}
+
+/// Both keys, kept so that the exit path does not build the list.
+private let allNativeHotkeys = CGSSymbolicHotKey.allCases
+
+/// Runs, from main.swift before the crash handlers are installed, what `restoreNativeCommandTabOnExit` executes for the
+/// first time, not only what it reads. A global or a static is initialised on its first read, under a once-lock; in a
+/// Debug build (`-Onone`) the loop over the keys instantiates its iterator's type metadata on its first run, which
+/// allocates. A crash handler, which runs on a thread stopped anywhere, must not be the one to do either. So this reads
+/// the bounds and runs the restore's own path, without closing the gate, waiting or calling WindowServer, which reads
+/// the gate, the list of keys and the benchmark flag.
+func prepareNativeCommandTabRestore() {
+    _ = NativeCommandTabWrites.quitWait
+    _ = NativeCommandTabWrites.crashWait
+    nativeCommandTabWrites.writeAtExit(waitingAtMost: 0) { writeNativeCommandTab(true, allNativeHotkeys, writing: false) }
+}
+
+/// The Kycles and AltTabs running, recorded by the quit watcher, so that a quit can be told apart
+/// (`NativeCommandTabQuitIdentifiers`). Used on `quitIdentifiersQueue` only, in the order the watcher saw the apps come
+/// and go.
+private var quitIdentifiers = NativeCommandTabQuitIdentifiers<NSRunningApplication> { $0.isEqual($1) }
+private let quitIdentifiersQueue = DispatchQueue(label: "native-command-tab-quits", qos: .userInitiated)
+
+/// Starts the quit watcher on `quitIdentifiersQueue`: `observe` registers its observer, then the apps running are read
+/// and recorded, so that neither is done on the main thread at launch. The changes the observer reports arrive on the
+/// main thread, where NSWorkspace makes them (`NSRunningApplication.h`), and are queued here behind this, so one made
+/// after the read is recorded after it.
+func startQuitWatcherForNativeCommandTab(_ observe: @escaping () -> Void) {
+    quitIdentifiersQueue.async {
+        observe()
+        recordRunningApps(NSWorkspace.shared.runningApplications)
+    }
+}
+
+/// For the running-applications observer, with each app that launches: its identifier is read now, while it runs.
+func recordAppsForNativeCommandTab(_ running: [NSRunningApplication]) {
+    quitIdentifiersQueue.async { recordRunningApps(running) }
+}
+
+/// On `quitIdentifiersQueue`. A LaunchServices read, thread safe per `NSWorkspace.h` (`src/main-thread-ipc.md`), so off
+/// the main thread.
+private func recordRunningApps(_ running: [NSRunningApplication]) {
+    let others = running.filter { $0.processIdentifier != getpid() }
+    quitIdentifiers.record(others.map { ($0, $0.bundleIdentifier) }, ownBundleIdentifier: App.bundleIdentifier)
+}
+
+/// For the running-applications observer, with the apps that quit: AltTab or another Kycle may have left the setting
+/// wrong for this instance's shortcuts (`NativeCommandTabPolicy.reapplyCauses`). Their identifiers are the ones
+/// recorded while they ran. Whether other Kycles run is a LaunchServices read, made off the main thread, and only when
+/// an AltTab is among the candidates. The candidates are picked as if this instance's state turned a key off, so a quit
+/// batch with none never reaches the main thread; its shortcuts are main-thread state, so the causes are decided on it.
+func reapplyNativeCommandTab(afterQuitOf apps: [NSRunningApplication]) {
+    quitIdentifiersQueue.async {
+        let candidates = NativeCommandTabPolicy.reapplyCauses(amongQuit: quitIdentifiers.identifiers(ofQuit: apps), ownBundleIdentifier: App.bundleIdentifier,
+                                                              ownStateTurnsAKeyOff: true, anotherKycleRuns: true)
+        guard !candidates.isEmpty else { return }
+        var anotherKycleRuns = true
+        if NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: candidates) {
+            let kycles = NativeCommandTabPolicy.kycleBundleIdentifiers.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
+                .map { (processIdentifier: $0.processIdentifier, isRunning: !$0.isTerminated && $0.processIdentifier.isAlive()) }
+            anotherKycleRuns = NativeCommandTabPolicy.anotherKycleRuns(kycles, ownProcessIdentifier: getpid())
+        }
+        DispatchQueue.main.async { [anotherKycleRuns] in
+            guard !nativeCommandTabWrites.hasExitBegun else { return }
+            let causes = NativeCommandTabPolicy.reapplyCauses(amongQuit: candidates, ownBundleIdentifier: App.bundleIdentifier,
+                                                              ownStateTurnsAKeyOff: !ControlsTab.nativeHotkeyResolution().disable.isEmpty,
+                                                              anotherKycleRuns: anotherKycleRuns)
+            guard !causes.isEmpty else { return }
+            Logger.info { "\(causes) quit; applying Kycle's command+tab state again" }
+            ControlsTab.toggleNativeCommandTabIfNeeded()
+        }
     }
 }
 

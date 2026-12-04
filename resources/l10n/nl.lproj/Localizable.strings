@@ -135,7 +135,6 @@
 "No Window" = "Geen venster";
 "Non-active apps" = "Niet-actieve apps";
 "Non-visible Spaces" = "Niet-zichtbare Spaces";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Er wordt niets verzonden totdat je op GitHub op “Submit” klikt. Een debugprofiel (versies, instellingen, hardware) wordt naar het klembord gekopieerd. Plak het in het issue als je het wilt delen.";
 "OK" = "OK";
 "Only on different screen" = "Alleen op een ander scherm";
 "Open Trackpad Settings…" = "Open Trackpad-instellingen…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "Mogelijk moet je enkele conflicterende systeemgebaren uitschakelen";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Je gebruikt v%1$@. v%2$@ is beschikbaar. De bug die je ziet is mogelijk al verholpen — werk eerst bij en controleer voordat je rapporteert.";
 "Your browser will open a prefilled GitHub issue." = "Je browser opent een vooraf ingevuld GitHub-issue.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Je rapport is te lang voor een link en wordt daarin afgekapt. Er wordt niets verzonden totdat je op GitHub op “Submit” klikt. Je volledige rapport en een debugprofiel (versies, instellingen, hardware) worden naar het klembord gekopieerd. Plak wat je nodig hebt in het issue als je het wilt delen.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Je concept gaat naar GitHub zodra de pagina opent, en wordt pas gepubliceerd als je het daar indient. Een debugprofiel (versies, instellingen, hardware) wordt naar het klembord gekopieerd. Plak het in het issue als je het wilt delen.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Je rapport is te lang voor een link en wordt daarin afgekapt. Je concept gaat naar GitHub zodra de pagina opent, en wordt pas gepubliceerd als je het daar indient. Je volledige rapport en een debugprofiel (versies, instellingen, hardware) worden naar het klembord gekopieerd. Plak wat je nodig hebt in het issue als je het wilt delen.";
 "Your settings reset every time Kycle restarts." = "Je instellingen worden bij elke herstart van Kycle teruggezet.";

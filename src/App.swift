@@ -36,7 +36,7 @@ class App: NSApplication {
 
     override init() {
         // An exception that escapes to the run loop must end the process through main.swift's crash path
-        // (`emergencyCleanup`, which restores the native ⌘Tab, then a crash macOS reports) instead of AppKit
+        // (the native ⌘Tab restored, then `emergencyCleanup`, then a crash macOS reports) instead of AppKit
         // logging it and carrying on with half-updated state.
         UserDefaults.standard.register(defaults: ["NSApplicationCrashOnExceptions": true])
         super.init()
@@ -603,6 +603,9 @@ extension App: NSApplicationDelegate {
         // `registerDefaults()` (they read raw plist values), which `initialize()` already guarantees.
         // This only touches UserDefaults + TIS (main-thread), so it depends on nothing below.
         Preferences.initialize()
+        // As early as it can be: a re-apply reads preferences (the hold shortcut). Before the alert below, which a copy
+        // can sit on for as long as the user leaves it.
+        RunningApplicationsEvents.observeQuitsForNativeCommandTab()
         #if DEBUG
         BenchmarkRunner.prepareIfNeeded()
         #endif
@@ -633,8 +636,9 @@ extension App: NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        // symbolic hotkeys state persist after the app is quit; we restore this shortcut before quitting
-        setNativeCommandTabEnabled(true)
+        // the native command+tab setting outlives the process: give it back to macOS; another Kycle still running
+        // writes its own state again when it sees this one gone
+        restoreNativeCommandTabOnExit(isCrashing: false)
         // usage counters are appended in memory and written back on a debounce; land the pending ones
         UsageStats.flushNow()
     }

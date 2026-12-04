@@ -135,7 +135,6 @@
 "No Window" = "Sin ventana";
 "Non-active apps" = "Apps no activas";
 "Non-visible Spaces" = "Espacios no visibles";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "No se envía nada hasta que pulses «Submit» en GitHub. Se copiará un perfil de depuración (versiones, ajustes, hardware) al portapapeles. Pégalo en la incidencia si te parece bien compartirlo.";
 "OK" = "OK";
 "Only on different screen" = "Solo en otra pantalla";
 "Open Trackpad Settings…" = "Abrir Ajustes de Trackpad…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "Puede que tengas que desactivar algunos gestos del sistema en conflicto";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Estás usando la v%1$@. Está disponible la v%2$@. El error que estás viendo puede que ya esté corregido — actualiza primero y compruébalo antes de informar.";
 "Your browser will open a prefilled GitHub issue." = "Tu navegador abrirá una incidencia de GitHub rellenada de antemano.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Tu informe es demasiado largo para un enlace, así que se cortará en el enlace. No se envía nada hasta que pulses «Submit» en GitHub. Tu informe completo y un perfil de depuración (versiones, ajustes, hardware) se copiarán al portapapeles. Pega en la incidencia lo que necesites si te parece bien compartirlo.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Tu borrador llega a GitHub cuando se abre la página y solo se publica cuando lo envías allí. Se copiará un perfil de depuración (versiones, ajustes, hardware) al portapapeles. Pégalo en la incidencia si te parece bien compartirlo.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Tu informe es demasiado largo para un enlace, así que se cortará en el enlace. Tu borrador llega a GitHub cuando se abre la página y solo se publica cuando lo envías allí. Tu informe completo y un perfil de depuración (versiones, ajustes, hardware) se copiarán al portapapeles. Pega en la incidencia lo que necesites si te parece bien compartirlo.";
 "Your settings reset every time Kycle restarts." = "Tus ajustes se restablecen cada vez que Kycle se reinicia.";

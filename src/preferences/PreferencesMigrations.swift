@@ -80,8 +80,7 @@ class PreferencesMigrations {
             ("7.0.0", migratePreferencesIndexes),
             ("6.43.0", migrateExceptions),
             ("6.28.1", migrateMinMaxWindowsWidthInRow),
-            // "Start at login" new implem doesn't use Login Items; we remove the entry from previous versions
-            ("6.27.1", { (PreferencesMigrations.self as AvoidDeprecationWarnings.Type).migrateLoginItem() }),
+            // AltTab's 6.27.1 login item step is left out: "No login item step" in PreferencesMigrationsSpecs.md
             // "Show windows from:" got the "Active Space" option removed
             ("6.23.0", migrateShowWindowsFrom),
             // nextWindowShortcut used to be able to have modifiers already present in holdShortcut; we remove these
@@ -94,7 +93,8 @@ class PreferencesMigrations {
             ("6.18.1", migrateShowWindowsCheckboxToDropdown),
             // "Max size on screen" was split into max width and max height
             ("6.18.1", migrateMaxSizeOnScreenToWidthAndHeight),
-            // shortcuts were stored as key equivalents ("⌘", "⇥"); last, because migrations above read them as strings
+            // shortcuts were stored as key equivalents ("⌘", "⇥"); after every migration but the legacy icons' below,
+            // because migrations above read them as strings
             ("10.4.0", migrateShortcutsFromKeyEquivalents),
             // the legacy menubar icons 3, 4, 5 were removed; after the 7.8.0 migration, which reads index 3 as hidden
             ("11.10.2", migrateLegacyMenubarIcons),
@@ -328,33 +328,6 @@ class PreferencesMigrations {
         }
     }
 
-    @available(OSX, deprecated: 10.11)
-    static func migrateLoginItem() {
-        do {
-            if let loginItemsWrapped = LSSharedFileListCreate(nil, kLSSharedFileListSessionLoginItems.takeRetainedValue(), nil) {
-                let loginItems = loginItemsWrapped.takeRetainedValue()
-                if let loginItemsSnapshotWrapped = LSSharedFileListCopySnapshot(loginItems, nil) {
-                    let loginItemsSnapshot = loginItemsSnapshotWrapped.takeRetainedValue() as! [LSSharedFileListItem]
-                    let itemName = Bundle.main.bundleURL.lastPathComponent as CFString
-                    let itemUrl = URL(fileURLWithPath: Bundle.main.bundlePath) as CFURL
-                    // resolve without mounting so a login item bookmark pointing to a dead SMB share
-                    // can't freeze the main thread mounting it synchronously (#5773)
-                    let flags = LSSharedFileListResolutionFlags(kLSSharedFileListNoUserInteraction | kLSSharedFileListDoNotMountVolumes)
-                    loginItemsSnapshot.forEach {
-                        if (LSSharedFileListItemCopyDisplayName($0).takeRetainedValue() == itemName) ||
-                               (LSSharedFileListItemCopyResolvedURL($0, flags, nil)?.takeRetainedValue() == itemUrl) {
-                            LSSharedFileListItemRemove(loginItems, $0)
-                        }
-                    }
-                }
-            }
-            throw MigrationControlFlow.done // remove compiler warning
-        } catch {
-            // the LSSharedFile API is deprecated, and has a runtime crash on M1 Monterey
-            // we catch any exception to void the app crashing
-        }
-    }
-
     static func migrateShowWindowsFrom() {
         ["", "2"].forEach { suffix in
             if let spacesToShow = Self.defaults.string(forKey: "spacesToShow" + suffix) {
@@ -431,18 +404,4 @@ class PreferencesMigrations {
             Self.defaults.set(new, forKey: preference)
         }
     }
-}
-
-/// workaround to silence compiler warning
-private protocol AvoidDeprecationWarnings {
-    static func migrateLoginItem()
-}
-
-extension PreferencesMigrations: AvoidDeprecationWarnings {}
-
-/// Not a failure: the login-item cleanup above ends with a throw purely to satisfy the compiler, and the
-/// surrounding `catch` exists to swallow the deprecated LSSharedFile API's M1 Monterey crash. Its own type,
-/// so it cannot be mistaken for an Accessibility error (it used to borrow `AxError`).
-enum MigrationControlFlow: Error {
-    case done
 }

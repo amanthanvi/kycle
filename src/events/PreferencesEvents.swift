@@ -91,8 +91,12 @@ class PreferencesEvents {
     private static func applyUpdatePolicyPreference() {
         GeneralTab.policyLock = true
         let policy = Preferences.updatePolicy
-        App.updaterController?.updater.automaticallyDownloadsUpdates = policy == .autoInstall
-        App.updaterController?.updater.automaticallyChecksForUpdates = policy == .autoInstall || policy == .autoCheck
+        SparkleUpdatePolicy.writes(automaticallyChecks: policy != .manual, automaticallyDownloads: policy == .autoInstall).forEach {
+            switch $0 {
+            case .automaticallyChecksForUpdates(let on): App.updaterController?.updater.automaticallyChecksForUpdates = on
+            case .automaticallyDownloadsUpdates(let on): App.updaterController?.updater.automaticallyDownloadsUpdates = on
+            }
+        }
         GeneralTab.policyLock = false
     }
 }

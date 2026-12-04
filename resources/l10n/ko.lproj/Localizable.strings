@@ -135,7 +135,6 @@
 "No Window" = "윈도우 없음";
 "Non-active apps" = "비활성 앱";
 "Non-visible Spaces" = "보이지 않는 Space";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub에서 “Submit”을 누르기 전에는 아무것도 전송되지 않습니다. 디버그 프로필(버전, 설정, 하드웨어)이 클립보드에 복사됩니다. 공유해도 괜찮다면 이슈에 붙여넣으세요.";
 "OK" = "확인";
 "Only on different screen" = "다른 화면에서만";
 "Open Trackpad Settings…" = "트랙패드 설정 열기…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "충돌하는 일부 시스템 제스처를 비활성화해야 할 수 있습니다";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "현재 v%1$@를 사용 중입니다. v%2$@가 사용 가능합니다. 보고 있는 버그가 이미 수정되었을 수 있습니다 — 신고 전에 먼저 업데이트하고 확인해 주세요.";
 "Your browser will open a prefilled GitHub issue." = "브라우저에서 내용이 미리 채워진 GitHub 이슈가 열립니다.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "보고서가 너무 길어 링크에는 일부만 담깁니다. GitHub에서 “Submit”을 누르기 전에는 아무것도 전송되지 않습니다. 전체 보고서와 디버그 프로필(버전, 설정, 하드웨어)이 클립보드에 복사됩니다. 공유해도 괜찮다면 필요한 내용을 이슈에 붙여넣으세요.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "초안은 페이지가 열릴 때 GitHub로 전송되며, 그곳에서 제출해야만 게시됩니다. 디버그 프로필(버전, 설정, 하드웨어)이 클립보드에 복사됩니다. 공유해도 괜찮다면 이슈에 붙여넣으세요.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "보고서가 너무 길어 링크에는 일부만 담깁니다. 초안은 페이지가 열릴 때 GitHub로 전송되며, 그곳에서 제출해야만 게시됩니다. 전체 보고서와 디버그 프로필(버전, 설정, 하드웨어)이 클립보드에 복사됩니다. 공유해도 괜찮다면 필요한 내용을 이슈에 붙여넣으세요.";
 "Your settings reset every time Kycle restarts." = "Kycle을 다시 시작할 때마다 설정이 초기화됩니다.";

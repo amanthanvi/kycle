@@ -700,13 +700,18 @@ class ControlsTab {
     /// shortcut registry and applies the resolver's verdict via the symbolic-hotkey API. See
     /// `NativeHotkeyResolverSpecs.md` for the kernel's invariants and #5653's root cause.
     static func toggleNativeCommandTabIfNeeded() {
+        let result = nativeHotkeyResolution()
+        setNativeCommandTabEnabled(false, Array(result.disable))
+        setNativeCommandTabEnabled(true, Array(result.enable))
+    }
+
+    /// This instance's own state of the native hotkeys, from its live shortcuts.
+    static func nativeHotkeyResolution() -> (disable: Set<CGSSymbolicHotKey>, enable: Set<CGSSymbolicHotKey>) {
         let snapshots = shortcuts.values.map { ShortcutSnapshot(modifiers: $0.shortcut.carbonModifierFlags, keyCode: $0.shortcut.carbonKeyCode) }
         let holdShortcutModifiers: [UInt32] = (0..<Preferences.holdShortcut.count).compactMap { i in
             shortcuts[Preferences.indexToName("holdShortcut", i)]?.shortcut.carbonModifierFlags
         }
-        let result = NativeHotkeyResolver.resolve(shortcuts: snapshots, holdShortcutModifiers: holdShortcutModifiers)
-        setNativeCommandTabEnabled(false, Array(result.disable))
-        setNativeCommandTabEnabled(true, Array(result.enable))
+        return NativeHotkeyResolver.resolve(shortcuts: snapshots, holdShortcutModifiers: holdShortcutModifiers)
     }
 
     @objc static func shortcutChangedCallback(_ sender: NSControl) {
