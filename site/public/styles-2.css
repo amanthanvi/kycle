@@ -436,9 +436,13 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .pill-keys[hidden] { display: none; }
 .pill .key { font-size: 0.85rem; color: #fff; background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.5); box-shadow: none; }
 @media (hover: hover) { .desk-hit:hover .pill { background: rgb(20 11 40 / 0.86); } }
-/* Without its keycaps the text sits as far in as the right padding: 1.1rem, or 1.4rem on touch screens. */
+/* The keycaps show only where the page answers the chord (demo-2.js). Their room stays when they go, so the capsule
+   never changes size or place: at least as wide as with them in any font and text size (8.9em), and the text alone
+   centred, as far in as the right padding (1.1rem) plus half the rest. Touch screens show no keycaps, and the
+   capsule fits its words there, the text 1.4rem in from each end. */
+.pill { min-width: 8.9em; justify-content: center; }
 .pill-keys[hidden] + .pill-text { margin-left: 0.5rem; }
-@media (hover: none) and (pointer: coarse) { .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; } }
+@media (hover: none) and (pointer: coarse) { .pill { min-width: 0; } .pill-keys[hidden] + .pill-text { margin-left: 0.6rem; } }
 .desk-hit[hidden] { display: none; }
 /* Not drawn for 600 ms after a switch, but still named (a touch screen names the button from this text). */
 .desk-hit.is-waiting .pill { opacity: 0; }

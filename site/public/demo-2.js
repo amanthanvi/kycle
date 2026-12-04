@@ -246,17 +246,44 @@
     };
     const frontLine = (title) => [`“${title}” is in front.`];
 
+    // The real chord: ⌥ held and ⇥ pressed, only while the demo is on screen and focus is not somewhere
+    // else on the page. Plain Tab always moves focus; after the first plain Tab the page stops answering
+    // ⌥⇥ too, because Safari uses it to move between links. On screen means the status line, where the
+    // capsule sits, at least partly in view below the header, or 40% of the plate in view.
+    const seenShare = () => {
+      const r = plate.getBoundingClientRect();
+      return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height;
+    };
+    const lineSeen = () => {
+      const r = status.getBoundingClientRect();
+      return r.bottom > Math.max(0, header.getBoundingClientRect().bottom) && r.top < innerHeight;
+    };
+    const chordAllowed = () => {
+      const a = document.activeElement;
+      return !plainTabSeen && (!a || a === document.body || hero.contains(a)) && (lineSeen() || seenShare() >= 0.4);
+    };
+
     // While the switcher is closed, a capsule in the status line invites a try: the chord on a keyboard, a tap on touch.
+    // It shows the chord's keycaps exactly when the page answers the chord (never on a touch screen). Their room is
+    // kept when they go (styles-2.css), so the capsule keeps its size and place.
     const pillKeys = pill.querySelector(".pill-keys");
     const pillText = pill.querySelector(".pill-text");
     const applyPill = () => {
-      // Once plain Tab has been seen, the page no longer answers ⌥⇥, so the capsule stops showing the chord.
-      pillKeys.hidden = touch.matches || plainTabSeen;
-      pillText.textContent = touch.matches ? "Tap to open the switcher" : "Try it";
+      const keys = !touch.matches && chordAllowed();
+      if (pillKeys.hidden === keys) pillKeys.hidden = !keys;
+      const text = touch.matches ? "Tap to open the switcher" : "Try it";
+      if (pillText.textContent !== text) pillText.textContent = text;
       if (touch.matches) pill.removeAttribute("aria-label");
-      else pill.setAttribute("aria-label", "Try it: open the switcher");
+      else if (pill.getAttribute("aria-label") !== "Try it: open the switcher") pill.setAttribute("aria-label", "Try it: open the switcher");
     };
     applyPill();
+    // Scrolling, a resize and focus moving decide whether the chord is answered, so the keycaps follow them.
+    let pillFrame = 0;
+    const followPill = () => { if (!pillFrame) pillFrame = requestAnimationFrame(() => { pillFrame = 0; applyPill(); }); };
+    addEventListener("scroll", followPill, { passive: true });
+    addEventListener("resize", followPill);
+    addEventListener("focusin", followPill);
+    addEventListener("focusout", followPill);
 
     const show = (how, quiet = false) => {
       mode = how;
@@ -373,18 +400,6 @@
       at(2400, () => { intro = []; introDone = true; press("Alt", false); switchTo(selected, true); });
     };
 
-    // The real chord: ⌥ held and ⇥ pressed, only while the demo is on screen and focus is not somewhere
-    // else on the page. Plain Tab always moves focus; after the first plain Tab the page stops answering
-    // ⌥⇥ too, because Safari uses it to move between links.
-    const seenShare = () => {
-      const r = plate.getBoundingClientRect();
-      return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height;
-    };
-    const plateInView = () => seenShare() >= 0.4;
-    const chordAllowed = () => {
-      const a = document.activeElement;
-      return !plainTabSeen && plateInView() && (!a || a === document.body || hero.contains(a));
-    };
     // A new chord starts from the window behind the front one, even if the panel is already open, as it is
     // with reduced motion: that panel is a preview, not a chord in progress.
     const startChord = () => { const v = visible(); select(v[1] || v[0]); };
@@ -505,6 +520,7 @@
       keepSelectionShown();
       placeIconsTitle();
       markCovered();
+      followPill();
     }).observe(plate);
     // A rotation or a resize to another width can carry the focused capsule, or the selected window of the focused
     // list, under the header or off the screen. Only the width counts: a phone's toolbar collapsing as the page

@@ -350,9 +350,10 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
   from `src/debug/DemoSceneArt.swift`. No animation anywhere: the panel appears 100ms after ⌥⇥, the
   ring jumps, and letting go brings the chosen window to the front.
-- It answers the real chord only while the demo is on screen and focus is on the page or the hero,
-  never plain Tab, and stops after the first plain Tab; from then the capsule drops its keycaps and says
-  only "Try it". Every chord starts from the window behind the front one, even when
+- It answers the real chord only while the demo is on screen (its status line, where the capsule sits, at least
+  partly in view below the header, or 40% of the plate) and focus is on the page or the hero, never plain Tab,
+  and stops after the first plain Tab. The same test decides whether the capsule shows the chord's keycaps, so
+  they show exactly where the chord works; without them it says only "Try it", in the same place and size. Every chord starts from the window behind the front one, even when
   the panel is already open. ⇧ on its own steps back, and ⇥ does nothing while ⇧ is held, as in the app; Arrows move the selection, Return switches, esc closes
   and returns focus to the capsule (or the control that opened the switcher), scrolled clear of the sticky
   header. The capsule is the button that takes focus; a click anywhere on the closed desktop opens the
@@ -376,7 +377,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   with enlarged text, and the stage moves down with it) reports a switch the visitor made ("…is in front.") on the left, and is empty at rest before one (the window
   in front shows itself, so the line would only label the picture; the empty band reads as the menu bar it stands for),
   and, while the switcher is closed, a capsule at its right end invites a try: the ⌥ and ⇥ keycaps and
-  "Try it", or "Tap to open the switcher" on touch screens. Up there it never covers a window and is on
+  "Try it", or "Tap to open the switcher" on touch screens. It keeps the keycaps' room when they go (8.9em at
+  least, "Try it" centred), so it never changes size or place. Up there it never covers a window and is on
   the first screen wherever the plate's top is; the status text keeps clear of it. On phones (plates up
   to 600px wide) the capsule is centred under the line instead, with as much air above it, to the line's
   words, as below it, to the windows (15 and 16px), on bare dusk above the four windows a phone can switch to
