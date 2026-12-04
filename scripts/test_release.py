@@ -1151,9 +1151,10 @@ exec /usr/bin/find "$@"
             with self.subTest(written=written):
                 # A here-document keeps the quotes as written; $(...) runs, and a backslash quotes only \, $ and `.
                 self.record_builds(f'cat <<LOG\nscanning {written}\nLOG\n')
+                # errors='replace': a check that cuts a name inside a multibyte character still fails an assertion.
                 result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
                                         stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
-                                        preexec_fn=default_signals)
+                                        errors='replace', preexec_fn=default_signals)
                 if shown:
                     self.assert_refused(result, self.LOG_REFUSAL.format(shown() if callable(shown) else shown))
                 else:
