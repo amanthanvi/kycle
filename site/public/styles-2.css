@@ -197,9 +197,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .btn-quiet:hover { background: var(--paper-2); border-color: var(--ink-2); }
 }
 .btn-small { min-height: 2.25rem; padding: 0.3rem 0.95rem; font-size: 0.9375rem; border-radius: 0.5rem; }
-.btn-icon { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.btn-icon-end { width: 0.95rem; height: 0.95rem; color: var(--ink-2); }
 .btn[hidden] { display: none; }
+/* Building from source is for the few: a plain link beside the buttons (under them on a phone), with a 44px target. */
+.btn-source { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
 /* The share button holds both of its labels in one place and shows one ("Copy link for your Mac" where there is no
    share sheet), so its width never changes when the script picks. */
@@ -904,8 +904,7 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
   .get, .coda-get, .install-get { width: 100%; }
   .actions { flex-direction: column; align-items: stretch; width: 100%; }
   .actions .btn { width: 100%; min-height: 3rem; }
-  /* Building from source is for the few, so on a phone it is a plain link under the buttons, not a third button. */
-  .actions .btn-source { gap: 0.3rem; width: auto; min-height: 2.75rem; align-self: flex-start; padding: 0; border: 0; background: none; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: var(--link-line); }
+  .actions .btn-source { align-self: flex-start; }
   .meta-list { max-width: none; }
   .demo-controls { width: 100%; justify-content: space-between; }
   .seg { flex: 1 1 100%; }
