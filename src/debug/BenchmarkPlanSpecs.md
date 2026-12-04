@@ -40,9 +40,11 @@ iterations rejects the whole configuration, so a typo cannot silently measure th
 
 ## Navigation samples
 
-A navigation step is timed only when it moved the selection. A step that left it in place (one window, or the
-switcher gone) is counted under `timeouts.navigationDidNotMove` and leaves no `navigation` sample: nothing was
-repainted, so the next commit would time something else.
+A navigation step is timed only when it moved the selection to another window. A step that left the same window
+selected (one window, or the switcher gone) is counted under `timeouts.navigationDidNotMove` and leaves no
+`navigation` sample: no highlight moved, so the next commit would time something else. The window is compared, not the
+index: after an earlier row has gone and before the deferred repaint has reconciled the selection, a step rewrites the
+index while the same window stays selected, and that step counts as one that did not move.
 
 ## Scenarios
 

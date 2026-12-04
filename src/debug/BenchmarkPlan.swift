@@ -75,12 +75,23 @@ struct BenchmarkSuiteOptions: Equatable {
     }
 }
 
-/// A navigation step is timed only when it moved the selection. One that left it in place (a single window, or the
-/// switcher gone) repaints nothing, so the next commit is unrelated to it; the suite counts it as
-/// `navigationDidNotMove` instead.
+/// A navigation step is timed only when it moved the selection to another window. One that left the same window
+/// selected (a single window, or the switcher gone) moves no highlight, so the next commit is unrelated to it; the
+/// suite counts it as `navigationDidNotMove` instead. The window is the one the switcher resolves from the index and
+/// its target (`SelectionResolver.selectedWindow`), not the index: after an earlier row has gone and before the
+/// deferred repaint has reconciled the selection, a step rewrites the index while the same window stays selected.
+/// Both selections are read against `windows`, which a step does not change.
 enum BenchmarkNavigation {
-    static func isTimed(selectionBefore: Int?, after: Int?) -> Bool {
-        after != nil && after != selectionBefore
+    typealias Selection = (index: Int, target: String?)
+
+    static func isTimed<Window>(_ windows: [Window], selectionBefore: Selection, after: Selection?,
+                                id: (Window) -> String) -> Bool {
+        guard let after, let windowAfter = SelectionResolver.selectedWindow(in: windows, at: after.index,
+                                                                            target: after.target, id: id)
+        else { return false }
+        let windowBefore = SelectionResolver.selectedWindow(in: windows, at: selectionBefore.index,
+                                                            target: selectionBefore.target, id: id)
+        return windowBefore.map(id) != id(windowAfter)
     }
 }
 

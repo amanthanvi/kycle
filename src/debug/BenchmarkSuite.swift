@@ -159,11 +159,12 @@ final class BenchmarkSuite {
     }
 
     private func navigate(_ remaining: Int, _ then: @escaping () -> Void) {
-        guard remaining > 0, SwitcherSession.isActive else { then(); return }
-        let selected = SwitcherSession.current?.selectedIndex
+        guard remaining > 0, let session = SwitcherSession.current else { then(); return }
+        let selected = (index: session.selectedIndex, target: session.selectedTarget)
         let t = BenchmarkProbe.now
         App.cycleSelection(.leading)
-        guard BenchmarkNavigation.isTimed(selectionBefore: selected, after: SwitcherSession.current?.selectedIndex) else {
+        let after = SwitcherSession.current.map { (index: $0.selectedIndex, target: $0.selectedTarget) }
+        guard BenchmarkNavigation.isTimed(Windows.list, selectionBefore: selected, after: after, id: { $0.id }) else {
             timeouts["navigationDidNotMove", default: 0] += 1
             DispatchQueue.main.async { self.navigate(remaining - 1, then) }
             return
