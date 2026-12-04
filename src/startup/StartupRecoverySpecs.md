@@ -53,6 +53,7 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the ch
 ### B. Boots and versions
 
 - **testARecordFromAnotherBootIsNoRecord** — a spent episode of one boot is no record in the next: delay 1 and no restarts spent.
+- **testANewBootAfterTryAgainStartsAnOrdinaryEpisode** — an episode that Try again started in one boot gives the next boot's failures the six timed restarts.
 - **testVersion100sRecordIsNeitherReadNorLeftBehind** — 1.0.0's file is ignored, and removed when this version writes or clears its own.
 - **testThisBootCanBeRead** — the boot's session id reads as a UUID, and is what a store uses by default.
 

@@ -135,6 +135,13 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertEqual(record.resumes, 0)
     }
 
+    func testANewBootAfterTryAgainStartsAnOrdinaryEpisode() throws {
+        try makeStore().retryManually(at: 0)
+        XCTAssertEqual(try makeStore().recordFailure("keyboard", at: 0).retryDelay, 1)
+        let delays = try (1...7).map { _ in try makeStore(nextBoot).recordFailure("keyboard", at: 0).retryDelay }
+        XCTAssertEqual(delays, [1, 3, 5, 10, 20, 30, nil])
+    }
+
     func testVersion100sRecordIsNeitherReadNorLeftBehind() throws {
         let legacy = directory.appendingPathComponent("startup-recovery.json")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
