@@ -162,8 +162,9 @@ done < "$refs"
 ''')
         # Like the real gh: `gh api` runs its --jq expression over the response (here with jq itself) and prints
         # the result, and on an HTTP error prints the JSON body on stdout and "gh: <message> (HTTP <status>)" on
-        # stderr (a body that is not JSON it prints as it is, gh 2.96.0, with "gh: HTTP <status>"). The releases GitHub has are $FIXTURE/releases.json; the listing returns one release per page,
-        # so only --paginate sees past the first. Release 1001's assets are the files in $FIXTURE/uploaded.
+        # stderr (a body that is not JSON it prints as it is, gh 2.96.0, with "gh: HTTP <status>"). The releases
+        # GitHub has are $FIXTURE/releases.json; the listing returns one release per page, so only --paginate sees
+        # past the first. Release 1001's assets are the files in $FIXTURE/uploaded.
         self.write_tool('gh', r'''
 call="$1 $2"
 method=GET endpoint= fields= header= hostname= paginate=no jq_expression=
@@ -206,6 +207,10 @@ signal_at() {
     rm "$FIXTURE/signal"
 }
 if [ -f "$FIXTURE/signed-out" ] && [ "${call%% *}" = api ]; then http_error 401 'Bad credentials'; fi
+if [ -f "$FIXTURE/no-colour-setting-elsewhere" ] && [ "$call" != 'api PATCH releases/1001' ] && [ -n "${NO_COLOR:-}" ]; then
+    echo "NO_COLOR reached $call" >&2
+    exit 1
+fi
 case "$call" in
     'release create')
         shift 2
@@ -434,13 +439,19 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                                '-c', 'commit.gpgsign=false', *args], cwd=self.repo, env=self.env,
                               check=True, capture_output=True, text=True, encoding='utf-8')
 
-    def release(self, *args, version='1.1.0', stderr_closed=False, stderr_broken=False):
-        command = ['bash', 'scripts/release.sh', version, *args]
+    def release(self, *args, version='1.1.0', stderr_closed=False, stderr_broken=False, bash_options=()):
+        command = ['bash', *bash_options, 'scripts/release.sh', version, *args]
         if stderr_closed:
             command = ['bash', '-c', 'exec 2>&-; exec "$@"', 'release', *command]
-        if stderr_broken:
-            # A pipe whose reader goes at once: a later write to it is a SIGPIPE.
-            command = ['bash', '-c', 'exec 2> >(exec true); exec "$@"', 'release', *command]
+        elif stderr_broken:
+            # A pipe whose reader is already gone: any write to it is a SIGPIPE.
+            reader, writer = os.pipe()
+            os.close(reader)
+            try:
+                return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                      stderr=writer, text=True, encoding='utf-8', preexec_fn=default_signals)
+            finally:
+                os.close(writer)
         return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                               encoding='utf-8', preexec_fn=default_signals)
 
@@ -2003,6 +2014,8 @@ exec /usr/bin/shasum "$@"
 
     def assert_answer_without_colour(self, variable):
         # With either variable set, gh colours and indents an error's body even into a file.
+        for inherited in 'CLICOLOR_FORCE', 'GH_FORCE_TTY', 'NO_COLOR', 'CLICOLOR':
+            self.env.pop(inherited, None)
         self.env[variable] = '1'
         self.simulate_verified_build()
         (self.root / 'publish-tag-spent').touch()
@@ -2040,6 +2053,23 @@ exec /usr/bin/shasum "$@"
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn('The answer to the publish request', result.stdout + result.stderr)
         self.assertNotIn('"id":1001', result.stdout + result.stderr)
+
+    def test_the_answer_file_is_opened_once(self):
+        # With noclobber set, a second open of the file would fail, and the request would not be sent.
+        self.simulate_verified_build()
+        result = self.release('--publish', bash_options=['-C'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_the_settings_against_colour_reach_the_publish_request_only(self):
+        # In bash's POSIX mode, a setting put in front of a function call stays for the calls after it.
+        self.env.pop('NO_COLOR', None)
+        self.env['POSIXLY_CORRECT'] = '1'
+        self.simulate_verified_build()
+        (self.root / 'no-colour-setting-elsewhere').touch()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_the_answer_file_cannot_be_made(self):
         # The run stops before the request, where the draft is still its own to delete, and sends nothing.
