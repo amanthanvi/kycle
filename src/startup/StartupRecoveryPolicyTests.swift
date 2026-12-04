@@ -248,15 +248,36 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertEqual(StartupRecoveryPolicy.checkDelay(after: 10_000), 60)
     }
 
+    func testAWindowBroughtBackByACheckWaitsAMinutePerRestartSpent() {
+        XCTAssertEqual((0...3).map { StartupRecoveryPolicy.checkDelay(after: 0, resumes: $0) }, [5, 60, 120, 180])
+        XCTAssertEqual(StartupRecoveryPolicy.checkDelay(after: 1, resumes: 2), 5)
+        XCTAssertEqual(StartupRecoveryPolicy.checkDelay(after: 24, resumes: 2), 60)
+    }
+
     // MARK: - D. The coordinator's decisions
 
     func testAfterAFailureOnlyTheWindowOfARecordWithARestartLeftChecks() {
         let timed = StartupRecoveryRecord(failures: 1, generation: UUID(), boot: boot)
         let window = StartupRecoveryRecord(failures: 7, generation: UUID(), boot: boot)
         let spent = StartupRecoveryRecord(failures: 7, resumes: 3, generation: UUID(), boot: boot)
-        let decisions = [nil, timed, window, spent].map { StartupRecoveryPolicy.afterFailure($0) }
-        XCTAssertEqual(decisions.map { $0.delay }, [nil, 1, nil, nil])
-        XCTAssertEqual(decisions.map { $0.checks }, [false, false, true, false])
+        let tryAgain = StartupRecoveryRecord(failures: 0, generation: UUID(), boot: boot, afterTryAgain: true)
+        let decisions = [nil, timed, window, spent, tryAgain].map { StartupRecoveryPolicy.afterFailure($0) }
+        XCTAssertEqual(decisions.map { $0.delay }, [nil, 1, nil, nil, nil])
+        XCTAssertEqual(decisions.map { $0.checks }, [false, false, true, false, false])
+    }
+
+    func testAWindowStopsCheckingOnceItsRecordIsSuperseded() {
+        let generation = UUID()
+        let own = StartupRecoveryRecord(failures: 7, resumes: 2, generation: generation, boot: boot)
+        var replaced = own
+        replaced.generation = UUID()
+        var spent = own
+        spent.resumes = 3
+        var tryAgain = own
+        tryAgain.failures = 0
+        tryAgain.afterTryAgain = true
+        XCTAssertTrue(StartupRecoveryPolicy.stillChecks(own, for: generation))
+        XCTAssertEqual([nil, replaced, spent, tryAgain].map { StartupRecoveryPolicy.stillChecks($0, for: generation) }, [false, false, false, false])
     }
 
     func testAFailureThatIsNotATapIsCheckedByAccessibilityAlone() {

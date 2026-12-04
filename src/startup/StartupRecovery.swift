@@ -18,11 +18,13 @@ struct InputTap {
     /// A listen-only tap at the same place for the same events. An active one that nothing services would sit in the
     /// path of the user's input, Try again's click included, for as long as this thread is not scheduled (#5911 in
     /// `TrackpadEvents` is the same mechanism). So this shows that WindowServer accepts a tap from this process, not that
-    /// it would accept the exact tap that failed.
+    /// it would accept the exact tap that failed. macOS 27.2 can return a listen-only tap that is born disabled while it
+    /// refuses the active one (upstream AltTab #6160), so only an enabled tap counts.
     func listenerIsAccepted(_ callback: @escaping CGEventTapCallBack) -> Bool {
         guard let port = InputTap(control: control, location: location, options: .listenOnly, mask: mask).create(callback) else { return false }
+        let enabled = CGEvent.tapIsEnabled(tap: port)
         CFMachPortInvalidate(port)
-        return true
+        return enabled
     }
 }
 
@@ -37,6 +39,8 @@ enum StartupRecovery {
     /// The generation of this process's failure while its window checks; nil once it stops.
     private static var checkingFor: UUID?
     private static var checks = 0
+    /// Restarts after a check that the episode had spent when this window opened.
+    private static var resumesSpent = 0
     /// Touched only on `checkQueue`.
     private static var lastCheck: StartupRecoveryCheck?
     private static let checkQueue = DispatchQueue(label: "StartupRecovery.check", qos: .userInitiated)
@@ -77,7 +81,8 @@ enum StartupRecovery {
         retryDelay = next.delay
         if failedTap != nil { noteAccessibility() }
         guard let delay = next.delay else {
-            DispatchQueue.main.async { waitInWindow(checking: next.checks ? record?.generation : nil) }
+            let resumes = record?.resumes ?? 0
+            DispatchQueue.main.async { waitInWindow(checking: next.checks ? record?.generation : nil, resumes: resumes) }
             return
         }
         Logger.warning { "Input recovery attempt \(failureCount)/\(record?.maxFailures ?? 0); restart in \(delay)s" }
@@ -139,9 +144,10 @@ enum StartupRecovery {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    private static func waitInWindow(checking generation: UUID?) {
+    private static func waitInWindow(checking generation: UUID?, resumes: Int) {
         showWindow()
         checkingFor = generation
+        resumesSpent = resumes
         scheduleCheck()
     }
 
@@ -151,7 +157,7 @@ enum StartupRecovery {
     private static func scheduleCheck() {
         guard let generation = checkingFor else { return }
         let tap = failedTap
-        DispatchQueue.main.asyncAfter(deadline: .now() + StartupRecoveryPolicy.checkDelay(after: checks)) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + StartupRecoveryPolicy.checkDelay(after: checks, resumes: resumesSpent)) {
             guard !App.isTerminating, checkingFor == generation else { return }
             checks += 1
             checkQueue.async {
@@ -162,8 +168,12 @@ enum StartupRecovery {
     }
 
     /// Off the main thread: the reads are synchronous IPC (tccd, WindowServer), which a busy system can stall, and
-    /// spending a restart takes the store's file lock.
+    /// reading the record or spending a restart takes the store's file lock.
     private static func check(_ tap: InputTap?, _ generation: UUID) -> StartupRecoveryNext {
+        guard StartupRecoveryPolicy.stillChecks(try? store.read(), for: generation) else {
+            note("checks stopped: record changed")
+            return .stop
+        }
         let result = StartupRecoveryPolicy.check(accessibility: { AccessibilityPermission.detect() == .granted },
             tap: tap.map { tap in { tap.listenerIsAccepted(passThrough) } })
         if let line = StartupRecoveryPolicy.checkNote(result, after: lastCheck) { note(line) }

@@ -223,15 +223,27 @@ struct StartupRecoveryPolicy {
     private(set) var failed = false
     private var readySince: TimeInterval?
 
-    /// While the window is up: every 5 s for its first two minutes, then once a minute.
-    static func checkDelay(after checks: Int) -> TimeInterval { checks < 24 ? 5 : 60 }
+    /// While the window is up: every 5 s for its first two minutes, then once a minute. A window that a restart after a
+    /// check brought back first waits a minute per restart already spent, so that false passes spend the three over
+    /// minutes, not seconds.
+    static func checkDelay(after checks: Int, resumes: Int = 0) -> TimeInterval {
+        if checks == 0, resumes > 0 { return 60 * TimeInterval(resumes) }
+        return checks < 24 ? 5 : 60
+    }
 
     /// After a failure: the timed restart's delay, or nil for the window; and whether that window checks. No record means
     /// it could not be read or written, which allows neither.
     static func afterFailure(_ record: StartupRecoveryRecord?) -> (delay: TimeInterval?, checks: Bool) {
         guard let record else { return (nil, false) }
         if let delay = record.retryDelay { return (delay, false) }
-        return (nil, record.canResume)
+        return (nil, record.isAtWindow && record.canResume)
+    }
+
+    /// A window checks only while the record is still its own failure's, at the window with a restart left: another
+    /// instance may have replaced, cleared or used it up. An unreadable record is none.
+    static func stillChecks(_ record: StartupRecoveryRecord?, for generation: UUID) -> Bool {
+        guard let record else { return false }
+        return record.generation == generation && record.isAtWindow && record.canResume
     }
 
     /// Accessibility first; then, when a tap failed, whether WindowServer accepts one. A failure that is not a tap
