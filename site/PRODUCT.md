@@ -45,8 +45,8 @@ Visitors on phones cannot install it, so the site offers to send the page to the
 ## Capabilities and Constraints
 
 Three styles (Thumbnails, App Icons, Titles), light and dark, search by window title or app name, up
-to nine shortcut sets in all, the two defaults among them (the second default uses the key above Tab,
-backtick on a US layout; the page says "as many as nine", so it does not read as nine more),
+to nine shortcuts in all, the two defaults among them (the second default uses the key above Tab,
+backtick on a US layout; Settings calls them "Shortcut 1" to "Shortcut 9", and the page says "shortcut"),
 per-shortcut filters (apps: all apps, the active app, every other app, only the windows under the pointer,
 or every window of the app under the pointer, per `AppsToShowPreference`; screens: all screens or the screen showing Kycle; minimized and hidden windows and
 apps with no windows: shown, shown at the end or left out; full-screen windows: shown or left out), window
@@ -57,8 +57,10 @@ granted. Some kinds of window are left out of the switcher, so the site says "yo
 open windows", not "every window". Signed and notarized, Apple silicon and Intel, macOS 12 or later,
 tested on macOS 27 only.
 
-Updates and privacy, as the site states them: no telemetry, and nothing about use leaves the Mac. By
-default Sparkle checks GitHub once a week and asks before installing; an optional mode downloads and
+Updates and privacy. The site says only this: no telemetry; Kycle connects only to GitHub, to check for
+updates, weekly by default, and the check can be turned off; the request itself; and this site has no
+analytics either, with a link to the README's Privacy section, which holds the rest. As the README states it:
+nothing about use leaves the Mac. By default Sparkle checks GitHub once a week and asks before installing; an optional mode downloads and
 installs updates on its own; with scheduled checks off, manual checks remain, and starting a bug report
 checks unless a check is running or has finished since Kycle launched (`src/secondary-windows/FeedbackWindow.swift`). Updates
 download from GitHub, which redirects the appcast request to its file host
@@ -66,8 +68,8 @@ download from GitHub, which redirects the appcast request to its file host
 report's title and text as fits in the address (`src/secondary-windows/FeedbackIssueUrl.swift` clips both), so GitHub receives it before the visitor submits.
 The app keeps timestamps of switcher and search use for the counts in its About window and its shortcut
 hints, and removes entries older than a year when it starts (`src/util/UsageStats.swift`). The site says it
-has no analytics either and loads nothing from any other server; that holds only with Cloudflare's injected
-Web Analytics turned off before a deploy (`site/README.md`).
+has no analytics either; that holds only with Cloudflare's injected Web Analytics turned off before a deploy
+(`site/README.md`).
 
 ## Brand Commitments
 
@@ -86,17 +88,19 @@ Web Analytics turned off before a deploy (`site/README.md`).
   200 synthetic windows, every other preference at its default, against Kycle's code before the speed-up
   (raw output: `comparison` → scenario → `cand` → metric → `ratioMedian`). First frame with "Delay before the
   switcher appears" at zero and no search typed (`@0/nosearch`): 5.45 in Thumbnails, 6.14 in App Icons,
-  6.92 in Titles (the page says 5.4 to 6.9, rounded to 5-7x). The default scenarios (100 ms delay, each run
+  6.92 in Titles (the page says 5-7x). The default scenarios (100 ms delay, each run
   also types a search): first frame 1.49 in Thumbnails, 1.44 in Titles, 1.34 in App Icons (the page says
-  1.3 to 1.5 times faster at the default delay, with a search typed); search keystroke to filtered frame 1.97 in App Icons, 3.31 in
+  1.3 to 1.5 times at the default 100 ms delay); search keystroke to filtered frame 1.97 in App Icons, 3.31 in
   Thumbnails, 5.83 in Titles (2.0, 3.3 and 5.8, rounded to 2-6x). The setting's label in the app is
   "Delay before the switcher appears"; nothing in the app calls it "Show after". Each figure is a ratio of
   medians of the warm opens. On the first open after launch the first frame gained less in all three styles
   (1.3 to 1.4 with no delay and no search, 1.1 to 1.2 at the default delay), while App Icons' search gained
-  more (2.97 against 1.97), so the page says the time to the first frame improved less, not the first open. The
-  page says what was compared under the heading, and under the figures which runs the filter figures come from
-  (the default-delay runs, the only runs that typed a search: every `<style>-large` run did, and no
-  `@0/nosearch` run did).
+  more (2.97 against 1.97), as `docs/benchmark.md` and the README say. The page keeps each figure's
+  condition beside it, and one line under them says what was compared (Kycle's own earlier code, 200 synthetic
+  windows), with the link to how it was measured; the terms of the runs (warm opens, and that the filter figures
+  come from the default-delay runs, the only ones that typed a search) are in `docs/benchmark.md`. The faster
+  build measured was commit 224d5218, 15 commits before the v1.0.0 tag (`apps` in the raw output), so the page
+  never ties the figures to a version.
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
   `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
   (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.
@@ -108,6 +112,8 @@ Web Analytics turned off before a deploy (`site/README.md`).
 2. Show the real app, or a demo labelled as a demo.
 3. Free means every feature, and say so plainly.
 4. The site keeps the app's promise: no trackers, no third-party requests.
+5. Few words: a sentence stays only if a visitor deciding to download needs it and the pictures, demo and
+   controls can't say it; 600 words or fewer for the page, no block over 25 (DESIGN.md, Words).
 
 ## Accessibility & Inclusion
 

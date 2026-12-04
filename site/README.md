@@ -37,9 +37,9 @@ It is deployed by uploading `public/` from a checkout; pushing to the repository
 
 Cloudflare's Web Analytics (automatic setup) is off for the kycle.app zone; keep it off, and after a deploy
 check that the live HTML has no `cloudflareinsights` script tag. When it is on, Cloudflare injects that
-script into every page. The page's CSP blocks it, but the privacy section says "This website has no
-analytics either, and loads nothing from any other server", and the injected tag would make that false. It
-is a dashboard setting, not something in this repository.
+script into every page. The page's CSP blocks it, but the privacy section says "This site has no analytics
+either", and the injected tag would make that false. It is a dashboard setting, not something in this
+repository.
 
 ```sh
 CLOUDFLARE_API_TOKEN=<token> npx wrangler@4.169.1 pages deploy site/public --project-name kycle --branch main
@@ -65,8 +65,9 @@ Every Download button on the site points at `/download`, which `public/_redirect
 release archive on GitHub. When a release ships, in the same change:
 
 1. Update the `/download` line in `public/_redirects` to the new tag and file name.
-2. Update the version, file name and size where the page states them: the hero's download details, the
-   first install step and the closing line in `public/index.html`.
+2. Update the version, file name and size where the page states them in `public/index.html`: the hero's
+   download details (file name and size), the first install step (file name) and the closing line (version and
+   size).
 3. Deploy.
 
 `styles-2.css`, `nojs-2.css` and `demo-2.js` are served with `max-age=0, must-revalidate`, so a deploy
