@@ -135,7 +135,6 @@
 "No Window" = "Inget fönster";
 "Non-active apps" = "Icke-aktiva appar";
 "Non-visible Spaces" = "Skrivbord som inte visas";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Inget skickas förrän du trycker på ”Submit” på GitHub. En felsökningsprofil (versioner, inställningar, hårdvara) kopieras till urklipp. Klistra in den i ärendet om du är bekväm med att dela den.";
 "OK" = "OK";
 "Only on different screen" = "Endast på annan skärm";
 "Open Trackpad Settings…" = "Öppna inställningar för Styrplatta…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "Du kan behöva inaktivera vissa motstridiga systemgester";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Du kör v%1$@. v%2$@ är tillgänglig. Felet du ser kan redan vara åtgärdat — uppdatera först och kontrollera innan du rapporterar.";
 "Your browser will open a prefilled GitHub issue." = "Webbläsaren öppnar ett förifyllt GitHub-ärende.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Din rapport är för lång för en länk och kapas därför i länken. Inget skickas förrän du trycker på ”Submit” på GitHub. Hela rapporten och en felsökningsprofil (versioner, inställningar, hårdvara) kopieras till urklipp. Klistra in det du behöver i ärendet om du är bekväm med att dela det.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Ditt utkast skickas till GitHub när sidan öppnas och publiceras först när du skickar in det där. En felsökningsprofil (versioner, inställningar, hårdvara) kopieras till urklipp. Klistra in den i ärendet om du är bekväm med att dela den.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Din rapport är för lång för en länk och kapas därför i länken. Ditt utkast skickas till GitHub när sidan öppnas och publiceras först när du skickar in det där. Hela rapporten och en felsökningsprofil (versioner, inställningar, hårdvara) kopieras till urklipp. Klistra in det du behöver i ärendet om du är bekväm med att dela det.";
 "Your settings reset every time Kycle restarts." = "Dina inställningar återställs varje gång Kycle startas om.";

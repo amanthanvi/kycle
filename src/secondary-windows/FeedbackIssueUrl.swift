@@ -1,8 +1,8 @@
 import Foundation
 
-/// Builds the GitHub "new issue" link the feedback window opens. Nothing is sent anywhere until the user presses
-/// Submit on GitHub, so the whole report has to travel in the URL; the debug profile is too long for that and goes
-/// to the clipboard instead.
+/// Builds the GitHub "new issue" link the feedback window opens. Kycle posts nothing itself, so the report travels in
+/// the URL's query string: GitHub receives the title and body when the browser opens the page, and publishes the
+/// issue only once the user submits it there. The debug profile is too long for that and goes to the clipboard.
 enum FeedbackIssueUrl {
     /// Measured against github.com: a new-issue URL of up to ~6400 characters is served, ~6500 answers HTTP 500
     /// and ~8300 answers 414. Logged-out users are redirected to a sign-in page that carries the URL again, which

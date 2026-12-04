@@ -156,14 +156,27 @@ These do IPC and are allowed to block: nothing the user is mid-gesture for waits
 - `SystemPermissions` — `TCCAccessCheckAuditToken`, `CGPreflightScreenCaptureAccess` (tccd),
   `CGWindowListCopyWindowInfo`, `SCShareableContent` (WindowServer). All on `permissionsCheckQueue`. What the show path reads
   (`ScreenRecordingPermission.status`) is a cached static.
-- `ExceptionsTab`, `MoveToApplicationsFolder` — `NSWorkspace.icon(forFile:)`, `urlForApplication`,
-  `runningApplications`, `Bundle(url:)` (LaunchServices + disk). Settings UI.
+- `ExceptionsTab` — `NSWorkspace.icon(forFile:)`, `urlForApplication`, `runningApplications`, `Bundle(url:)`
+  (LaunchServices + disk). Settings UI.
+- `MoveToApplicationsFolder.isApplicationRunning` — `runningApplications` (LaunchServices). Launch only: a Release
+  copy outside every Applications folder or nested in another app (`isInApplicationsFolder`,
+  `isNestedInAnotherApp`), once the user has chosen "Move" and a copy is already in /Applications, to tell whether
+  that copy runs.
+- `Applications.addInitialRunningApplications` — `runningApplications` (LaunchServices). Launch only, once the
+  permissions are granted (`Applications.initialDiscovery`).
 - `NSWorkspace.shared.open` for the support URL (LaunchServices). Menu actions.
 - `Application.fetchAppIcon`, `Applications.updateAppIcons` — `NSRunningApplication.icon` (IconServices).
   Already on `screenshotsQueue`, which the class's documented thread safety makes correct rather than lucky.
   Measured at 56ms for the first `bundleURL` + `isHidden` + `icon` read of a process, so it must stay there.
 - Thumbnail capture — `CGSHWCaptureWindowList` / `SLSHWCaptureWindowListToIOSurfaceProxying` (WindowServer,
   then replayd). Already on `screenshotsQueue`; ~50–60 per summon.
+- `setNativeCommandTabEnabled` — `CGSSetSymbolicHotKeyEnabled` (WindowServer). Every write of the native ⌘⇥
+  setting made while running (at launch, a shortcut changed in Settings, the re-apply after AltTab or another
+  Kycle quits) is computed on main and made on one serial queue (`NativeCommandTabWrites`), which keeps them
+  in the order main asked for them. The re-apply's LaunchServices reads run off main before it, on the queue of
+  the quit watcher that calls for it, which also registers there and reads the apps running when it starts
+  (`runningApplications`). The exit paths write on the thread they run on: a quit (`applicationWillTerminate`)
+  on the main thread, TERM, INT and HUP on the signal queue, a crash on the thread that crashed.
 - `UserDefaults` (cfprefsd). Reads go through `CachedUserDefaults`; there is no `synchronize()` in the tree.
 - `LiquidGlass.canUsePrivateLook` — a `static let` that instantiates `NSGlassEffectView()`. First touched at
   launch through `TilesPanel.init` → `TilesView.initialize`, so the cost is pre-paid, not paid mid-gesture.

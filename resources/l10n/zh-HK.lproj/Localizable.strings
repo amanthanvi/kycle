@@ -135,7 +135,6 @@
 "No Window" = "沒有視窗";
 "Non-active apps" = "非使用中的 App";
 "Non-visible Spaces" = "不可見的空間";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "在你於 GitHub 按下「Submit」之前，不會傳送任何內容。除錯設定檔（版本、設定、硬件）會拷貝到剪貼板。如果你願意分享，請將其貼到 issue 中。";
 "OK" = "好";
 "Only on different screen" = "僅在不同螢幕上";
 "Open Trackpad Settings…" = "打開「觸控板」設定…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "您可能需要停用一些有衝突的系統手勢";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "您正在使用 v%1$@。v%2$@ 已可用。您遇到的問題可能已經修復 — 請先更新並檢查後再回報。";
 "Your browser will open a prefilled GitHub issue." = "瀏覽器會開啟一個已預先填寫內容的 GitHub issue。";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "你的報告太長，無法放入連結，因此連結中的內容會被截斷。在你於 GitHub 按下「Submit」之前，不會傳送任何內容。完整報告和除錯設定檔（版本、設定、硬件）會拷貝到剪貼板。如果你願意分享，請將需要的內容貼到 issue 中。";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "頁面開啟時，你的草稿便會傳送到 GitHub；只有在該處提交後才會發佈。除錯設定檔（版本、設定、硬件）會拷貝到剪貼板。如果你願意分享，請將其貼到 issue 中。";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "你的報告太長，無法放入連結，因此連結中的內容會被截斷。頁面開啟時，你的草稿便會傳送到 GitHub；只有在該處提交後才會發佈。完整報告和除錯設定檔（版本、設定、硬件）會拷貝到剪貼板。如果你願意分享，請將需要的內容貼到 issue 中。";
 "Your settings reset every time Kycle restarts." = "每次重新啟動 Kycle 時，你的設定都會重設。";

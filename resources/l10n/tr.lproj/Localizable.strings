@@ -135,7 +135,6 @@
 "No Window" = "Pencere Yok";
 "Non-active apps" = "Etkin olmayan uygulamalar";
 "Non-visible Spaces" = "Görünmeyen Alanlar";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "GitHub’da “Submit”e basana kadar hiçbir şey gönderilmez. Bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız konuya yapıştırın.";
 "OK" = "Tamam";
 "Only on different screen" = "Yalnızca farklı ekranda";
 "Open Trackpad Settings…" = "Trackpad ayarlarını aç…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "Çakışan bazı sistem hareketlerini devre dışı bırakmanız gerekebilir";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "v%1$@ sürümünü çalıştırıyorsunuz. v%2$@ mevcut. Gördüğünüz hata zaten düzeltilmiş olabilir — bildirmeden önce lütfen güncelleyip denetleyin.";
 "Your browser will open a prefilled GitHub issue." = "Tarayıcınız önceden doldurulmuş bir GitHub konusu açacak.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Raporunuz bir bağlantı için çok uzun olduğundan bağlantıda kesilecek. GitHub’da “Submit”e basana kadar hiçbir şey gönderilmez. Raporunuzun tamamı ve bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız ihtiyacınız olanı konuya yapıştırın.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Taslağınız sayfa açıldığında GitHub’a gider ve yalnızca orada gönderdiğinizde yayımlanır. Bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız konuya yapıştırın.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Raporunuz bir bağlantı için çok uzun olduğundan bağlantıda kesilecek. Taslağınız sayfa açıldığında GitHub’a gider ve yalnızca orada gönderdiğinizde yayımlanır. Raporunuzun tamamı ve bir hata ayıklama profili (sürümler, ayarlar, donanım) panonuza kopyalanacak. Paylaşmaktan çekinmiyorsanız ihtiyacınız olanı konuya yapıştırın.";
 "Your settings reset every time Kycle restarts." = "Ayarların her Kycle yeniden başlatıldığında sıfırlanıyor.";

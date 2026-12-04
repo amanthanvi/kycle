@@ -222,11 +222,19 @@ def compare(results, apps):
                 rows[metric] = {"base": b["median"], "candidate": c["median"],
                                 "ratioMedian": b["median"] / c["median"] if c["median"] else None,
                                 "ratioP95": b["p95"] / c["p95"] if c["p95"] else None}
-            digests = by_app[base].get("digests", {})
-            other_digests = by_app[other].get("digests", {})
-            rows["sameLayout"] = {k: digests[k] == other_digests.get(k) for k in digests}
+            rows.update(compare_digests(by_app[base].get("digests", {}), by_app[other].get("digests", {})))
             out.setdefault(scenario, {})[other] = rows
     return out
+
+
+def compare_digests(base, candidate):
+    """`sameLayout` for every digest either build recorded: one recorded by a single build is not the same layout,
+    and `missingDigests` names the build that lacks it."""
+    rows = {"sameLayout": {k: k in base and k in candidate and base[k] == candidate[k] for k in sorted(base.keys() | candidate.keys())}}
+    missing = {"base": sorted(candidate.keys() - base.keys()), "candidate": sorted(base.keys() - candidate.keys())}
+    if missing["base"] or missing["candidate"]:
+        rows["missingDigests"] = missing
+    return rows
 
 
 def run(options):
