@@ -53,6 +53,8 @@ enum StartupRecovery {
     private static var store: StartupRecoveryStore { StartupRecoveryStore(directory: directory) }
     private static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
     static var history: String? { store.history() }
+    /// Whether a readable record of this boot was on disk when the first permission check before startup asked.
+    static let hadRecordAtLaunch = (try? store.read()) != nil
 
     static func note(_ event: String) { store.note(event, at: uptime) }
 

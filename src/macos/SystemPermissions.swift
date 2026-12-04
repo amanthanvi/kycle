@@ -14,6 +14,8 @@ class SystemPermissions {
     private static var permissionRetry = PermissionCheckRetry()
     private static let pendingCheckLock = NSLock()
     private static var checkIsPending = false
+    /// Owned by the serial permissions queue, like `permissionRetry`.
+    private static var recoveryGrace = StartupRecoveryPermissionGrace()
 
     static func ensurePermissionsAreGranted() {
         #if DEBUG
@@ -87,8 +89,18 @@ class SystemPermissions {
                 App.continueAppLaunchAfterPermissionsAreGranted()
             },
             showWindow: { App.showPermissionsWindow() },
-            checkAgain: { checkPermissionsSoon() }
+            checkAgain: { checkPermissionsSoon() },
+            holdWindow: { holdWindowDuringRecovery() }
         ).check()
+    }
+
+    private static func holdWindowDuringRecovery() -> Bool {
+        let hold = recoveryGrace.hold(recovering: StartupRecovery.hadRecordAtLaunch,
+            accessibilityGranted: AccessibilityPermission.status == .granted, at: ProcessInfo.processInfo.systemUptime)
+        if let note = hold.note { StartupRecovery.note(note) }
+        guard let delay = hold.delay else { return false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { checkPermissionsSoon() }
+        return true
     }
 
     private static func checkPermissionsPostStartup() {

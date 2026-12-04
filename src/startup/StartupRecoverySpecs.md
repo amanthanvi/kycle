@@ -8,6 +8,8 @@ While the window is up and the episode has an automatic restart left, check whet
 
 So an episode restarts by itself at most nine times: six timed restarts and three after a passing check, or five (two and three) for an episode that Try again started. The record belongs to one boot, so the bound holds per episode and per boot. An episode ends when Try again starts another, when a completed startup stays out of recovery for 60 seconds (below), or when the Mac restarts. Input that keeps failing therefore never restarts Kycle more than nine times without a click, a minute of working input or a restart of the Mac in between.
 
+Before startup, the permission check reads Accessibility on every launch, the timed restarts included. When a readable record of this boot was on disk at launch and Accessibility reads as not granted, hold the permissions window back and read again once a second, through the ordinary permission check, until 10 seconds have passed since the first such read. A grant within them starts as usual; still not granted after them, the window shows as it would without a record. Without a record (a first run, an ordinary launch), or with Accessibility granted and Screen Recording missing, nothing is held. The post-startup "accessibility revoked" path is not held: with Accessibility really gone, live active taps can stall input.
+
 Persist the failure, and each restart after a check, before scheduling the restart. Share the budget across failing controls and processes, serialize read/modify/write with a separate file lock (`startup-recovery.lock`, the file 1.0.0 locks too; retried when a signal interrupts the wait, and failing with the real error), and replace one complete record atomically. The record, `startup-recovery-2.json`, holds the failure count, the restarts after a check, a random generation, whether Try again started the episode, and the boot's `kern.bootsessionuuid`. A missing record, or one written in another boot, starts a fresh episode. A corrupt, out-of-range or unwritable record stops automatic recovery at a failure rather than granting unlimited retries. Try again writes a new record without reading the old one, so it recovers from any of these; it must succeed before relaunching.
 
 1.0.0 kept its record in `startup-recovery.json`, allowed at most three failures, and treats a larger count as corrupt, which its healthy startups never clear. So this version never writes that file, and going back to 1.0.0 finds no record of this version's. In the other direction, this version ignores 1.0.0's record and removes it under the lock whenever it writes or clears its own, so that a stale one cannot surprise a later return to 1.0.0. Its count is not carried over; the fresh episode is bounded as above. Coming back to this version within the same boot finds its own record again.
@@ -21,7 +23,8 @@ Beside the record, `startup-recovery.log` keeps the latest 100 lines, oldest fir
 - the first failing check, and each change of its reason (`accessibility not granted`, `tap refused`);
 - each restart after a check, and each refusal with its reason;
 - each Try again;
-- each completed startup while a record exists, including one it could not read, and the removal of such a record 60 seconds later.
+- each completed startup while a record exists, including one it could not read, and the removal of such a record 60 seconds later;
+- before startup, Accessibility read as not granted while a record of this boot exists, and the permissions window shown after the hold.
 
 A startup with no record writes nothing. Clearing the record and Try again leave the log. It names no window, app or anything else the user does, except that turning off Kycle's Accessibility while it runs is a failure like any other. Writing it is best effort under the same lock: an error never changes what the budget allows, and may drop the log (one that is not UTF-8 is replaced whole by the next line). The debug profile that Send Feedback copies includes it as "Startup recovery", or `none`; the README's privacy section describes both files.
 
@@ -31,7 +34,7 @@ DEBUG lifecycle QA uses the session's isolated Application Support directory. Co
 
 ## Test scenarios
 
-Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the checks' IPC and the relaunch are AppKit and system calls, not unit-tested.
+Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the checks' IPC, the permission hold's wiring and the relaunch are AppKit and system calls, not unit-tested; `PermissionStartupTests` holds the hold's effect on the permissions window (`src/secondary-windows/permission-window/PermissionFlowSpecs.md`).
 
 ### A. Persisted budget
 
@@ -86,3 +89,8 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the ch
 - **testRepeatedFailureNotificationsAreHandledOncePerProcess** — a second failure in the same process is ignored, and a failed process never clears the budget.
 - **testClearNeedsOneMinuteAfterReadyNotAfterProcessLaunch** — clearing needs 60 seconds after the completed startup.
 - **testFailureDuringTheStableIntervalCancelsReset** — a failure during those 60 seconds keeps the budget.
+
+### G. Permissions before startup
+
+- **testDuringAnEpisodeAccessibilityNotGrantedHoldsThePermissionsWindowForTenSeconds** — reads again once a second up to 10 seconds from the first read, with a line at the start and at the end.
+- **testWithoutARecordOrWithAccessibilityGrantedNothingIsHeld** — the window shows at once, and nothing is logged.

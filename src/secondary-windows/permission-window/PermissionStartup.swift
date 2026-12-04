@@ -7,6 +7,8 @@ struct PermissionStartup {
     let start: () -> Void
     let showWindow: () -> Void
     let checkAgain: () -> Void
+    /// Asked on the permission-check queue before a window is queued; true means it arranged to read again instead.
+    let holdWindow: () -> Bool
 
     func check() {
         if isComplete() {
@@ -19,6 +21,7 @@ struct PermissionStartup {
                 start()
             }
         } else {
+            guard !holdWindow() else { return }
             enqueue {
                 guard !hasStarted() else { return }
                 guard !isComplete() else { return }

@@ -414,4 +414,21 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertTrue(policy.beginFailure())
         XCTAssertFalse(policy.canClear(at: 160))
     }
+
+    // MARK: - G. Permissions before startup
+
+    func testDuringAnEpisodeAccessibilityNotGrantedHoldsThePermissionsWindowForTenSeconds() {
+        var grace = StartupRecoveryPermissionGrace()
+        let holds = [100, 105, 109.5, 110, 111].map { grace.hold(recovering: true, accessibilityGranted: false, at: $0) }
+        XCTAssertEqual(holds.map { $0.delay }, [1, 1, 0.5, nil, nil])
+        XCTAssertEqual(holds.map { $0.note }, ["before startup: accessibility not granted; permissions window held for up to 10s", nil, nil,
+                                               "before startup: accessibility still not granted; permissions window shown", nil])
+    }
+
+    func testWithoutARecordOrWithAccessibilityGrantedNothingIsHeld() {
+        var grace = StartupRecoveryPermissionGrace()
+        XCTAssertNil(grace.hold(recovering: false, accessibilityGranted: false, at: 100).delay)
+        XCTAssertNil(grace.hold(recovering: true, accessibilityGranted: true, at: 100).delay)
+        XCTAssertNil(grace.hold(recovering: false, accessibilityGranted: false, at: 100).note)
+    }
 }

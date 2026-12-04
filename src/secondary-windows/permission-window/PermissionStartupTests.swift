@@ -18,6 +18,7 @@ final class PermissionStartupTests: XCTestCase {
         var visible = false
         var retries = 0
         var checkPending = false
+        var hold = false
         var main: [() -> Void] = []
         var violations: [String] = []
 
@@ -41,7 +42,8 @@ final class PermissionStartupTests: XCTestCase {
                 checkAgain: {
                     self.retries += 1
                     self.checkPending = true
-                }
+                },
+                holdWindow: { self.hold }
             ).check()
         }
 
@@ -209,6 +211,32 @@ final class PermissionStartupTests: XCTestCase {
             XCTAssertEqual(s.starts, 0)
             XCTAssertEqual(s.violations, [])
         }
+    }
+
+    func testAHeldWindowStaysHiddenAndAGrantStillStarts() {
+        let s = Session()
+        s.hold = true
+        s.publish(axMissing)
+        s.settle()
+        XCTAssertEqual(s.shows, 0)
+        XCTAssertEqual(s.starts, 0)
+        s.publish(allowed)
+        s.settle()
+        XCTAssertEqual(s.starts, 1)
+        XCTAssertEqual(s.shows, 0)
+        XCTAssertEqual(s.violations, [])
+    }
+
+    func testAHoldThatEndsShowsTheWindow() {
+        let s = Session()
+        s.hold = true
+        s.publish(axMissing)
+        s.hold = false
+        s.publish(axMissing)
+        s.settle()
+        XCTAssertTrue(s.visible)
+        XCTAssertEqual(s.starts, 0)
+        XCTAssertEqual(s.violations, [])
     }
 
     private enum Action: String { case result, main, retry }
