@@ -875,6 +875,13 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 @media (max-width: 15em) { .req-url { flex-wrap: wrap; } }
 .req-verb { font-weight: 700; font-stretch: 112%; font-size: 0.75rem; color: var(--spot-ink); border: 1px solid currentColor; border-radius: 4px; padding: 0.05em 0.4em; flex: none; }
 .privacy .body-2 { margin-top: var(--s5); }
+/* From 56.25em (900px at the default size), as Free's note does, the request sits beside the text in a track of its
+   own, its top level with the heading's, so the section is not one column with nothing beside it. */
+@media (min-width: 56.25em) {
+  .privacy { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: clamp(var(--s7), 6vw, var(--s9)); align-items: start; }
+  .privacy > * { grid-column: 1; }
+  .privacy > .req-url { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; }
+}
 
 /* The close: the page ends on the chord it opened with */
 .coda { border-top: 1px solid var(--rule); padding-block: clamp(3rem, 7vw, 5.5rem); }
