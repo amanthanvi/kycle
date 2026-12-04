@@ -135,7 +135,6 @@
 "No Window" = "No Window";
 "Non-active apps" = "Non-active apps";
 "Non-visible Spaces" = "Non-visible Spaces";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
 "OK" = "OK";
 "Only on different screen" = "Only on different screen";
 "Open Trackpad Settings…" = "Open Trackpad Settings…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "You may need to disable some conflicting system gestures";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting.";
 "Your browser will open a prefilled GitHub issue." = "Your browser will open a prefilled GitHub issue.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it.";
 "Your settings reset every time Kycle restarts." = "Your settings reset every time Kycle restarts.";

@@ -11,11 +11,22 @@ if let command = CliClient.detectCommand() {
     CliClient.sendCommandAndProcessResponse(command)
 }
 
-// - SIGTRAP: if the app crashes in swift code (e.g. unexpected nil object), SIGTRAP is sent
+// The crash handlers below run on the thread that faulted, which may have stopped anywhere, even inside the one-time
+// initialisation of a global or a static: Swift runs it on the first read, under a once-lock the interrupted thread
+// then holds, so a handler that read one first would wait there before any bound applies. What the restore executes
+// for the first time, not only what it reads, runs here once, before any handler is installed.
+prepareNativeCommandTabRestore()
+
+// - SIGTRAP, SIGILL: if the app crashes in swift code (an unexpected nil, an index out of range, an overflow,
+//   `fatalError`), the runtime traps: `brk` on arm64 raises SIGTRAP, `ud2` on x86_64 raises SIGILL
 // - SIGKILL: if we stop the app using SIGKILL (e.g. stopping from IntelliJ, or from the terminal), there is no chance to intercept it
+// - SIGSEGV, SIGBUS, SIGABRT (a bad memory access; `abort()`, which is also how a failed forced cast `as!` ends, not
+//   with a trap) have no handler: they end the process without the cleanup below. An uncaught NSException already
+//   runs the cleanup (below) and then aborts, so a SIGABRT handler would run the cleanup a second time; that is left
+//   for a change of its own
 //
-// SIGTRAP is handled in the handler itself because it is SYNCHRONOUS: the thread is stopped ON the trapping
-// instruction, so a queued handler would never get a turn. The process is going down either way there, so
+// SIGTRAP and SIGILL are handled in the handler itself because they are SYNCHRONOUS: the thread is stopped ON the
+// trapping instruction, so a queued handler would never get a turn. The process is going down either way there, so
 // the cleanup is worth the risk of running it in a handler.
 //
 // The handler then restores the default action and returns, which re-runs the trapping instruction: the
@@ -23,9 +34,13 @@ if let command = CliClient.detectCommand() {
 // the stack that actually crashed. Exiting here instead would look like a normal quit and leave nothing to
 // diagnose. An uncaught NSException arrives this way too: `NSApplicationCrashOnExceptions` (App.init) makes
 // AppKit trap on it.
-signal(SIGTRAP) { s in
-    emergencyCleanup("Crashing after receiving signal", s)
-    signal(SIGTRAP, SIG_DFL)
+for crashSignal in [SIGTRAP, SIGILL] {
+    signal(crashSignal) { s in
+        // First, before the log's arguments on the next line are built, which allocates.
+        restoreNativeCommandTabOnExit(isCrashing: true)
+        emergencyCleanup("Crashing after receiving signal", s)
+        signal(s, SIG_DFL)
+    }
 }
 // - SIGTERM: if the app is quit/force-quit from Activity Monitor, it will receive SIGTERM and applicationWillTerminate won't be called
 // - SIGINT/SIGHUP: if the app was launched from a terminal, ctrl-C reaches its whole process group and
@@ -58,13 +73,14 @@ let signalSources = queuedSignals.map { s -> DispatchSourceSignal in
 // way: spawned from a blocked-mask parent it outlived every TERM; unblocked it exited in 0.26s.
 var handledMask = sigset_t()
 sigemptyset(&handledMask)
-(queuedSignals + [SIGTRAP]).forEach { sigaddset(&handledMask, $0) }
+(queuedSignals + [SIGTRAP, SIGILL]).forEach { sigaddset(&handledMask, $0) }
 pthread_sigmask(SIG_UNBLOCK, &handledMask, nil)
 
 // - if the app crashes in objective-c code, an NSException may be sent
 // We clean up and return: the runtime then aborts, which macOS records as a crash with the exception's
 // backtrace.
 NSSetUncaughtExceptionHandler { (exception) in
+    restoreNativeCommandTabOnExit(isCrashing: true)
     emergencyCleanup("Crashing after uncaught NSException", exception)
 }
 
@@ -77,10 +93,12 @@ func printStackTrace() {
     }
 }
 
-/// What must happen however the process ends: the native command+tab comes back, and in-flight captures
-/// finish.
+/// What must happen however the process ends, once the native command+tab came back: in-flight captures finish.
+/// Every caller restores the setting first (`restoreNativeCommandTabOnExit`), before the capture wait below: from then
+/// on nothing else in the process writes the setting, so a re-apply during that wait cannot switch command+tab off
+/// again (`NativeCommandTabWrites`). A crash handler restores before it builds this call's arguments too, since that
+/// allocates; the signal queue's `emergencyExit` is not a signal handler.
 fileprivate func emergencyCleanup(_ logs: Any?...) {
-    setNativeCommandTabEnabled(true)
     print(logs)
     printStackTrace()
     makeSureAllCapturesAreFinished()
@@ -94,6 +112,7 @@ fileprivate func emergencyCleanup(_ logs: Any?...) {
 // framework state (e.g. mutexes) while other threads are still running. AppKit's event thread
 // then crashes with 'mutex lock failed: Invalid argument'
 fileprivate func emergencyExit(_ logs: Any?...) {
+    restoreNativeCommandTabOnExit(isCrashing: false)
     emergencyCleanup(logs)
     _exit(0)
 }

@@ -135,7 +135,6 @@
 "No Window" = "Без окна";
 "Non-active apps" = "Неактивные приложения";
 "Non-visible Spaces" = "Невидимые пространства";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Ничего не отправляется, пока вы не нажмёте «Submit» на GitHub. Отладочный профиль (версии, настройки, оборудование) будет скопирован в буфер обмена. Вставьте его в issue, если не против поделиться им.";
 "OK" = "OK";
 "Only on different screen" = "Только на другом экране";
 "Open Trackpad Settings…" = "Открыть настройки Трекпада…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "Возможно, потребуется отключить некоторые конфликтующие системные жесты";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "У вас установлена v%1$@. Доступна v%2$@. Ошибка, с которой вы столкнулись, возможно, уже исправлена — сначала обновитесь и проверьте, прежде чем сообщать о ней.";
 "Your browser will open a prefilled GitHub issue." = "Браузер откроет заполненный заранее issue на GitHub.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Ваш отчёт слишком длинный для ссылки, поэтому в ссылке он будет обрезан. Ничего не отправляется, пока вы не нажмёте «Submit» на GitHub. Полный отчёт и отладочный профиль (версии, настройки, оборудование) будут скопированы в буфер обмена. Вставьте в issue то, что нужно, если не против поделиться.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Черновик попадает на GitHub, когда открывается страница, а публикуется, только когда вы отправите его там. Отладочный профиль (версии, настройки, оборудование) будет скопирован в буфер обмена. Вставьте его в issue, если не против поделиться им.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Ваш отчёт слишком длинный для ссылки, поэтому в ссылке он будет обрезан. Черновик попадает на GitHub, когда открывается страница, а публикуется, только когда вы отправите его там. Полный отчёт и отладочный профиль (версии, настройки, оборудование) будут скопированы в буфер обмена. Вставьте в issue то, что нужно, если не против поделиться.";
 "Your settings reset every time Kycle restarts." = "Ваши настройки сбрасываются при каждом перезапуске Kycle.";

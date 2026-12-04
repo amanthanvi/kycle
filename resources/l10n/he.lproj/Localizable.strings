@@ -135,7 +135,6 @@
 "No Window" = "אין חלון";
 "Non-active apps" = "יישומים לא פעילים";
 "Non-visible Spaces" = "מרחבים לא נראים";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "שום דבר לא יישלח עד שתלחץ על ”Submit“ ב-GitHub. פרופיל ניפוי באגים (גרסאות, הגדרות, חומרה) יועתק ללוח. הדבק אותו ב-issue אם נוח לך לשתף אותו.";
 "OK" = "אישור";
 "Only on different screen" = "רק במסך אחר";
 "Open Trackpad Settings…" = "פתח הגדרות משטח מגע…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "ייתכן שתצטרך להשבית מחוות מערכת מתנגשות מסוימות";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "אתה מריץ את v%1$@. v%2$@ זמינה. ייתכן שהבאג שאתה רואה כבר תוקן — עדכן תחילה ובדוק לפני הדיווח.";
 "Your browser will open a prefilled GitHub issue." = "הדפדפן שלך ייפתח עם issue מוכן מראש ב-GitHub.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "הדוח שלך ארוך מדי עבור קישור, ולכן הוא ייחתך בקישור. שום דבר לא יישלח עד שתלחץ על ”Submit“ ב-GitHub. הדוח המלא ופרופיל ניפוי באגים (גרסאות, הגדרות, חומרה) יועתקו ללוח. הדבק ב-issue את מה שאתה צריך אם נוח לך לשתף אותו.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "הטיוטה שלך נשלחת ל-GitHub כשהדף נפתח, ומתפרסמת רק כשתשלח אותה שם. פרופיל ניפוי באגים (גרסאות, הגדרות, חומרה) יועתק ללוח. הדבק אותו ב-issue אם נוח לך לשתף אותו.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "הדוח שלך ארוך מדי עבור קישור, ולכן הוא ייחתך בקישור. הטיוטה שלך נשלחת ל-GitHub כשהדף נפתח, ומתפרסמת רק כשתשלח אותה שם. הדוח המלא ופרופיל ניפוי באגים (גרסאות, הגדרות, חומרה) יועתקו ללוח. הדבק ב-issue את מה שאתה צריך אם נוח לך לשתף אותו.";
 "Your settings reset every time Kycle restarts." = "ההגדרות שלך מתאפסות בכל פעם ש‑Kycle מופעל מחדש.";

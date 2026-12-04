@@ -17,6 +17,7 @@ final class BenchmarkRunner {
         // puts onboarding on screen and answers the global shortcuts, with nothing left to ever quit it.
         if config == nil && CommandLine.arguments.contains("--benchmark") {
             print("Rejected benchmark arguments; quitting")
+            endNativeCommandTabWritesWithoutRestoring()
             exit(64)
         }
         guard case .suite(let options) = config?.mode else { return }

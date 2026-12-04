@@ -73,7 +73,8 @@ enum ControlsInlineGroups {
     }
 
     /// A query that matches a collapsed action opens the disclosure, so its row (highlighted like any
-    /// other) is on screen. Clearing the query leaves it open.
+    /// other) is shown, and counts like any other match when Settings scrolls to the section's first one.
+    /// Clearing the query leaves it open.
     private static func registerSearchExpansion() {
         let labels = moreActions.compactMap { ControlsTab.staticShortcutLabels[$0] }
         SettingsSearchIndex.registerTarget(SettingsSearchHighlightTarget({ query in

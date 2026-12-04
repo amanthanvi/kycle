@@ -135,7 +135,6 @@
 "No Window" = "Không có cửa sổ";
 "Non-active apps" = "Ứng dụng không hoạt động";
 "Non-visible Spaces" = "Không gian không hiển thị";
-"Nothing is sent until you press Submit on GitHub. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Sẽ không có gì được gửi cho đến khi bạn nhấn “Submit” trên GitHub. Hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán nó vào issue nếu bạn thấy thoải mái khi chia sẻ.";
 "OK" = "OK";
 "Only on different screen" = "Chỉ trên màn hình khác";
 "Open Trackpad Settings…" = "Mở Cài đặt Trackpad…";
@@ -259,5 +258,6 @@
 "You may need to disable some conflicting system gestures" = "Bạn có thể cần tắt một số cử chỉ hệ thống xung đột";
 "You're running v%1$@. v%2$@ is available. The bug you're seeing may already be fixed — please update first and check before reporting." = "Bạn đang dùng v%1$@. v%2$@ đã có sẵn. Lỗi bạn đang gặp có thể đã được sửa — vui lòng cập nhật trước và kiểm tra lại trước khi báo cáo.";
 "Your browser will open a prefilled GitHub issue." = "Trình duyệt của bạn sẽ mở một issue GitHub đã điền sẵn.";
-"Your report is too long for a link, so it will be cut off there. Nothing is sent until you press Submit on GitHub. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Báo cáo của bạn quá dài so với một liên kết nên sẽ bị cắt bớt trong liên kết. Sẽ không có gì được gửi cho đến khi bạn nhấn “Submit” trên GitHub. Toàn bộ báo cáo và hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán phần bạn cần vào issue nếu bạn thấy thoải mái khi chia sẻ.";
+"Your draft goes to GitHub when the page opens, and is published only when you submit it there. A debug profile (versions, settings, hardware) will be copied to your clipboard. Paste it into the issue if you’re comfortable sharing it." = "Bản nháp của bạn được gửi đến GitHub khi trang mở ra và chỉ được đăng khi bạn gửi nó tại đó. Hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán nó vào issue nếu bạn thấy thoải mái khi chia sẻ.";
+"Your report is too long for a link, so it will be cut off there. Your draft goes to GitHub when the page opens, and is published only when you submit it there. Your full report and a debug profile (versions, settings, hardware) will be copied to your clipboard. Paste what you need into the issue if you’re comfortable sharing it." = "Báo cáo của bạn quá dài so với một liên kết nên sẽ bị cắt bớt trong liên kết. Bản nháp của bạn được gửi đến GitHub khi trang mở ra và chỉ được đăng khi bạn gửi nó tại đó. Toàn bộ báo cáo và hồ sơ gỡ lỗi (phiên bản, cài đặt, phần cứng) sẽ được sao chép vào bộ nhớ tạm. Hãy dán phần bạn cần vào issue nếu bạn thấy thoải mái khi chia sẻ.";
 "Your settings reset every time Kycle restarts." = "Cài đặt của bạn bị đặt lại mỗi khi Kycle khởi động lại.";
