@@ -1,6 +1,6 @@
 # Releasing Kycle
 
-Releases are built on the maintainer's Mac by `scripts/release.sh`. The script builds, signs, notarizes, packages and checks a release. It does not publish, tag, push or upload anything; you do that afterwards with the `gh` command it prints.
+Releases are built on the maintainer's Mac by `scripts/release.sh`. The script builds, signs, notarizes, packages and checks a release. It does not publish, tag or push anything, or upload anything to GitHub: you do that afterwards with the `gh` command it prints. When a notary profile is set, it does submit a zip of the app to Apple's notary service.
 
 ## Prerequisites (one-time)
 
@@ -13,7 +13,7 @@ Releases are built on the maintainer's Mac by `scripts/release.sh`. The script b
   CODE_SIGN_IDENTITY = Developer ID Application: <Your Name> (<TEAMID>)
   ```
 
-  Keep this identity the same from one release to the next. macOS ties Accessibility and Screen Recording grants to the signature, and Sparkle lets an update change either the Developer ID or the EdDSA key below, [never both at once](https://sparkle-project.org/documentation/#rotating-signing-keys).
+  Keep this identity the same from one release to the next. macOS ties Accessibility and Screen Recording grants to the signature, and Sparkle's guidance is to change either the Developer ID or the EdDSA key below in one update, [never both at once](https://sparkle-project.org/documentation/#rotating-signing-keys).
 - **A notarytool keychain profile**, so the script can notarize without handling your Apple credentials itself. Create it once, using an [app-specific password](https://support.apple.com/102654) for your Apple Account:
 
   ```sh
@@ -23,7 +23,7 @@ Releases are built on the maintainer's Mac by `scripts/release.sh`. The script b
   It prompts for the password and stores it in your keychain under the profile name `kycle-notary` (any name works). An App Store Connect API key works too: `--key <AuthKey.p8> --key-id <id> --issuer <uuid>`.
 - **The Sparkle update-signing key** in your login keychain, under the account `kycle`. It was created with Sparkle's `generate_keys --account kycle`, and its public half is the `SUPublicEDKey` built into the app. `vendor/Sparkle/bin/sign_update --account kycle` reads it from there. The first time, macOS may ask you to allow Keychain access.
 
-  **Back up this private key**, offline and encrypted. Installed copies of Kycle accept an update only if it's signed with this key, or if it's signed with the same Developer ID as the installed copy (Sparkle's key rotation). Lose the key, and updating depends on that certificate alone; lose both, and existing installs can't be updated, so their users have to download a new version by hand. `generate_keys` (in the `bin/` folder of the [Sparkle release](https://github.com/sparkle-project/Sparkle/releases) matching `vendor/Sparkle/UPSTREAM`) exports it with `generate_keys --account kycle -x <file>` and imports it on another Mac with `-f <file>`. Delete the exported file once it's stored safely.
+  **Back up this private key**, offline and encrypted. Installed copies of Kycle accept an update only if its archive is signed with this key, or if the new app is signed with the same Developer ID as the installed copy and carries a new key that signs the archive (Sparkle's key rotation; the exact rule is under "How installed copies find the update"). If you lose the key, you can still update existing installs with a Developer ID Application certificate for the same Apple team and a new EdDSA key. If you also lose the ability to sign for that team, existing installs can't be updated, and their users have to download a new version by hand. `generate_keys` (in the `bin/` folder of the [Sparkle release](https://github.com/sparkle-project/Sparkle/releases) matching `vendor/Sparkle/UPSTREAM`) exports it with `generate_keys --account kycle -x <file>` and imports it on another Mac with `-f <file>`. Delete the exported file once it's stored safely.
 
 ## Versioning
 
@@ -44,7 +44,7 @@ Each release also has a build number, which users don't see. Kycle's preference 
 
 The script:
 
-1. checks the version, the tools, that the tree is clean, and that `config/local.xcconfig` sets nothing besides the signing identity (so the release depends only on committed build settings);
+1. checks the version, the tools, that the tree is clean, and that `config/local.xcconfig` sets nothing besides the signing identity and team, `CODE_SIGN_IDENTITY` and `DEVELOPMENT_TEAM` (so the release depends only on committed build settings);
 2. does a clean Release build with that version (log in `build/release/xcodebuild.log`);
 3. checks the version keys, that the app records the commit it was built from (`KycleSourceCommit` in its `Info.plist`), that the bundle identifier and `SUPublicEDKey` are the committed ones (so a stray override in `config/local.xcconfig` can't produce a release existing installs would reject), `codesign --verify --deep --strict`, and that every Mach-O in the app carries your team's signature, a secure timestamp and the hardened runtime;
 4. if a notary profile is set: zips the app (a throwaway file, because Apple's notary service doesn't accept tar archives), submits that zip, waits, staples the ticket to the app and checks it with Gatekeeper;
@@ -74,15 +74,15 @@ gh release create v1.0.0 --repo amanthanvi/kycle --target <commit> --title "Kycl
   build/release/v1.0.0/Kycle-1.0.0.tar.xz build/release/v1.0.0/appcast.xml
 ```
 
-That creates the `v1.0.0` tag on GitHub and uploads both files. Publish it as a normal release, not a draft or pre-release, so it becomes the "latest" one. You can edit the notes on GitHub afterwards, and add the release to `changelog.md`.
+That creates the `v1.0.0` tag on GitHub and uploads both files. Publish it as a normal release, not a draft or pre-release, so it becomes the "latest" one. You can edit the notes on GitHub afterwards. Add each Kycle release to the top of `changelog.md` with a link to its GitHub release notes.
 
 ## How installed copies find the update
 
-The app's feed URL is `https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml`, and GitHub redirects it to the `appcast.xml` attached to the latest release. Sparkle then:
+The app's feed URL is `https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml`. GitHub redirects the request to the latest release's `appcast.xml` on its release asset host. Sparkle then:
 
 1. compares the item's `sparkle:version` with the installed `CFBundleVersion`, and skips the update if the Mac's macOS is older than `sparkle:minimumSystemVersion`;
 2. downloads the archive from the enclosure URL, which points at that same release;
-3. checks the archive's EdDSA signature against the `SUPublicEDKey` built into the installed copy, and the new app's Apple code signature against the installed copy's.
+3. unpacks the archive. The new app must be code-signed and must carry an update signing key (`SUPublicEDKey` in Kycle's releases; Sparkle would also accept the older DSA kind). Sparkle then installs it only if the archive's EdDSA signature verifies with the `SUPublicEDKey` built into the installed copy, or if the new app meets the installed copy's code-signing requirement (the same Developer ID and bundle identifier) and the archive verifies with the new app's `SUPublicEDKey`.
 
 So each release must upload its own `appcast.xml`, and the archive name and tag must match what the appcast says. The script makes sure of both.
 
