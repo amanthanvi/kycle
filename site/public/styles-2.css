@@ -167,6 +167,18 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   @media (prefers-color-scheme: dark) { .top { background-color: color-mix(in srgb, var(--paper) 84%, transparent); } }
 }
 .top.is-stuck { border-bottom-color: var(--rule); }
+/* Where the header would take more than about a third of the window's height (a short window with enlarged text,
+   or a very short one), it scrolls away with the page instead of sticking, and a section reached from a link lands
+   near the top. A third is its one row (3.75rem) under 11.25em of height, its two rows (6.75rem, the widths above)
+   under 20.25em, its three rows (9.5rem) under 28.5em; in em, so the reader's text size counts. */
+@media (max-height: 11.25em),
+  (max-width: 600px) and (max-width: 18em) and (max-height: 20.25em),
+  (min-width: 601px) and (max-width: 860px) and (max-width: 27em) and (max-height: 20.25em),
+  (min-width: 861px) and (max-width: 43.5em) and (max-height: 20.25em),
+  (min-width: 861px) and (max-width: 33em) and (max-height: 28.5em) {
+  html { scroll-padding-top: 1rem; }
+  .top { position: relative; }
+}
 /* One row at normal text sizes; with enlarged text the links and the button wrap instead of running off. */
 /* The padding and the row gap only show where enlarged text wraps the header; one row stays 3.75rem tall. */
 .top-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); min-height: 3.75rem; padding-block: 0.35rem; }

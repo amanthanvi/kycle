@@ -10,9 +10,12 @@
   onScroll();
   // A section reached from a link lands clear of the sticky header however tall enlarged text makes it (two rows
   // at 200% text), and no further down than that; the stylesheet's value is its estimate for a page without this.
-  const clearOfHeader = () => { root.style.scrollPaddingTop = `max(5rem, ${Math.round(header.getBoundingClientRect().height) + 19}px)`; };
+  // Where the stylesheet stops the header sticking (a short window), its own small offset stands.
+  const sticks = () => getComputedStyle(header).position === "sticky";
+  const clearOfHeader = () => { root.style.scrollPaddingTop = sticks() ? `max(5rem, ${Math.round(header.getBoundingClientRect().height) + 19}px)` : ""; };
   clearOfHeader();
   if (typeof ResizeObserver === "function") new ResizeObserver(clearOfHeader).observe(header);
+  addEventListener("resize", clearOfHeader); // a change of height can start or stop it sticking
 
   // A keycap for the status line, built the way the page writes them.
   const cap = (symbol, name) => {
@@ -280,7 +283,7 @@
     // Focus handed back on closing lands where the sticky header can't cover it, scrolling only as far as needed.
     const keepClear = (el) => {
       const r = el.getBoundingClientRect();
-      const top = header.getBoundingClientRect().bottom + 8, bottom = innerHeight - 8;
+      const top = Math.max(0, header.getBoundingClientRect().bottom) + 8, bottom = innerHeight - 8; // a header that scrolled away covers nothing
       const by = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;
       if (by) scrollBy({ top: by });
     };

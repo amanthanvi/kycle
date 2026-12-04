@@ -238,7 +238,10 @@ name and a link that ends a line move to the next line whole, Install's step num
 14.5em, and only the file name, where no line can hold it (a phone under about 405px at 200%), breaks, at its hyphen. "Hold ⌥" and "press ⇥" never break; "to see your open windows" may. A header that
 enlarged text wraps gets room above, between and below its rows, and a section reached from a link lands clear
 of it at whatever height it has: with the script, by its measured height; without, by em media queries for
-where the header takes two rows (6.75rem) or three (9.5rem).
+where the header takes two rows (6.75rem) or three (9.5rem). Where the header would take more than about a third
+of the window's height (a short window with enlarged text: three times one row, two rows or three rows, again in em
+media queries, so it holds without the script), it scrolls away with the page instead of sticking, and a section
+reached from a link lands 1rem from the top.
 Clicks on the page's own section links scroll smoothly (motion allowed); arriving at an address that names
 a section jumps straight there.
 
