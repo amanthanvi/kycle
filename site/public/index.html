@@ -248,42 +248,32 @@
 
   <section class="section" id="shortcuts" aria-labelledby="keys-title">
     <div class="wrap" id="keys">
-      <h2 id="keys-title" class="h2">Everything happens while you hold <kbd class="key key-l"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></h2>
-      <p class="lead">These are the defaults. In Settings you can change them and set up as many as nine shortcut sets, each with its own keys and its own windows.<span class="kbd-only"> Press a key on this page and its row lights up.</span></p>
-      <div class="card" role="group" aria-label="Default shortcuts">
+      <h2 id="keys-title" class="h2">Default shortcuts</h2>
+      <p class="lead">Change them in&nbsp;Settings.</p>
+      <div class="card" role="group" aria-labelledby="keys-title">
         <dl class="keys-col">
-          <div class="krow" data-keys="AltTab"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd></dt><dd>Open the switcher, then select the next window</dd></div>
-          <div class="krow" data-keys="Backquote"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key">`</kbd></dt><dd>The same, for the windows of the app you’re in</dd></div>
+          <div class="krow" data-keys="AltTab"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd></dt><dd>Select the next window</dd></div>
+          <div class="krow" data-keys="Backquote"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key">`</kbd></dt><dd>Switch between the current app’s windows</dd></div>
           <div class="krow" data-keys="Shift"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-shift"/></svg><span class="sr-only">Shift</span></kbd></dt><dd>Select the previous window</dd></div>
           <div class="krow" data-keys="ArrowLeft ArrowRight ArrowUp ArrowDown"><dt><span class="arrows" role="img" aria-label="Arrow keys"><kbd class="key key-arrow"><svg><use href="#k-left"/></svg></kbd><span class="arrows-v"><kbd class="key key-arrow"><svg><use href="#k-up"/></svg></kbd><kbd class="key key-arrow"><svg><use href="#k-down"/></svg></kbd></span><kbd class="key key-arrow"><svg><use href="#k-right"/></svg></kbd></span></dt><dd>Move the selection in any direction</dd></div>
-          <div class="krow" data-keys="AltUp Enter"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-return"/></svg><span class="sr-only">Return</span></kbd></dt><dd>Bring the selected window to the front; letting go of <kbd class="key key-in"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd> does the same</dd></div>
-          <div class="krow" data-keys="Escape"><dt><kbd class="key key-word">esc</kbd></dt><dd>Close the switcher and stay where you were</dd></div>
+          <div class="krow" data-keys="AltUp Enter"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-return"/></svg><span class="sr-only">Return</span></kbd></dt><dd>Switch to the selected window</dd></div>
+          <div class="krow" data-keys="Escape"><dt><kbd class="key key-word">esc</kbd></dt><dd>Close without switching</dd></div>
         </dl>
         <dl class="keys-col keys-col-letters">
-          <div class="krow" data-keys="KeyS"><dt><kbd class="key">S</kbd></dt><dd>Search titles and app names; let go <span class="nw">of <kbd class="key key-in"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></span> to type</dd></div>
+          <div class="krow" data-keys="KeyS"><dt><kbd class="key">S</kbd></dt><dd>Search window titles and app names</dd></div>
           <div class="krow" data-keys="KeyW"><dt><kbd class="key">W</kbd></dt><dd>Close the selected window</dd></div>
-          <div class="krow" data-keys="KeyM"><dt><kbd class="key">M</kbd></dt><dd>Minimize it, or bring it back</dd></div>
-          <div class="krow" data-keys="KeyF"><dt><kbd class="key">F</kbd></dt><dd>Make it full screen, or leave full screen</dd></div>
-          <div class="krow" data-keys="KeyH"><dt><kbd class="key">H</kbd></dt><dd>Hide its app, or show it again</dd></div>
-          <div class="krow" data-keys="KeyQ"><dt><kbd class="key">Q</kbd></dt><dd>Quit its app</dd></div>
+          <div class="krow" data-keys="KeyM"><dt><kbd class="key">M</kbd></dt><dd>Minimize or restore the window</dd></div>
+          <div class="krow" data-keys="KeyF"><dt><kbd class="key">F</kbd></dt><dd>Enter or leave full screen</dd></div>
+          <div class="krow" data-keys="KeyH"><dt><kbd class="key">H</kbd></dt><dd>Hide or show the window’s app</dd></div>
+          <div class="krow" data-keys="KeyQ"><dt><kbd class="key">Q</kbd></dt><dd>Quit the window’s app</dd></div>
         </dl>
       </div>
-      <p class="card-note">The second shortcut uses the key above <kbd class="key key-in"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd>: <kbd class="key key-in">`</kbd> on a US keyboard, and whatever sits there on yours.</p>
+      <p class="card-note"><kbd class="key key-in">`</kbd> is the key above <kbd class="key key-in"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd>, on any keyboard&nbsp;layout.</p>
       <div class="filters" id="filters">
         <div>
           <h3 class="h3" id="filters-title">Each shortcut can show different windows</h3>
-          <p class="body-2">Give one shortcut every app on every screen, and another only the app you’re in on this Space. Each shortcut set chooses its own:</p>
+          <p class="body-2">Filter them by app, Space and screen, and choose how minimized, hidden and full-screen windows appear. <a class="nw" href="https://github.com/amanthanvi/kycle#what-it-does">What else you can change</a></p>
         </div>
-        <dl class="filter-list">
-          <div><dt>Apps</dt><dd>All apps, the active app, every other app, only the windows under the pointer, or every window of the app under the pointer</dd></div>
-          <div><dt>Spaces</dt><dd>All Spaces, visible Spaces or the others</dd></div>
-          <div><dt>Screens</dt><dd>All screens, or the screen showing Kycle</dd></div>
-          <div><dt>Minimized and hidden windows, and apps with no windows</dt><dd>Shown, shown at the end or left out</dd></div>
-          <div><dt>Full-screen windows</dt><dd>Shown or left out</dd></div>
-          <div><dt>Order</dt><dd>Most recently used, most recently opened, alphabetical or by Space</dd></div>
-          <div><dt>When you let go</dt><dd>Bring the window to the front, keep the switcher open or start a search</dd></div>
-        </dl>
-        <p class="aside">You can also move with the mouse, the trackpad or vim-style keys, and drop a file onto a thumbnail to open it in that window’s app. Settings has per-app exceptions too: leave an app’s windows out, or turn Kycle’s shortcuts off while you work in that app.</p>
       </div>
     </div>
   </section>

@@ -150,7 +150,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .key + .key { margin-left: 0.18em; }
 .key svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .key.is-down { transform: translateY(1px); border-bottom-width: 1px; background: var(--paper-2); border-color: var(--spot); color: var(--spot-ink); transition-duration: 0ms; }
-.key-l { font-size: 0.7em; vertical-align: 0.12em; }
 .key-xl { font-size: 0.68em; min-width: 1.46em; height: 1.36em; padding: 0 0.3em; border-radius: 0.22em; border-bottom-width: 0.07em; vertical-align: 0.07em; box-shadow: 0 0.04em 0.1em var(--key-shadow); }
 .key-xl svg { stroke-width: 2.2; width: 0.92em; height: 0.92em; }
 .key-xl.is-down { transform: translateY(0.05em); border-bottom-width: 1px; }
@@ -285,7 +284,7 @@ html:not(.js) .plate .stage { opacity: 0; visibility: hidden; }
 html:not(.js) .plate .dwin .wt { visibility: hidden; } /* nothing has worked out which titles the switcher covers */
 html:not(.js) .demo-bar { visibility: hidden; overflow: hidden; }
 html:not(.js):has(body > footer) .plate .stage { animation: still-in 200ms ease-out 1.5s forwards; }
-html:not(.js):has(body > footer) .caption-text > .js-only, html:not(.js):has(body > footer) .kbd-only { animation: still-out 0s 1.5s forwards; }
+html:not(.js):has(body > footer) .caption-text > .js-only { animation: still-out 0s 1.5s forwards; }
 html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-in 0s 1.5s forwards; }
 @media (max-width: 960px) {
   html:not(.js):has(body > footer) .caption { animation: still-up 0s 1.5s forwards; }
@@ -293,7 +292,7 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 }
 @supports not selector(:has(*)) {
   html:not(.js) .plate .stage { animation: still-in 200ms ease-out 4s forwards; }
-  html:not(.js) .caption-text > .js-only, html:not(.js) .kbd-only { animation: still-out 0s 4s forwards; }
+  html:not(.js) .caption-text > .js-only { animation: still-out 0s 4s forwards; }
   html:not(.js) .caption-text > .nojs-only { animation: still-in 0s 4s forwards; }
   @media (max-width: 960px) {
     html:not(.js) .caption { animation: still-up 0s 4s forwards; }
@@ -654,7 +653,6 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .section-follow { border-top: 0; padding-top: 0; }
 .hero + .section { margin-top: var(--section); }
 .h2 { font-size: clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
-.h2 .key { font-size: 0.66em; }
 .h2-line { display: block; }
 /* Text for pages with or without the script; nojs-2.css swaps them, and so does the still the demo falls back to. */
 .nojs-only { display: none; }
@@ -662,7 +660,6 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .lead { margin-top: var(--s4); max-width: 37rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink); }
 .lead .key { font-size: 0.74em; }
 .body-2 { margin-top: var(--s4); max-width: 35rem; color: var(--ink-2); }
-.aside { margin-top: var(--s5); max-width: 32rem; font-size: 0.9375rem; color: var(--ink-2); }
 @media (min-width: 1040px) {
   .head-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s7); align-items: start; }
   .head-split .lead { margin-top: 0; }
@@ -828,17 +825,8 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
     .keys-col-letters .krow dd { font-size: 0.9375rem; line-height: inherit; padding-top: 0; }
   }
 }
-.filters { margin-top: clamp(2.5rem, 5vw, 3.5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s4) var(--s7); align-items: start; }
-.filters .body-2 { margin-top: var(--s3); }
-.filter-list { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s6); }
-.filter-list > div { padding: 0.8rem 0 0.9rem; border-top: 1px solid var(--rule); }
-.filter-list dt { font-weight: 600; }
-.filter-list dd { margin: 0.15rem 0 0; color: var(--ink-2); font-size: 0.9375rem; }
-@media (max-width: 900px) { .filters { grid-template-columns: 1fr; } }
-/* Side by side, the note goes under the intro and the list takes both rows, so no corner is left empty. */
-.filters > .aside { margin-top: var(--s2); }
-@media screen and (min-width: 901px) { .filters { grid-template-rows: auto 1fr; } .filters .filter-list { grid-column: 2; grid-row: 1 / span 2; } .filters > .aside { grid-column: 1; grid-row: 2; margin-top: var(--s4); padding-top: var(--s5); border-top: 1px solid var(--rule); } }
-@media (max-width: 560px) { .filter-list { grid-template-columns: 1fr; } }
+.filters { margin-top: clamp(2.5rem, 5vw, 3.5rem); }
+.filters .body-2 { margin-top: var(--s2); }
 
 /* Speed */
 /* The conditions sit under the figures they qualify, at every width. */
@@ -890,9 +878,8 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .foot-legal p { max-width: 40rem; }
 @media (max-width: 640px) { .foot-grid { grid-template-columns: 1fr; } .foot-links { gap: 0 var(--s5); } }
 
-/* Touch screens: the demo and the card speak to fingers, and nothing tells them to press keys. */
+/* Touch screens: the demo and the card speak to fingers. */
 @media (hover: none) and (pointer: coarse) {
-  .kbd-only { display: none; }
   /* Links inside sentences get a 44px tall tap area without moving the lines (1.1em is Archivo's content height). */
   p a, dd a, .caption-keys a { padding-block: max(0.8rem, calc(22px - 0.55em)); }
   .seg button { min-height: 2.75rem; }
@@ -943,13 +930,13 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
   @page { margin: 12mm 14mm; }
   :root { --paper: #fff; --paper-2: #f4f1f9; --ink: #000; --ink-2: #3d3548; --rule: #d9d2e4; --rule-2: #b9afc9; --key-face: #fff; --key-edge: #9d93ae; --spot-ink: #4b1fb0; }
   body { background: #fff; color: #000; font-size: 10.5pt; }
-  .skip, .top, .hero, .section:not(#shortcuts), .coda, .kbd-only, .foot-links, .foot-id { display: none !important; }
+  .skip, .top, .hero, .section:not(#shortcuts), .coda, .foot-links, .foot-id { display: none !important; }
   #shortcuts { border: 0; padding: 0; }
   #shortcuts .wrap { max-width: none; padding: 0; }
-  #shortcuts::before { content: "Kycle  ·  kycle.app"; display: block; margin-bottom: 6mm; font-weight: 700; font-stretch: 112%; font-size: 12pt; }
+  #shortcuts::before { content: "kycle.app"; display: block; margin-bottom: 6mm; font-weight: 700; font-stretch: 112%; font-size: 12pt; }
   .h2 { font-size: 20pt; max-width: none; }
   .lead { font-size: 11pt; max-width: none; }
-  .card, .filter-list > div, .krow { break-inside: avoid; }
+  .card, .krow { break-inside: avoid; }
   /* A slightly heavier outer rule (borders print in whole pixels, a shadow does not), so each edge prints as a
      firm line on Letter and A4 alike. */
   .card { margin-top: 4mm; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); box-shadow: 0 0 0 0.5px var(--rule-2); }
@@ -958,13 +945,8 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
   .krow dd { font-size: 9.5pt; }
   .krow.is-lit { background: none; }
   .key { box-shadow: none; }
-  .filters { margin-top: 5mm; grid-template-columns: 1fr; gap: 2mm; }
+  .filters { margin-top: 5mm; }
   .filters .body-2 { margin-top: 1mm; }
-  /* Seven entries: columns balanced by height end level, where a three-column grid left the last alone on a row. */
-  .filter-list { display: block; columns: 3; column-gap: 5mm; }
-  .filter-list > div { padding: 2mm 0; }
-  .filter-list dd { font-size: 9.5pt; }
-  .aside { font-size: 9.5pt; }
   a { text-decoration: none; }
   .foot { border: 0; padding: 6mm 0 0; font-size: 8.5pt; }
   .foot-grid { display: block; }
