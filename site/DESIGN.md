@@ -373,7 +373,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   marked by its border, so focus adds an outline set apart from it, and on touch screens the labelled accent
   buttons keep their 44px.
 - The line across the top of the plate (at least 60px high; 72px on touch screens, 58px on phones; it grows
-  with enlarged text, and the stage moves down with it) reports what happened ("…is in front.") on the left
+  with enlarged text, and the stage moves down with it) reports a switch the visitor made ("…is in front.") on the left, and is empty at rest before one (the window
+  in front shows itself, so the line would only label the picture; the empty band reads as the menu bar it stands for),
   and, while the switcher is closed, a capsule at its right end invites a try: the ⌥ and ⇥ keycaps and
   "Try it", or "Tap to open the switcher" on touch screens. Up there it never covers a window and is on
   the first screen wherever the plate's top is; the status text keeps clear of it. On phones (plates up
@@ -400,8 +401,8 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   600px wide), motion allowed, after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps
   at 0.8s and 1.5s, and letting go at 2.4s brings the chosen window to the front. Meanwhile the line
   describes rather than instructs ("⌥ is held. Each ⇥ selects the next window; letting go switches to
-  it."; on touch screens "On a Mac you hold ⌥, and each ⇥ selects the next window."). Before it, the line
-  names the window in front, not read out. It plays once, and not at all if the visitor has already used
+  it."; on touch screens "On a Mac you hold ⌥, and each ⇥ selects the next window."). Before and after it, the
+  line is empty. It plays once, and not at all if the visitor has already used
   the demo; any key, press or focus in the demo from the visitor stops it for good, as does a click
   anywhere in the 1.2s before it. Visibility is checked again as it starts, and if less than half the
   plate stays in view it stops where it is, without switching. With reduced motion or without JavaScript the switcher is shown open and

@@ -304,7 +304,9 @@
       order = [id, ...order.filter((x) => x !== id)];
       applyOrder();
       hide();
-      say(frontLine(titleOf(tile)), !quiet);
+      // Only a switch the visitor made is reported; the intro's own switch leaves the line empty, since the window in
+      // front shows itself.
+      say(quiet ? [] : frontLine(titleOf(tile)), !quiet);
     };
     const cancel = () => {
       hide();
@@ -523,9 +525,10 @@
     list.addEventListener("blur", () => { list.classList.remove("is-pointer"); refreshLine(); });
 
     // Until the desktop's pictures are in, the line says so; then, unless the visitor has already changed it, it
-    // says what the resting desktop shows (not read out): the window in front, or how to use the open switcher.
+    // says how to use the switcher if it is open, and nothing while it is closed (the window in front shows itself,
+    // and the line would only label the picture).
     const LOADING = "Loading the demo…";
-    const restLine = () => (state === "open" ? openLine() : frontLine(titleOf(tiles.find((t) => t.dataset.win === order[0]))));
+    const restLine = () => (state === "open" ? openLine() : []);
     if (late) {
       introDone = true;
       plate.classList.add("is-chosen", "has-desk"); // the still's desktop stays drawn, pictures or not
