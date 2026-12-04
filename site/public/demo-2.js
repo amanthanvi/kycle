@@ -56,23 +56,33 @@
     const on = touch.matches && canShare;
     gets.forEach((g) => {
       g.querySelector("[data-share]").hidden = !on;
-      if (!on) g.querySelector("[data-share-status]").textContent = "";
+      if (!on) { const st = g.querySelector("[data-share-status]"); st.textContent = ""; st.classList.remove("is-shown"); }
     });
   };
   gets.forEach((g) => {
     const share = g.querySelector("[data-share]");
     const status = g.querySelector("[data-share-status]");
-    // The line covers the notes under the buttons while it has words, so it clears after a while and the notes
-    // (and the release-notes link among them) come back.
+    // For eight seconds the button's label says how it went (as wide as its others at most, so nothing moves) and
+    // screen readers hear the whole sentence from the status line, which shows on screen only when nothing was
+    // copied: then it says where to go instead, over the notes under the buttons.
+    const done = share.querySelector(".share-done");
     let clearing = 0;
-    const tell = (words) => {
-      status.textContent = words;
+    const reset = () => { share.classList.remove("is-done"); done.textContent = ""; status.textContent = ""; status.classList.remove("is-shown"); };
+    const tell = (label, said, shown = "") => {
+      reset();
+      done.textContent = label;
+      share.classList.add("is-done");
+      const quiet = document.createElement("span");
+      quiet.className = "sr-only";
+      quiet.textContent = said + (shown ? " " : "");
+      status.append(quiet, shown);
+      status.classList.toggle("is-shown", !!shown);
       clearTimeout(clearing);
-      clearing = setTimeout(() => { status.textContent = ""; }, 8000);
+      clearing = setTimeout(reset, 8000);
     };
     share.addEventListener("click", async () => {
       clearTimeout(clearing);
-      status.textContent = "";
+      reset();
       let shareFailed = false;
       if (hasSheet) {
         try {
@@ -85,9 +95,11 @@
       }
       try {
         await navigator.clipboard.writeText(shareUrl);
-        tell((shareFailed ? "Sharing failed. The link is copied." : "Link copied.") + " Send it to your Mac.");
+        if (shareFailed) tell("Link copied instead", "Sharing failed. The link is copied. Send it to your Mac.");
+        else tell("Link copied", "Link copied. Send it to your Mac.");
       } catch (e) {
-        tell((hasSheet ? "Couldn’t send it." : "Couldn’t copy it.") + " On your Mac, go to kycle.app.");
+        if (hasSheet) tell("Couldn’t send the link", "Couldn’t send the link.", "On your Mac, go to kycle.app.");
+        else tell("Couldn’t copy the link", "Couldn’t copy the link.", "On your Mac, go to kycle.app.");
       }
     });
   });

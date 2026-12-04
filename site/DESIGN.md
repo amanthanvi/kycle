@@ -274,10 +274,12 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   where the browser has a clipboard but no share sheet; the button holds both labels, so its width is the same
   either way), and every Download is the quiet button after it (in that order in the markup too), the
   header's as well (44px tall there). It opens the share sheet; if sharing fails for any reason but the
-  visitor closing it, it copies the link, and a status line says what happened ("Link copied. Send it to your
-  Mac."). The line takes the place of the notes under the buttons and covers them while it has words, so a tap
-  moves nothing (only the closing block, the last on the page, can grow by a line); it clears after eight
-  seconds, so the notes and the release-notes link among them come back. Before each
+  visitor closing it, it copies the link. For eight seconds the button's own label says how it went ("Link copied",
+  "Link copied instead", "Couldn't copy the link", "Couldn't send the link"), a third label in the same place, never
+  wider than "Copy link for your Mac", so the button keeps its size; screen readers hear the whole sentence from a
+  status line ("Link copied. Send it to your Mac."). The notes under the buttons, with Release notes, stay in
+  place, except when nothing was copied: then the line shows "On your Mac, go to kycle.app." over them for
+  those eight seconds, one line in the same place, so nothing on the page moves. Before each
   Download (the hero's, Install's and the closing one) that action has a place of its own, first and as wide
   as the button's longer label (full width on phones), kept in every state, so nothing on the page moves as
   it loads: the button once the script has run and the browser can share or copy; before that, without the

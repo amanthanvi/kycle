@@ -219,6 +219,10 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .share-label > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 0.55rem; }
 .share-copy, .btn-share.is-copy .share-send { visibility: hidden; }
 .btn-share.is-copy .share-copy { visibility: inherit; }
+/* For eight seconds after a tap the button says how it went, in a third label that is never wider than "Copy link
+   for your Mac" ("Link copied", "Link copied instead", "Couldn't copy the link", "Couldn't send the link"). */
+.share-done, .btn-share.is-done .share-send, .btn-share.is-done .share-copy { visibility: hidden; }
+.btn-share.is-done .share-done { visibility: inherit; }
 
 /* Hero */
 /* The hero's lines are short, and the room they leave is given to space around them: the plate stays where it
@@ -240,13 +244,13 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
    (beside a touch screen's two buttons at 1024px, say), they wrap there rather than dropping below the buttons. */
 .get > .get-notes { flex: 1 1 22rem; }
 .meta-list .file { color: var(--ink); }
-/* The line that says how "Send to your Mac" went shares one place with the notes under the buttons and covers
-   them while it has words, so a tap moves nothing on the page. Empty, it stays in the accessibility tree, so
-   screen readers read it out when it fills. */
+/* The line that says how "Send to your Mac" went shares one place with the notes under the buttons. Screen readers
+   hear the whole of it; on screen the button's own label says how it went, and only when nothing was copied does the
+   line show, saying where to go instead, over the notes for eight seconds, so a tap moves nothing on the page. */
 .get-notes { display: grid; }
 .get-notes > * { grid-area: 1 / 1; }
 .share-status { max-width: 32rem; margin: 0; font-size: 0.875rem; color: var(--ink); }
-.share-status:not(:empty) + * { visibility: hidden; }
+.share-status.is-shown + * { visibility: hidden; }
 .install-get .get-notes { margin-top: var(--s4); }
 .meta { margin: 0; font-size: 0.875rem; color: var(--ink-2); max-width: 32rem; }
 
