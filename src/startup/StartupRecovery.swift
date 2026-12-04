@@ -1,11 +1,33 @@
 import Cocoa
 
+/// A required tap's creation parameters, kept so the recovery window's check can try the same kind again.
+struct InputTap {
+    let control: String
+    let location: CGEventTapLocation
+    let options: CGEventTapOptions
+    let mask: CGEventMask
+
+    func create(_ callback: @escaping CGEventTapCallBack) -> CFMachPort? {
+        #if DEBUG
+        guard !StartupRecovery.shouldFail(control) else { return nil }
+        #endif
+        return CGEvent.tapCreate(tap: location, place: .headInsertEventTap, options: options,
+            eventsOfInterest: mask, callback: callback, userInfo: nil)
+    }
+}
+
 /// Main-thread coordinator: failure suspends startup; only a fresh process retries initialization.
 enum StartupRecovery {
     private static var policy = StartupRecoveryPolicy()
     private static var window: StartupRecoveryWindow?
     private(set) static var failureCount = 0
     private(set) static var retryDelay: TimeInterval?
+    /// The first required tap this process could not create. Set on the main thread, where startup creates them.
+    static var failedTap: InputTap?
+    private static var canResume = false
+    private static var checks = 0
+    private static let checkQueue = DispatchQueue(label: "StartupRecovery.check", qos: .utility)
+    private static let passThrough: CGEventTapCallBack = { _, _, event, _ in Unmanaged.passUnretained(event) }
     static var isRecovering: Bool { policy.failed }
     static var directory: URL {
         let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -33,12 +55,14 @@ enum StartupRecovery {
             let record = try store.recordFailure()
             failureCount = record.failures
             retryDelay = record.retryDelay
+            canResume = record.canResume
         } catch {
             Logger.error { "Cannot persist recovery budget: \(error)" }
             retryDelay = nil
+            canResume = false
         }
-        guard let delay = retryDelay else { DispatchQueue.main.async { showWindow() }; return }
-        Logger.warning { "Input recovery attempt \(failureCount)/3; restart in \(delay)s" }
+        guard let delay = retryDelay else { DispatchQueue.main.async { waitInWindow() }; return }
+        Logger.warning { "Input recovery attempt \(failureCount)/\(StartupRecoveryRecord.maxFailures); restart in \(delay)s" }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard !App.isTerminating else { return }
             App.restart()
@@ -73,6 +97,46 @@ enum StartupRecovery {
         window?.center()
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private static func waitInWindow() {
+        showWindow()
+        if canResume { scheduleCheck() }
+    }
+
+    /// Nothing notifies when WindowServer would accept a tap again, so the window polls, one check at a time.
+    private static func scheduleCheck() {
+        let tap = failedTap
+        DispatchQueue.main.asyncAfter(deadline: .now() + StartupRecoveryPolicy.checkDelay(after: checks)) {
+            guard !App.isTerminating else { return }
+            checks += 1
+            checkQueue.async {
+                let works = inputWorks(tap)
+                DispatchQueue.main.async { works ? resume() : scheduleCheck() }
+            }
+        }
+    }
+
+    /// Off the main thread: both reads are synchronous IPC (tccd, WindowServer), which a busy system can stall.
+    /// The tap is never added to a run loop, and is invalidated as soon as it exists.
+    private static func inputWorks(_ tap: InputTap?) -> Bool {
+        guard AccessibilityPermission.detect() == .granted else { return false }
+        guard let tap else { return true }
+        guard let port = tap.create(passThrough) else { return false }
+        CFMachPortInvalidate(port)
+        return true
+    }
+
+    private static func resume() {
+        guard !App.isTerminating else { return }
+        do {
+            guard try store.recordResume() else { return }
+            Logger.warning { "Input works again; restarting" }
+            window?.close()
+            App.restart()
+        } catch {
+            Logger.error { "Cannot persist automatic restart: \(error)" }
+        }
     }
 
     #if DEBUG

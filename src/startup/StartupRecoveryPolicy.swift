@@ -2,15 +2,29 @@ import Foundation
 import Darwin
 
 struct StartupRecoveryRecord: Codable, Equatable {
+    /// One delay per timed restart; the failure after the last one shows the window.
+    static let restartDelays: [TimeInterval] = [1, 3, 5, 10, 20, 30]
+    static let maxFailures = restartDelays.count + 1
+    static let maxResumes = 3
     var failures: Int
+    var resumes = 0
     var generation: UUID
 
     var retryDelay: TimeInterval? {
-        switch failures {
-        case 1: return 1
-        case 2: return 3
-        default: return nil
-        }
+        guard (1...Self.restartDelays.count).contains(failures) else { return nil }
+        return Self.restartDelays[failures - 1]
+    }
+
+    var canResume: Bool { resumes < Self.maxResumes }
+}
+
+extension StartupRecoveryRecord {
+    /// A record written before automatic resumes existed has no `resumes`, so it has used none.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        failures = try container.decode(Int.self, forKey: .failures)
+        resumes = try container.decodeIfPresent(Int.self, forKey: .resumes) ?? 0
+        generation = try container.decode(UUID.self, forKey: .generation)
     }
 }
 
@@ -25,9 +39,22 @@ final class StartupRecoveryStore {
     func recordFailure() throws -> StartupRecoveryRecord {
         try locked {
             let previous = try readUnlocked()
-            let record = StartupRecoveryRecord(failures: min(3, (previous?.failures ?? 0) + 1), generation: UUID())
-            try JSONEncoder().encode(record).write(to: recordURL, options: .atomic)
+            let failures = min(StartupRecoveryRecord.maxFailures, (previous?.failures ?? 0) + 1)
+            let record = StartupRecoveryRecord(failures: failures, resumes: previous?.resumes ?? 0, generation: UUID())
+            try write(record)
             return record
+        }
+    }
+
+    /// Spends one automatic resume of the episode, before the restart it allows. False when none is left, or when
+    /// there is no failure to resume from.
+    func recordResume() throws -> Bool {
+        try locked {
+            guard var record = try readUnlocked(), record.canResume else { return false }
+            record.resumes += 1
+            record.generation = UUID()
+            try write(record)
+            return true
         }
     }
 
@@ -47,10 +74,15 @@ final class StartupRecoveryStore {
         }
     }
 
+    private func write(_ record: StartupRecoveryRecord) throws {
+        try JSONEncoder().encode(record).write(to: recordURL, options: .atomic)
+    }
+
     private func readUnlocked() throws -> StartupRecoveryRecord? {
         guard FileManager.default.fileExists(atPath: recordURL.path) else { return nil }
         let record = try JSONDecoder().decode(StartupRecoveryRecord.self, from: Data(contentsOf: recordURL))
-        guard (1...3).contains(record.failures) else { throw CocoaError(.fileReadCorruptFile) }
+        guard (1...StartupRecoveryRecord.maxFailures).contains(record.failures),
+              (0...StartupRecoveryRecord.maxResumes).contains(record.resumes) else { throw CocoaError(.fileReadCorruptFile) }
         return record
     }
 
@@ -69,6 +101,9 @@ struct StartupRecoveryPolicy {
     static let stableInterval: TimeInterval = 60
     private(set) var failed = false
     private var readySince: TimeInterval?
+
+    /// While the window is up: every 5 s for its first two minutes, then once a minute.
+    static func checkDelay(after checks: Int) -> TimeInterval { checks < 24 ? 5 : 60 }
 
     mutating func beginFailure() -> Bool {
         guard !failed else { return false }

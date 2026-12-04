@@ -356,11 +356,12 @@ extension CGEvent {
 
     static func createInputTap(control: String, tap: CGEventTapLocation, options: CGEventTapOptions,
                                eventsOfInterest: CGEventMask, callback: @escaping CGEventTapCallBack) -> CFMachPort? {
-        #if DEBUG
-        guard !StartupRecovery.shouldFail(control) else { return nil }
-        #endif
-        return CGEvent.tapCreate(tap: tap, place: .headInsertEventTap, options: options,
-            eventsOfInterest: eventsOfInterest, callback: callback, userInfo: nil)
+        let inputTap = InputTap(control: control, location: tap, options: options, mask: eventsOfInterest)
+        guard let port = inputTap.create(callback) else {
+            if StartupRecovery.failedTap == nil { StartupRecovery.failedTap = inputTap }
+            return nil
+        }
+        return port
     }
 
     /// Mandatory input failures suspend startup and share the persisted recovery budget.

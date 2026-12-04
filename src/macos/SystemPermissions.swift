@@ -153,7 +153,7 @@ class AccessibilityPermission {
     // value, which then sticks until the next post (measured on macOS 27, in both directions). The private
     // `TCCAccessCheckAuditToken` asks tccd each time (~10ms) and is already correct when `com.apple.tcc.access.changed`
     // arrives. It's exported since at least macOS 10.11; we fall back to `AXIsProcessTrusted` if it's ever gone.
-    private static func detect() -> PermissionStatus {
+    static func detect() -> PermissionStatus {
         #if DEBUG
         if QaLifecycle.enabled { return QaLifecycle.permission(0) ? .granted : .notGranted }
         #endif
