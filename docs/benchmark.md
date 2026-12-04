@@ -27,14 +27,17 @@ code's, so 2.0 means the new code took half as long:
 | Time to first frame | `<style>-large`: default 100 ms delay, each summon also types a search | 1.5 | 1.3 | 1.4 |
 | Search keystroke to filtered frame | `<style>-large` | 3.3 | 2.0 | 5.8 |
 
-Each build had 40 warm summons per scenario (20 per run, 2 rounds), so each first-frame median is of 40
-samples and each search-keystroke median of 120 (three keystrokes per summon). With few windows there is
+Each build had 40 warm summons per scenario (20 per run, 2 rounds), so each first-frame median above is of
+40 samples and each search-keystroke median of 120 (three keystrokes per summon). With few windows there is
 little to speed up: with 10 synthetic windows (`thumbnails-small`) the first-frame and search-keystroke
 ratios were 1.0 and 1.2, and on the windows open on that Mac (`real-thumbnails`) they were 0.98 and 0.93,
-so the new code was slightly slower there. With 50 synthetic windows (`<style>-medium`) the first-frame
-ratio was 1.1 and the search-keystroke ratios 2.3 and 2.6.
-These are warm figures. The first time the switcher opens after launch gained less: 1.3 to 1.4 with no
-delay and no search, and 1.1 to 1.2 at the default delay.
+so the new code was slightly slower there. With 50 synthetic windows, which were run in Thumbnails and
+Titles only (`thumbnails-medium`, `titles-medium`), the first-frame ratio was 1.1 in both and the
+search-keystroke ratios were 2.3 and 2.6.
+These are warm figures. The first time the switcher opens after launch gained less, and each of those
+medians is of only two launches per build. With 200 synthetic windows it was 1.3 to 1.4 with no delay and no
+search, and 1.1 to 1.2 at the default delay; with 50 it was 1.2 and 1.1; with 10, and on the windows open
+on that Mac, it was 0.96 and 0.92, so the new code was slightly slower there.
 The machine was busy, so read the ratios rather than the absolute times.
 [Full results in PR #18](https://github.com/amanthanvi/kycle/pull/18) (its table rounds the Thumbnails
 first-frame figure, 5.45, up to 5.5).

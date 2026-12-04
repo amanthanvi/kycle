@@ -13,7 +13,7 @@ Releases are built on the maintainer's Mac by `scripts/release.sh`. The script b
   CODE_SIGN_IDENTITY = Developer ID Application: <Your Name> (<TEAMID>)
   ```
 
-  Keep this identity the same from one release to the next. macOS ties Accessibility and Screen Recording grants to the signature, and Sparkle lets an update change either the Developer ID or the EdDSA key below, [never both at once](https://sparkle-project.org/documentation/#rotating-signing-keys).
+  Keep this identity the same from one release to the next. macOS ties Accessibility and Screen Recording grants to the signature, and Sparkle's guidance is to change either the Developer ID or the EdDSA key below in one update, [never both at once](https://sparkle-project.org/documentation/#rotating-signing-keys).
 - **A notarytool keychain profile**, so the script can notarize without handling your Apple credentials itself. Create it once, using an [app-specific password](https://support.apple.com/102654) for your Apple Account:
 
   ```sh
@@ -23,7 +23,7 @@ Releases are built on the maintainer's Mac by `scripts/release.sh`. The script b
   It prompts for the password and stores it in your keychain under the profile name `kycle-notary` (any name works). An App Store Connect API key works too: `--key <AuthKey.p8> --key-id <id> --issuer <uuid>`.
 - **The Sparkle update-signing key** in your login keychain, under the account `kycle`. It was created with Sparkle's `generate_keys --account kycle`, and its public half is the `SUPublicEDKey` built into the app. `vendor/Sparkle/bin/sign_update --account kycle` reads it from there. The first time, macOS may ask you to allow Keychain access.
 
-  **Back up this private key**, offline and encrypted. Installed copies of Kycle accept an update only if it's signed with this key, or if it's signed with the same Developer ID as the installed copy (Sparkle's key rotation). Lose the key, and updating depends on that certificate alone; lose both, and existing installs can't be updated, so their users have to download a new version by hand. `generate_keys` (in the `bin/` folder of the [Sparkle release](https://github.com/sparkle-project/Sparkle/releases) matching `vendor/Sparkle/UPSTREAM`) exports it with `generate_keys --account kycle -x <file>` and imports it on another Mac with `-f <file>`. Delete the exported file once it's stored safely.
+  **Back up this private key**, offline and encrypted. Installed copies of Kycle accept an update only if its archive is signed with this key, or if the new app is signed with the same Developer ID as the installed copy and carries a new key that signs the archive (Sparkle's key rotation; the exact rule is under "How installed copies find the update"). Lose the key, and updating depends on that certificate and a new key; lose both, and existing installs can't be updated, so their users have to download a new version by hand. `generate_keys` (in the `bin/` folder of the [Sparkle release](https://github.com/sparkle-project/Sparkle/releases) matching `vendor/Sparkle/UPSTREAM`) exports it with `generate_keys --account kycle -x <file>` and imports it on another Mac with `-f <file>`. Delete the exported file once it's stored safely.
 
 ## Versioning
 
@@ -82,7 +82,7 @@ The app's feed URL is `https://github.com/amanthanvi/kycle/releases/latest/downl
 
 1. compares the item's `sparkle:version` with the installed `CFBundleVersion`, and skips the update if the Mac's macOS is older than `sparkle:minimumSystemVersion`;
 2. downloads the archive from the enclosure URL, which points at that same release;
-3. unpacks the archive. The new app must be code-signed and must have a `SUPublicEDKey`. Sparkle then installs it only if the archive's EdDSA signature verifies with the `SUPublicEDKey` built into the installed copy, or if the new app meets the installed copy's code-signing requirement (the same Developer ID and bundle identifier) and the archive verifies with the new app's `SUPublicEDKey`.
+3. unpacks the archive. The new app must be code-signed and must carry an update signing key (`SUPublicEDKey` in Kycle's releases; Sparkle would also accept the older DSA kind). Sparkle then installs it only if the archive's EdDSA signature verifies with the `SUPublicEDKey` built into the installed copy, or if the new app meets the installed copy's code-signing requirement (the same Developer ID and bundle identifier) and the archive verifies with the new app's `SUPublicEDKey`.
 
 So each release must upload its own `appcast.xml`, and the archive name and tag must match what the appcast says. The script makes sure of both.
 
