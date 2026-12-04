@@ -659,11 +659,13 @@ fi
 # the project. The checkout's path is looked for as cd gave it and with links resolved. The export and DerivedData
 # are allowed as named from either, and with links resolved, in case build/release is a link; each path is also
 # written with spaces escaped, as Xcode writes some paths. Each occurrence is read as the log wrote the path: to the
-# closing quote if a quote opened its word, else to the first whitespace that no backslash escapes. It passes only
-# if one of the allowed paths starts it, followed by the end of the path, or by more of it with no ".." segment.
-# Another folder whose name starts with the checkout's (any other character after it, or in an unquoted path, any
-# but : , ; ) and quotes, which end a path in a list or a diagnostic) is skipped. Anything else stops the run, as a
-# path that can't be told apart cheaply should. LC_ALL=C: bytes, whatever the locale.
+# quote that closes it if one is open where the path starts (its word read from the start, with backslash escapes
+# outside single quotes), else to the first whitespace that no backslash escapes. It passes only if one of the
+# allowed paths starts it, followed by the end of the path, or by more of it with no ".." segment, or, unquoted, by
+# : ; ) ] } or a quote that ends it, as in a list or a diagnostic. Another folder whose name starts with the
+# checkout's (any other character after it, or in an unquoted path, any but those, a comma and quotes) is skipped.
+# Anything else stops the run, as a path that can't be told apart cheaply should. LC_ALL=C: bytes, whatever the
+# locale.
 log_forms() { local path; for path; do printf '%s\n' "$path" "${path// /\\ }"; done | LC_ALL=C sort -u; }
 RESOLVED_EXPORT="$(cd "$EXPORT" && pwd -P)" || die "could not resolve the path of $EXPORT"
 resolved_derived_data="$(cd "$DERIVED_DATA" && pwd -P)" || die "could not resolve the path of $DERIVED_DATA"
@@ -671,21 +673,37 @@ log_roots="$(log_forms "$ROOT" "$(pwd -P)")"
 log_allowed="$(log_forms "$EXPORT" "$DERIVED_DATA" "$(pwd -P)/${EXPORT#"$ROOT"/}" "$(pwd -P)/${DERIVED_DATA#"$ROOT"/}" \
     "$RESOLVED_EXPORT" "$resolved_derived_data")"
 outside="$(LC_ALL=C LOG_ROOTS="$log_roots" LOG_ALLOWED="$log_allowed" awk '
-    # The quote that opened the word holding position p of s, if it is still open there, or "". Words end at
-    # whitespace that no backslash escapes.
-    function open_quote(s, p,   k, q) {
-        for (k = p - 1; k >= 1; k--) if (substr(s, k, 1) ~ /[[:space:]]/ && substr(s, k - 1, 1) != "\\") break
-        q = substr(s, k + 1, 1)
-        if (q != "\"" && q != "\047") return ""
-        return index(substr(s, k + 2, p - k - 2), q) ? "" : q
+    # The quote still open at position p of s, or "". The word holding p starts after whitespace that no backslash
+    # escapes (an even number of backslashes before it), and is read from there: outside single quotes, a backslash
+    # keeps the next character.
+    function open_quote(s, p,   k, b, q, c) {
+        for (k = p - 1; k >= 1; k--) {
+            if (substr(s, k, 1) !~ /[[:space:]]/) continue
+            for (b = k - 1; b >= 1 && substr(s, b, 1) == "\\"; b--) continue
+            if ((k - 1 - b) % 2 == 0) break
+        }
+        q = ""
+        for (k++; k < p; k++) {
+            c = substr(s, k, 1)
+            if (c == "\\" && q != "\047") k++
+            else if (q != "") { if (c == q) q = "" }
+            else if (c == "\"" || c == "\047") q = c
+        }
+        return q
     }
-    # The path at the start of s: to the quote q, or with none, to whitespace. A backslash keeps the next character.
+    # The path at the start of s: to the quote q, or with none, to whitespace. Outside single quotes, a backslash
+    # keeps the next character. If more of the word follows the closing quote, it is kept, quote and all, read as
+    # unquoted: -I"<path>"/../src goes on with the same path.
     function path_at(s, q,   n, k, c) {
         n = length(s)
         for (k = 1; k <= n; k++) {
             c = substr(s, k, 1)
-            if (c == "\\") k++
-            else if (q != "" ? c == q : c ~ /[[:space:]]/) return substr(s, 1, k - 1)
+            if (c == "\\" && q != "\047") k++
+            else if (q == "" && c ~ /[[:space:]]/) return substr(s, 1, k - 1)
+            else if (c == q) {
+                if (k == n || substr(s, k + 1, 1) ~ /[[:space:]]/) return substr(s, 1, k - 1)
+                q = ""
+            }
         }
         return s
     }
@@ -695,7 +713,7 @@ outside="$(LC_ALL=C LOG_ROOTS="$log_roots" LOG_ALLOWED="$log_allowed" awk '
         for (k = 1; k <= n; k++) {
             c = substr(s, k, 1)
             if (c == "\\") k++
-            else if (c ~ /["\047:,;)]/) return substr(s, 1, k - 1)
+            else if (c ~ /[]"\047:,;)}]/) return substr(s, 1, k - 1)
         }
         return s
     }
@@ -711,12 +729,15 @@ outside="$(LC_ALL=C LOG_ROOTS="$log_roots" LOG_ALLOWED="$log_allowed" awk '
                 # of the path is read after them.
                 after = path_at(substr($0, from), q)
                 c = substr(after, 1, 1)
-                if (c != "" && c != "/" && (q != "" || c !~ /[:,;)"\047]/)) continue
+                if (c != "" && c != "/" && c != q && (q != "" || c !~ /[]:,;)}"\047]/)) continue
                 ok = 0
                 for (a = 1; a <= nallowed && !ok; a++) {
                     if (index(substr($0, at), allowed[a]) != 1) continue
                     rest = path_at(substr($0, at + length(allowed[a])), q)
-                    ok = rest == "" || (rest ~ /^\// && rest !~ /\/\.\.([\/:,;)"\047]|$)/)
+                    # Unquoted, or after the closing quote, a quote ends the path only before the end or one of
+                    # the others: a shell reads <path>"/../src" as one path.
+                    ok = rest == "" || ((q == "" || substr(rest, 1, 1) == q) && rest ~ /^["\047]?([]:;)}]|$)/) ||
+                        (rest ~ /^\// && rest !~ /\/\.\.([]\/:,;)}"\047]|$)/)
                 }
                 if (!ok) print roots[r] shown(after, q)
             }

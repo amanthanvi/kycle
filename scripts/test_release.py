@@ -1141,13 +1141,53 @@ exec /usr/bin/find "$@"
                 # leaves it unquoted.
                 (f'-L{plain},-rpath', str(link)),
                 (f'"x"{plain} y', str(link)),
+                # A quote opened inside the word, after a flag or an assignment, is read as open, and a space after
+                # an escaped backslash ends a word.
+                (f'-I"{plain}/build/release/DerivedData/my dir/../../../src/App.swift"',
+                 f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
+                (f'clang -I"{plain}/build/release/DerivedData/my dir/../../../src"',
+                 f'{link}/build/release/DerivedData/my dir/../../../src'),
+                (f'export FOO="{plain}/build/release/DerivedData/my dir/../../../src/App.swift"',
+                 f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
+                (f"FOO='{plain}/build/release/DerivedData/my dir/../../../src/App.swift'",
+                 f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
+                (rf'foo\\\\ "{plain}/build/release/DerivedData/my dir/../../../src/App.swift"',
+                 f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
+                # In single quotes a backslash is itself.
+                (f"CompileSwift '{plain}/build/release/DerivedData/my\\ dir/../../../src'",
+                 f'{link}/build/release/DerivedData/my\\ dir/../../../src'),
+                # The same word going on after the closing quote, and a quote that goes on with the path.
+                (f'-I"{plain}/build/release/DerivedData"/../../../src', f'{link}/build/release/DerivedData"/../../../src'),
+                (f'"{plain}"/src', f'{link}"/src'),
+                (f'{plain}/build/release/DerivedData"/../../../src"', f'{link}/build/release/DerivedData'),
+                # After an allowed path, a comma or a full stop does not end it; ] and } end a ".." segment and the
+                # checkout's path.
+                ('-L$(pwd -P),' + plain + '/build/release/DerivedData', lambda: self.build_folder()),
+                (f'Using {plain}/build/release/DerivedData.', f'{link}/build/release/DerivedData.'),
+                (f'{{{plain}/build/release/DerivedData/..}}', f'{link}/build/release/DerivedData/..'),
+                (f'{plain}/build/release/DerivedData/..]', f'{link}/build/release/DerivedData/..'),
+                # In quotes, : ; ) ] } belong to the path.
+                (f'"{plain}/build/release/DerivedData:x/../../../src"', f'{link}/build/release/DerivedData:x/../../../src'),
+                (plain + '}', str(link)),
+                (plain + ']', str(link)),
                 # Only the export and DerivedData, as cd gave them, with links resolved and with spaces escaped, and
                 # folders beside the checkout: the run goes on to the version check.
                 (f'$(pwd)/src/a.swift "$(pwd -P)/src/b.swift" {export_escaped}/c.swift:1:2: {plain}/build/release/DerivedData/x '
                  f"'{physical}/build/release/DerivedData' {escape}/build/release/DerivedData {plain}-old/src "
                  f'{escape}\\ 2/x {plain}.bak {plain}\u00e9/x "{plain} 2/src/App.swift" "{plain},old/x" '
                  # Characters a name may go on with (the here-document needs $ escaped).
-                 + ' '.join(f'{plain}{c}a' for c in ('#', '{', '=', '!', '\\$', '%', '&', '?', '[', ']', '^', '|')), None)):
+                 + ' '.join(f'{plain}{c}a' for c in ('#', '{', '=', '!', '\\$', '%', '&', '?', '[', '^', '|')), None),
+                # An allowed path in quotes opened inside the word, and one that ends at : ; ) ] } or a quote, as in
+                # a list or a diagnostic; folders beside the checkout in quotes opened inside the word.
+                (f'export SRCROOT="$(pwd)" export OBJROOT="{plain}/build/release/DerivedData" '
+                 f'-I"{plain}/build/release/DerivedData" PATH={plain}/build/release/DerivedData:/usr/bin '
+                 f'export PATH\\\\=/usr/bin:{physical}/build/release/DerivedData:/bin (in $(pwd)) '
+                 f'error: {plain}/build/release/DerivedData: No such file; note: using {plain}/build/release/DerivedData: ok '
+                 f'{{{plain}/build/release/DerivedData}} [$(pwd -P)] "{plain}/build/release/DerivedData":1:2: '
+                 f'export OTHER="{plain} 2/src/App.swift" -I"{plain} 2/src/App.swift" '
+                 f'echo "building in {plain}/build/release/DerivedData" '
+                 # In single quotes a backslash is itself, so the quote after it closes them.
+                 f"'a\\'{plain}/build/release/DerivedData x/../y' '{plain}/build/release/DerivedData/a\\' x/../../y", None)):
             with self.subTest(written=written):
                 # A here-document keeps the quotes as written; $(...) runs, and a backslash quotes only \, $ and `.
                 self.record_builds(f'cat <<LOG\nscanning {written}\nLOG\n')
