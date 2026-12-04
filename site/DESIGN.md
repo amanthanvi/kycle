@@ -413,17 +413,19 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
 
 ### Captures
 - Real screenshots of Kycle 1.0.0 sit on Panel Stock in a hairline frame, light or dark to match the page.
-  Search is shown whole from 1100px; App Icons and Titles are crops at a size where their titles read, in frames of
+  Search is shown whole from 1000px; App Icons and Titles are crops at a size where their titles read, in frames of
   the same height that mirror each other: App Icons sits on the paper with the panel's real rounded right
   end in view and runs off the left, Titles runs off the right and bottom. Phones get tighter crops in
   14px frames: Search and Titles start at the panel's real top-left corner, 14px in, and run off the right
   and bottom; App Icons starts at the panel's real top edge, 14px down, and runs off both sides and the
   bottom (a corner would shrink the selected title past reading). The phone Search crop moves the search
   field to the middle on its own outline, so no seam shows, and carries on up to 899px at 34rem, the style
-  captures' width there. From 900 to 1099px, above the full-width Styles grid, the Search frame fills the column and
-  shows the whole-panel picture larger than fits (its titles and highlights would be under 11px whole), left-aligned
-  and running at least 3rem off the right: 1150px wide at 900px, about 1050px at 1099px. The section's height moves
-  by 61px at most across 600 to 1200px at the default text size. A changed image gets a new file name, because
+  captures' width there. From 900 to 999px, above the full-width Styles grid, the Search frame fills the column with
+  a crop of the whole-panel picture whose right edge always falls in the gap between the third and fourth windows,
+  so the field and three titles are whole (their text 12.5px or more); the frame keeps one height and the picture
+  runs off its bottom, through the panel's empty foot, near 999px. From 1000 to 1099px the whole panel shows 1rem
+  from the frame's sides and 1.5rem from its top and bottom (912px wide at 1024px). The section's height moves by
+  58px at most across 600 to 1200px at the default text size. A changed image gets a new file name, because
   images are cached for a week.
 
 ## Do's and Don'ts

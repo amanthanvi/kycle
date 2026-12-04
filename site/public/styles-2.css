@@ -721,13 +721,20 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
   .shot-search { max-width: 34rem; padding: 0.875rem 0 0 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
   .shot-search img.capture { filter: none; width: 100%; }
 }
-/* From 900 to 1099px, above the full-width Styles grid, the frame fills the column. The whole panel would be too small
-   to read there (its titles and highlights under 11px), so it shows larger than fits, left-aligned with the selected
-   window first: 1150px wide at 900px, shrinking as the column grows to about 1050px at 1099px, where it still runs
-   3rem off the frame's right edge. From 1100px the whole panel shows. */
-@media (min-width: 900px) and (max-width: 1099px) {
-  .shot-search { padding: 0.875rem 0 0.875rem 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; }
-  .shot-search img.capture { width: max(calc(100% + 3rem), calc(1150px - (100vw - 900px) * 0.5)); max-width: none; filter: none; }
+/* From 900 to 999px, above the full-width Styles grid, the frame fills the column with a crop of the whole-panel
+   picture: its right edge always in the gap between the third and fourth windows (x 1664 to 1707 of the picture's
+   2304, so the width is the frame's 2304/1685.5), the field and three titles whole and their text 12.5px or more.
+   The frame keeps one height (326px for the picture), so the section moves under 60px at 900 and at 1000px: the
+   picture is centred in it up to about 950px, then sits at its top and, from about 985px, runs off its bottom
+   through the panel's empty foot. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .shot-search { height: calc(326px + 1.75rem); padding: 0.875rem 0 0.875rem 0.875rem; overflow: hidden; border-radius: 14px; place-items: start; align-items: safe center; }
+  .shot-search img.capture { width: calc(100% * 2304 / 1685.5); max-width: none; filter: none; }
+}
+/* From 1000px the whole panel shows, 1rem in from the frame's sides (912px wide at 1024px) and 1.5rem from its top
+   and bottom, which keeps the section's height close to the crop's at 999px and the wider frame's at 1100px. */
+@media (min-width: 1000px) and (max-width: 1099px) {
+  .shot-search { padding: 1.5rem 1rem; }
 }
 
 /* Free and open source */
