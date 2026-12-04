@@ -461,8 +461,9 @@ publish_release() {
     # gh release create prints the new release's html_url on stdout, after the uploads, and nothing else there
     # (pkg/cmd/release/create/create.go, gh 2.96.0 to 2.105.0). From here on the draft is addressed by the id of the
     # one release for the tag that the listing gives that address. That the listing gives the new draft that
-    # address, and no other draft the same one, is GitHub's behaviour, not observed (docs/releasing.md); the hash
-    # check below still requires the draft to hold exactly this build's two assets.
+    # address is GitHub's behaviour, observed once in a rehearsal; that it gives no other draft the same one is not
+    # observed (docs/releasing.md). The hash check below still requires the draft to hold exactly this build's two
+    # assets.
     created="$(gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml")"
     releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
