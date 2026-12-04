@@ -935,7 +935,8 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         grep-fails names the -rqF pattern grep can't search for ("home" for the home folder's), find-fails a piece of
         find's arguments, file-cannot-open the end of a file's path, codesign-fails a pattern for codesign's (it
         prints as usual, then fails), plutil-fails an Info.plist key (likewise), readlink-fails the end of a link's
-        path, and ls-fails makes the listing of the unpacked archive fail after printing it. codesign shows the files
+        path, and ls-fails makes the listing of the unpacked archive fail after printing it; plutil-says gives an
+        Info.plist key and the value plutil reads for it. codesign shows the files
         whose paths end as $FIXTURE/universal says as universal (x86_64 arm64), each slice read with -a, and
         slice-without-runtime names a slice signed without the hardened runtime. With unpacked-link-newline, the
         unpacked app's Frameworks/Current link points to "Helper" and a newline."""
@@ -982,6 +983,9 @@ esac
 """)
         self.write_tool('plutil', r"""
 if [ -f "$FIXTURE/plutil-fails" ] && [ "$1 $2" = "-extract $(cat "$FIXTURE/plutil-fails")" ]; then /usr/bin/plutil "$@"; exit 1; fi
+if [ -f "$FIXTURE/plutil-says" ] && [ "$1 $2" = "-extract $(cut -d ' ' -f 1 "$FIXTURE/plutil-says")" ]; then
+    cut -d ' ' -f 2- "$FIXTURE/plutil-says"; exit 0
+fi
 exec /usr/bin/plutil "$@"
 """)
         self.write_tool('readlink', r"""
@@ -1050,6 +1054,9 @@ exec /usr/bin/find "$@"
                  'could not read the entitlements of Contents/Frameworks/Helper (arm64)'),
                 ('Info.plist', {}, ('plutil-fails', 'CFBundleShortVersionString'),
                  "could not read CFBundleShortVersionString from the app's Info.plist"),
+                ('version', {}, ('plutil-says', 'CFBundleShortVersionString 9.9.9'),
+                 "CFBundleShortVersionString is '9.9.9', expected 1.1.0"),
+                ('signed feed', {}, ('plutil-says', 'SURequireSignedFeed false'), 'Sparkle must require a signed feed'),
                 ('hashes', {'dsyms': True}, ('find-fails', '-type f -exec shasum'), f'could not list the files, links and modes of {app}'),
                 ('links', {'dsyms': True}, ('find-fails', '-type l -exec'), f'could not list the files, links and modes of {app}'),
                 ('link target', {'dsyms': True}, ('readlink-fails', '/Frameworks/Current'),
