@@ -1224,6 +1224,8 @@ exec /usr/bin/plutil "$@"
                  f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
                 (rf'foo\\\\ "{plain}/build/release/DerivedData/my dir/../../../src/App.swift"',
                  f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
+                # Read from the escaped space before it, the word would open a quote at the ' after "y".
+                (rf"'x y'\\\\ {plain} 2/src", str(link)),
                 # In single quotes a backslash is itself.
                 (f"CompileSwift '{plain}/build/release/DerivedData/my\\ dir/../../../src'",
                  f'{link}/build/release/DerivedData/my\\ dir/../../../src'),
