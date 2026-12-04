@@ -18,7 +18,9 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Show toolchain
         run: |
           xcodebuild -version
@@ -29,9 +31,23 @@ jobs:
         run: scripts/codesign/setup_ci_pr.sh
       - name: Unit tests
         run: scripts/run_tests.sh
+      - name: Release script tests
+        run: python3 scripts/test_release.py
       - name: Build the app (Debug)
         run: |
           set -o pipefail
           # KYCLE_TYPECHECK_LIMIT_MS: see config/debug.xcconfig.
           xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug \
             -derivedDataPath DerivedData KYCLE_TYPECHECK_LIMIT_MS=1000 | scripts/xcbeautify
+      - name: Build the app (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO | scripts/xcbeautify
+      - name: Release keeps library validation
+        run: |
+          set -o pipefail
+          # Only Debug may sign with alt_tab_macos.entitlements, which turns library validation off (config/debug.xcconfig).
+          xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release -showBuildSettings \
+            | awk '$1 == "CODE_SIGN_ENTITLEMENTS" && $3 != "" { print "Release signs with " $3; bad = 1 }
+                   $1 == "PRODUCT_NAME" { targets++ } END { exit (bad || !targets) }'
