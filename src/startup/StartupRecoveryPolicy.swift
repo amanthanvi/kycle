@@ -171,7 +171,8 @@ final class StartupRecoveryStore {
         removeLegacyRecord()
     }
 
-    private func removeLegacyRecord() { try? FileManager.default.removeItem(at: legacyRecordURL) }
+    /// A file only, best effort: `unlink` leaves a folder at that path, and whatever it holds, alone.
+    private func removeLegacyRecord() { unlink(legacyRecordURL.path) }
 
     /// A record of another boot is no record: restarting the Mac ends the episode.
     private func readUnlocked() throws -> StartupRecoveryRecord? {

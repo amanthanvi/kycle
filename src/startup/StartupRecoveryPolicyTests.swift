@@ -156,6 +156,14 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: recordURL.path))
     }
 
+    func testAFolderWhere100KeptItsRecordIsLeftAlone() throws {
+        let sentinel = directory.appendingPathComponent("startup-recovery.json/kept")
+        try FileManager.default.createDirectory(at: sentinel.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("kept".utf8).write(to: sentinel)
+        XCTAssertEqual(try makeStore().recordFailure("keyboard", at: 0).retryDelay, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sentinel.path))
+    }
+
     func testThisBootCanBeRead() {
         XCTAssertNotNil(UUID(uuidString: StartupRecoveryStore.currentBoot))
         XCTAssertEqual(StartupRecoveryStore(directory: directory).boot, StartupRecoveryStore.currentBoot)
