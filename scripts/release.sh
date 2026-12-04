@@ -72,16 +72,20 @@ NUMBER='(0|[1-9][0-9]{0,8})'
 [ "${BASH_REMATCH[1]}" -ge 1 ] || die "version must be 1.0.0 or above: the build number has to stay above upstream's (see docs/releasing.md)"
 BUILD_VERSION="$((BASH_REMATCH[1] + BUILD_MAJOR_OFFSET)).${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
 
-# The check of the build log looks for the checkout's path written plain and with spaces escaped, but Xcode escapes
-# other characters too (= ( ) [ ] " $ > and more), and gh reads # in an asset's path as the start of its label. So
-# the checkout's path, as cd gave it and with links resolved, may hold only these characters (listed, not ranges,
-# which can match other letters in some locales).
+# The check of the build log looks for the paths of the checkout, the export and DerivedData written plain and with
+# spaces escaped, but Xcode escapes other characters too (~ = ( ) [ ] " $ > and more, and @ on a script phase's
+# command line), and gh reads # in an asset's path as the start of its label. So those paths may hold only these
+# characters (listed, not ranges, which can match other letters in some locales). Dies unless path $2 does, naming
+# it as the path of $1 and saying to move $3.
+require_plain_path() {
+    local odd="${2//[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._\/+ -]/}"
+    [ -z "$odd" ] || die "the path of $1, $2, holds '${odd:0:1}', which the release checks can't follow: Xcode's log writes" \
+        "such characters escaped, where the check of what the build read doesn't look for them, and gh reads # in a" \
+        "file's path as the start of a label. Move $3 to a path of ASCII letters, digits, spaces and . _ / + -"
+}
 RESOLVED_ROOT="$(pwd -P)" || die "could not resolve the path of this checkout"
 for path in "$ROOT" "$RESOLVED_ROOT"; do
-    odd="${path//[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._\/+@~ -]/}"
-    [ -z "$odd" ] || die "the path of this checkout, $path, holds '${odd:0:1}', which the release checks can't follow: Xcode's" \
-        "log writes such characters escaped, where the check of what the build read doesn't look for them, and gh reads" \
-        "# in a file's path as the start of a label. Move the checkout to a path of ASCII letters, digits, spaces and . _ / + @ ~ -"
+    require_plain_path "this checkout" "$path" "the checkout"
 done
 
 TAG="v$VERSION"
@@ -598,6 +602,10 @@ trap 'exit 143' TERM
 # One run at a time per checkout, building or publishing: builds share $DERIVED_DATA and the app's path,
 # so two at once could package one run's app under the other's version. mkdir is atomic.
 mkdir -p "$RELEASE_DIR"
+# The export and DerivedData are made in it, so a link (build/ or build/release) must lead to a path the checks can
+# follow too.
+resolved_release_dir="$(cd "$RELEASE_DIR" && pwd -P)" || die "could not resolve the path of $RELEASE_DIR"
+require_plain_path build/release "$resolved_release_dir" "the folder that build/release leads to"
 if ! mkdir "$LOCK" 2>/dev/null; then
     die "another run of scripts/release.sh is using this checkout ($(cat "$LOCK/owner" 2>/dev/null || echo 'owner not recorded'))." \
         "If no run is going on, one was stopped before it could clean up: remove the lock with rm -r ${LOCK#"$ROOT"/} and try again"

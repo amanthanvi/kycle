@@ -432,10 +432,9 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(reason, result.stderr)
 
-    PATH_REFUSAL = ("the path of this checkout, {}, holds '{}', which the release checks can't follow: Xcode's log writes "
-                    "such characters escaped, where the check of what the build read doesn't look for them, and gh reads # "
-                    "in a file's path as the start of a label. Move the checkout to a path of ASCII letters, digits, spaces "
-                    "and . _ / + @ ~ -")
+    PATH_REFUSAL = ("the path of {what}, {}, holds '{}', which the release checks can't follow: Xcode's log writes such "
+                    "characters escaped, where the check of what the build read doesn't look for them, and gh reads # in a "
+                    "file's path as the start of a label. Move {move} to a path of ASCII letters, digits, spaces and . _ / + -")
 
     def test_checkout_path_the_checks_cannot_follow(self):
         # origin set to another repository: a run that gets past the path check stops at the next one.
@@ -448,10 +447,12 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                 ('ky(cle', None, (), '('), ('ky=cle', None, (), '='), ('ky#cle', None, ('--publish',), '#'),
                 ('ky$cle', None, (), '$'), ('ky"cle', None, (), '"'), ('ky\\cle', None, (), '\\'), ('ky>cle', None, (), '>'),
                 ('ky*cle', None, (), '*'), ('ky\tcle', None, (), '\t'), ('kyécle', None, (), None),
+                # Xcode writes ~ escaped on every command line, and @ on a script phase's.
+                ('ky~cle', None, (), '~'), ('ky@cle', None, (), '@'),
                 # With links resolved: the checkout in a folder so named, run through a link without it.
                 ('kycle-link', 'ky)cle', (), ')'),
                 # Nothing but the characters allowed.
-                ('a+b@c~d-e.f_g h', None, (), '')):
+                ('a+b-c.d_e f', None, (), '')):
             with self.subTest(name=name, resolved=resolved):
                 folder = self.root / (resolved or 'real')
                 if resolved:
@@ -473,11 +474,26 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                     self.assert_refused(result, 'origin must be the GitHub repository amanthanvi/kycle')
                 elif char is None:
                     # Under LC_ALL=C bash names the first byte of the character, which is not UTF-8 alone.
-                    prefix, suffix = self.PATH_REFUSAL.format(link, '\0').split('\0')
+                    prefix, suffix = self.PATH_REFUSAL.format(link, '\0', what='this checkout', move='the checkout').split('\0')
                     self.assert_refused(result, prefix)
                     self.assertIn(suffix, result.stderr)
                 else:
-                    self.assert_refused(result, self.PATH_REFUSAL.format(shown, char))
+                    self.assert_refused(result, self.PATH_REFUSAL.format(shown, char, what='this checkout', move='the checkout'))
+
+    def test_release_folder_path_the_checks_cannot_follow(self):
+        # build/release a link to a folder whose path holds a character Xcode escapes: the export and DerivedData would
+        # be made there, and the log would name them escaped. Refused before anything is built or exported.
+        self.commit_sources()
+        self.record_builds()
+        target = self.repo / 'build/rel=cache'
+        release = self.repo / 'build/release'
+        release.rename(target)
+        release.symlink_to(target)
+        result = self.release()
+        self.assert_refused(result, self.PATH_REFUSAL.format(os.path.realpath(target), '=', what='build/release',
+                                                             move='the folder that build/release leads to'))
+        self.assertFalse((self.root / 'build-folder').exists())
+        self.assertEqual(sorted(p.name for p in target.iterdir()), [TAG])
 
     def test_origin_is_another_repository(self):
         self.git('remote', 'set-url', 'origin', 'https://github.com/someone/kycle')
