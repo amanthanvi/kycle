@@ -34,10 +34,10 @@ ratios were 1.0 and 1.2, and on the windows open on that Mac (`real-thumbnails`)
 so the new code was slightly slower there. With 50 synthetic windows, which were run in Thumbnails and
 Titles only (`thumbnails-medium`, `titles-medium`), the first-frame ratio was 1.1 in both and the
 search-keystroke ratios were 2.3 and 2.6.
-These are warm figures. The first time the switcher opens after launch gained less, and each of those
-medians is of only two launches per build. With 200 synthetic windows it was 1.3 to 1.4 with no delay and no
-search, and 1.1 to 1.2 at the default delay; with 50 it was 1.2 and 1.1; with 10, and on the windows open
-on that Mac, it was 0.96 and 0.92, so the new code was slightly slower there.
+These are warm figures. For the first time the switcher opens after launch, each median is of only two
+launches per build. With 200 synthetic windows the ratio was 1.3 to 1.4 with no delay and no search, and
+1.1 to 1.2 at the default delay; with 50 it was 1.2 and 1.1; with 10, and on the windows open on that Mac,
+it was 0.96 and 0.92, so the new code was slightly slower there.
 The machine was busy, so read the ratios rather than the absolute times.
 [Full results in PR #18](https://github.com/amanthanvi/kycle/pull/18) (its table rounds the Thumbnails
 first-frame figure, 5.45, up to 5.5).
