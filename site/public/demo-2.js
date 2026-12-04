@@ -481,8 +481,9 @@
     radio(bar.querySelector(".swatches"), "accent", (v) => { panel.dataset.accent = v; });
 
     // A narrower plate shows fewer windows; keep the selection on one that is still there.
+    const keepSelectionShown = () => { if (selected.offsetParent === null) selectSecond(); };
     new ResizeObserver(() => {
-      if (selected.offsetParent === null) selectSecond();
+      keepSelectionShown();
       placeIconsTitle();
       markCovered();
     }).observe(plate);
@@ -494,7 +495,8 @@
       if (innerWidth === lastWidth) return;
       lastWidth = innerWidth;
       const a = document.activeElement;
-      if (a === pill || a === list) requestAnimationFrame(() => keepClear(a === list ? selected : pill));
+      // The selection moves first if its window is no longer shown, so the scroll is worked out for the one that is.
+      if (a === pill || a === list) requestAnimationFrame(() => { if (a === list) keepSelectionShown(); keepClear(a === list ? selected : pill); });
     });
 
     const refreshLine = () => { applyPill(); if (!holding && !intro.length && state === "open") say(openLine(), false); };
