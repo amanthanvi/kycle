@@ -32,7 +32,8 @@ CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES
 DEAD_CODE_STRIPPING = YES
 OTHER_LDFLAGS = $(inherited) -weak_framework ScreenCaptureKit // SDK 26 header bug: a stray `;` between API_AVAILABLE and `@interface SCScreenshotConfiguration` detaches the annotation, so the class ref links strongly and dyld aborts at launch on any macOS below 26
 // Public half of the EdDSA key that signs update archives (the private half never enters the repo). Sparkle
-// rejects any update not signed by it, and scripts/release.sh refuses a build that embeds any other key: a
-// release signed for a different key would strand every existing install. xcconfig reads `//` as the start of
-// a comment, so a key containing `//` must spell it `/$()/`.
+// rejects an update not signed by it, but for its Developer ID fallback and 20-day failsafe (docs/releasing.md,
+// "Key recovery and rotation"), and scripts/release.sh refuses a build that embeds any other key: a release
+// signed for a different key would strand every existing install. xcconfig reads `//` as the start of a
+// comment, so a key containing `//` must spell it `/$()/`.
 SPARKLE_PUBLIC_ED_KEY = WQW+9s9viSY4K9zeAiMh3Q7eGxZCoBR33piTJfQVM6U=
