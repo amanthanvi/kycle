@@ -234,7 +234,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 /* From 560px the first line would end on "to"; narrower, keeping "to see" together would cost a third line. */
 @media (min-width: 560px) { .to-see { white-space: nowrap; } }
 .hero-lead { margin-top: 1.25rem; max-width: 41rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.5; color: var(--ink); }
-.hero-lead .key { font-size: 0.72em; }
 .get { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
 .meta-list { font-size: 0.875rem; line-height: 1.65; color: var(--ink-2); }
 /* Two short lines beside the buttons wherever 22rem is left for them; where their lines need more than is left
@@ -666,7 +665,6 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .hero + .section { margin-top: var(--section); }
 /* The cap at 12vw only matters with enlarged text on narrow screens, where it keeps whole words on a line. */
 .h2 { font-size: min(clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem), 12vw); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
-.h2-line { display: block; }
 /* Text for pages with or without the script; nojs-2.css swaps them, and so does the still the demo falls back to. */
 .nojs-only { display: none; }
 .h3 { font-size: 1.125rem; line-height: 1.3; font-weight: 640; font-stretch: 104%; letter-spacing: -0.008em; }
@@ -770,7 +768,6 @@ html:not(.js):has(body > footer) .caption-text > .nojs-only { animation: still-i
 .krow dt { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; font-size: 1.25rem; }
 .krow dt .key + .key { margin-left: 0; }
 .krow dd { margin: 0; }
-.krow dd .key { font-size: 0.8em; }
 .krow.is-lit { background: var(--sel); transition-duration: 0ms; }
 /* A lit row's keys are pressed and filled with the spot colour, so a key held anywhere on the page is plain to see
    in either scheme (paper on violet: 5.8:1 light, 8:1 dark). */
