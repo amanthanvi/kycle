@@ -425,7 +425,7 @@ publish_release() {
     command -v curl >/dev/null || die "'curl' is required for publishing"
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
     local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable checked_assets
-    local assets_now higher=""
+    local assets_now higher="" answer
     local created matches printed drafts latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
@@ -547,8 +547,15 @@ publish_release() {
     FAILURE_NOTE="A request to publish release $RELEASE_ID, the draft this run created, as $TAG was sent, and GitHub may still apply it; nothing says for certain when it no longer can. Look at $RELEASES_PAGE: if $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. If it is still a draft, don't delete it: docs/releasing.md, \"After an uncertain publish request\", says how to finish the release without destroying anything.$TAG_NOTE"
     publish_failed=no
     # The fields `gh release edit --draft=false --latest` sends (cli/cli pkg/cmd/release/edit).
-    gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" >/dev/null \
-        || publish_failed=yes
+    gh_api --method PATCH "repos/$REPO_SLUG/releases/$RELEASE_ID" -F draft=false -f make_latest=true -f "tag_name=$TAG" \
+        > "$SCRATCH/publish-answer" || publish_failed=yes
+    # gh prints only a summary of an error on stderr; GitHub's own reason is in the answer, on stdout, and says
+    # what to do next (docs/releasing.md, "After an uncertain publish request", step 4). Whatever answered chose
+    # those bytes, so only printable ASCII, and at most 1000 bytes of the answer, reach the terminal.
+    if [ "$publish_failed" = yes ]; then
+        answer="$(head -c 1000 "$SCRATCH/publish-answer" | LC_ALL=C tr -cd '\040-\176')" || answer=""
+        [ -z "$answer" ] || printf "\nThe answer to the publish request: %s\n" "$answer" >&2
+    fi
     read_release || RELEASE_STATE=unknown
     case "$RELEASE_STATE" in
         "false $TAG") [ "$publish_failed" = no ] || echo "gh reported an error, but GitHub shows $TAG as published; checking it as usual" ;;
