@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/amanthanvi/kycle/releases/latest"><strong>Download Kycle 1.0.1</strong></a><br>
-  <sub>macOS 12 or later · Apple silicon and Intel · 2.5 MB · signed and notarized</sub>
+  <sub>macOS 12 or later · Apple silicon and Intel · 2.6 MB · signed and notarized</sub>
 </p>
 
 <p align="center">
