@@ -426,7 +426,7 @@ publish_release() {
     [ -f "$PUBLISH_MANIFEST" ] || die "no notarized build for $TAG; run scripts/release.sh $VERSION with KYCLE_NOTARY_PROFILE first"
     local repo="github.com/$REPO_SLUG" snapshot="$SCRATCH/publish" existing releases publish_failed try latest_seen immutable checked_assets
     local assets_now higher="" answer answer_size
-    local created matches printed drafts latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
+    local created matches printed drafts looks seen latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
@@ -464,32 +464,47 @@ publish_release() {
     # gh release create prints the new release's html_url on stdout, after the uploads, and nothing else there
     # (pkg/cmd/release/create/create.go, gh 2.96.0 to 2.105.0). From here on the draft is addressed by the id of the
     # one release for the tag that the listing gives that address. That the listing gives the new draft that
-    # address is GitHub's behaviour, observed in two runs of a rehearsal; that it never gives two drafts the same
-    # one is not observed (docs/releasing.md). The hash check below still requires the draft to hold exactly
-    # this build's two assets.
+    # address is GitHub's behaviour, observed in two runs of a rehearsal and by hand for 1.0.1's two drafts;
+    # that it never gives two drafts the same one is not observed (docs/releasing.md). The hash check below
+    # still requires the draft to hold exactly this build's two assets.
     created="$(gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml")"
-    releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
-    if lists_published <<< "$releases"; then
-        FAILURE_NOTE="GitHub lists a published release for $TAG, so a release for $TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\". Any draft for $TAG, the one this run created included, is a leftover to look at, not one to publish."
-        die "GitHub lists a published release for $TAG. Its listing for $TAG: $(paste -s -d ';' - <<< "$releases")"
-    fi
-    # One address: no space or control character (the command substitution has dropped the newline gh ends it with).
-    matches=""
-    if [[ "$created" =~ ^[^[:space:][:cntrl:]]+$ ]]; then
+    # GitHub's listing can lack a draft just after it was created: by a second or two in the trials that
+    # measured it, and GitHub documents no bound (docs/releasing.md, "What a rehearsal showed" and "What
+    # publishing 1.0.1 showed"). So when gh printed one address and a listing gives no draft that address, the
+    # listing is read again: 10 looks in all, 3 seconds apart (test_draft_listed_a_few_seconds_after_it_was_created).
+    # Whatever else a listing shows is acted on at once, and when what gh printed is not one address, the
+    # listing is read once.
+    looks=0
+    while :; do
+        looks=$((looks + 1))
+        releases="$(tag_releases)" || die "could not look up the draft just created for $TAG"
+        if lists_published <<< "$releases"; then
+            FAILURE_NOTE="GitHub lists a published release for $TAG, so a release for $TAG is public. Leave it in place and do not run --publish again; look at https://github.com/$REPO_SLUG/releases/tag/$TAG and see docs/releasing.md, \"Publishing\". Any draft for $TAG, the one this run created included, is a leftover to look at, not one to publish."
+            die "GitHub lists a published release for $TAG. Its listing for $TAG: $(paste -s -d ';' - <<< "$releases")"
+        fi
+        # One address: no space or control character (the command substitution has dropped the newline gh ends it with).
+        matches=""
+        [[ "$created" =~ ^[^[:space:][:cntrl:]]+$ ]] || break
         matches="$(CREATED="$created" awk '$2 == "true" && $3 == ENVIRON["CREATED"] { print $1 }' <<< "$releases")"
-    fi
+        [ -z "$matches" ] && [ "$looks" -lt 10 ] || break
+        [ "$looks" -gt 1 ] || echo "GitHub's list does not show the new draft yet; reading it again, up to 10 looks in all, 3 seconds apart"
+        sleep 3
+    done
     case "$matches" in
         "" | *$'\n'*)
             printed="$(if [ -n "$created" ]; then shown_path "$created"; else echo nothing; fi)"
             # NF: an empty listing reaches awk as one empty line, which names no release.
             drafts="$(awk 'NF { print "release " $1 " at " ($3 == "" ? "no address" : $3) }' <<< "$releases" | paste -s -d ';' -)"
-            inspect_note "gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG: $(if [ -z "$matches" ]; then echo no draft has that address; else echo more than one draft has it; fi), so this run can't tell which draft it created."
-            die "could not tell which draft for $TAG this run created: gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG"
+            seen=""
+            [ "$looks" = 1 ] || seen=" on the last of $looks looks, 3 seconds apart"
+            inspect_note "gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG$seen: $(if [ -z "$matches" ]; then echo no draft has that address; else echo more than one draft has it; fi), so this run can't tell which draft it created."
+            die "could not tell which draft for $TAG this run created: gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG$seen"
             ;;
     esac
     RELEASE_ID="$matches"
     own_draft_note
+    [ "$looks" = 1 ] || echo "GitHub's list showed the new draft on look $looks"
 
     step "Verifying uploaded draft assets"
     read_release || die "could not read release $RELEASE_ID, the draft this run created for $TAG"
