@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/amanthanvi/kycle/releases/latest"><strong>Download Kycle 1.0.0</strong></a><br>
-  <sub>macOS 12 or later · Apple silicon and Intel · 2.5 MB · signed and notarized</sub>
+  <a href="https://github.com/amanthanvi/kycle/releases/latest"><strong>Download Kycle 1.0.1</strong></a><br>
+  <sub>macOS 12 or later · Apple silicon and Intel · 2.6 MB · signed and notarized</sub>
 </p>
 
 <p align="center">
@@ -76,7 +76,7 @@ The screenshots are of Kycle 1.0.0. The apps and windows in them are made up for
 
 ## Install
 
-1. Download `Kycle-1.0.0.tar.xz` from the [latest release](https://github.com/amanthanvi/kycle/releases/latest) and double-click it to unpack.
+1. Download `Kycle-1.0.1.tar.xz` from the [latest release](https://github.com/amanthanvi/kycle/releases/latest) and double-click it to unpack.
 2. Move Kycle to your Applications folder and open it.
 3. Grant the permissions it asks for, in System Settings > Privacy & Security.
 
