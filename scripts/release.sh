@@ -469,11 +469,12 @@ publish_release() {
     # still requires the draft to hold exactly this build's two assets.
     created="$(gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml")"
-    # GitHub's listing can lack a draft just after it was created: by a second or two where that was measured,
-    # and on both runs made before 1.0.1 was published by hand, which stopped here (docs/releasing.md, "What a
-    # rehearsal showed" and "What publishing 1.0.1 showed"). So when gh printed one address and a listing gives
-    # no draft that address, the listing is read again: 10 looks in all, 3 seconds apart. Whatever else a
-    # listing shows is acted on at once, and when what gh printed is not one address, the listing is read once.
+    # GitHub's listing can lack a draft just after it was created: by a second or two in the trials that
+    # measured it, and GitHub documents no bound (docs/releasing.md, "What a rehearsal showed" and "What
+    # publishing 1.0.1 showed"). So when gh printed one address and a listing gives no draft that address, the
+    # listing is read again: 10 looks in all, 3 seconds apart (test_draft_listed_a_few_seconds_after_it_was_created).
+    # Whatever else a listing shows is acted on at once, and when what gh printed is not one address, the
+    # listing is read once.
     looks=0
     while :; do
         looks=$((looks + 1))

@@ -2386,8 +2386,8 @@ exec /usr/bin/shasum "$@"
                 self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + (LOOK_AGAIN * 9 if again else []))
 
     def test_draft_listed_a_few_seconds_after_it_was_created(self):
-        # GitHub's listing lacked the new draft right after `gh release create` on both runs made before 1.0.1 was
-        # published by hand. The run reads the listing again until a draft has the printed address, and goes on.
+        # GitHub's listing can lack the new draft right after `gh release create` (docs/releasing.md, "What
+        # publishing 1.0.1 showed"). The run reads the listing again until a draft has the printed address, and goes on.
         for look in (2, 10):
             with self.subTest(look=look):
                 self.setUp()
