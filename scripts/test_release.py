@@ -25,6 +25,9 @@ LATEST_APPCAST = 'https://github.com/amanthanvi/kycle/releases/latest/download/a
 DRAFT_CALLS = ['api GET immutable-releases', 'api GET releases', 'release create', 'api GET releases', 'api GET releases/1001',
                'api GET releases/assets/11', 'api GET releases/assets/12']
 LOOKUP_CALLS = DRAFT_CALLS[:2]
+# A listing that gives no draft the address gh printed is read again: ten looks in all, three seconds apart.
+LOOK_AGAIN = ['sleep 3', 'api GET releases']
+LAST_LOOK = ' on the last of 10 looks, 3 seconds apart'
 # What the script says is left on GitHub when it stops once the release is public.
 PUBLIC = f'{TAG} is public. Leave it in place and do not run --publish again'
 # The first read of the draft is the one right before the publish request.
@@ -260,7 +263,9 @@ case "$call" in
         fi
         # This run's draft listed with an empty address, or not listed yet.
         if [ -f "$FIXTURE/empty-address" ]; then update_releases 'map(if .id == 1001 then .html_url = "" else . end)'; fi
-        if [ -f "$FIXTURE/created-unlisted" ]; then update_releases 'map(if .id == 1001 then .unlisted = true else . end)'; fi
+        if [ -f "$FIXTURE/created-unlisted" ] || [ -f "$FIXTURE/listed-late" ]; then
+            update_releases 'map(if .id == 1001 then .unlisted = true else . end)'
+        fi
         # What gh prints after the uploads: the new release's html_url and a newline, on stdout, and nothing else there
         # (cli/cli pkg/cmd/release/create/create.go, 2.96.0 to 2.105.0). This run's draft is 1002 when another's is listed.
         if [ -f "$FIXTURE/create-prints" ]; then cat "$FIXTURE/create-prints"
@@ -276,6 +281,18 @@ case "$call" in
     'api GET releases')
         # A draft's html_url is untagged-<hex> (here its id), as observed read-only on GitHub; a published release's
         # names its tag. Fixtures give two drafts one address to show what the run does if GitHub ever did.
+        # $FIXTURE/listed-late: the new draft is missing from the listings after its creation until the look
+        # with the number in the file.
+        if [ -f "$FIXTURE/listed-late" ] && [ -d "$FIXTURE/uploaded" ]; then
+            echo >> "$FIXTURE/late-looks"
+            if [ "$(wc -l < "$FIXTURE/late-looks")" -ge "$(cat "$FIXTURE/listed-late")" ]; then
+                update_releases 'map(del(.unlisted))'
+            fi
+            # $FIXTURE/published-on-look: from that look on, another release for the tag is public.
+            if [ -f "$FIXTURE/published-on-look" ] && [ "$(wc -l < "$FIXTURE/late-looks")" -eq "$(cat "$FIXTURE/published-on-look")" ]; then
+                update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'
+            fi
+        fi
         pages="$("$JQ" -c '.[] | select(.unlisted | not)
             | .html_url //= "https://github.com/amanthanvi/kycle/releases/tag/" + (if .draft then "untagged-\(.id)" else .tag_name end)
             | [.]' "$FIXTURE/releases.json")"
@@ -2300,40 +2317,43 @@ exec /usr/bin/shasum "$@"
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
     def test_listing_names_another_runs_draft_with_the_same_assets(self):
-        # This run's draft (1002) isn't listed yet; another run's (1001), with the same assets, is. No listed draft has
-        # the address gh printed, so the run stops before reading any, and claims and deletes none.
+        # This run's draft (1002) isn't listed on any of the ten looks; another run's (1001), with the same assets, is.
+        # No listed draft has the address gh printed, so the run stops before reading any, and claims and deletes none.
         self.simulate_verified_build()
         (self.root / 'listed-other-draft').touch()
         result = self.release('--publish')
         printed = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1002'
         listed = 'release 1001 at https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
         self.assert_refused(result, f'could not tell which draft for {TAG} this run created: gh release create printed '
-                            f'{printed}, and GitHub lists {listed} for {TAG}')
-        self.assert_note(result, inspect_note(f'gh release create printed {printed}, and GitHub lists {listed} for {TAG}: no '
-                                              "draft has that address, so this run can't tell which draft it created."))
+                            f'{printed}, and GitHub lists {listed} for {TAG}{LAST_LOOK}')
+        self.assert_note(result, inspect_note(f'gh release create printed {printed}, and GitHub lists {listed} for {TAG}'
+                                              f"{LAST_LOOK}: no draft has that address, so this run can't tell which draft "
+                                              'it created.'))
         self.assertNotIn('delete it', result.stderr)
         self.assertNotIn('the draft this run created', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + LOOK_AGAIN * 9)
 
     def test_draft_found_by_the_address_gh_printed(self):
         # What gh release create printed must be one address, which exactly one listed draft for the tag has.
         address = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
         listed = f'release 1001 at {address}'
         # (what gh printed, None for the address listed twice; whether the listing gives draft 1001 an empty address,
-        # or None for no listing of it; how the message shows what was printed; why no draft is taken)
-        for printed, empty_address, shown, reason in (
-                (f'{address}\n\n', False, None, None),
-                ('', False, 'nothing', 'no draft has that address'),
-                (f'{address}\r\n', False, f'"{address}?"', 'no draft has that address'),
+        # or None for no listing of it; how the message shows what was printed; why no draft is taken; whether the
+        # listing is read again: only when what gh printed is one address that no listed draft has)
+        for printed, empty_address, shown, reason, again in (
+                (f'{address}\n\n', False, None, None, False),
+                ('', False, 'nothing', 'no draft has that address', False),
+                (f'{address}\r\n', False, f'"{address}?"', 'no draft has that address', False),
                 (f'Uploading...\n{address}\n', False,
-                 '"Uploading...\\nhttps://github.com/amanthanvi/kycle/releases/tag/untagged-1001"', 'no draft has that address'),
+                 '"Uploading...\\nhttps://github.com/amanthanvi/kycle/releases/tag/untagged-1001"', 'no draft has that address',
+                 False),
                 ('https://github.com/amanthanvi/kycle/releases/tag/untagged-1999\n', False,
-                 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1999', 'no draft has that address'),
-                (None, False, address, 'more than one draft has it'),
+                 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1999', 'no draft has that address', True),
+                (None, False, address, 'more than one draft has it', False),
                 # Nothing printed and nothing listed are not the same address.
-                ('', True, 'nothing', 'no draft has that address'),
-                # The new draft not listed yet: GitHub lists no release for the tag.
-                (f'{address}\n', None, address, 'no draft has that address')):
+                ('', True, 'nothing', 'no draft has that address', False),
+                # The new draft never listed: GitHub lists no release for the tag.
+                (f'{address}\n', None, address, 'no draft has that address', True)):
             with self.subTest(printed=printed, empty_address=empty_address):
                 self.setUp()
                 self.simulate_verified_build()
@@ -2353,11 +2373,34 @@ exec /usr/bin/shasum "$@"
                 if shown is None:
                     self.assertEqual(result.returncode, 0, result.stderr)
                     continue
+                last = LAST_LOOK if again else ''
                 self.assert_refused(result, f'could not tell which draft for {TAG} this run created: gh release create '
-                                    f'printed {shown}, and GitHub lists {lists} for {TAG}')
+                                    f'printed {shown}, and GitHub lists {lists} for {TAG}{last}')
                 self.assert_note(result, inspect_note(f'gh release create printed {shown}, and GitHub lists {lists} for '
-                                                      f"{TAG}: {reason}, so this run can't tell which draft it created."))
-                self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
+                                                      f"{TAG}{last}: {reason}, so this run can't tell which draft it created."))
+                self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + (LOOK_AGAIN * 9 if again else []))
+
+    def test_draft_listed_a_few_seconds_after_it_was_created(self):
+        # GitHub's listing lacked the new draft right after `gh release create` on both first runs that published
+        # 1.0.1. The run reads the listing again until a draft has the printed address, and goes on from there.
+        for look in (2, 10):
+            with self.subTest(look=look):
+                self.setUp()
+                self.simulate_verified_build()
+                (self.root / 'listed-late').write_text(f'{look}\n', encoding='utf-8')
+                result = self.release('--publish')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.github_calls(),
+                                 DRAFT_CALLS[:4] + LOOK_AGAIN * (look - 1) + DRAFT_CALLS[4:] + ['api POST git/refs'] + PUBLISHED_CALLS)
+
+    def test_published_release_listed_while_waiting_for_the_draft(self):
+        # A look that shows a published release for the tag stops the run at once, as the first look would.
+        self.simulate_verified_build()
+        (self.root / 'listed-late').write_text('99\n', encoding='utf-8')
+        (self.root / 'published-on-look').write_text('3\n', encoding='utf-8')
+        result = self.release('--publish')
+        self.assert_refused(result, f'GitHub lists a published release for {TAG}.')
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + LOOK_AGAIN * 2)
 
     def test_draft_changed_just_before_the_publish_request(self):
         # Read once more right before the request: still a draft for the tag, with the assets checked, by id and name.
