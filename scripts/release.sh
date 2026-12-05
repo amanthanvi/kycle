@@ -501,9 +501,9 @@ publish_release() {
             die "could not tell which draft for $TAG this run created: gh release create printed $printed, and GitHub lists ${drafts:-no release} for $TAG$seen"
             ;;
     esac
-    [ "$looks" = 1 ] || echo "GitHub's list showed the new draft on look $looks"
     RELEASE_ID="$matches"
     own_draft_note
+    [ "$looks" = 1 ] || echo "GitHub's list showed the new draft on look $looks"
 
     step "Verifying uploaded draft assets"
     read_release || die "could not read release $RELEASE_ID, the draft this run created for $TAG"
