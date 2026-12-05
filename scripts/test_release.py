@@ -28,6 +28,7 @@ LOOKUP_CALLS = DRAFT_CALLS[:2]
 # A listing that gives no draft the address gh printed is read again: ten looks in all, three seconds apart.
 LOOK_AGAIN = ['sleep 3', 'api GET releases']
 LAST_LOOK = ' on the last of 10 looks, 3 seconds apart'
+WAITING = "GitHub's list does not show the new draft yet; reading it again, up to 10 looks in all, 3 seconds apart\n"
 # What the script says is left on GitHub when it stops once the release is public.
 PUBLIC = f'{TAG} is public. Leave it in place and do not run --publish again'
 # The first read of the draft is the one right before the publish request.
@@ -281,17 +282,20 @@ case "$call" in
     'api GET releases')
         # A draft's html_url is untagged-<hex> (here its id), as observed read-only on GitHub; a published release's
         # names its tag. Fixtures give two drafts one address to show what the run does if GitHub ever did.
-        # $FIXTURE/listed-late: the new draft is missing from the listings after its creation until the look
-        # with the number in the file.
-        if [ -f "$FIXTURE/listed-late" ] && [ -d "$FIXTURE/uploaded" ]; then
-            echo >> "$FIXTURE/late-looks"
-            if [ "$(wc -l < "$FIXTURE/late-looks")" -ge "$(cat "$FIXTURE/listed-late")" ]; then
-                update_releases 'map(del(.unlisted))'
+        # The listings after the draft's creation are counted, and a fixture names the look it acts on:
+        # listed-late, from which the new draft is listed (it is missing before); published-on-look, from which
+        # another release for the tag is public; duplicate-on-look, from which another draft has the new draft's
+        # address; listing-fails-on-look, the one look that GitHub answers with an error.
+        if [ -d "$FIXTURE/uploaded" ]; then
+            echo >> "$FIXTURE/looks"
+            look="$(wc -l < "$FIXTURE/looks")"
+            on_look() { [ -f "$FIXTURE/$1" ] && [ "$look" -"$2" "$(cat "$FIXTURE/$1")" ]; }
+            if on_look listed-late ge; then update_releases 'map(del(.unlisted))'; fi
+            if on_look published-on-look eq; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'; fi
+            if on_look duplicate-on-look eq; then
+                update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true, "html_url": "https://github.com/amanthanvi/kycle/releases/tag/untagged-1001"}]'
             fi
-            # $FIXTURE/published-on-look: from that look on, another release for the tag is public.
-            if [ -f "$FIXTURE/published-on-look" ] && [ "$(wc -l < "$FIXTURE/late-looks")" -eq "$(cat "$FIXTURE/published-on-look")" ]; then
-                update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'
-            fi
+            if on_look listing-fails-on-look eq; then http_error 502 'Bad Gateway'; fi
         fi
         pages="$("$JQ" -c '.[] | select(.unlisted | not)
             | .html_url //= "https://github.com/amanthanvi/kycle/releases/tag/" + (if .draft then "untagged-\(.id)" else .tag_name end)
@@ -2372,6 +2376,7 @@ exec /usr/bin/shasum "$@"
                 result = self.release('--publish')
                 if shown is None:
                     self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
                     continue
                 last = LAST_LOOK if again else ''
                 self.assert_refused(result, f'could not tell which draft for {TAG} this run created: gh release create '
@@ -2381,8 +2386,8 @@ exec /usr/bin/shasum "$@"
                 self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + (LOOK_AGAIN * 9 if again else []))
 
     def test_draft_listed_a_few_seconds_after_it_was_created(self):
-        # GitHub's listing lacked the new draft right after `gh release create` on both first runs that published
-        # 1.0.1. The run reads the listing again until a draft has the printed address, and goes on from there.
+        # GitHub's listing lacked the new draft right after `gh release create` on both runs made before 1.0.1 was
+        # published by hand. The run reads the listing again until a draft has the printed address, and goes on.
         for look in (2, 10):
             with self.subTest(look=look):
                 self.setUp()
@@ -2392,15 +2397,53 @@ exec /usr/bin/shasum "$@"
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(self.github_calls(),
                                  DRAFT_CALLS[:4] + LOOK_AGAIN * (look - 1) + DRAFT_CALLS[4:] + ['api POST git/refs'] + PUBLISHED_CALLS)
+                # The run says that it is waiting, once, and on which look it found the draft.
+                self.assertEqual(result.stdout.count(WAITING), 1, result.stdout)
+                self.assertIn(f"GitHub's list showed the new draft on look {look}\n", result.stdout)
+
+    def test_a_draft_listed_on_the_first_look_is_not_waited_for(self):
+        self.simulate_verified_build()
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(WAITING, result.stdout)
+        self.assertNotIn('on look', result.stdout)
 
     def test_published_release_listed_while_waiting_for_the_draft(self):
-        # A look that shows a published release for the tag stops the run at once, as the first look would.
+        # A look that shows a published release for the tag stops the run at once, as the first look would, and
+        # with the same note.
         self.simulate_verified_build()
         (self.root / 'listed-late').write_text('99\n', encoding='utf-8')
         (self.root / 'published-on-look').write_text('3\n', encoding='utf-8')
         result = self.release('--publish')
-        self.assert_refused(result, f'GitHub lists a published release for {TAG}.')
+        self.assert_refused(result, f'GitHub lists a published release for {TAG}. Its listing for {TAG}: 1002 false '
+                            f'https://github.com/amanthanvi/kycle/releases/tag/{TAG}')
+        self.assert_note(result, LISTED_PUBLIC_NOTE)
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + LOOK_AGAIN * 2)
+
+    def test_listing_fails_while_waiting_for_the_draft(self):
+        # A look that GitHub answers with an error stops the run: it is not taken as one more listing without the draft.
+        self.simulate_verified_build()
+        (self.root / 'listed-late').write_text('99\n', encoding='utf-8')
+        (self.root / 'listing-fails-on-look').write_text('3\n', encoding='utf-8')
+        result = self.release('--publish')
+        self.assert_refused(result, f'could not look up the draft just created for {TAG}')
+        self.assert_note(result, pending_note())
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + LOOK_AGAIN * 2)
+
+    def test_two_drafts_with_the_address_listed_while_waiting_for_the_draft(self):
+        # The look that first shows the draft shows another with its address: the run stops there, on that look.
+        self.simulate_verified_build()
+        (self.root / 'listed-late').write_text('3\n', encoding='utf-8')
+        (self.root / 'duplicate-on-look').write_text('3\n', encoding='utf-8')
+        result = self.release('--publish')
+        address = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
+        seen = (f'gh release create printed {address}, and GitHub lists release 1001 at {address};release 1002 at {address} '
+                f'for {TAG} on the last of 3 looks, 3 seconds apart')
+        self.assert_refused(result, f'could not tell which draft for {TAG} this run created: {seen}')
+        self.assert_note(result, inspect_note(f"{seen}: more than one draft has it, so this run can't tell which draft it "
+                                              'created.'))
+        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + LOOK_AGAIN * 2)
+        self.assertNotIn('showed the new draft', result.stdout)
 
     def test_draft_changed_just_before_the_publish_request(self):
         # Read once more right before the request: still a draft for the tag, with the assets checked, by id and name.
