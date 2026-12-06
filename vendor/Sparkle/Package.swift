@@ -19,7 +19,7 @@ let package = Package(
             ],
             publicHeadersPath: "include",
             cSettings: [
-                // internal/ holds the ~100 private headers (public ones are in include/Sparkle/
+                // internal/ holds the private headers the sources import (public ones are in include/Sparkle/
                 // via publicHeadersPath). Lets .m files use `#import "Foo.h"` for private headers.
                 .headerSearchPath("internal"),
                 // include/Sparkle/ for `#import "Foo.h"` style references to public headers.
