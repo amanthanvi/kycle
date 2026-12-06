@@ -126,19 +126,6 @@ index 1ef73f00..9a8c99a7 100644
  
          return [attributes copy];
      };
-diff --git a/Sources/ShortcutRecorder/SRShortcutValidator.m b/Sources/ShortcutRecorder/SRShortcutValidator.m
-index fd7bf0b9..0c15c8b8 100644
---- a/Sources/ShortcutRecorder/SRShortcutValidator.m
-+++ b/Sources/ShortcutRecorder/SRShortcutValidator.m
-@@ -310,7 +310,7 @@ - (NSString *)SR_path
- {
-     NSMutableArray *items = [NSMutableArray array];
-     static const NSUInteger Limit = 1000;
--    static const NSString *Delimeter = @" → ";
-+    NSString *Delimeter = [NSString stringWithUTF8String:" → "];
-     NSMenuItem *currentMenuItem = self;
-     NSUInteger i = 0;
- 
 diff --git a/Sources/ShortcutRecorder/include/ShortcutRecorder/SRCommon.h b/Sources/ShortcutRecorder/include/ShortcutRecorder/SRCommon.h
 index aef1f095..662db771 100644
 --- a/Sources/ShortcutRecorder/include/ShortcutRecorder/SRCommon.h

@@ -1,0 +1,120 @@
+diff --git a/Sources/ShortcutRecorder/SRRecorderControl.m b/Sources/ShortcutRecorder/SRRecorderControl.m
+index 38e63469..a46ecd67 100644
+--- a/Sources/ShortcutRecorder/SRRecorderControl.m
++++ b/Sources/ShortcutRecorder/SRRecorderControl.m
+@@ -9,7 +9,6 @@
+ #import <os/activity.h>
+ 
+ #import "SRRecorderControl.h"
+-#import "SRShortcutAction.h"
+ #import "SRKeyCodeTransformer.h"
+ #import "SRModifierFlagsTransformer.h"
+ 
+@@ -571,9 +570,6 @@ - (BOOL)beginRecording
+         [self updateTrackingAreas];
+         self.toolTip = _SRIfRespondsGet(self.style, recordingTooltip, SRLoc(@"Type shortcut"));
+ 
+-        if (self.pausesGlobalShortcutMonitorWhileRecording)
+-            [SRGlobalShortcutMonitor.sharedMonitor pause];
+-
+         NSDictionary *bindingInfo = [self infoForBinding:NSValueBinding];
+         if (bindingInfo)
+         {
+@@ -645,9 +641,6 @@ - (void)endRecordingWithObjectValue:(SRShortcut *)anObjectValue
+         [self updateTrackingAreas];
+         self.toolTip = _SRIfRespondsGet(self.style, normalTooltip, SRLoc(@"Click to record shortcut"));
+ 
+-        if (self.pausesGlobalShortcutMonitorWhileRecording)
+-            [SRGlobalShortcutMonitor.sharedMonitor resume];
+-
+         NSDictionary *bindingInfo = [self infoForBinding:NSValueBinding];
+         if (bindingInfo)
+         {
+diff --git a/Sources/ShortcutRecorder/SRShortcut.m b/Sources/ShortcutRecorder/SRShortcut.m
+index 8559f4ae..64b0da74 100644
+--- a/Sources/ShortcutRecorder/SRShortcut.m
++++ b/Sources/ShortcutRecorder/SRShortcut.m
+@@ -9,7 +9,6 @@
+ #import "SRKeyCodeTransformer.h"
+ #import "SRShortcutFormatter.h"
+ #import "SRModifierFlagsTransformer.h"
+-#import "SRKeyBindingTransformer.h"
+ 
+ #import "SRShortcut.h"
+ 
+@@ -163,11 +162,6 @@ + (instancetype)shortcutWithKeyEquivalent:(NSString *)aKeyEquivalent
+       charactersIgnoringModifiers:charactersIgnoringModifiers];
+ }
+ 
+-+ (nullable instancetype)shortcutWithKeyBinding:(NSString *)aKeyBinding
+-{
+-    return [SRKeyBindingTransformer.sharedTransformer transformedValue:aKeyBinding];
+-}
+-
+ - (instancetype)initWithCode:(SRKeyCode)aKeyCode
+                modifierFlags:(NSEventModifierFlags)aModifierFlags
+                   characters:(NSString *)aCharacters
+diff --git a/Sources/ShortcutRecorder/include/ShortcutRecorder/SRShortcut.h b/Sources/ShortcutRecorder/include/ShortcutRecorder/SRShortcut.h
+index c8e6fbfc..6377902a 100644
+--- a/Sources/ShortcutRecorder/include/ShortcutRecorder/SRShortcut.h
++++ b/Sources/ShortcutRecorder/include/ShortcutRecorder/SRShortcut.h
+@@ -79,13 +79,6 @@ NS_SWIFT_NAME(Shortcut)
+  */
+ + (nullable instancetype)shortcutWithKeyEquivalent:(NSString *)aKeyEquivalent;
+ 
+-/*!
+- Initialize the shortcut from a Cocoa Text system key binding.
+-
+- @seealso https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/EventOverview/TextDefaultsBindings/TextDefaultsBindings.html
+- */
+-+ (nullable instancetype)shortcutWithKeyBinding:(NSString *)aKeyBinding;
+-
+ + (instancetype)new NS_UNAVAILABLE;
+ 
+ /*!
+diff --git a/Sources/ShortcutRecorder/include/ShortcutRecorder/ShortcutRecorder.h b/Sources/ShortcutRecorder/include/ShortcutRecorder/ShortcutRecorder.h
+index b40ab820..c8d62820 100644
+--- a/Sources/ShortcutRecorder/include/ShortcutRecorder/ShortcutRecorder.h
++++ b/Sources/ShortcutRecorder/include/ShortcutRecorder/ShortcutRecorder.h
+@@ -5,14 +5,8 @@
+ 
+ #import <ShortcutRecorder/SRCommon.h>
+ #import <ShortcutRecorder/SRKeyCodeTransformer.h>
+-#import <ShortcutRecorder/SRKeyEquivalentModifierMaskTransformer.h>
+-#import <ShortcutRecorder/SRKeyEquivalentTransformer.h>
+ #import <ShortcutRecorder/SRModifierFlagsTransformer.h>
+ #import <ShortcutRecorder/SRRecorderControl.h>
+ #import <ShortcutRecorder/SRRecorderControlStyle.h>
+ #import <ShortcutRecorder/SRShortcut.h>
+-#import <ShortcutRecorder/SRShortcutController.h>
+-#import <ShortcutRecorder/SRShortcutValidator.h>
+ #import <ShortcutRecorder/SRShortcutFormatter.h>
+-#import <ShortcutRecorder/SRKeyBindingTransformer.h>
+-#import <ShortcutRecorder/SRShortcutAction.h>
+diff --git a/Sources/ShortcutRecorder/include/ShortcutRecorder/SRRecorderControl.h b/Sources/ShortcutRecorder/include/ShortcutRecorder/SRRecorderControl.h
+index cad49e7a..48b1e5a6 100644
+--- a/Sources/ShortcutRecorder/include/ShortcutRecorder/SRRecorderControl.h
++++ b/Sources/ShortcutRecorder/include/ShortcutRecorder/SRRecorderControl.h
+@@ -116,12 +116,10 @@ IB_DESIGNABLE
+ @property IBInspectable BOOL allowsDeleteToClearShortcutAndEndRecording;
+ 
+ /*!
+- If YES, the shared global shortcut monitor is paused for the duration of the recording.
++ Has no effect: this copy of the library has no shared global shortcut monitor to pause while recording.
+ 
+  @discussion
+  Defaults to YES.
+-
+- @seealso SRShortcutAction
+  */
+ @property IBInspectable BOOL pausesGlobalShortcutMonitorWhileRecording;
+ 
+@@ -465,8 +463,6 @@ NS_SWIFT_NAME(RecorderControlDelegate)
+  @param  aShortcut The shortcut that was recorded.
+ 
+  @return YES if the shortcut can be recoded; otherwise, NO.
+-
+- @seealso SRShortcutValidator
+  */
+ - (BOOL)recorderControl:(SRRecorderControl *)aControl canRecordShortcut:(SRShortcut *)aShortcut;
+ 

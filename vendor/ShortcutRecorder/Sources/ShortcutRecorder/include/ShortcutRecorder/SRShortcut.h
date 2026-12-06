@@ -79,13 +79,6 @@ NS_SWIFT_NAME(Shortcut)
  */
 + (nullable instancetype)shortcutWithKeyEquivalent:(NSString *)aKeyEquivalent;
 
-/*!
- Initialize the shortcut from a Cocoa Text system key binding.
-
- @seealso https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/EventOverview/TextDefaultsBindings/TextDefaultsBindings.html
- */
-+ (nullable instancetype)shortcutWithKeyBinding:(NSString *)aKeyBinding;
-
 + (instancetype)new NS_UNAVAILABLE;
 
 /*!

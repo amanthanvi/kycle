@@ -20,17 +20,32 @@ if [ -d "$VENDOR_DEST/patches" ]; then
     cp -R "$VENDOR_DEST/patches" "$DEST/"
 fi
 
-# .m files at the target root (alongside resources). Headers go into include/ShortcutRecorder/
-# so SPM's publicHeadersPath = "include" resolves `#import <ShortcutRecorder/Foo.h>` correctly
-# (which is how upstream's source uses them).
-cp "$TMP/src/Library/"*.m "$DEST/Sources/ShortcutRecorder/"
-cp "$TMP/src/Library/"*.h "$DEST/Sources/ShortcutRecorder/include/ShortcutRecorder/"
+# Only the units Kycle reaches. Drops SRKeyBindingTransformer, SRKeyEquivalentTransformer,
+# SRKeyEquivalentModifierMaskTransformer, SRShortcutAction, SRShortcutController, and SRShortcutValidator.
+# .m files go at the target root; headers go into include/ShortcutRecorder/ so SPM's
+# publicHeadersPath = "include" resolves `#import <ShortcutRecorder/Foo.h>`.
+KEPT_UNITS=(
+    SRCommon
+    SRKeyCodeTransformer
+    SRModifierFlagsTransformer
+    SRRecorderControl
+    SRRecorderControlStyle
+    SRShortcut
+    SRShortcutFormatter
+)
+for unit in "${KEPT_UNITS[@]}"; do
+    cp "$TMP/src/Library/$unit.m" "$DEST/Sources/ShortcutRecorder/"
+    cp "$TMP/src/Library/$unit.h" "$DEST/Sources/ShortcutRecorder/include/ShortcutRecorder/"
+done
+cp "$TMP/src/Library/ShortcutRecorder.h" "$DEST/Sources/ShortcutRecorder/include/ShortcutRecorder/"
 
 # Resources at the target root. SPM auto-detects .xcassets and .lproj when defaultLocalization is set.
-# Refresh upstream catalogs under Kycle's canonical locale names (zh-Hans -> zh-CN,
-# zh-Hant -> zh-HK and zh-TW), and keep Kycle's own catalogs for languages absent upstream.
+# Drop pre-10.14 Yosemite style assets (Kycle's MACOSX_DEPLOYMENT_TARGET is 12.0, so SRRecorderControlStyle
+# always picks sr-mojave). Refresh upstream catalogs under Kycle's canonical locale names
+# (zh-Hans -> zh-CN, zh-Hant -> zh-HK and zh-TW), and keep Kycle's own catalogs for languages absent upstream.
 if [ -d "$TMP/src/Resources" ]; then
     cp -R "$TMP/src/Resources/Images.xcassets" "$DEST/Sources/ShortcutRecorder/" 2>/dev/null || true
+    rm -rf "$DEST/Sources/ShortcutRecorder/Images.xcassets"/sr-yosemite-*
     for locale in resources/l10n/*.lproj; do
         name="$(basename "$locale")"
         case "$name" in

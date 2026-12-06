@@ -9,7 +9,6 @@
 #import "SRKeyCodeTransformer.h"
 #import "SRShortcutFormatter.h"
 #import "SRModifierFlagsTransformer.h"
-#import "SRKeyBindingTransformer.h"
 
 #import "SRShortcut.h"
 
@@ -161,11 +160,6 @@ NSString *const SRShortcutCharactersIgnoringModifiers = SRShortcutKeyCharactersI
                     modifierFlags:modifierFlags.unsignedIntegerValue
                        characters:characters
       charactersIgnoringModifiers:charactersIgnoringModifiers];
-}
-
-+ (nullable instancetype)shortcutWithKeyBinding:(NSString *)aKeyBinding
-{
-    return [SRKeyBindingTransformer.sharedTransformer transformedValue:aKeyBinding];
 }
 
 - (instancetype)initWithCode:(SRKeyCode)aKeyCode
