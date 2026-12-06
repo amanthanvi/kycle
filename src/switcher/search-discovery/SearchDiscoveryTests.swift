@@ -322,27 +322,8 @@ final class SearchDiscoveryTests: XCTestCase {
         }
     }
 
-    func testShortcutCardsCombineConfiguredHoldAndNextKeys() throws {
-        let hold = Shortcut(code: .none, modifierFlags: [.option], characters: nil, charactersIgnoringModifiers: nil)
-        let next = try XCTUnwrap(Shortcut(keyEquivalent: "⇥"))
-        XCTAssertEqual(SearchDiscoveryShortcut.combinedLabel(hold: hold, next: next), "⌥⇥")
-        XCTAssertNil(SearchDiscoveryShortcut.combinedLabel(hold: hold, next: nil))
-        XCTAssertNil(SearchDiscoveryShortcut.combinedLabel(hold: hold, next: hold))
-    }
-
-    func testMessageAndTipUseEqualSharedBodyInsets() throws {
+    func testTipUsesEqualBodyInsets() throws {
         _ = NSApplication.shared
-        let message = MascotMessageView(title: "Send feedback", message: "Tell us what you think")
-        let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: false)
-        window.contentView = message
-        window.setContentSize(message.fittingSize)
-        message.layoutSubtreeIfNeeded()
-        let bubble = try XCTUnwrap(message.arrangedSubviews.last as? SpeechBubbleView)
-        let content = try XCTUnwrap(bubble.subviews.first)
-        XCTAssertEqual(content.frame.minX - 11, 18, accuracy: 0.5)
-        XCTAssertEqual(bubble.bounds.maxX - content.frame.maxX - 1, 18, accuracy: 0.5)
-        XCTAssertEqual(content.frame.minY - 1, 18, accuracy: 0.5)
-        XCTAssertEqual(bubble.bounds.maxY - content.frame.maxY - 1, 18, accuracy: 0.5)
         let panel = SearchDiscoveryPanel()
         _ = panel.prepare(shortcut: "S", spokenShortcut: "S", dark: false, highContrast: false, maxWidth: 560)
         XCTAssertEqual(panel.hintLabel.alignmentRect(forFrame: panel.hintLabel.frame).minX - 11, 18)

@@ -29,8 +29,4 @@ final class ShowSwitchTests: XCTestCase {
             XCTAssertEqual(ShowSwitch.storedValue(isOn: isOn), stored)
         }
     }
-
-    func testKeysKeepTheirHideNames() {
-        XCTAssertEqual(ShowSwitch.hidePreferenceKeys, ["hideStatusIcons", "hideSpaceNumberLabels", "hideColoredCircles"])
-    }
 }

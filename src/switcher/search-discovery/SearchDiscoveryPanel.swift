@@ -223,49 +223,6 @@ final class MascotView: NSImageView {
     }
 }
 
-final class MascotMessageView: NSStackView {
-    private let heading = NSTextField(wrappingLabelWithString: "")
-    private let detail = NSTextField(wrappingLabelWithString: "")
-
-    init(title: String, message: String) {
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        let icon = MascotView()
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.widthAnchor.constraint(equalToConstant: 76).isActive = true
-        icon.heightAnchor.constraint(equalToConstant: 76).isActive = true
-        heading.font = .systemFont(ofSize: 18, weight: .semibold)
-        heading.textColor = .labelColor
-        detail.font = .systemFont(ofSize: 13)
-        detail.textColor = .secondaryLabelColor
-        heading.isSelectable = false
-        detail.isSelectable = false
-        update(title: title, message: message)
-        let bubble = NSStackView(views: [heading, detail])
-        bubble.orientation = .vertical
-        bubble.alignment = .leading
-        bubble.spacing = SpeechBubbleView.lineSpacing
-        let balloon = SpeechBubbleView()
-        balloon.pointsRight = userInterfaceLayoutDirection == .rightToLeft
-        balloon.translatesAutoresizingMaskIntoConstraints = false
-        balloon.addContent(bubble)
-        addArrangedSubview(icon)
-        addArrangedSubview(balloon)
-        spacing = 10
-    }
-
-    func update(title: String, message: String) {
-        heading.stringValue = title
-        detail.stringValue = message
-        detail.setAccessibilityLabel(message)
-    }
-
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        fatalError("Class only supports programmatic initialization")
-    }
-}
-
 final class SpeechBubbleView: NSView {
     static let cornerRadius = CGFloat(24)
     static let contentPadding = CGFloat(18)
@@ -288,18 +245,6 @@ final class SpeechBubbleView: NSView {
         return NSRect(x: bounds.minX + insets.left, y: bounds.minY + insets.bottom,
             width: max(1, bounds.width - insets.left - insets.right),
             height: max(1, bounds.height - insets.top - insets.bottom))
-    }
-
-    func addContent(_ view: NSView) {
-        let insets = Self.contentInsets(pointsRight: pointsRight)
-        addSubview(view)
-        view.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            view.leftAnchor.constraint(equalTo: leftAnchor, constant: insets.left),
-            view.rightAnchor.constraint(equalTo: rightAnchor, constant: -insets.right),
-            view.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
-            view.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
-        ])
     }
 
     func setMaterial(_ view: NSView) {

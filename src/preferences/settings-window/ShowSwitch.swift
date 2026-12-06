@@ -5,8 +5,6 @@ import Foundation
 /// exported settings, settings imported from AltTab, and older versions of Kycle all read a value
 /// the same way.
 enum ShowSwitch {
-    static let hidePreferenceKeys = ["hideStatusIcons", "hideSpaceNumberLabels", "hideColoredCircles"]
-
     static func isOn(storedHide: Bool) -> Bool {
         !storedHide
     }
