@@ -25,6 +25,16 @@ class TileView: FlippedView {
     }
     private typealias TruncatedTitle = (text: String, visibleToOriginal: [Int?], ellipsisIndex: Int?)
     private static var truncationCache = [TruncationKey: TruncatedTitle]()
+    /// What the last fill would have set on the title, until `showPendingTitle` sets it (`holdTitle`).
+    private struct PendingTitle {
+        /// The label width the fill set; a fill that sets none (App Icons) keeps the one held before it, if any, as the
+        /// label would have kept it
+        let width: CGFloat?
+        let query: String
+        let spans: [NSRange]
+    }
+    private var pendingTitle: PendingTitle?
+    var hasPendingTitle: Bool { pendingTitle != nil }
 
     var mouseUpCallback: (() -> Void)!
     var mouseMovedCallback: (() -> Void)!
@@ -56,6 +66,7 @@ class TileView: FlippedView {
     override func isAccessibilityElement() -> Bool { true }
 
     func mouseMoved() {
+        showPendingTitle()
         updateLabelTooltipIfNeeded()
         mouseMovedCallback()
     }
@@ -85,15 +96,44 @@ class TileView: FlippedView {
         label.toolTip = nil
         applyCurrentStyle()
         updateValues(element, index)
-        updateSizes(newHeight)
+        let labelWidth = updateSizes(newHeight)
         updatePositions()
-        applySearchHighlight()
+        holdTitle(labelWidth)
+    }
+
+    /// While a search is typed, the fill keeps everything about the tile current but its title, which waits for
+    /// `showPendingTitle`; without one, the title is set now.
+    private func holdTitle(_ labelWidth: CGFloat?) {
+        let query = Search.normalizedQuery(SwitcherSession.current?.searchQuery ?? "")
+        updateAppIconHighlight(query)
+        // a keystroke changes every title's highlight: over a 1,000-window Thumbnails run of summons and keystrokes on
+        // macOS 27.2, drawing titles took 1.15s of the 3.85s the main thread spent filling tiles and committing frames,
+        // most of them out of view, and setting and measuring them another 0.55s
+        pendingTitle = PendingTitle(width: labelWidth ?? pendingTitle?.width, query: query, spans: searchSpanRanges())
+        // a summon rarely changes a title, and AppKit does not redraw an unchanged one: held back without a search,
+        // titles made a 120pt wheel step into new rows take a median 3ms (Thumbnails) and 8ms (Titles) instead of
+        // 0.03ms (macOS 27.2)
+        if query.isEmpty { showPendingTitle() }
+    }
+
+    /// Sets the title the last fill held back, in the order the fill would have, with that fill's query, match spans
+    /// and width; fonts, colours, alignment and truncation mode are read now (`TilesView.reset` says when they can
+    /// differ from the fill's). Called for the tiles near the viewport at the end of a layout and when the clip view
+    /// scrolls (`TilesView.showTitlesNearViewport`), for the rect AppKit prepares to scroll in
+    /// (`TilesDocumentView.prepareContent`), before the hover tooltip and the App Icons label frame read the label,
+    /// and by `TilesView.reset`.
+    func showPendingTitle() {
+        guard let pending = pendingTitle else { return }
+        pendingTitle = nil
+        if label.stringValue != fullTitle { label.stringValue = fullTitle }
+        if let width = pending.width { label.setWidth(width) }
+        applyTitle(pending.query, pending.spans)
         measureFullTitleWidth()
     }
 
-    /// The width of the whole title, measured once this pass has set the label: on the title as displayed, or,
-    /// when the display is cut short (a search clips and truncates it), on the plain full title in the label's
-    /// own font. Read before the pass sets the label, it measured whatever the previous fill had left there.
+    /// The width of the whole title, for the hover tooltip and the App Icons label frame: on the title as displayed,
+    /// or, when a search cuts the display short, on the plain full title in the label's own font. It measures the
+    /// label, so it runs after `showPendingTitle` has set it.
     private func measureFullTitleWidth() {
         guard label.stringValue != fullTitle else {
             fullTitleWidth = label.cell!.cellSize.width
@@ -301,6 +341,7 @@ class TileView: FlippedView {
     }
 
     private func updateAppIconsLabelFrame() {
+        showPendingTitle()
         let viewWidth = frame.width
         let labelWidth = fullTitleWidth
         let padding = (Appearance.resolvedSize == .small ? 0 : (Appearance.resolvedSize == .medium ? 1 : 2)) * Appearance.intraCellPadding
@@ -371,11 +412,9 @@ class TileView: FlippedView {
             }
         }
         let title = getAppOrAndWindowTitle()
-        let labelChanged = label.stringValue != title
-        if labelChanged {
-            label.stringValue = title
-            setAccessibilityLabel(title)
-        }
+        // `fullTitle` is still the last fill's title, which the accessibility label holds; the label's own text can be
+        // held back or truncated
+        if title != fullTitle { setAccessibilityLabel(title) }
         fullTitle = title
         label.updateTruncationModeIfNeeded()
         if statusIcons.spaceVisible {
@@ -394,9 +433,12 @@ class TileView: FlippedView {
     }
 
     private func applySearchHighlight() {
-        let attributes = baseTitleAttributes()
         let query = Search.normalizedQuery(SwitcherSession.current?.searchQuery ?? "")
-        applyTitleHalo(searching: !query.isEmpty)
+        updateAppIconHighlight(query)
+        applyTitle(query, searchSpanRanges())
+    }
+
+    private func updateAppIconHighlight(_ query: String) {
         let hasAppMatch = window_?.swAppMatchSpan != nil
         appIconHighlight.isHidden = query.isEmpty || !hasAppMatch
         if !appIconHighlight.isHidden {
@@ -417,12 +459,15 @@ class TileView: FlippedView {
             }
             appIconHighlight.backgroundColor = Appearance.searchMatchHighlightColor.cgColor
         }
+    }
+
+    private func applyTitle(_ query: String, _ spanRanges: [NSRange]) {
+        applyTitleHalo(searching: !query.isEmpty)
         if query.isEmpty {
-            label.attributedStringValue = NSAttributedString(string: fullTitle, attributes: attributes)
+            label.attributedStringValue = NSAttributedString(string: fullTitle, attributes: baseTitleAttributes())
             return
         }
         let clippingAttributes = baseTitleAttributes(true)
-        let spanRanges = searchSpanRanges()
         let titleChars = Array(fullTitle)
         let highlightedIndexes = highlightedIndexes(spanRanges, titleChars.count)
         let truncation = truncatedDisplay(fullTitle, maxWidth: label.frame.size.width, mode: label.lineBreakMode, attributes: clippingAttributes)
@@ -601,13 +646,12 @@ class TileView: FlippedView {
         (text as NSString).size(withAttributes: attributes).width
     }
 
-    private func updateSizes(_ newHeight: CGFloat) {
+    /// Returns the label's width for `holdTitle`, nil in App Icons.
+    private func updateSizes(_ newHeight: CGFloat) -> CGFloat? {
         setFrameWidthHeight(newHeight)
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) != .appIcons {
-            let hWidth = frame.width - Appearance.edgeInsetsSize * 2
-            let labelWidth = hWidth - appIcon.frame.width - Appearance.appIconLabelSpacing - statusIcons.totalWidth
-            label.setWidth(labelWidth)
-        }
+        guard Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) != .appIcons else { return nil }
+        let hWidth = frame.width - Appearance.edgeInsetsSize * 2
+        return hWidth - appIcon.frame.width - Appearance.appIconLabelSpacing - statusIcons.totalWidth
     }
 
     private func updatePositions() {
