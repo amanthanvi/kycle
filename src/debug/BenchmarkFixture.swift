@@ -33,6 +33,7 @@ enum BenchmarkFixture {
     /// profile as `NSScreen.main`). An image in any other space is color-matched by CoreAnimation at commit,
     /// on the main thread, which a real capture never costs.
     private static var colorSpace = CGColorSpaceCreateDeviceRGB()
+    private static var openedWindows = 0
 
     static func refuseRealProcesses() {
         refusesRealProcesses = true
@@ -76,6 +77,18 @@ enum BenchmarkFixture {
             CGSize(width: spec.width, height: spec.height))
         window.isOrderedIn = true
         Windows.appendWindow(window)
+    }
+
+    /// A window that appears while the switcher is up (`BenchmarkWalk`), in the first app, on a wid no plan uses.
+    static func openWindow(_ title: String) {
+        guard let app = Applications.list.first(where: { $0.pid == firstPid }) else { return }
+        let wid = firstWid + 1_000_000 + CGWindowID(openedWindows)
+        openedWindows += 1
+        let window = Window(AXUIElementCreateApplication(app.pid), app, wid, title, false, false, CGPoint(x: 40, y: 60),
+            CGSize(width: 1280, height: 800))
+        window.isOrderedIn = true
+        Windows.appendWindow(window)
+        App.refreshOpenUiAfterExternalEvent([window])
     }
 
     private static func systemAppIcons(_ count: Int) -> [CGImage] {

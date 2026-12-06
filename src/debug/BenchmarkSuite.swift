@@ -20,6 +20,7 @@ final class BenchmarkSuite {
     private var thumbnailsAtSummon = [CGWindowID: ObjectIdentifier]()
     private var iteration = 0
     private var finished = false
+    private var walk: BenchmarkWalk?
     private static let stepTimeout = 5.0
     private static let gapBetweenSummons = 0.3
     private static let openIdleWindow = 0.3
@@ -27,6 +28,7 @@ final class BenchmarkSuite {
     /// A run that has not finished by then writes what it has and quits, so a stalled instance never lingers
     /// on the machine answering nothing.
     private static let runDeadline = 180.0
+    private static let walkDeadline = 900.0
     private static var stage = "launching"
 
     private init(_ options: BenchmarkSuiteOptions) {
@@ -43,6 +45,8 @@ final class BenchmarkSuite {
             "settingsWindowShownOnFirstLaunch": "true",
         ]
         if let delay = options.displayDelayMs { overrides["windowDisplayDelay"] = "\(delay)" }
+        // The hint appears on a timer, a second into an idle summon, so a walk's digests would depend on its pace.
+        if options.walk { overrides["showSearchHint"] = "false" }
         // A benchmark instance must not answer the owner's own shortcuts, and keys typed while its panel is
         // key must not close, quit, hide or focus a real window.
         let disabled = (0..<Preferences.maxShortcutCount).map { Preferences.indexToName("nextWindowShortcut", $0) }
@@ -56,7 +60,7 @@ final class BenchmarkSuite {
         overrides.keys.forEach { CachedUserDefaults.removeFromCache($0) }
         Preferences.invalidateAllCache()
         if options.isSynthetic { BenchmarkFixture.refuseRealProcesses() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + runDeadline) { stalled(options) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (options.walk ? walkDeadline : runDeadline)) { stalled(options) }
     }
 
     private static func stalled(_ options: BenchmarkSuiteOptions) {
@@ -104,11 +108,21 @@ final class BenchmarkSuite {
         values["windowsInModel"] = Windows.list.count
         guard !options.exitWhenReady else { finish(); return }
         guard !options.hold else { return }
+        guard !options.walk else { return startWalk() }
         let cpu = BenchmarkProbe.cpuSeconds()
         after(Self.closedIdleWindow) {
             self.values["closedIdleCpuPercent"] = (BenchmarkProbe.cpuSeconds() - cpu) / Self.closedIdleWindow * 100
             self.summon()
         }
+    }
+
+    private func startWalk() {
+        Self.stage = "walk"
+        walk = BenchmarkWalk(options) { walkValues in
+            self.values.merge(walkValues) { $1 }
+            self.finish()
+        }
+        walk?.run()
     }
 
     // MARK: one summon

@@ -155,6 +155,40 @@ Two suffixes work on any scenario:
 - The switcher appears on screen for each summon (about half a second), and its panel takes keyboard focus
   while it is up.
 
+## Comparing what two builds show: the walk
+
+A change meant to be invisible (such as doing less work for tiles out of view) is checked with the walk rather than
+the timings:
+
+```sh
+bash ai/bench.sh walk --apps base,cand --scenarios thumbnails-large,titles-large,appIcons-large > walk.json
+```
+
+`--bench-walk` replaces the timed summons with one session driven through every step a user can take, in the
+synthetic scenarios only (`BenchmarkWalk`): the summon; the selection moved to every tile and past the last one, back
+past the first, and down and up through the rows; the scroll view scrolled directly in steps that never line up with
+a row and in jumps, and by wheel events delivered to it; hovers and a drag over tiles that have just scrolled in, and
+a drag that autoscrolls; a search typed, walked and scrolled through, a window retitled out of view during it, the
+search deleted, a query that matches nothing, and the search cleared; a window retitled, captured and closed in the
+viewport and out of it, and one opened, then everything scrolled through again; two more summons; and fifteen
+summon and dismiss cycles, with the physical footprint after each (`walkFootprintsMB`).
+
+After each step it records three digests in `steps.tsv`, and the text of each distinct one beside it:
+
+- `fc`: what the viewport shows at the first commit after the step: per tile in view, its window, frame, title text
+  with every attribute run (font, colours, highlight pill, truncation), the parts' frames, whether the thumbnail and
+  icon are the window's own images, the status icons, badge, selection and hover rings, window controls and tooltip.
+  A tile completed a run-loop turn late differs here even if it is right by the end of the step.
+- `vp`: the same once no title in the viewport has a draw pending, the endpoint of the timed steps.
+- `ax`: the panel's accessibility tree as AppKit answers it (each element's unignored children, in order, with role,
+  label, title, value, help, focus and frame), every tile included, in view or not.
+
+`walk` prints, per scenario, whether every step of each build matches the first build's, and the first steps that
+differ with the kinds that differ; the digests stay in `ai/output/walk-<time>/` (or `--out`). The walk turns the
+search hint off: it appears on a one-second timer, so whether it is up at a given step would depend on the pace of
+the run. Not covered: real trackpad or mouse events through the WindowServer (the wheel events are handed to the
+scroll view directly), a real click (it would focus a window), and real windows.
+
 ## Photographing the switcher
 
 `--bench-hold` (with `--benchmark suite --bench-windows=N --bench-style=…`, as `bench.py` launches it) sets up

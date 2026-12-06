@@ -51,6 +51,15 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(a["errors"], ["timeout"])
         self.assertEqual(a["digests"], {"digestSearch": ["ab"]})
 
+    def test_compare_steps(self):
+        base = [("summon", "a", "b", "c"), ("leading0", "d", "e", "f")]
+        self.assertTrue(bench.compare_steps(base, list(base))["same"])
+        changed = bench.compare_steps(base, [base[0], ("leading0", "d", "x", "f")])
+        self.assertFalse(changed["same"])
+        self.assertEqual(changed["first"][0]["differs"], ["vp"])
+        self.assertFalse(bench.compare_steps(base, base[:1])["same"])
+        self.assertTrue(bench.compare_steps(None, base)["missing"])
+
     def test_aggregate_leaves_out_a_run_that_stalled_or_had_no_screen(self):
         good = {"samples": {"firstFrame": [1, 2]}, "timeouts": {"complete": 1}, "load": [1, 1]}
         stalled = {"samples": {"firstFrame": [500]}, "timeouts": {"stalledAt.summon": 1}, "load": [9, 9]}
