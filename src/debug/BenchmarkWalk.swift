@@ -41,7 +41,7 @@ final class BenchmarkWalk {
 
     func run() {
         phases = [summonPhase("summon"), navigationPhase, scrollPhase, wheelPhase, pointerPhase, searchPhase,
-                  windowChangePhase, scrollPhase, resummonPhase, memoryPhase]
+                  windowChangePhase, scrollPhase, resummonPhase, preferencesPhase, memoryPhase]
         advance()
     }
 
@@ -139,6 +139,42 @@ final class BenchmarkWalk {
         [Step(name: "hide", delay: 0.4) { App.hideUi() }, summonPhase("summon-again")()[0],
          Step(name: "scroll-bottom") { Self.scroll(to: .greatestFiniteMagnitude) },
          Step(name: "hide-again", delay: 0.4) { App.hideUi() }, summonPhase("summon-third")()[0]]
+    }
+
+    /// Settings changed between summons, as the Settings window changes them (`App.resetPreferencesDependentComponents`):
+    /// another style, then the other title truncations and title contents, each summoned, scrolled and searched.
+    private func preferencesPhase() -> [Step] {
+        let styles = AppearanceStylePreference.allCases
+        let style = Preferences.appearanceStyle
+        let otherStyle = styles[(styles.firstIndex(of: style)! + 1) % styles.count]
+        let variants: [[String: String]] = [
+            ["appearanceStyle": otherStyle.indexAsString],
+            ["appearanceStyle": style.indexAsString, "titleTruncation": TitleTruncationPreference.middle.indexAsString,
+             "showTitles": ShowTitlesPreference.appNameAndWindowTitle.indexAsString],
+            ["titleTruncation": TitleTruncationPreference.start.indexAsString, "showTitles": ShowTitlesPreference.appName.indexAsString],
+        ]
+        phases.insert(contentsOf: variants.enumerated().flatMap { i, values in variantPhases("prefs\(i)", values) }, at: 0)
+        return []
+    }
+
+    private func variantPhases(_ name: String, _ values: [String: String]) -> [() -> [Step]] {
+        let summon = { [Step(name: "\(name)-hide", delay: 0.4) { App.hideUi(); Self.setPreferences(values) }, self.summonPhase("\(name)-summon")()[0]] }
+        let search = { [Step(name: "\(name)-search-on", delay: 0.1) { TilesView.enableSearchEditing() }]
+            + self.options.query.map { c in Step(name: "\(name)-type-\(c)") { Self.editor()?.insertText(String(c), replacementRange: Self.editor()?.selectedRange() ?? NSRange()) } } }
+        let clear = { [Step(name: "\(name)-clear-all") { Self.editor()?.selectAll(nil); Self.editor()?.deleteBackward(nil) },
+                       Step(name: "\(name)-search-off", delay: 0.1) { TilesView.disableSearchMode() }] }
+        return [summon, scrollPhase, options.query.isEmpty ? { [] } : search, scrollPhase, options.query.isEmpty ? { [] } : clear]
+    }
+
+    /// In the argument domain, where `BenchmarkSuite.prepare` put the run's settings, so nothing is saved.
+    private static func setPreferences(_ values: [String: String]) {
+        let domain = UserDefaults.argumentDomain
+        let pinned = UserDefaults.standard.volatileDomain(forName: domain)
+        UserDefaults.standard.removeVolatileDomain(forName: domain)
+        UserDefaults.standard.setVolatileDomain(pinned.merging(values) { $1 }, forName: domain)
+        values.keys.forEach { CachedUserDefaults.removeFromCache($0) }
+        Preferences.invalidateAllCache()
+        App.resetPreferencesDependentComponents()
     }
 
     /// No growth with the number of summons: the footprint after each of these is reported.
@@ -282,7 +318,7 @@ final class BenchmarkWalk {
     /// The panel is up and, in the Thumbnails style, every window that can be captured has a capture from this summon.
     private func summonSettled() -> Bool {
         guard TilesPanel.shared.isVisible, SwitcherSession.current?.panelShownAt != nil else { return false }
-        guard options.style == .thumbnails else { return true }
+        guard Preferences.effectiveAppearanceStyle(0) == .thumbnails else { return true }
         return Windows.list.allSatisfy { window in
             guard let wid = window.cgWindowId, Self.canBeCaptured(window) else { return true }
             guard let image = Self.image(window.thumbnail) else { return false }
