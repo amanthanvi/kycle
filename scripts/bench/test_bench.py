@@ -2,7 +2,9 @@
 """Self-test of the benchmark driver's statistics and scenario names. Run by ai/test.sh."""
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bench  # noqa: E402
@@ -70,6 +72,18 @@ class BenchTests(unittest.TestCase):
 
     def test_source_note_sits_beside_the_bundle(self):
         self.assertEqual(bench.source_note("/x/build/bench/base.app"), "/x/build/bench/base.source.txt")
+
+    def test_failed_run_keeps_its_log_whatever_the_scenario_name_holds(self):
+        with tempfile.TemporaryDirectory() as bench_dir, mock.patch.object(bench, "BENCH_DIR", bench_dir):
+            for scenario in ["thumbnails-large@0", "thumbnails-large@0/nosearch"]:
+                log = os.path.join(bench_dir, "run.log")
+                open(log, "w").close()
+                report = {"error": "timeout"}
+                bench.keep_log(log, scenario, report)
+                self.assertEqual(report["log"], "kept")
+            kept = os.listdir(os.path.join(bench_dir, "logs"))
+            self.assertEqual(len(kept), 2)
+            self.assertEqual(len({name.split("-", 2)[2] for name in kept}), 2)
 
     def test_compare_ratio(self):
         m = lambda med, p95, d: {"metrics": {"firstFrame": {"median": med, "p95": p95}}, "digests": {"digestSearch": [d]}}
