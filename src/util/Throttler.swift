@@ -46,14 +46,6 @@ class ThrottlerWithKey {
         map.withLock { $0[key] = nil }
     }
 
-    func removeEntries(withPrefix prefix: String) {
-        map.withLock { map in
-            for key in map.keys where key.hasPrefix(prefix) {
-                map[key] = nil
-            }
-        }
-    }
-
     func throttleOrProceed(key: String, queue: LabeledOperationQueue? = nil, priority: Operation.QueuePriority = .normal, _ block: @escaping () -> Void) {
         let decision = map.withLock { map in
             map[key, default: ThrottleSlot()].offer(block, nowNs: DispatchTime.now().uptimeNanoseconds, delayNs: delayInNanoseconds)

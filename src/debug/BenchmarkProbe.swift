@@ -4,13 +4,17 @@ import Darwin
 
 /// Clocks and meters for `BenchmarkSuite`, read from inside the process.
 enum BenchmarkProbe {
-    /// CoreAnimation commits the main thread's implicit transaction from its own run-loop observer
-    /// (beforeWaiting | exit, order 2000000). An observer ordered after it runs once the turn's layer tree has
-    /// been sent to the render server, which is the earliest the frame can reach the screen; the WindowServer
-    /// composites it at the next refresh, which nothing in this process can make sooner.
+    /// Ordered after CoreAnimation's own run-loop observer (beforeWaiting | exit, order 2000000). On macOS 27.2
+    /// that is not always where a turn's changes leave the process: AppKit's update cycle flushes the transaction,
+    /// displaying every layer that needs it, from a beforeWaiting observer at order 0 (`stepTransactionFlush`), often
+    /// a turn later (measured: when this observer fired for the turn of a 200-window search keystroke, up to 18
+    /// viewport layers still differed from their presentation layer, and every title draw came after it). So the
+    /// suite's steps also wait for `isDrawn`. The WindowServer composites a flush at the next refresh, which nothing
+    /// in this process can make sooner.
     private static let afterCommitOrder = 2_000_100
     private static var observer: CFRunLoopObserver?
     private static var waiters = [Waiter]()
+    private static var mayRedraw = Set<ObjectIdentifier>()
 
     private struct Waiter {
         let condition: () -> Bool
@@ -24,15 +28,66 @@ enum BenchmarkProbe {
         let activities = CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.exit.rawValue
         observer = CFRunLoopObserverCreateWithHandler(nil, activities, true, afterCommitOrder) { _, _ in fireWaiters() }
         CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+        watchTitleRedraws()
     }
 
-    /// `then` gets the time of the first commit, from the end of the current turn on, at which `condition` holds.
+    /// `then` gets the time of this observer's first pass, from the end of the current turn on, at which `condition`
+    /// holds.
     static func afterCommit(when condition: @escaping () -> Bool = { true }, _ then: @escaping (Double) -> Void) {
         waiters.append(Waiter(condition: condition, then: then))
     }
 
     static func cancelWaiters() {
         waiters.removeAll()
+    }
+
+    /// Adds `setNeedsDisplayInRect:` and `setHidden:` to `TileTitleView`, each calling its superclass's, to note the
+    /// titles that `isDrawn` must wait for. Added from here, not written in the class: a line added to
+    /// TileTitleView.swift, even under `#if DEBUG`, shifts the source line numbers Release compiles into that file's
+    /// code, so the shipping binary would change.
+    private static func watchTitleRedraws() {
+        let invalidate = NSSelectorFromString("setNeedsDisplayInRect:")
+        typealias Invalidate = @convention(c) (NSView, Selector, NSRect) -> Void
+        let inheritedInvalidate = unsafeBitCast(class_getMethodImplementation(TileTitleView.superclass(), invalidate), to: Invalidate.self)
+        let onInvalidate: @convention(block) (NSView, NSRect) -> Void = { title, rect in
+            inheritedInvalidate(title, invalidate, rect)
+            if !rect.intersection(title.bounds).isEmpty { mayRedraw.insert(ObjectIdentifier(title)) }
+        }
+        let setHidden = #selector(setter: NSView.isHidden)
+        typealias SetHidden = @convention(c) (NSView, Selector, Bool) -> Void
+        let inheritedSetHidden = unsafeBitCast(class_getMethodImplementation(TileTitleView.superclass(), setHidden), to: SetHidden.self)
+        let onSetHidden: @convention(block) (NSView, Bool) -> Void = { title, hidden in
+            if title.isHidden && !hidden { mayRedraw.insert(ObjectIdentifier(title)) }
+            inheritedSetHidden(title, setHidden, hidden)
+        }
+        addToTileTitleView(invalidate, imp_implementationWithBlock(onInvalidate))
+        addToTileTitleView(setHidden, imp_implementationWithBlock(onSetHidden))
+    }
+
+    private static func addToTileTitleView(_ selector: Selector, _ implementation: IMP) {
+        guard let inherited = class_getInstanceMethod(TileTitleView.superclass(), selector),
+              class_addMethod(TileTitleView.self, selector, implementation, method_getTypeEncoding(inherited)) else {
+            fatalError("cannot add \(selector) to TileTitleView: it has its own, or its superclass has none")
+        }
+    }
+
+    /// Whether `title` has no draw pending. On macOS 27.2 a title is drawn only when the update cycle displays
+    /// its layer, so a draw can be pending only while `layer.needsDisplay()` is true. That alone waits too long:
+    /// the layer is also marked when it becomes visible again (`NSViewBackingLayer layerDidBecomeVisible:`, each
+    /// time the panel is ordered in), and in `thumbnails-large@0/nosearch` none of the 576 measured displays that
+    /// followed no redraw request drew. A title asked to redraw, or shown again after being hidden, can be drawn,
+    /// even with the text it last drew (measured: 5 of 30 such labels shown again in `appIcons-large@0/nosearch`),
+    /// so only those are waited for, until their layer has been displayed.
+    /// A draw without a redraw request is not waited for. Standalone AppKit experiments on macOS 27.2 drew a label
+    /// after only its `frame.origin` changed, or after `layer.setNeedsDisplay()`; none of the 1,638 steps in the
+    /// eight measured scenarios had a title draw after the endpoint.
+    static func isDrawn(_ title: NSView) -> Bool {
+        let id = ObjectIdentifier(title)
+        guard title.layer?.needsDisplay() == true else {
+            mayRedraw.remove(id)
+            return true
+        }
+        return !mayRedraw.contains(id)
     }
 
     private static func fireWaiters() {

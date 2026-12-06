@@ -25,4 +25,3 @@ Mirrors `ShowSwitchTests.swift` 1:1.
 - **testTurningShowOnStoresWhatTurningHideOffStored** — on stores "false", as Hide-off did.
 - **testExistingStoredValuesDisplayAsTheirOpposite** — a stored "true" shows the switch off, "false" on.
 - **testRoundTripKeepsTheStoredValue** — reading a stored value into the switch and writing it back changes nothing.
-- **testKeysKeepTheirHideNames** — the stored keys are the `hide…` ones.

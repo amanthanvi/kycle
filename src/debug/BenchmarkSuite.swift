@@ -6,7 +6,7 @@ import Cocoa
 ///
 /// Every summon goes through `App.showUi`, the function the global shortcut calls, so the time the OS takes
 /// to deliver the shortcut itself is not in these numbers. Each step is timed to the commit that puts its
-/// result on screen (`BenchmarkProbe.afterCommit`).
+/// result on screen (`BenchmarkProbe.afterCommit`), once no title in the viewport has a draw pending either.
 final class BenchmarkSuite {
     private static var current: BenchmarkSuite?
     private let options: BenchmarkSuiteOptions
@@ -241,6 +241,13 @@ final class BenchmarkSuite {
         viewportTiles().filter { !tileIsComplete($0, true) }.count
     }
 
+    /// No title in the viewport has a draw pending. A hidden one is not drawn (measured: none of the title draws in
+    /// eight synthetic scenarios, 10 to 1000 windows in all three styles, was of a hidden label), so it is not waited
+    /// for.
+    private func titlesDrawn() -> Bool {
+        viewportTiles().allSatisfy { $0.label.isHiddenOrHasHiddenAncestor || BenchmarkProbe.isDrawn($0.label) }
+    }
+
     private static func canBeCaptured(_ window: Window) -> Bool {
         window.cgWindowId != nil && !window.isWindowlessApp && !window.isMinimized && !window.isHidden
     }
@@ -292,7 +299,7 @@ final class BenchmarkSuite {
 
     private func waitFor(_ metric: String, since t0: Double, until condition: @escaping () -> Bool, _ then: @escaping () -> Void) {
         var done = false
-        BenchmarkProbe.afterCommit(when: condition) { t in
+        BenchmarkProbe.afterCommit(when: { condition() && self.titlesDrawn() }) { t in
             guard !done else { return }
             done = true
             self.record(metric, (t - t0) * 1000)

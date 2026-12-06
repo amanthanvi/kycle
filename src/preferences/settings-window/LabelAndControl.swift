@@ -106,14 +106,6 @@ class LabelAndControl: NSObject {
         return views
     }
 
-    static func makeLabelWithCheckbox(_ labelText: String, _ rawName: String, extraAction: ActionClosure? = nil, labelPosition: LabelPosition = .leftWithSeparator) -> [NSView] {
-        let checkbox = NSButton(checkboxWithTitle: labelPosition == .right ? labelText : " ", target: nil, action: nil)
-        checkbox.translatesAutoresizingMaskIntoConstraints = false
-        checkbox.state = CachedUserDefaults.bool(rawName) ? .on : .off
-        let views = makeLabelWithProvidedControl(labelText, rawName, checkbox, labelPosition: labelPosition, extraAction: extraAction)
-        return views
-    }
-
     /// The + and − segments under the shortcut and exception lists are symbols only; these name them
     /// for VoiceOver and the pointer's tooltip.
     static func nameAddRemoveSegments(_ segments: NSSegmentedControl) {

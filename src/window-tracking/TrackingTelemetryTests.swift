@@ -14,14 +14,6 @@ final class TrackingTelemetryTests: XCTestCase {
         state.ring.records.last!
     }
 
-    /// The same `Codable` path `--qa-telemetry` encodes its drain through, one record at a time so a test can
-    /// read the key set of a single line. Sorted keys make a failure diff cleanly.
-    private func encoded(_ record: TelemetryRecord) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return String(data: try! encoder.encode(record), encoding: .utf8)!
-    }
-
     // MARK: record schema
 
     /// Records carry a monotonic sequence that survives a drain, so batches stitch together.

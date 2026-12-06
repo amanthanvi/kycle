@@ -2,7 +2,11 @@ import Foundation
 
 final class Search {
     static func normalizedQuery(_ query: String) -> String {
-        SearchTestable.normalize(query).text
+        normalized(query).text
+    }
+
+    private static func normalized(_ text: String) -> SearchTestable.Normalized {
+        SwitcherSession.current?.searchNormalizations.normalized(text) ?? SearchTestable.normalize(text)
     }
 
     static func matches(_ window: Window, query: String) -> Bool {
@@ -19,13 +23,14 @@ final class Search {
         return window.swBestSimilarity
     }
 
-    private static func ensureCache(for window: Window, normalizedQuery normalized: String, originalQuery: String) {
-        let cacheKey = normalized + "|3|" + originalQuery
+    private static func ensureCache(for window: Window, normalizedQuery: String, originalQuery: String) {
+        let cacheKey = normalizedQuery + "|3|" + originalQuery
         if window.lastSearchQuery == cacheKey { return }
         let appName = window.application.localizedName ?? ""
         let title = window.title
-        let appResult = SearchTestable.tierMatch(query: originalQuery, text: appName)
-        let titleResult = SearchTestable.tierMatch(query: originalQuery, text: title)
+        let query = normalized(originalQuery)
+        let appResult = SearchTestable.tierMatch(query: originalQuery, normalizedQuery: query, text: appName, normalizedText: normalized(appName))
+        let titleResult = SearchTestable.tierMatch(query: originalQuery, normalizedQuery: query, text: title, normalizedText: normalized(title))
         window.swAppMatchSpan = appResult?.span
         window.swTitleMatchSpan = titleResult?.span
         let appScore = Double(appResult?.score ?? 0)

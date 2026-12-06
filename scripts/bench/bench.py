@@ -167,7 +167,7 @@ def keep_log(log, scenario, report):
     if "error" in report or unusable(report):
         logs = os.path.join(BENCH_DIR, "logs")
         os.makedirs(logs, exist_ok=True)
-        os.replace(log, os.path.join(logs, f"{time.strftime('%Y%m%d-%H%M%S')}-{scenario}.log"))
+        os.replace(log, os.path.join(logs, f"{time.strftime('%Y%m%d-%H%M%S')}-{scenario.replace('/', '_')}.log"))
         report["log"] = "kept"
     else:
         os.unlink(log)

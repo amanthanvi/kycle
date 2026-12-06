@@ -109,5 +109,16 @@ Mirrors `SearchTests.swift` 1:1.
 ### Long-query fuzzy (regression: shinkansen)
 - **testShinkansenWithSubstitution** · **testShinkansenWithDeletion** · **testShinkansenInLongerTitle**
 
+### Exact text
+`ExactText` keys a cache by a string's exact code units, so two titles that read alike but are encoded
+differently (precomposed vs combining accents) never share an entry.
+- **testExactTextKeepsEncodingsApart**
+
 ### damerauLevenshtein primitive
 - **testDLEdits**
+
+### Normalization memo
+A switcher session remembers each string's normalization (`NormalizationMemo`), keyed by its exact code units
+(`ExactText`) and emptied when full. What it hands back must score, tier and highlight exactly as a fresh
+normalization, also for two strings that read alike but are encoded differently.
+- **testNormalizationMemoScoresAsFreshNormalize**

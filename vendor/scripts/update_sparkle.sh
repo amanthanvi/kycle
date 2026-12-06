@@ -7,7 +7,8 @@
 # (Sparkle, Autoupdate, Downloader, InstallerConnection, InstallerLauncher, InstallerStatus) plus
 # the ed25519 C library. The 23 public headers (and what consumers should import) live in
 # Sparkle.framework/Versions/B/Headers/ in the prebuilt release. We mirror all of this into a
-# single SPM target under vendor/Sparkle/Sources/Sparkle/.
+# single SPM target under vendor/Sparkle/Sources/Sparkle/, except internal headers that no vendored
+# source imports, directly or through another header.
 set -euo pipefail
 . "$(dirname "$0")/lib/common.sh"
 
@@ -190,6 +191,41 @@ cp "$TMP/src/Resources/ReleaseNotesColorStyle.css" "$DEST/Sources/Sparkle/"
 # 6. Vendor ed25519 C source into a sub-target directory (compiled into the same library).
 cp "$TMP/src/Vendor/ed25519-sparkle/src/"*.{c,h} "$DEST/Sources/Sparkle/ed25519/"
 
+# Prune internal/*.h not transitively #import/#include'd by the vendored .m, ed25519 .c, or include/Sparkle/*.h.
+# Drops private headers that belong only to unvendored Autoupdate/XPC targets.
+python3 - "$DEST/Sources/Sparkle" <<'PY'
+import os
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+inc_re = re.compile(r'^\s*#\s*(?:import|include)\s*["<]([^">]+)[">]')
+headers = {}
+for p in root.rglob('*.h'):
+    headers.setdefault(p.name, []).append(p)
+queue = [
+    *root.glob('*.m'),
+    *(root / 'ed25519').glob('*.c'),
+    *(root / 'include/Sparkle').glob('*.h'),
+]
+visited = set()
+while queue:
+    cur = queue.pop()
+    if cur in visited:
+        continue
+    visited.add(cur)
+    for line in cur.read_text(errors='ignore').splitlines():
+        m = inc_re.match(line)
+        if m:
+            for target in headers.get(os.path.basename(m.group(1)), ()):
+                if target not in visited:
+                    queue.append(target)
+for p in (root / 'internal').glob('*.h'):
+    if p not in visited:
+        p.unlink()
+PY
+
 # Every quoted import must name a vendored header in its exact case, or a case-sensitive disk can't build it.
 grep -rhoE '^[[:space:]]*#[[:space:]]*(import|include)[[:space:]]*"[^"]+"' "$DEST/Sources/Sparkle" \
     | sed -E 's/.*"(.*)"/\1/' | sort -u | while read -r header; do
@@ -267,7 +303,7 @@ let package = Package(
             ],
             publicHeadersPath: "include",
             cSettings: [
-                // internal/ holds the ~100 private headers (public ones are in include/Sparkle/
+                // internal/ holds the private headers the sources import (public ones are in include/Sparkle/
                 // via publicHeadersPath). Lets .m files use `#import "Foo.h"` for private headers.
                 .headerSearchPath("internal"),
                 // include/Sparkle/ for `#import "Foo.h"` style references to public headers.

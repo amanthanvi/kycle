@@ -446,6 +446,24 @@ final class SearchTests: XCTestCase {
         XCTAssertEqual(tier("chinkansen", "Shinkansen - Wikipedia"), 6)
     }
 
+    // MARK: - Exact text
+
+    /// Texts `String` calls equal but encoded differently (a precomposed accent against a base letter and a
+    /// combining one; the same two marks in either order) are two keys, so a cache never hands one the other's
+    /// UTF-16 offsets. The same code units are one key.
+    func testExactTextKeepsEncodingsApart() throws {
+        let pairs = [("Caf\u{00E9} X", "Cafe\u{0301} X"), ("a\u{0301}\u{0323}", "a\u{0323}\u{0301}")]
+        for (one, other) in pairs {
+            XCTAssertEqual(one, other)
+            XCTAssertNotEqual(ExactText(one), ExactText(other))
+            var cache = [ExactText(one): one.utf16.count]
+            XCTAssertNil(cache[ExactText(other)])
+            cache[ExactText(other)] = other.utf16.count
+            XCTAssertEqual(cache.count, 2)
+            XCTAssertEqual(cache[ExactText(String(other.unicodeScalars))], other.utf16.count)
+        }
+    }
+
     // MARK: - damerauLevenshtein primitive
 
     func testDLEdits() throws {
@@ -453,6 +471,36 @@ final class SearchTests: XCTestCase {
         XCTAssertEqual(SearchTestable.damerauLevenshtein(Array("tokio"), Array("tokyo"), k: 1), 1)
         XCTAssertEqual(SearchTestable.damerauLevenshtein(Array("tkyo"), Array("tokyo"), k: 1), 1) // transposition
         XCTAssertNil(SearchTestable.damerauLevenshtein(Array("abcd"), Array("efgh"), k: 1))
+    }
+
+    // MARK: - Normalization memo
+
+    /// What the memo hands back, from memory or after it started over, scores exactly as a fresh `normalize`,
+    /// including for a text that reads like one it remembers but is encoded differently. Capacity 4 starts over
+    /// within every pass; capacity 64 remembers every text, so the second pass is all hits.
+    func testNormalizationMemoScoresAsFreshNormalize() throws {
+        let texts = ["Café Crème", "fooBar_baz.swift", "Tokyo Shinkansen Schedule", " ", "GitHub — Edited",
+                     "caf\u{00E9}Bar", "cafe\u{0301}Bar", "caf\u{00C9}bar", "cafE\u{0301}bar"]
+        let queries = ["c", "Ca", "tss", "shikansen", "gthub", "édi", "café crème", "bar", "cb", "ebar", "fe"]
+        for capacity in [4, 64] {
+            let memo = SearchTestable.NormalizationMemo(capacity: capacity)
+            for _ in 0..<2 {
+                for query in queries {
+                    for text in texts {
+                        let fresh = SearchTestable.tierMatch(query: query, text: text)
+                        let remembered = SearchTestable.tierMatch(query: query, normalizedQuery: memo.normalized(query),
+                                                                  text: text, normalizedText: memo.normalized(text))
+                        XCTAssertEqual(remembered?.score, fresh?.score, "\(query) in \(text)")
+                        XCTAssertEqual(remembered?.tier, fresh?.tier, "\(query) in \(text)")
+                        XCTAssertEqual(remembered?.span, fresh?.span, "\(query) in \(text)")
+                        XCTAssertEqual(remembered?.subspans, fresh?.subspans, "\(query) in \(text)")
+                        XCTAssertLessThanOrEqual(memo.count, capacity)
+                    }
+                }
+            }
+            guard capacity == 64 else { continue }
+            XCTAssertEqual(memo.count, texts.count + queries.count)
+        }
     }
 
 }

@@ -18,7 +18,7 @@ class TileView: FlippedView {
     private var fullTitle = ""
     private var fullTitleWidth = CGFloat(0)
     private struct TruncationKey: Hashable {
-        let title: String
+        let title: ExactText
         let font: NSFont
         let width: CGFloat
         let mode: UInt
@@ -515,12 +515,19 @@ class TileView: FlippedView {
     }
 
     private func truncatedDisplay(_ title: String, maxWidth: CGFloat, mode: NSLineBreakMode, attributes: [NSAttributedString.Key: Any]) -> TruncatedTitle {
-        let key = TruncationKey(title: title, font: Appearance.font, width: maxWidth, mode: mode.rawValue)
+        let key = TruncationKey(title: ExactText(title), font: Appearance.font, width: maxWidth, mode: mode.rawValue)
         if let cached = Self.truncationCache[key] { return cached }
         let result = computeTruncatedDisplay(title, maxWidth: maxWidth, mode: mode, attributes: attributes)
-        if Self.truncationCache.count >= 256 { Self.truncationCache.removeAll(keepingCapacity: true) }
+        if Self.truncationCache.count >= truncationCacheCapacity() { Self.truncationCache.removeAll(keepingCapacity: true) }
         Self.truncationCache[key] = result
         return result
+    }
+
+    /// Room for every tile at two widths, and never under 256. Below the number of tiles a search matches, it would
+    /// empty itself within every keystroke and never hit. The pool never shrinks: it grows to the most windows
+    /// known at once (`TilePool`), which bounds this.
+    private func truncationCacheCapacity() -> Int {
+        max(256, 2 * TilesView.recycledViews.count)
     }
 
     private func computeTruncatedDisplay(_ title: String, maxWidth: CGFloat, mode: NSLineBreakMode, attributes: [NSAttributedString.Key: Any]) -> TruncatedTitle {

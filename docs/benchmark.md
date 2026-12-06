@@ -41,6 +41,10 @@ it was 0.96 and 0.92, so the new code was slightly slower there.
 The machine was busy, so read the ratios rather than the absolute times.
 [Full results in PR #18](https://github.com/amanthanvi/kycle/pull/18) (its table rounds the Thumbnails
 first-frame figure, 5.45, up to 5.5).
+These figures were taken with the earlier endpoint, which stopped the clock before AppKit drew the titles a step
+had changed (see "What a run does"). Search keystrokes, summons after a search and App Icons selection moves were
+timed short: in one 200-window run on macOS 27.2, the median search keystroke in Thumbnails and Titles took 8 to
+11ms to the earlier endpoint and 17 to 23ms to the current one. Do not compare them with runs made since.
 
 ## What a run does
 
@@ -65,19 +69,27 @@ Inside the app (`src/debug/BenchmarkSuite.swift`), after launch settles:
    one character at a time through the field editor's `insertText`; dismisses with `App.hideUi`.
 3. Writes the JSON report and quits.
 
-Every latency is measured to the commit that puts its result on screen: a run-loop observer ordered after
-CoreAnimation's own commit observer (`BenchmarkProbe`). The WindowServer composites that frame at the next
-display refresh, which adds up to one refresh interval no code in the app can shorten.
+Every latency is measured to the commit that puts its result on screen: the first pass of a run-loop observer
+ordered after CoreAnimation's own commit observer (`BenchmarkProbe`) at which the step's result is in and no title
+in the viewport has a draw pending. The second half matters on macOS 27.2, where AppKit's update cycle flushes the
+transaction and draws the titles from an observer of its own, often a turn after the change, so the first pass
+alone would stop the clock before the titles a search or a summon rewrote are drawn. A title has a draw pending
+while its layer needs display after it was asked to redraw or shown again (`BenchmarkProbe.isDrawn`); a hidden
+title is not drawn, so it is not waited for. A title that is drawn without having been asked to redraw, as
+AppKit did in standalone experiments on macOS 27.2 after a label only moved, is not waited for either; no title
+was drawn after the endpoint in any of the 1,638 steps of the eight scenarios measured. The WindowServer
+composites that frame at the next display refresh,
+which adds up to one refresh interval no code in the app can shorten.
 
 ## Metrics
 
 | Metric | Unit | From → to |
 |---|---|---|
-| `firstFrame` | ms | `App.showUi` → the commit that orders the panel in. Includes the "Delay before the switcher appears" setting (default 100ms) |
-| `complete` | ms | `App.showUi` → the first commit where every tile in the viewport has its title, icon and, in Thumbnails, a window screenshot rather than the icon placeholder |
+| `firstFrame` | ms | `App.showUi` → the commit that orders the panel in, with every shown title in the viewport drawn. Includes the "Delay before the switcher appears" setting (default 100ms) |
+| `complete` | ms | `App.showUi` → the first commit where every tile in the viewport has its title drawn (if shown), its icon and, in Thumbnails, a window screenshot rather than the icon placeholder |
 | `thumbnailsFresh` | ms | `App.showUi` → every viewport thumbnail replaced by one captured during this summon (Thumbnails only) |
-| `navigation` | ms | `App.cycleSelection` → the commit that repaints the selection |
-| `searchKeystroke` | ms | one `insertText` → the commit with the filtered tiles |
+| `navigation` | ms | `App.cycleSelection` → the commit that repaints the selection, with any title it changed drawn |
+| `searchKeystroke` | ms | one `insertText` → the commit with the filtered tiles, with every shown title in the viewport drawn |
 | `openIdleCpuPercent` | % of one core | CPU during 300ms with the switcher open, after `complete`, with no input |
 | `cpuMsPerSummon` | ms of CPU | all CPU from the summon to 300ms after the dismissal |
 | `closedIdleCpuPercent` | % of one core | CPU during 5s with the switcher closed, before any summon |

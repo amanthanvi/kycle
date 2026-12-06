@@ -2,7 +2,7 @@
 
 One local, nonactivating child panel belongs to one switcher session. The app icon introduces a benefit headline and a separate keyboard instruction. It is placed above the switcher on its actual screen, within the visible frame. When the switcher leaves no room above it, the bubble overlaps the switcher's bottom edge instead; nothing appears only when the bubble is larger than the screen. The window preview is ordered below the switcher and never affects placement. The pointer over the bubble does not hover, select or middle-click-close the tile beneath it. It never resizes the switcher or takes keyboard focus.
 
-The speaker in discovery and feedback messages is the app icon, drawn whole in a 76-point slot.
+The speaker in discovery messages is the app icon, drawn whole in a 76-point slot.
 It keeps the icon's own margin and baked shadow, so the view adds no shadow of its own.
 
 The existing Search history is the shared budget: at most three exposures, 72 hours apart. No independent budget is added for shortcuts. Unknown adoption history is ineligible. The existing showSearchHint preference suppresses both tips. Each feature stops after actual use. Dismissal disables discovery. Preview mode writes nothing.
