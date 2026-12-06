@@ -9,7 +9,6 @@
 #import <os/activity.h>
 
 #import "SRRecorderControl.h"
-#import "SRShortcutAction.h"
 #import "SRKeyCodeTransformer.h"
 #import "SRModifierFlagsTransformer.h"
 
@@ -571,9 +570,6 @@ static void *_SRStyleGuideObservingContext = &_SRStyleGuideObservingContext;
         [self updateTrackingAreas];
         self.toolTip = _SRIfRespondsGet(self.style, recordingTooltip, SRLoc(@"Type shortcut"));
 
-        if (self.pausesGlobalShortcutMonitorWhileRecording)
-            [SRGlobalShortcutMonitor.sharedMonitor pause];
-
         NSDictionary *bindingInfo = [self infoForBinding:NSValueBinding];
         if (bindingInfo)
         {
@@ -644,9 +640,6 @@ static void *_SRStyleGuideObservingContext = &_SRStyleGuideObservingContext;
         [self updateLabelConstraints];
         [self updateTrackingAreas];
         self.toolTip = _SRIfRespondsGet(self.style, normalTooltip, SRLoc(@"Click to record shortcut"));
-
-        if (self.pausesGlobalShortcutMonitorWhileRecording)
-            [SRGlobalShortcutMonitor.sharedMonitor resume];
 
         NSDictionary *bindingInfo = [self infoForBinding:NSValueBinding];
         if (bindingInfo)

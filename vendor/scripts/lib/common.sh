@@ -131,6 +131,8 @@ done_msg() {
 
 # apply_local_patches <dest_dir>
 # If <dest>/patches/*.diff exists, apply them with `patch -p1` from inside <dest>.
+# --forward makes a patch whose change is already present fail the update: macOS patch would
+# otherwise reverse it and exit 0.
 apply_local_patches() {
     local dest="$1"
     [ -d "$dest/patches" ] || return 0
@@ -138,6 +140,6 @@ apply_local_patches() {
     for p in "$dest/patches"/*.diff; do
         [ -e "$p" ] || continue
         echo "→ applying $(basename "$p")"
-        patch -p1 -d "$dest" < "$p"
+        patch --forward -p1 -d "$dest" < "$p"
     done
 }
