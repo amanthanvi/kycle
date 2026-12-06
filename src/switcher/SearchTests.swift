@@ -446,6 +446,24 @@ final class SearchTests: XCTestCase {
         XCTAssertEqual(tier("chinkansen", "Shinkansen - Wikipedia"), 6)
     }
 
+    // MARK: - Exact text
+
+    /// Texts `String` calls equal but encoded differently (a precomposed accent against a base letter and a
+    /// combining one; the same two marks in either order) are two keys, so a cache never hands one the other's
+    /// UTF-16 offsets. The same code units are one key.
+    func testExactTextKeepsEncodingsApart() throws {
+        let pairs = [("Caf\u{00E9} X", "Cafe\u{0301} X"), ("a\u{0301}\u{0323}", "a\u{0323}\u{0301}")]
+        for (one, other) in pairs {
+            XCTAssertEqual(one, other)
+            XCTAssertNotEqual(ExactText(one), ExactText(other))
+            var cache = [ExactText(one): one.utf16.count]
+            XCTAssertNil(cache[ExactText(other)])
+            cache[ExactText(other)] = other.utf16.count
+            XCTAssertEqual(cache.count, 2)
+            XCTAssertEqual(cache[ExactText(String(other.unicodeScalars))], other.utf16.count)
+        }
+    }
+
     // MARK: - damerauLevenshtein primitive
 
     func testDLEdits() throws {

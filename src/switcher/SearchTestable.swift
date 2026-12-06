@@ -9,6 +9,27 @@ struct MatchResult {
     let subspans: [Range<Int>]
 }
 
+/// A cache key equal to another only when their UTF-8 code units are. `String` equality is canonical
+/// equivalence: a precomposed "é" (U+00E9) equals "e" + U+0301, though one is a UTF-16 unit shorter, and a
+/// window title can come in either form. A cache keyed by `String` hands one form's result to the other
+/// (testExactTextKeepsEncodingsApart).
+struct ExactText: Hashable {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    static func == (lhs: ExactText, rhs: ExactText) -> Bool {
+        lhs.text.utf8.elementsEqual(rhs.text.utf8)
+    }
+
+    /// `String`'s own hash: texts with equal code units are canonically equivalent, so they hash alike.
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(text)
+    }
+}
+
 class SearchTestable {
     static let tierExactBase = 1000
     static let tierPrefixBase = 800

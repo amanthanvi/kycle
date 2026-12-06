@@ -18,7 +18,7 @@ class TileView: FlippedView {
     private var fullTitle = ""
     private var fullTitleWidth = CGFloat(0)
     private struct TruncationKey: Hashable {
-        let title: String
+        let title: ExactText
         let font: NSFont
         let width: CGFloat
         let mode: UInt
@@ -515,7 +515,7 @@ class TileView: FlippedView {
     }
 
     private func truncatedDisplay(_ title: String, maxWidth: CGFloat, mode: NSLineBreakMode, attributes: [NSAttributedString.Key: Any]) -> TruncatedTitle {
-        let key = TruncationKey(title: title, font: Appearance.font, width: maxWidth, mode: mode.rawValue)
+        let key = TruncationKey(title: ExactText(title), font: Appearance.font, width: maxWidth, mode: mode.rawValue)
         if let cached = Self.truncationCache[key] { return cached }
         let result = computeTruncatedDisplay(title, maxWidth: maxWidth, mode: mode, attributes: attributes)
         if Self.truncationCache.count >= 256 { Self.truncationCache.removeAll(keepingCapacity: true) }

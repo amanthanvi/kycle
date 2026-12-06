@@ -109,5 +109,10 @@ Mirrors `SearchTests.swift` 1:1.
 ### Long-query fuzzy (regression: shinkansen)
 - **testShinkansenWithSubstitution** · **testShinkansenWithDeletion** · **testShinkansenInLongerTitle**
 
+### Exact text
+`ExactText` keys a cache by a string's exact code units, so two titles that read alike but are encoded
+differently (precomposed vs combining accents) never share an entry.
+- **testExactTextKeepsEncodingsApart**
+
 ### damerauLevenshtein primitive
 - **testDLEdits**
