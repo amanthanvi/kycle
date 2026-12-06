@@ -1,6 +1,9 @@
 import Cocoa
 import Foundation
 
+/// Draws its own buttons rather than using `NSWindow.standardWindowButton(_:for:)`: the system zoom button carries a
+/// Split View popover that can't be removed, and the system buttons look and act according to their parent window
+/// (the fullscreen glyph needs `window.collectionBehavior = .fullScreenPrimary`).
 class TrafficLightButton: NSButton {
     static let size = CGFloat(16)
     static let spacing = CGFloat(8)
@@ -185,35 +188,3 @@ enum TrafficLightButtonType {
     case miniaturize
     case fullscreen
 }
-
-// experiment: use actual buttons from OS through standardWindowButton
-// issues:
-//   * zoom button has a popover that can't be removed
-//   * overall they look/act depending on the parent window
-//     e.g. need to set `window.collectionBehavior = .fullScreenPrimary` to get fullscreen button
-//
-//  class TrafficLightButton: NSView {
-//      convenience init(_ nameTest: NSWindow.ButtonType) {
-//          self.init(frame: .zero)
-//          let button = NSWindow.standardWindowButton(nameTest, for: [.miniaturizable, .closable, .nonactivatingPanel])!
-//          button.action = nil
-//          addSubview(button)
-//          fit(button.frame.size.width, button.frame.size.height)
-//      }
-//
-//      /// force the hovered state as if the mouse was on the traffic lights area
-//      /// see https://stackoverflow.com/a/30417372/2249756
-//      @objc func _mouseInGroup(_: Any) -> Bool {
-//          return true
-//      }
-//
-//      override func updateTrackingAreas() {
-//          addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
-//      }
-//
-//      override func mouseEntered(with event: NSEvent) {
-//      }
-//
-//      override func mouseExited(with event: NSEvent) {
-//      }
-//  }
