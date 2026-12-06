@@ -129,6 +129,15 @@ def stop(proc, executable):
         proc.wait()
 
 
+def failure(returncode, timed_out):
+    """Why a run left no report. `stop` ends a run that timed out with a signal, so the signal alone cannot say a crash from a timeout."""
+    if timed_out:
+        return "timeout"
+    if returncode < 0:
+        return f"crashed ({signal.Signals(-returncode).name})"
+    return f"no report (exit {returncode})"
+
+
 def run_once(app, scenario, iterations):
     executable = os.path.join(app, "Contents", "MacOS", "Kycle")
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as out:
@@ -141,13 +150,15 @@ def run_once(app, scenario, iterations):
     log = output + ".log"
     with open(log, "w") as log_file:
         proc = subprocess.Popen(args, stdout=log_file, stderr=subprocess.STDOUT)
+        timed_out = False
         try:
             proc.wait(RUN_TIMEOUT)
         except subprocess.TimeoutExpired:
+            timed_out = True
             stop(proc, executable)
         finally:
             reset_settings()
-    report = {"error": "timeout" if proc.returncode is None or proc.returncode < 0 else f"no report (exit {proc.returncode})"}
+    report = {"error": failure(proc.returncode, timed_out)}
     if os.path.exists(output):
         with open(output) as f:
             report = json.load(f)

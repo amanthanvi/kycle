@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Self-test of the benchmark driver's statistics and scenario names. Run by ai/test.sh."""
 import os
+import signal
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -84,6 +86,28 @@ class BenchTests(unittest.TestCase):
             kept = os.listdir(os.path.join(bench_dir, "logs"))
             self.assertEqual(len(kept), 2)
             self.assertEqual(len({name.split("-", 2)[2] for name in kept}), 2)
+
+    def test_a_crash_is_not_reported_as_a_timeout(self):
+        class App:
+            pid = 1
+
+            def __init__(self, returncode, hangs):
+                self.returncode, self.hangs = returncode, hangs
+
+            def wait(self, timeout):
+                if self.hangs:
+                    raise subprocess.TimeoutExpired("app", timeout)
+
+        def error_of(returncode, hangs):
+            def stop(proc, executable):
+                proc.returncode = -signal.SIGTERM
+            with tempfile.TemporaryDirectory() as bench_dir, mock.patch.object(bench, "BENCH_DIR", bench_dir), \
+                    mock.patch.object(bench, "reset_settings"), mock.patch.object(bench, "stop", stop), \
+                    mock.patch.object(bench.subprocess, "Popen", return_value=App(returncode, hangs)):
+                return bench.run_once("/x/Kycle.app", "launch", 1)["error"]
+        self.assertEqual(error_of(-signal.SIGSEGV, False), "crashed (SIGSEGV)")
+        self.assertEqual(error_of(None, True), "timeout")
+        self.assertEqual(error_of(3, False), "no report (exit 3)")
 
     def test_compare_ratio(self):
         m = lambda med, p95, d: {"metrics": {"firstFrame": {"median": med, "p95": p95}}, "digests": {"digestSearch": [d]}}
