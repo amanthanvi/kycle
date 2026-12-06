@@ -1,0 +1,130 @@
+diff --git a/Sources/ShortcutRecorder/de.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/de.lproj/ShortcutRecorder.strings
+index 941fbf3d..e9f6f099 100644
+--- a/Sources/ShortcutRecorder/de.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/de.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Kurzbefehl eingeben";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Kurzbefehl Aufnehmen";
++"Record Shortcut" = "Festlegen";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Klicken, um kurzbefehl einzugeben";
+diff --git a/Sources/ShortcutRecorder/en.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/en.lproj/ShortcutRecorder.strings
+index d745f714..fbd6316f 100644
+--- a/Sources/ShortcutRecorder/en.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/en.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Type shortcut";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Record Shortcut";
++"Record Shortcut" = "Record";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Click to record shortcut";
+diff --git a/Sources/ShortcutRecorder/es.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/es.lproj/ShortcutRecorder.strings
+index 65c38395..ee46465f 100644
+--- a/Sources/ShortcutRecorder/es.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/es.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Teclear función rápida";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Grabar función rápida";
++"Record Shortcut" = "Definir";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Haga clic para registrar la función rápida";
+diff --git a/Sources/ShortcutRecorder/fr.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/fr.lproj/ShortcutRecorder.strings
+index 6ae3c85f..e0e24b1a 100644
+--- a/Sources/ShortcutRecorder/fr.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/fr.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Taper le raccourci";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Enregistrer le raccourci";
++"Record Shortcut" = "Définir";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Enregistrer le raccourci";
+diff --git a/Sources/ShortcutRecorder/it.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/it.lproj/ShortcutRecorder.strings
+index 10ab3b89..95a61f99 100644
+--- a/Sources/ShortcutRecorder/it.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/it.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Digita abbreviazione";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Registra abbreviazione";
++"Record Shortcut" = "Imposta";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Clicca per registrare la abbreviazione";
+diff --git a/Sources/ShortcutRecorder/ja.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/ja.lproj/ShortcutRecorder.strings
+index 1b32ffc7..6dc8e9a9 100644
+--- a/Sources/ShortcutRecorder/ja.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/ja.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "ショートカットを入力してください";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "ショートカットを入力";
++"Record Shortcut" = "入力する";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "クリックして、ショートカットを記録してください";
+diff --git a/Sources/ShortcutRecorder/nl.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/nl.lproj/ShortcutRecorder.strings
+index 03264ad2..c2e3c25f 100644
+--- a/Sources/ShortcutRecorder/nl.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/nl.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Druk toetscombinatie in";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Toetscombinatie opnemen";
++"Record Shortcut" = "Instellen";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Klik om de toetscombinatie op te nemen";
+diff --git a/Sources/ShortcutRecorder/pt-BR.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/pt-BR.lproj/ShortcutRecorder.strings
+index c872ba8e..6652ca2e 100644
+--- a/Sources/ShortcutRecorder/pt-BR.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/pt-BR.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Digite atalho";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Gravar Atalho";
++"Record Shortcut" = "Definir";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Clique para gravar o atalho";
+diff --git a/Sources/ShortcutRecorder/ru.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/ru.lproj/ShortcutRecorder.strings
+index 0aea0e6c..01a0a0fd 100644
+--- a/Sources/ShortcutRecorder/ru.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/ru.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Введите сочетание клавиш";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Ввести сочетание клавиш";
++"Record Shortcut" = "Задать";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Нажмите, чтобы ввести сочетание клавиш";
+diff --git a/Sources/ShortcutRecorder/sv.lproj/ShortcutRecorder.strings b/Sources/ShortcutRecorder/sv.lproj/ShortcutRecorder.strings
+index 78ec4e3e..3609ebc2 100644
+--- a/Sources/ShortcutRecorder/sv.lproj/ShortcutRecorder.strings
++++ b/Sources/ShortcutRecorder/sv.lproj/ShortcutRecorder.strings
+@@ -20,7 +20,7 @@
+ "Type shortcut" = "Tryck kortkommando";
+ 
+ /* Label for the value-less control */
+-"Record Shortcut" = "Registrera kortkommando";
++"Record Shortcut" = "Ange";
+ 
+ /* Tooltip for the normal mode */
+ "Click to record shortcut" = "Klicka och spela in kommando";

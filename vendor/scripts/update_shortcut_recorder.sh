@@ -7,14 +7,18 @@ set -euo pipefail
 UPSTREAM_COMMIT="52c6273d233f7794e4fd5d22f50d2de0e4e41b19"
 UPSTREAM_BRANCH="alt-tab-current"
 GIT_URL="https://github.com/lwouis/ShortcutRecorder.git"
-DEST="vendor/ShortcutRecorder"
+VENDOR_DEST="vendor/ShortcutRecorder"
 
-require_update_flag "${1:-}" "$0" "refreshes $DEST to ${UPSTREAM_COMMIT:0:8}"
+require_update_flag "${1:-}" "$0" "refreshes $VENDOR_DEST to ${UPSTREAM_COMMIT:0:8}"
 mktempdir
 
 UPSTREAM_SHA="$(git_clone_commit "$GIT_URL" "$UPSTREAM_COMMIT" "$TMP/src")"
 
+DEST="$TMP/vendor"
 rebuild_dest "$DEST" Sources/ShortcutRecorder/include/ShortcutRecorder
+if [ -d "$VENDOR_DEST/patches" ]; then
+    cp -R "$VENDOR_DEST/patches" "$DEST/"
+fi
 
 # .m files at the target root (alongside resources). Headers go into include/ShortcutRecorder/
 # so SPM's publicHeadersPath = "include" resolves `#import <ShortcutRecorder/Foo.h>` correctly
@@ -23,9 +27,26 @@ cp "$TMP/src/Library/"*.m "$DEST/Sources/ShortcutRecorder/"
 cp "$TMP/src/Library/"*.h "$DEST/Sources/ShortcutRecorder/include/ShortcutRecorder/"
 
 # Resources at the target root. SPM auto-detects .xcassets and .lproj when defaultLocalization is set.
+# Refresh upstream catalogs under Kycle's canonical locale names (zh-Hans -> zh-CN,
+# zh-Hant -> zh-HK and zh-TW), and keep Kycle's own catalogs for languages absent upstream.
 if [ -d "$TMP/src/Resources" ]; then
     cp -R "$TMP/src/Resources/Images.xcassets" "$DEST/Sources/ShortcutRecorder/" 2>/dev/null || true
-    copy_kept_lprojs "$TMP/src/Resources" "$DEST/Sources/ShortcutRecorder"
+    for locale in resources/l10n/*.lproj; do
+        name="$(basename "$locale")"
+        case "$name" in
+            zh-CN.lproj) upstream="$TMP/src/Resources/zh-Hans.lproj" ;;
+            zh-HK.lproj|zh-TW.lproj) upstream="$TMP/src/Resources/zh-Hant.lproj" ;;
+            *) upstream="$TMP/src/Resources/$name" ;;
+        esac
+        if [ -d "$upstream" ]; then
+            cp -R "$upstream" "$DEST/Sources/ShortcutRecorder/$name"
+        elif [ -d "$VENDOR_DEST/Sources/ShortcutRecorder/$name" ]; then
+            cp -R "$VENDOR_DEST/Sources/ShortcutRecorder/$name" "$DEST/Sources/ShortcutRecorder/$name"
+        else
+            echo "ERROR: missing ShortcutRecorder localization for $name" >&2
+            exit 1
+        fi
+    done
 fi
 
 # Patch SRBundle() to find the SPM-generated resource bundle. The vendored source uses
@@ -81,4 +102,6 @@ let package = Package(
 EOF
 
 write_upstream "$DEST" "$UPSTREAM_BRANCH@$UPSTREAM_SHA" "$GIT_URL"
-done_msg "$DEST" "${UPSTREAM_SHA:0:8}"
+rm -rf "$VENDOR_DEST"
+mv "$DEST" "$VENDOR_DEST"
+done_msg "$VENDOR_DEST" "${UPSTREAM_SHA:0:8}"

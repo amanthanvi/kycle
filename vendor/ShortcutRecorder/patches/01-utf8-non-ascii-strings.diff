@@ -1,0 +1,208 @@
+diff --git a/Sources/ShortcutRecorder/SRCommon.m b/Sources/ShortcutRecorder/SRCommon.m
+index 3b20d801..1ddfe559 100644
+--- a/Sources/ShortcutRecorder/SRCommon.m
++++ b/Sources/ShortcutRecorder/SRCommon.m
+@@ -8,32 +8,63 @@
+ #import "SRCommon.h"
+ 
+ 
+-SRKeyCodeString const SRKeyCodeStringTabRight = @"⇥";
+-SRKeyCodeString const SRKeyCodeStringTabLeft = @"⇤";
+-SRKeyCodeString const SRKeyCodeStringReturn = @"⌅";
+-SRKeyCodeString const SRKeyCodeStringReturnR2L = @"↩";
+-SRKeyCodeString const SRKeyCodeStringDeleteLeft = @"⌫";
+-SRKeyCodeString const SRKeyCodeStringDeleteRight = @"⌦";
+-SRKeyCodeString const SRKeyCodeStringPadClear = @"⌧";
+-SRKeyCodeString const SRKeyCodeStringLeftArrow = @"←";
+-SRKeyCodeString const SRKeyCodeStringRightArrow = @"→";
+-SRKeyCodeString const SRKeyCodeStringUpArrow = @"↑";
+-SRKeyCodeString const SRKeyCodeStringDownArrow = @"↓";
+-SRKeyCodeString const SRKeyCodeStringPageDown = @"⇟";
+-SRKeyCodeString const SRKeyCodeStringPageUp = @"⇞";
+-SRKeyCodeString const SRKeyCodeStringNorthwestArrow = @"↖";
+-SRKeyCodeString const SRKeyCodeStringSoutheastArrow = @"↘";
+-SRKeyCodeString const SRKeyCodeStringEscape = @"⎋";
++// Xcode 27.1's x86_64 linker coalesces distinct UTF-16 literals after the package's `ld -r` step
++// (#6138). Build the exported glyph strings from UTF-8 at load time so the default hold modifiers
++// and key labels retain their values. `testModifierSymbolsKeepTheirFlags` pins the parsing contract.
++SRKeyCodeString SRKeyCodeStringTabRight;
++SRKeyCodeString SRKeyCodeStringTabLeft;
++SRKeyCodeString SRKeyCodeStringReturn;
++SRKeyCodeString SRKeyCodeStringReturnR2L;
++SRKeyCodeString SRKeyCodeStringDeleteLeft;
++SRKeyCodeString SRKeyCodeStringDeleteRight;
++SRKeyCodeString SRKeyCodeStringPadClear;
++SRKeyCodeString SRKeyCodeStringLeftArrow;
++SRKeyCodeString SRKeyCodeStringRightArrow;
++SRKeyCodeString SRKeyCodeStringUpArrow;
++SRKeyCodeString SRKeyCodeStringDownArrow;
++SRKeyCodeString SRKeyCodeStringPageDown;
++SRKeyCodeString SRKeyCodeStringPageUp;
++SRKeyCodeString SRKeyCodeStringNorthwestArrow;
++SRKeyCodeString SRKeyCodeStringSoutheastArrow;
++SRKeyCodeString SRKeyCodeStringEscape;
+ SRKeyCodeString const SRKeyCodeStringSpace = @" ";
+-SRKeyCodeString const SRKeyCodeStringHelp = @"?⃝";
+-SRKeyCodeString const SRKeyCodeStringJISUnderscore = @"＿";
+-SRKeyCodeString const SRKeyCodeStringJISComma = @"、";
+-SRKeyCodeString const SRKeyCodeStringJISYen = @"¥";
+-
+-SRModifierFlagString const SRModifierFlagStringCommand = @"⌘";
+-SRModifierFlagString const SRModifierFlagStringOption = @"⌥";
+-SRModifierFlagString const SRModifierFlagStringShift = @"⇧";
+-SRModifierFlagString const SRModifierFlagStringControl = @"⌃";
++SRKeyCodeString SRKeyCodeStringHelp;
++SRKeyCodeString SRKeyCodeStringJISUnderscore;
++SRKeyCodeString SRKeyCodeStringJISComma;
++SRKeyCodeString SRKeyCodeStringJISYen;
++
++SRModifierFlagString SRModifierFlagStringCommand;
++SRModifierFlagString SRModifierFlagStringOption;
++SRModifierFlagString SRModifierFlagStringShift;
++SRModifierFlagString SRModifierFlagStringControl;
++
++__attribute__((constructor)) static void SRMakeNonASCIIStrings(void)
++{
++    SRKeyCodeStringTabRight = [NSString stringWithUTF8String:"⇥"];
++    SRKeyCodeStringTabLeft = [NSString stringWithUTF8String:"⇤"];
++    SRKeyCodeStringReturn = [NSString stringWithUTF8String:"⌅"];
++    SRKeyCodeStringReturnR2L = [NSString stringWithUTF8String:"↩"];
++    SRKeyCodeStringDeleteLeft = [NSString stringWithUTF8String:"⌫"];
++    SRKeyCodeStringDeleteRight = [NSString stringWithUTF8String:"⌦"];
++    SRKeyCodeStringPadClear = [NSString stringWithUTF8String:"⌧"];
++    SRKeyCodeStringLeftArrow = [NSString stringWithUTF8String:"←"];
++    SRKeyCodeStringRightArrow = [NSString stringWithUTF8String:"→"];
++    SRKeyCodeStringUpArrow = [NSString stringWithUTF8String:"↑"];
++    SRKeyCodeStringDownArrow = [NSString stringWithUTF8String:"↓"];
++    SRKeyCodeStringPageDown = [NSString stringWithUTF8String:"⇟"];
++    SRKeyCodeStringPageUp = [NSString stringWithUTF8String:"⇞"];
++    SRKeyCodeStringNorthwestArrow = [NSString stringWithUTF8String:"↖"];
++    SRKeyCodeStringSoutheastArrow = [NSString stringWithUTF8String:"↘"];
++    SRKeyCodeStringEscape = [NSString stringWithUTF8String:"⎋"];
++    SRKeyCodeStringHelp = [NSString stringWithUTF8String:"?⃝"];
++    SRKeyCodeStringJISUnderscore = [NSString stringWithUTF8String:"＿"];
++    SRKeyCodeStringJISComma = [NSString stringWithUTF8String:"、"];
++    SRKeyCodeStringJISYen = [NSString stringWithUTF8String:"¥"];
++    SRModifierFlagStringCommand = [NSString stringWithUTF8String:"⌘"];
++    SRModifierFlagStringOption = [NSString stringWithUTF8String:"⌥"];
++    SRModifierFlagStringShift = [NSString stringWithUTF8String:"⇧"];
++    SRModifierFlagStringControl = [NSString stringWithUTF8String:"⌃"];
++}
+ 
+ 
+ NSBundle *SRBundle()
+diff --git a/Sources/ShortcutRecorder/SRKeyCodeTransformer.m b/Sources/ShortcutRecorder/SRKeyCodeTransformer.m
+index 911e5dbf..e25e3977 100644
+--- a/Sources/ShortcutRecorder/SRKeyCodeTransformer.m
++++ b/Sources/ShortcutRecorder/SRKeyCodeTransformer.m
+@@ -841,7 +841,7 @@ + (SRKeyCodeTransformer *)sharedPlainASCIITransformer
+             @(SRKeyCodeReturn): SRKeyCodeStringReturnR2L,
+             @(SRKeyCodeKeypadEnter): SRKeyCodeStringReturn,
+             @(SRKeyCodeTab): SRKeyCodeStringTabRight,
+-            @(SRKeyCodeHelp): @"?⃝"
++            @(SRKeyCodeHelp): SRKeyCodeStringHelp
+         };
+     });
+     return Mapping;
+@@ -1295,7 +1295,7 @@ - (NSNumber *)reverseTransformedValue:(NSString *)aValue
+                 result = @(SRKeyCodeEscape);
+             else if ([lowercaseValue isEqualToString:@"tab"])
+                 result = @(SRKeyCodeTab);
+-            else if ([lowercaseValue isEqualToString:@"help"] || [lowercaseValue isEqualToString:@"?⃝"])
++            else if ([lowercaseValue isEqualToString:@"help"] || [lowercaseValue isEqualToString:SRKeyCodeStringHelp])
+                 result = @(SRKeyCodeHelp);
+             else if ([lowercaseValue isEqualToString:@"enter"])
+                 result = @(SRKeyCodeReturn);
+diff --git a/Sources/ShortcutRecorder/SRRecorderControlStyle.m b/Sources/ShortcutRecorder/SRRecorderControlStyle.m
+index 1ef73f00..9a8c99a7 100644
+--- a/Sources/ShortcutRecorder/SRRecorderControlStyle.m
++++ b/Sources/ShortcutRecorder/SRRecorderControlStyle.m
+@@ -695,7 +695,7 @@ - (instancetype)init
+             NSFontAttributeName: font,
+             NSForegroundColorAttributeName: fontColor
+         }.mutableCopy;
+-        attributes[SRMinimalDrawableWidthAttributeName] = @([@"…" sizeWithAttributes:attributes].width);
++        attributes[SRMinimalDrawableWidthAttributeName] = @([[NSString stringWithUTF8String:"…"] sizeWithAttributes:attributes].width);
+ 
+         return [attributes copy];
+     };
+diff --git a/Sources/ShortcutRecorder/SRShortcutValidator.m b/Sources/ShortcutRecorder/SRShortcutValidator.m
+index fd7bf0b9..0c15c8b8 100644
+--- a/Sources/ShortcutRecorder/SRShortcutValidator.m
++++ b/Sources/ShortcutRecorder/SRShortcutValidator.m
+@@ -310,7 +310,7 @@ - (NSString *)SR_path
+ {
+     NSMutableArray *items = [NSMutableArray array];
+     static const NSUInteger Limit = 1000;
+-    static const NSString *Delimeter = @" → ";
++    NSString *Delimeter = [NSString stringWithUTF8String:" → "];
+     NSMenuItem *currentMenuItem = self;
+     NSUInteger i = 0;
+ 
+diff --git a/Sources/ShortcutRecorder/include/ShortcutRecorder/SRCommon.h b/Sources/ShortcutRecorder/include/ShortcutRecorder/SRCommon.h
+index aef1f095..662db771 100644
+--- a/Sources/ShortcutRecorder/include/ShortcutRecorder/SRCommon.h
++++ b/Sources/ShortcutRecorder/include/ShortcutRecorder/SRCommon.h
+@@ -74,27 +74,27 @@ typedef NS_ENUM(unichar, SRKeyCodeGlyph)
+  @seealso SRKeyCodeGlyph
+  */
+ typedef NSString *SRKeyCodeString NS_TYPED_EXTENSIBLE_ENUM NS_SWIFT_NAME(KeyCodeString);
+-extern SRKeyCodeString const SRKeyCodeStringTabRight;
+-extern SRKeyCodeString const SRKeyCodeStringTabLeft;
+-extern SRKeyCodeString const SRKeyCodeStringReturn;
+-extern SRKeyCodeString const SRKeyCodeStringReturnR2L;
+-extern SRKeyCodeString const SRKeyCodeStringDeleteLeft;
+-extern SRKeyCodeString const SRKeyCodeStringDeleteRight;
+-extern SRKeyCodeString const SRKeyCodeStringPadClear;
+-extern SRKeyCodeString const SRKeyCodeStringLeftArrow;
+-extern SRKeyCodeString const SRKeyCodeStringRightArrow;
+-extern SRKeyCodeString const SRKeyCodeStringUpArrow;
+-extern SRKeyCodeString const SRKeyCodeStringDownArrow;
+-extern SRKeyCodeString const SRKeyCodeStringPageDown;
+-extern SRKeyCodeString const SRKeyCodeStringPageUp;
+-extern SRKeyCodeString const SRKeyCodeStringNorthwestArrow;
+-extern SRKeyCodeString const SRKeyCodeStringSoutheastArrow;
+-extern SRKeyCodeString const SRKeyCodeStringEscape;
++extern SRKeyCodeString SRKeyCodeStringTabRight;
++extern SRKeyCodeString SRKeyCodeStringTabLeft;
++extern SRKeyCodeString SRKeyCodeStringReturn;
++extern SRKeyCodeString SRKeyCodeStringReturnR2L;
++extern SRKeyCodeString SRKeyCodeStringDeleteLeft;
++extern SRKeyCodeString SRKeyCodeStringDeleteRight;
++extern SRKeyCodeString SRKeyCodeStringPadClear;
++extern SRKeyCodeString SRKeyCodeStringLeftArrow;
++extern SRKeyCodeString SRKeyCodeStringRightArrow;
++extern SRKeyCodeString SRKeyCodeStringUpArrow;
++extern SRKeyCodeString SRKeyCodeStringDownArrow;
++extern SRKeyCodeString SRKeyCodeStringPageDown;
++extern SRKeyCodeString SRKeyCodeStringPageUp;
++extern SRKeyCodeString SRKeyCodeStringNorthwestArrow;
++extern SRKeyCodeString SRKeyCodeStringSoutheastArrow;
++extern SRKeyCodeString SRKeyCodeStringEscape;
+ extern SRKeyCodeString const SRKeyCodeStringSpace;
+-extern SRKeyCodeString const SRKeyCodeStringHelp;
+-extern SRKeyCodeString const SRKeyCodeStringJISUnderscore;
+-extern SRKeyCodeString const SRKeyCodeStringJISComma;
+-extern SRKeyCodeString const SRKeyCodeStringJISYen;
++extern SRKeyCodeString SRKeyCodeStringHelp;
++extern SRKeyCodeString SRKeyCodeStringJISUnderscore;
++extern SRKeyCodeString SRKeyCodeStringJISComma;
++extern SRKeyCodeString SRKeyCodeStringJISYen;
+ 
+ 
+ /*!
+@@ -239,10 +239,10 @@ typedef NS_ENUM(uint16_t, SRKeyCode) {
+  @seealso SRModifierFlagGlyph
+  */
+ typedef NSString *SRModifierFlagString NS_TYPED_EXTENSIBLE_ENUM NS_SWIFT_NAME(ModifierFlagString);
+-extern SRModifierFlagString const SRModifierFlagStringCommand;
+-extern SRModifierFlagString const SRModifierFlagStringOption;
+-extern SRModifierFlagString const SRModifierFlagStringShift;
+-extern SRModifierFlagString const SRModifierFlagStringControl;
++extern SRModifierFlagString SRModifierFlagStringCommand;
++extern SRModifierFlagString SRModifierFlagStringOption;
++extern SRModifierFlagString SRModifierFlagStringShift;
++extern SRModifierFlagString SRModifierFlagStringControl;
+ 
+ 
+ /*!
