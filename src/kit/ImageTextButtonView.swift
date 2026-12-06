@@ -75,7 +75,7 @@ class ImageTextButtonView: NSStackView {
         alignment = .centerX
         self.spacing = spacing
         translatesAutoresizingMaskIntoConstraints = false
-        makeButton(rawName, state, image, title: title, cornerRadius: cornerRadius)
+        makeButton(rawName, state, image, cornerRadius: cornerRadius)
         makeLabel(title)
         self.state = state
     }
@@ -84,7 +84,7 @@ class ImageTextButtonView: NSStackView {
         fatalError("Class only supports programmatic initialization")
     }
 
-    private func makeButton(_ rawName: String, _ state: NSControl.StateValue, _ image: WidthHeightImage, title: String,
+    private func makeButton(_ rawName: String, _ state: NSControl.StateValue, _ image: WidthHeightImage,
                             padding: CGFloat = ImageTextButtonView.padding,
                             cornerRadius: CGFloat = ImageTextButtonView.cornerRadius) {
         button = ImageButton(radioButtonWithTitle: "", target: nil, action: nil)

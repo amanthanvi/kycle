@@ -15,28 +15,14 @@ import Cocoa
 /// no editing, no selection, no focus ring, no IME. Accessibility is registered as `.staticText`.
 ///
 /// Drop-in compatible with the subset of `NSTextField` properties our row-label sites use:
-/// `stringValue`, `attributedStringValue`, `textColor`, `font`, `alignment`, `lineBreakMode`,
+/// `stringValue`, `textColor`, `font`, `alignment`, `lineBreakMode`,
 /// `maximumNumberOfLines`. Search-highlight is built in via `applyHighlight` / `clearHighlight`.
 final class LightLabel: NSView {
-    /// The plain-text content. Setting this clears any explicit `attributedStringValue` override.
     var stringValue: String = "" {
         didSet {
             guard stringValue != oldValue else { return }
-            attributedOverride = nil
             invalidateContentCache()
             setAccessibilityLabel(stringValue)
-        }
-    }
-
-    /// Optional rich-text override. When non-nil, takes precedence over `stringValue` + the
-    /// font/color/alignment properties for rendering. Used by callers that need attribute runs
-    /// (e.g. mixed gradient text). Setting `stringValue` clears this back to nil.
-    var attributedStringValue: NSAttributedString? {
-        get { attributedOverride }
-        set {
-            attributedOverride = newValue
-            if let newValue { stringValueBacking = newValue.string }
-            invalidateContentCache()
         }
     }
 
@@ -71,15 +57,6 @@ final class LightLabel: NSView {
     var highlightForegroundColor: NSColor = .labelColor
     private(set) var highlightRanges: [NSRange] = []
 
-    // Internal — the renderer reaches through these. We keep `stringValueBacking` separate from
-    // `stringValue`'s storage so an attributedStringValue assignment can still expose the right
-    // string to `searchableStrings`-style consumers without losing the original setter semantics.
-    private var stringValueBacking: String { get { stringValue } set { stringValueRaw = newValue } }
-    private var stringValueRaw: String {
-        get { return stringValue }
-        set { stringValue = newValue }
-    }
-    private var attributedOverride: NSAttributedString?
     private var cachedIntrinsicSize: NSSize?
     private var lastIntrinsicWidth: CGFloat = -1
 
@@ -129,20 +106,14 @@ final class LightLabel: NSView {
         return p
     }
 
-    /// The attributed string actually rendered. Built from `attributedStringValue` if set,
-    /// otherwise from `stringValue` + the textColor/font/alignment/lineBreakMode properties.
-    /// Any `highlightRanges` are layered on top of the base.
+    /// The attributed string actually rendered: `stringValue` + the textColor/font/alignment/lineBreakMode
+    /// properties, with any `highlightRanges` layered on top.
     private func renderedAttributedString() -> NSAttributedString {
-        let base: NSAttributedString
-        if let attributedOverride {
-            base = attributedOverride
-        } else {
-            base = NSAttributedString(string: stringValue, attributes: [
-                .font: font,
-                .foregroundColor: textColor,
-                .paragraphStyle: paragraphStyle(),
-            ])
-        }
+        let base = NSAttributedString(string: stringValue, attributes: [
+            .font: font,
+            .foregroundColor: textColor,
+            .paragraphStyle: paragraphStyle(),
+        ])
         guard !highlightRanges.isEmpty else { return base }
         let mutable = NSMutableAttributedString(attributedString: base)
         for range in highlightRanges where range.location >= 0 && range.upperBound <= mutable.length {
@@ -155,7 +126,7 @@ final class LightLabel: NSView {
         if let cached = cachedIntrinsicSize, lastIntrinsicWidth == bounds.width {
             return cached
         }
-        guard !stringValue.isEmpty || attributedOverride != nil else {
+        guard !stringValue.isEmpty else {
             let size = NSSize(width: 0, height: ceil(font.ascender - font.descender))
             cachedIntrinsicSize = size
             lastIntrinsicWidth = bounds.width
@@ -180,7 +151,7 @@ final class LightLabel: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard !stringValue.isEmpty || attributedOverride != nil else { return }
+        guard !stringValue.isEmpty else { return }
         let attr = renderedAttributedString()
         let drawingRect: NSRect
         if maximumNumberOfLines == 1 {
