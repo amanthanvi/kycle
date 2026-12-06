@@ -168,13 +168,14 @@ bash ai/bench.sh walk --apps base,cand --scenarios thumbnails-large,titles-large
 synthetic scenarios only (`BenchmarkWalk`): the summon; the selection moved to every tile and past the last one, back
 past the first, and down and up through the rows; the scroll view scrolled directly in steps that never line up with
 a row and in jumps, and by wheel events delivered to it; hovers and a drag over tiles that have just scrolled in, and
-a drag that autoscrolls; a search typed, walked and scrolled through, a window retitled out of view during it, the
-search deleted, a query that matches nothing, and the search cleared; a window retitled, captured and closed in the
-viewport and out of it, and one opened, then everything scrolled through again; two more summons; three settings
-changes made as the Settings window makes them, each followed by a summon, a scroll through, a search and its
-clearing (another style; the title truncated in the middle and showing the app name and window title; truncated at
-the start and showing the app name); and fifteen summon and dismiss cycles, with the physical footprint after each
-(`walkFootprintsMB`).
+a drag that autoscrolls; a search typed, then walked, scrolled, wheeled, hovered and dragged through, the window
+changes below made and scrolled through, a window retitled out of view, the switcher reset as a screen or appearance
+change resets it, the search deleted, a query that matches nothing, and the search cleared; a window retitled,
+captured and closed in the viewport and out of it, and one opened, then everything scrolled through again; two more
+summons; three settings changes made as the Settings window makes them, each followed by a summon, a scroll through,
+a search and its clearing (another style; the title truncated in the middle and showing the app name and window
+title; truncated at the start and showing the app name); and fifteen summon and dismiss cycles, with the physical
+footprint after each (`walkFootprintsMB`).
 
 After each step it records three digests in `steps.tsv`, and the text of each distinct one beside it:
 

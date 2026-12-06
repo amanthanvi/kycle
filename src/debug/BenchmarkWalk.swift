@@ -96,14 +96,18 @@ final class BenchmarkWalk {
         guard !options.query.isEmpty else { return [] }
         var steps = [Step(name: "search-on", delay: 0.1) { TilesView.enableSearchEditing() }]
         steps += options.query.map { c in Step(name: "type-\(c)") { Self.editor()?.insertText(String(c), replacementRange: Self.editor()?.selectedRange() ?? NSRange()) } }
-        phases.insert(contentsOf: [navigationPhase, scrollPhase, searchChangePhase, scrollPhase, clearSearchPhase], at: 0)
+        phases.insert(contentsOf: [navigationPhase, scrollPhase, wheelPhase, pointerPhase, windowChangePhase, scrollPhase,
+                                   searchChangePhase, clearSearchPhase], at: 0)
         return steps
     }
 
+    /// A window retitled out of view, then the switcher reset as a screen or system appearance change resets it: it
+    /// shows no tile until the next refresh, so this comes last.
     private func searchChangePhase() -> [Step] {
         guard let last = displayedIndexes().last else { return [] }
         let window = Windows.list[last]
-        return [Step(name: "search-retitle-offscreen", delay: Self.repaintWait) { Self.retitle(window, "Replies reported during the search") }]
+        return [Step(name: "search-retitle-offscreen", delay: Self.repaintWait) { Self.retitle(window, "Replies reported during the search") },
+                Step(name: "search-reset", delay: Self.repaintWait) { App.resetPreferencesDependentComponents() }]
     }
 
     private func clearSearchPhase() -> [Step] {
