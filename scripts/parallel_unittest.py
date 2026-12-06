@@ -2,10 +2,10 @@
 
 A test file calls main(__file__) where unittest.main() would go. With a test named on the command line
 (or any unittest option) it is unittest.main() as before; with none, every test the file defines runs in parallel.
-Each test is `python3 <file> <Class.test>` in a session of its own, with a TMPDIR of its own, so that a test that
+Each test is `python3 <file> -v <Class.test>` in a session of its own, with a TMPDIR of its own, so that a test that
 hangs or dies is killed with what it started and leaves nothing behind.
 
-A test that skips itself (unittest prints "OK (skipped=1)") does not fail the run; it is counted and listed with its reason.
+A test that skips itself (unittest prints "OK (skipped=N)", N > 0) does not fail the run; it is counted and listed with its reason.
 Failing, erroring, killed, hung and unrun tests, expected failures and unexpected successes all fail it.
 
 RELEASE_TEST_WORKERS sets the number of processes (default: the CPU count, at most 8; 1 runs the tests one at a time).
@@ -22,6 +22,9 @@ import sys
 import tempfile
 import time
 import unittest
+
+
+KILLED_OUTPUT_WAIT = 2
 
 
 def environment_number(name, default):
@@ -45,11 +48,12 @@ def discovered_tests(module):
 
 
 def verdict(returncode, output):
-    """unittest's own verdict on a single test: 'passed' or 'skipped' if it ran once and ended OK or OK (skipped=1), else None."""
+    """unittest's own verdict on a single test: 'passed' or 'skipped' if it ran once and ended OK or OK (skipped=N), else None."""
     lines = output.strip().splitlines()
     if returncode != 0 or 'Ran 1 test in' not in output:
         return None
-    return {'OK': 'passed', 'OK (skipped=1)': 'skipped'}.get(lines[-1] if lines else '')
+    last = lines[-1] if lines else ''
+    return 'passed' if last == 'OK' else 'skipped' if re.fullmatch(r'OK \(skipped=[1-9]\d*\)', last) else None
 
 
 def skip_reason(output):
@@ -69,7 +73,7 @@ def run_one(path, name, timeout, scratch, running):
         output, _ = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         kill_group(process)
-        return name, 'failed', f'timed out after {timeout} s, killed', process.communicate()[0]
+        return name, 'failed', f'timed out after {timeout} s, killed', output_after_kill(process)
     finally:
         kill_group(process)
         running.discard(process)
@@ -79,8 +83,18 @@ def run_one(path, name, timeout, scratch, running):
     if process.returncode < 0:
         return name, 'failed', f'its process was killed by signal {-process.returncode}', output
     if process.returncode == 0:
-        return name, 'failed', 'it did not end in OK or OK (skipped=1) (it expected to fail, or ran no test)', output
+        return name, 'failed', 'it did not end in OK or OK (skipped=N) (it expected to fail, or ran no test)', output
     return name, 'failed', f'exit status {process.returncode}', output
+
+
+def output_after_kill(process):
+    """What the test printed. A child it started in a session of its own can hold the pipe open past the kill, so the wait is bounded; the pipe is then closed and the killed process reaped."""
+    try:
+        return process.communicate(timeout=KILLED_OUTPUT_WAIT)[0]
+    except subprocess.TimeoutExpired as late:
+        process.stdout.close()
+        process.wait()
+        return late.output.decode(errors='replace') if isinstance(late.output, bytes) else late.output or ''
 
 
 def kill_group(process):

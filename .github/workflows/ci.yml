@@ -32,7 +32,7 @@ jobs:
       - name: Unit tests
         run: scripts/run_tests.sh
       - name: Release script tests
-        run: python3 scripts/test_release.py
+        run: python3 scripts/test_parallel_unittest.py && python3 scripts/test_release.py
       - name: Build the app (Debug)
         run: |
           set -o pipefail
