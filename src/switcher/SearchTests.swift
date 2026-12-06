@@ -473,4 +473,34 @@ final class SearchTests: XCTestCase {
         XCTAssertNil(SearchTestable.damerauLevenshtein(Array("abcd"), Array("efgh"), k: 1))
     }
 
+    // MARK: - Normalization memo
+
+    /// What the memo hands back, from memory or after it started over, scores exactly as a fresh `normalize`,
+    /// including for a text that reads like one it remembers but is encoded differently. Capacity 4 starts over
+    /// within every pass; capacity 64 remembers every text, so the second pass is all hits.
+    func testNormalizationMemoScoresAsFreshNormalize() throws {
+        let texts = ["Café Crème", "fooBar_baz.swift", "Tokyo Shinkansen Schedule", " ", "GitHub — Edited",
+                     "caf\u{00E9}Bar", "cafe\u{0301}Bar", "caf\u{00C9}bar", "cafE\u{0301}bar"]
+        let queries = ["c", "Ca", "tss", "shikansen", "gthub", "édi", "café crème", "bar", "cb", "ebar", "fe"]
+        for capacity in [4, 64] {
+            let memo = SearchTestable.NormalizationMemo(capacity: capacity)
+            for _ in 0..<2 {
+                for query in queries {
+                    for text in texts {
+                        let fresh = SearchTestable.tierMatch(query: query, text: text)
+                        let remembered = SearchTestable.tierMatch(query: query, normalizedQuery: memo.normalized(query),
+                                                                  text: text, normalizedText: memo.normalized(text))
+                        XCTAssertEqual(remembered?.score, fresh?.score, "\(query) in \(text)")
+                        XCTAssertEqual(remembered?.tier, fresh?.tier, "\(query) in \(text)")
+                        XCTAssertEqual(remembered?.span, fresh?.span, "\(query) in \(text)")
+                        XCTAssertEqual(remembered?.subspans, fresh?.subspans, "\(query) in \(text)")
+                        XCTAssertLessThanOrEqual(memo.count, capacity)
+                    }
+                }
+            }
+            guard capacity == 64 else { continue }
+            XCTAssertEqual(memo.count, texts.count + queries.count)
+        }
+    }
+
 }

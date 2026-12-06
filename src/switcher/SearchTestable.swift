@@ -74,9 +74,40 @@ class SearchTestable {
         return Normalized(text: String(chars), chars: chars, toOriginal: toOriginal, isWordStart: isWordStart, isHardWordStart: isHardWordStart)
     }
 
+    /// `normalize`, remembered for a switcher session. A keystroke asks for the query's normalization several
+    /// times per window and for each window's title and app name once; the next keystroke asks for the same
+    /// titles and app names again.
+    final class NormalizationMemo {
+        /// Keyed by `ExactText`, not `String`: `normalize` tests each Unicode scalar's case, so two encodings of
+        /// one text can get different word starts (testNormalizationMemoScoresAsFreshNormalize). A title that
+        /// changes is a new key, so no hit is stale.
+        private var memo = [ExactText: Normalized]()
+        private let capacity: Int
+
+        /// Starts over when full, so titles that keep changing cannot grow it without bound. The default holds
+        /// the titles and app names of a few thousand windows.
+        init(capacity: Int = 4096) {
+            self.capacity = capacity
+        }
+
+        var count: Int { memo.count }
+
+        func normalized(_ text: String) -> Normalized {
+            let key = ExactText(text)
+            if let known = memo[key] { return known }
+            let result = SearchTestable.normalize(text)
+            if memo.count >= capacity { memo.removeAll(keepingCapacity: true) }
+            memo[key] = result
+            return result
+        }
+    }
+
     static func tierMatch(query: String, text: String) -> MatchResult? {
-        let qNorm = normalize(query)
-        let tNorm = normalize(text)
+        tierMatch(query: query, normalizedQuery: normalize(query), text: text, normalizedText: normalize(text))
+    }
+
+    /// `normalizedQuery` and `normalizedText` must be `normalize(query)` and `normalize(text)`.
+    static func tierMatch(query: String, normalizedQuery qNorm: Normalized, text: String, normalizedText tNorm: Normalized) -> MatchResult? {
         if qNorm.chars.isEmpty || tNorm.chars.isEmpty { return nil }
         let q = qNorm.chars
         let t = tNorm.chars

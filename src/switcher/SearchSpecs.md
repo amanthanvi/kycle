@@ -116,3 +116,9 @@ differently (precomposed vs combining accents) never share an entry.
 
 ### damerauLevenshtein primitive
 - **testDLEdits**
+
+### Normalization memo
+A switcher session remembers each string's normalization (`NormalizationMemo`), keyed by its exact code units
+(`ExactText`) and emptied when full. What it hands back must score, tier and highlight exactly as a fresh
+normalization, also for two strings that read alike but are encoded differently.
+- **testNormalizationMemoScoresAsFreshNormalize**
