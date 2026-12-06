@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import unittest
 
+import parallel_unittest
+
 
 RELEASE_SCRIPT = Path(__file__).with_name('release.sh')
 # The fake gh runs the script's --jq expressions with jq (macOS 15 and later have /usr/bin/jq).
@@ -2498,4 +2500,4 @@ exec /usr/bin/shasum "$@"
 
 
 if __name__ == '__main__':
-    unittest.main()
+    parallel_unittest.main(__file__)
