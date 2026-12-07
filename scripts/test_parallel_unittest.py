@@ -13,6 +13,8 @@ import time
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPTS))
+import parallel_unittest
 HEADER = f'''import os, subprocess, sys, time, unittest
 sys.path.insert(0, {str(SCRIPTS)!r})
 import parallel_unittest
@@ -68,7 +70,7 @@ class TimedOutRun:
                 reached("session")
                 time.sleep(60)
             def test_printed(self):
-                print("printed-before-the-timeout", flush=True)
+                print("printed-before-the-timeout")
                 reached("printed")
                 time.sleep(60)
         '''
@@ -164,6 +166,28 @@ class ParallelUnittestTests(unittest.TestCase):
     def test_what_a_timed_out_test_printed_before_the_timeout_is_in_the_failure_output(self):
         self.assertTrue(self.timed_out_run.reached('printed'), self.timed_out_run.result.stdout)
         self.assertRegex(self.timed_out_run.result.stdout, rf'FAILED T.test_printed: timed out after {TIMEOUT} s, killed\n-+\n(?s:.*)printed-before-the-timeout')
+
+    def test_output_after_kill_returns_what_was_printed_when_a_surviving_child_holds_the_pipe_and_does_not_wait_for_it(self):
+        pid_file = self.directory / 'holder.pid'
+        script = (f'import subprocess, sys, time\nprint("printed-before-the-kill", flush=True)\n'
+                  f'child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)\n'
+                  f'open({str(pid_file)!r}, "w").write(str(child.pid))\ntime.sleep(60)\n')
+        process = subprocess.Popen([sys.executable, '-c', script], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   text=True, start_new_session=True)
+        self.addCleanup(kill_pid_files, self.directory)
+        self.addCleanup(parallel_unittest.kill_group, process)
+        deadline = time.monotonic() + 30
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(pid_file.exists(), 'the test process never started its child')
+        parallel_unittest.kill_group(process)
+        started = time.monotonic()
+        output = parallel_unittest.output_after_kill(process)
+        elapsed = time.monotonic() - started
+        self.assertIn('printed-before-the-kill', output)
+        self.assertLess(elapsed, 10, 'output_after_kill waited for the surviving child, which holds the pipe for 30 s')
+        self.assertIsNotNone(process.poll(), 'the killed process was not reaped')
+        self.assertTrue(process.stdout.closed)
 
     def test_each_test_has_a_temporary_directory_of_its_own_that_is_gone_after_the_run(self):
         result = self.run_module(f'''

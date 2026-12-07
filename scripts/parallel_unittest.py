@@ -2,7 +2,7 @@
 
 A test file calls main(__file__) where unittest.main() would go. With a test named on the command line
 (or any unittest option) it is unittest.main() as before; with none, every test the file defines runs in parallel.
-Each test is `python3 <file> -v <Class.test>` in a session of its own, with a TMPDIR of its own, so that a test that
+Each test is `python3 -u <file> -v <Class.test>` (unbuffered, so what it printed survives a kill) in a session of its own, with a TMPDIR of its own, so that a test that
 hangs or dies is killed with what it started and leaves nothing behind.
 
 A test that skips itself (unittest prints "OK (skipped=N)", N > 0) does not fail the run; it is counted and listed with its reason.
@@ -65,7 +65,7 @@ def skip_reason(output):
 def run_one(path, name, timeout, scratch, running):
     """Returns (name, "passed", "skipped" or "failed", why it did not pass or its skip reason, its output)."""
     folder = tempfile.mkdtemp(dir=scratch)
-    process = subprocess.Popen([sys.executable, path, '-v', name], env={**os.environ, 'TMPDIR': folder}, stdin=subprocess.DEVNULL,
+    process = subprocess.Popen([sys.executable, '-u', path, '-v', name], env={**os.environ, 'TMPDIR': folder}, stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
                                start_new_session=True)
     running.add(process)
