@@ -3,11 +3,13 @@ import Cocoa
 
 /// `--benchmark suite --bench-walk`: one switcher session driven through every tile, scrolled through in steps,
 /// searched and cleared, hovered, autoscrolled and changed under (a window retitled, captured, closed, opened), then
-/// summoned again. After each step it fingerprints what the viewport shows and the panel's accessibility tree, so two
-/// builds can be shown to behave the same (`ai/bench.sh walk`, docs/benchmark.md).
+/// summoned again, left with a query typed by each way out, and summoned with a second shortcut's own settings. After
+/// each step it fingerprints what the viewport shows and the panel's accessibility tree, so two builds can be shown to
+/// behave the same (`ai/bench.sh walk`, docs/benchmark.md).
 ///
 /// Per step, three texts, each hashed into `steps.tsv` and written once per distinct hash into the digest directory:
-/// - `fc`: the viewport at the first commit after the step, so a tile that is completed a turn late differs;
+/// - `fc`: the viewport at the first commit after the step, so a tile that is completed a turn late differs, and
+///   where each displayed tile's title sits vertically, in view or not;
 /// - `vp`: the viewport once no title in it has a draw pending (the benchmark's endpoint);
 /// - `ax`: the accessibility tree as AppKit answers it to VoiceOver, every tile included, after a short settle.
 final class BenchmarkWalk {
@@ -28,6 +30,8 @@ final class BenchmarkWalk {
     private var timeouts = [String]()
     private var footprints = [Double]()
     private var thumbnailsAtSummon = [CGWindowID: ObjectIdentifier]()
+    /// The most tiles displayed out of the viewport at a step with a query typed: titles a build may hold back.
+    private var outOfViewWhileSearching = 0
     private static let settle = 0.03
     private static let repaintWait = 0.6
     private static let stepTimeout = 8.0
@@ -41,19 +45,19 @@ final class BenchmarkWalk {
 
     func run() {
         phases = [summonPhase("summon"), navigationPhase, scrollPhase, wheelPhase, pointerPhase, searchPhase,
-                  windowChangePhase, scrollPhase, resummonPhase, preferencesPhase, memoryPhase]
+                  windowChangePhase, scrollPhase, resummonPhase, exitPhase, preferencesPhase, memoryPhase]
         advance()
     }
 
     // MARK: phases
 
-    private func summonPhase(_ name: String) -> () -> [Step] {
-        { [Step(name: name, until: { self.summonSettled() }) { self.summon() }] }
+    private func summonPhase(_ name: String, _ shortcut: Int = 0) -> () -> [Step] {
+        { [Step(name: name, until: { self.summonSettled() }) { self.summon(shortcut) }] }
     }
 
-    private func summon() {
+    private func summon(_ shortcut: Int) {
         thumbnailsAtSummon = Self.currentThumbnails()
-        App.showUi(0)
+        App.showUi(shortcut)
     }
 
     private func navigationPhase() -> [Step] {
@@ -94,8 +98,7 @@ final class BenchmarkWalk {
 
     private func searchPhase() -> [Step] {
         guard !options.query.isEmpty else { return [] }
-        var steps = [Step(name: "search-on", delay: 0.1) { TilesView.enableSearchEditing() }]
-        steps += options.query.map { c in Step(name: "type-\(c)") { Self.editor()?.insertText(String(c), replacementRange: Self.editor()?.selectedRange() ?? NSRange()) } }
+        let steps = [Step(name: "search-on", delay: 0.1) { TilesView.enableSearchEditing() }] + Self.typing("type-", options.query)
         phases.insert(contentsOf: [navigationPhase, scrollPhase, wheelPhase, pointerPhase, windowChangePhase, scrollPhase,
                                    searchChangePhase, clearSearchPhase], at: 0)
         return steps
@@ -112,7 +115,7 @@ final class BenchmarkWalk {
 
     private func clearSearchPhase() -> [Step] {
         var steps = (0..<options.query.count).map { i in Step(name: "delete\(i)") { Self.editor()?.deleteBackward(nil) } }
-        steps += "xqzj".map { c in Step(name: "nomatch-\(c)") { Self.editor()?.insertText(String(c), replacementRange: Self.editor()?.selectedRange() ?? NSRange()) } }
+        steps += Self.typing("nomatch-", "xqzj")
         steps.append(Step(name: "clear-all") { Self.editor()?.selectAll(nil); Self.editor()?.deleteBackward(nil) })
         steps.append(Step(name: "search-off", delay: 0.1) { TilesView.disableSearchMode() })
         return steps
@@ -145,8 +148,81 @@ final class BenchmarkWalk {
          Step(name: "hide-again", delay: 0.4) { App.hideUi() }, summonPhase("summon-third")()[0]]
     }
 
-    /// Settings changed between summons, as the Settings window changes them (`App.resetPreferencesDependentComponents`):
-    /// another style, then the other title truncations and title contents, each summoned, scrolled and searched.
+    /// The switcher left with a query typed, by each way out, then summoned without a query and with one, each scrolled
+    /// through and the second left with its query, by a click outside the panel. A broad query (`broadQuery`) leaves
+    /// titles out of view in every style. The second shortcut has its own style, size, theme and search on release
+    /// (`secondShortcutSettings`): it is left by a click on a tile and by Escape, and the first takes the next summons;
+    /// the other way round after Return. Last, a reset, as a screen or appearance change makes, while tiles the last
+    /// search did not display still hold what the second shortcut's search left on them.
+    private func exitPhase() -> [Step] {
+        guard !options.query.isEmpty else { return [] }
+        let hide: (String) -> () -> [Step] = { name in { [Step(name: "\(name)-hide", delay: 0.4) { App.hideUi() }] } }
+        let followed: (Exit, Int, Int) -> [() -> [Step]] = { exit, from, then in
+            self.session(exit.rawValue, from, Self.broadQuery) + [{ self.leaving(exit) }]
+                + self.session("\(exit.rawValue)-plain", then, "") + [hide("\(exit.rawValue)-plain")]
+                + self.session("\(exit.rawValue)-query", then, self.options.query) + [hide("\(exit.rawValue)-query")]
+        }
+        let escape = session(Exit.escape.rawValue, 1, Self.broadQuery) + [{ self.leaving(.escape) }]
+            + session("escape-query", 0, options.query) + [hide("escape-query"),
+            { [Step(name: "escape-reset", delay: 0.4) { App.resetPreferencesDependentComponents() }] }]
+            + session("escape-plain", 0, "") + [hide("escape-plain")]
+        phases.insert(contentsOf: followed(.return, 0, 1) + followed(.click, 1, 0) + escape, at: 0)
+        return [Step(name: "second-shortcut-settings", delay: 0.4) { App.hideUi(); Self.setPreferences(Self.secondShortcutSettings()) }]
+    }
+
+    private enum Exit: String {
+        case `return`, click, escape
+    }
+
+    /// Matches more windows than fit in the viewport in every style, `appIcons-large` included.
+    private static let broadQuery = "e"
+
+    /// A summon with the shortcut, `query` typed, then a scroll through.
+    private func session(_ name: String, _ shortcut: Int, _ query: String) -> [() -> [Step]] {
+        let summon = summonPhase("\(name)-summon", shortcut)
+        let search = query.isEmpty ? [] : [Step(name: "\(name)-search-on", delay: 0.1) { TilesView.enableSearchEditing() }]
+            + Self.typing("\(name)-type-", query)
+        return [{ summon() + search }, scrollPhase]
+    }
+
+    /// Return and a click on a tile focus a window, here one the OS refuses (`FocusIntents.refuseNextForQa`), so no
+    /// window is focused; Escape closes a session that started in search.
+    private func leaving(_ exit: Exit) -> [Step] {
+        guard let document = TilesView.scrollView?.documentView else { return [] }
+        let middle = max(0, (document.frame.height - TilesView.scrollView.contentView.bounds.height) / 2).rounded()
+        let leave = Step(name: "\(exit.rawValue)-leave", delay: 0.4, until: { !TilesPanel.shared.isVisible }) {
+            switch exit {
+                case .return:
+                    FocusIntents.shared.refuseNextForQa()
+                    App.focusTarget()
+                case .click:
+                    let visible = self.viewportIndexes()
+                    guard !visible.isEmpty else { return }
+                    FocusIntents.shared.refuseNextForQa()
+                    TilesView.recycledViews[visible[visible.count / 2]].mouseUpCallback()
+                case .escape:
+                    ShortcutActions.execute("cancelShortcut")
+            }
+        }
+        return [Step(name: "\(exit.rawValue)-middle@\(Int(middle))") { Self.scroll(to: middle) }, leave]
+    }
+
+    /// As the second shortcut's settings override the general ones. Its apps setting shows the active app's windows
+    /// by default, none of which are synthetic, so it shows every app's.
+    private static func secondShortcutSettings() -> [String: String] {
+        let styles = AppearanceStylePreference.allCases
+        let style = styles[(styles.firstIndex(of: Preferences.appearanceStyle)! + 1) % styles.count]
+        let size: AppearanceSizePreference = Preferences.appearanceSize == .large ? .small : .large
+        let theme: AppearanceThemePreference = Preferences.appearanceTheme == .dark ? .light : .dark
+        return [Preferences.indexToName("appsToShow", 1): AppsToShowPreference.all.indexAsString,
+                Preferences.indexToName("shortcutStyleOverride", 1): ShortcutStylePreference.searchOnRelease.indexAsString,
+                Preferences.indexToName("appearanceStyleOverride", 1): style.indexAsString,
+                Preferences.indexToName("appearanceSizeOverride", 1): size.indexAsString,
+                Preferences.indexToName("appearanceThemeOverride", 1): theme.indexAsString]
+    }
+
+    /// Settings changed between summons, as the Settings window changes them (`setPreferences`): another style, then
+    /// the other title truncations and title contents, each summoned, scrolled and searched.
     private func preferencesPhase() -> [Step] {
         let styles = AppearanceStylePreference.allCases
         let style = Preferences.appearanceStyle
@@ -163,29 +239,28 @@ final class BenchmarkWalk {
 
     private func variantPhases(_ name: String, _ values: [String: String]) -> [() -> [Step]] {
         let summon = { [Step(name: "\(name)-hide", delay: 0.4) { App.hideUi(); Self.setPreferences(values) }, self.summonPhase("\(name)-summon")()[0]] }
-        let search = { [Step(name: "\(name)-search-on", delay: 0.1) { TilesView.enableSearchEditing() }]
-            + self.options.query.map { c in Step(name: "\(name)-type-\(c)") { Self.editor()?.insertText(String(c), replacementRange: Self.editor()?.selectedRange() ?? NSRange()) } } }
+        let search = { [Step(name: "\(name)-search-on", delay: 0.1) { TilesView.enableSearchEditing() }] + Self.typing("\(name)-type-", self.options.query) }
         let clear = { [Step(name: "\(name)-clear-all") { Self.editor()?.selectAll(nil); Self.editor()?.deleteBackward(nil) },
                        Step(name: "\(name)-search-off", delay: 0.1) { TilesView.disableSearchMode() }] }
         return [summon, scrollPhase, options.query.isEmpty ? { [] } : search, scrollPhase, options.query.isEmpty ? { [] } : clear]
     }
 
-    /// In the argument domain, where `BenchmarkSuite.prepare` put the run's settings, so nothing is saved.
+    /// Through `Preferences.set`, as the Settings window sets one (`LabelAndControl.controlWasChanged`), which saves it in
+    /// this build's own settings (`ai/bench.sh` clears them around every run) and dispatches the change. First in the
+    /// argument domain, where `BenchmarkSuite.prepare` pinned every setting and which reads come from first.
     private static func setPreferences(_ values: [String: String]) {
         let domain = UserDefaults.argumentDomain
         let pinned = UserDefaults.standard.volatileDomain(forName: domain)
         UserDefaults.standard.removeVolatileDomain(forName: domain)
         UserDefaults.standard.setVolatileDomain(pinned.merging(values) { $1 }, forName: domain)
-        values.keys.forEach { CachedUserDefaults.removeFromCache($0) }
-        Preferences.invalidateAllCache()
-        App.resetPreferencesDependentComponents()
+        values.sorted { $0.key < $1.key }.forEach { Preferences.set($0.key, $0.value) }
     }
 
     /// No growth with the number of summons: the footprint after each of these is reported.
     private func memoryPhase() -> [Step] {
         (0..<Self.summonCycles).flatMap { i in
             [Step(name: "cycle\(i)-hide", delay: 0.3) { App.hideUi(); self.footprints.append(BenchmarkProbe.footprintMB().current) },
-             Step(name: "cycle\(i)-show", until: { self.summonSettled() }) { self.summon() }]
+             Step(name: "cycle\(i)-show", until: { self.summonSettled() }) { self.summon(0) }]
         }
     }
 
@@ -244,6 +319,10 @@ final class BenchmarkWalk {
         TilesView.searchField.currentEditor() as? NSTextView
     }
 
+    private static func typing(_ prefix: String, _ text: String) -> [Step] {
+        text.map { c in Step(name: "\(prefix)\(c)") { editor()?.insertText(String(c), replacementRange: editor()?.selectedRange() ?? NSRange()) } }
+    }
+
     // MARK: stepping
 
     private func advance() {
@@ -277,6 +356,9 @@ final class BenchmarkWalk {
 
     private func record(_ step: Step, _ firstCommit: String) {
         let viewport = viewportText()
+        if !(SwitcherSession.current?.searchQuery ?? "").isEmpty {
+            outOfViewWhileSearching = max(outOfViewWhileSearching, displayedIndexes().count - viewportIndexes().count)
+        }
         after(Self.settle) {
             let line = [step.name, self.store("fc", firstCommit), self.store("vp", viewport), self.store("ax", self.axText())].joined(separator: "\t")
             self.lines.append(line)
@@ -294,7 +376,8 @@ final class BenchmarkWalk {
     private func finish() {
         let table = lines.joined(separator: "\n") + "\n"
         FileManager.default.createFile(atPath: "\(directory)/steps.tsv", contents: table.data(using: .utf8))
-        finished(["walkSteps": lines.count, "walkDigest": Self.fnv1a(table), "walkTimeouts": timeouts, "walkFootprintsMB": footprints])
+        finished(["walkSteps": lines.count, "walkDigest": Self.fnv1a(table), "walkTimeouts": timeouts, "walkFootprintsMB": footprints,
+                  "walkOutOfViewWhileSearching": outOfViewWhileSearching])
     }
 
     private func after(_ seconds: Double, _ block: @escaping () -> Void) {
@@ -322,7 +405,7 @@ final class BenchmarkWalk {
     /// The panel is up and, in the Thumbnails style, every window that can be captured has a capture from this summon.
     private func summonSettled() -> Bool {
         guard TilesPanel.shared.isVisible, SwitcherSession.current?.panelShownAt != nil else { return false }
-        guard Preferences.effectiveAppearanceStyle(0) == .thumbnails else { return true }
+        guard Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .thumbnails else { return true }
         return Windows.list.allSatisfy { window in
             guard let wid = window.cgWindowId, Self.canBeCaptured(window) else { return true }
             guard let image = Self.image(window.thumbnail) else { return false }
@@ -360,6 +443,8 @@ final class BenchmarkWalk {
         text += "session:\(session != nil) sel:\(session?.selectedIndex ?? -1) \(session?.selectedTarget ?? "-") hover:\(session?.hoveredIndex ?? -1) "
             + "query:\(session?.searchQuery ?? "") field:\(TilesView.searchField.stringValue)/\(TilesView.searchField.superview != nil)/\(TilesView.searchField.frame) "
             + "noWindow:\(!TilesView.noWindowLabel.isHidden) rows:\(TilesView.rows.map { $0.count })\n"
+        // the one part of a title `--qa-state` reports for every displayed tile, in view or not
+        text += "labelY:\(displayedIndexes().map { "\(TilesView.recycledViews[$0].label.frame.origin.y)" }.joined(separator: ","))\n"
         text += highlightText() + controlsText()
         for i in viewportIndexes() { text += tileText(i, TilesView.recycledViews[i]) }
         return text

@@ -175,17 +175,31 @@ a drag that autoscrolls; a search typed, then walked, scrolled, wheeled, hovered
 changes below made and scrolled through, a window retitled out of view, the switcher reset as a screen or appearance
 change resets it, the search deleted, a query that matches nothing, and the search cleared; a window retitled,
 captured and closed in the viewport and out of it, and one opened, then everything scrolled through again; two more
-summons; three settings changes made as the Settings window makes them, each followed by a summon, a scroll through,
-a search and its clearing (another style; the title truncated in the middle and showing the app name and window
-title; truncated at the start and showing the app name); and fifteen summon and dismiss cycles, with the physical
-footprint after each (`walkFootprintsMB`).
+summons; the switcher left with a query typed by each way out, Return, a click on a tile and Escape, each after a
+search for `e` (more windows than fit in view, in every style) scrolled through, and followed by a summon without a
+query and one with the scenario's query, each scrolled through, the second left with its query by a click outside the
+panel. A second shortcut with its own style, size, theme and search on release takes part: it is left by the click and
+by Escape, and the first takes the summons after them, the other way round after Return; last, a reset, as a screen
+or appearance change makes, while tiles hidden by the last search still hold what the second shortcut's left on them.
+Then three settings changes, each followed by a summon, a scroll through, a search and its clearing (another style;
+the title truncated in the middle and showing the app name and window title; truncated at the start and showing the
+app name); and fifteen summon and dismiss cycles, with the physical footprint after each (`walkFootprintsMB`).
+
+Settings, the second shortcut's included, are changed as the Settings window changes them, through `Preferences.set`,
+which saves them in the benchmark build's own settings (cleared around every run) and dispatches the change, so a
+setting that resets the switcher in use resets it here and one that does not, does not. Each is also put in the
+argument domain, which the run's pinned settings occupy and reads come from first. Return and the click focus the
+selected window as they do in use, with the focus refused before it reaches the OS
+(`FocusIntents.refuseNextForQa`), so no window is focused; the windows are synthetic in any case.
+`walkOutOfViewWhileSearching` reports the most tiles displayed out of view at a step with a query typed.
 
 After each step it records three digests in `steps.tsv`, and the text of each distinct one beside it:
 
 - `fc`: what the viewport shows at the first commit after the step: per tile in view, its window, frame, title text
   with every attribute run (font, colours, highlight pill, truncation), the parts' frames, whether the thumbnail and
   icon are the window's own images, the status icons, badge, selection and hover rings, window controls and tooltip.
-  A tile completed a run-loop turn late differs here even if it is right by the end of the step.
+  A tile completed a run-loop turn late differs here even if it is right by the end of the step. Also where each
+  displayed tile's title sits vertically, in view or not, the one part of a title `--qa-state` reports.
 - `vp`: the same once no title in the viewport has a draw pending, the endpoint of the timed steps.
 - `ax`: the panel's accessibility tree as AppKit answers it (each element's unignored children, in order, with role,
   label, title, value, help, focus and frame), every tile included, in view or not.
@@ -194,7 +208,8 @@ After each step it records three digests in `steps.tsv`, and the text of each di
 differ with the kinds that differ; the digests stay in `ai/output/walk-<time>/` (or `--out`). The walk turns the
 search hint off: it appears on a one-second timer, so whether it is up at a given step would depend on the pace of
 the run. Not covered: real trackpad or mouse events through the WindowServer (the wheel events are handed to the
-scroll view directly), a real click (it would focus a window), and real windows.
+scroll view directly), a click delivered through the WindowServer (the walk calls what the click calls), a focus
+the OS carries out, and real windows.
 
 ## Photographing the switcher
 
