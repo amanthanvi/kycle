@@ -3,9 +3,9 @@ import Cocoa
 
 /// `--benchmark suite --bench-walk`: one switcher session driven through every tile, scrolled through in steps,
 /// searched and cleared, hovered, autoscrolled and changed under (a window retitled, captured, closed, opened), then
-/// summoned again, left with a query typed by each way out, and summoned with a second shortcut's own settings. After
-/// each step it fingerprints what the viewport shows and the panel's accessibility tree, so two builds can be shown to
-/// behave the same (`ai/bench.sh walk`, docs/benchmark.md).
+/// summoned again, left by each way out and reset with titles still held back, summoned with a second shortcut's own
+/// settings, and summoned after settings changes. After each step it fingerprints what the viewport shows and the
+/// panel's accessibility tree, so two builds can be shown to behave the same (`ai/bench.sh walk`, docs/benchmark.md).
 ///
 /// Per step, three texts, each hashed into `steps.tsv` and written once per distinct hash into the digest directory:
 /// - `fc`: the viewport at the first commit after the step, so a tile that is completed a turn late differs, and
@@ -32,8 +32,20 @@ final class BenchmarkWalk {
     private var thumbnailsAtSummon = [CGWindowID: ObjectIdentifier]()
     /// The most tiles displayed out of the viewport at a step with a query typed: titles a build may hold back.
     private var outOfViewWhileSearching = 0
+    /// Displayed tiles holding their title back (`heldTitles`) just before the steps that leave, reset or change
+    /// settings with a query typed, and whether the retitled tile held its title, by step name.
+    private var heldAt = [String: Int]()
+    /// Steps during which the panel was up, a session open, and the panel not the key window (`watchPanelKey`), by
+    /// line in `steps.tsv`.
+    private var panelNotKey = Set<Int>()
+    private var panelLostKey = false
+    /// What took the key while the panel was up, by line in `steps.tsv`: a window of this app (its class), or another
+    /// app while this one was active; the panel does not activate it, so another app taking the key mostly goes unseen.
+    private var keyTakenBy = [Int: String]()
     private static let settle = 0.03
     private static let repaintWait = 0.6
+    /// How long `retitleBeforeRepaint` keeps the switcher's repaint back, in milliseconds.
+    private static let repaintHold = 1500
     private static let stepTimeout = 8.0
     private static let summonCycles = 15
 
@@ -46,6 +58,7 @@ final class BenchmarkWalk {
     func run() {
         phases = [summonPhase("summon"), navigationPhase, scrollPhase, wheelPhase, pointerPhase, searchPhase,
                   windowChangePhase, scrollPhase, resummonPhase, exitPhase, preferencesPhase, memoryPhase]
+        watchPanelKey()
         advance()
     }
 
@@ -64,9 +77,13 @@ final class BenchmarkWalk {
         let count = displayedIndexes().count
         var steps = (0...count).map { i in Step(name: "leading\(i)") { App.cycleSelection(.leading) } }
         steps += (0..<3).map { i in Step(name: "trailing\(i)") { App.cycleSelection(.trailing) } }
-        steps += (0...TilesView.rows.count).map { i in Step(name: "down\(i)") { App.cycleSelection(.down) } }
-        steps += (0..<2).map { i in Step(name: "up\(i)") { App.cycleSelection(.up) } }
-        return steps
+        return steps + rowsPhase()
+    }
+
+    /// Down through every row and past the last, then up two.
+    private func rowsPhase() -> [Step] {
+        (0...TilesView.rows.count).map { i in Step(name: "down\(i)") { App.cycleSelection(.down) } }
+            + (0..<2).map { i in Step(name: "up\(i)") { App.cycleSelection(.up) } }
     }
 
     /// Down in steps that never line up with a row, back up in larger ones, then the two jumps.
@@ -148,25 +165,26 @@ final class BenchmarkWalk {
          Step(name: "hide-again", delay: 0.4) { App.hideUi() }, summonPhase("summon-third")()[0]]
     }
 
-    /// The switcher left with a query typed, by each way out, then summoned without a query and with one, each scrolled
-    /// through and the second left with its query, by a click outside the panel. A broad query (`broadQuery`) leaves
-    /// titles out of view in every style. The second shortcut has its own style, size, theme and search on release
-    /// (`secondShortcutSettings`): it is left by a click on a tile and by Escape, and the first takes the next summons;
-    /// the other way round after Return. Last, a reset, as a screen or appearance change makes, while tiles the last
-    /// search did not display still hold what the second shortcut's search left on them.
+    /// The switcher left by each way out with `broadQuery` typed and nothing scrolled, so the titles out of view are
+    /// still held back where a build holds them back, then summoned on each shortcut without a query and with
+    /// `broadQuery`, each scrolled through. The second shortcut has its own style, size, theme and search on release
+    /// (`secondShortcutSettings`): it is left by a click on a tile and by Escape, the first by Return. Right after
+    /// Escape, a reset, as a screen or appearance change makes, with the second shortcut's titles held back under its
+    /// appearance. After Return, the searches on each shortcut are also walked down the rows, wheeled, hovered and
+    /// dragged through and changed under. Last, a reset while the switcher is up (`openReset`).
     private func exitPhase() -> [Step] {
         guard !options.query.isEmpty else { return [] }
-        let hide: (String) -> () -> [Step] = { name in { [Step(name: "\(name)-hide", delay: 0.4) { App.hideUi() }] } }
-        let followed: (Exit, Int, Int) -> [() -> [Step]] = { exit, from, then in
-            self.session(exit.rawValue, from, Self.broadQuery) + [{ self.leaving(exit) }]
-                + self.session("\(exit.rawValue)-plain", then, "") + [hide("\(exit.rawValue)-plain")]
-                + self.session("\(exit.rawValue)-query", then, self.options.query) + [hide("\(exit.rawValue)-query")]
+        let afterwards: (String, [Int], Bool) -> [() -> [Step]] = { exit, shortcuts, walked in
+            shortcuts.flatMap { s in
+                self.session("\(exit)-s\(s)-plain", s, "") + [self.hide("\(exit)-s\(s)-plain")]
+                    + self.session("\(exit)-s\(s)-query", s, Self.broadQuery, walked) + [self.hide("\(exit)-s\(s)-query")]
+            }
         }
-        let escape = session(Exit.escape.rawValue, 1, Self.broadQuery) + [{ self.leaving(.escape) }]
-            + session("escape-query", 0, options.query) + [hide("escape-query"),
-            { [Step(name: "escape-reset", delay: 0.4) { App.resetPreferencesDependentComponents() }] }]
-            + session("escape-plain", 0, "") + [hide("escape-plain")]
-        phases.insert(contentsOf: followed(.return, 0, 1) + followed(.click, 1, 0) + escape, at: 0)
+        let reset = { [Step(name: "escape-reset", delay: 0.4) { self.noteHeld("escape-reset"); App.resetPreferencesDependentComponents() }] }
+        phases.insert(contentsOf: leaving(.return, 0) + afterwards("return", [1, 0], true)
+            + leaving(.click, 1) + afterwards("click", [0, 1], false)
+            + leaving(.escape, 1) + [reset] + afterwards("escape", [0, 1], false)
+            + openReset(1) + openReset(0), at: 0)
         return [Step(name: "second-shortcut-settings", delay: 0.4) { App.hideUi(); Self.setPreferences(Self.secondShortcutSettings()) }]
     }
 
@@ -177,20 +195,31 @@ final class BenchmarkWalk {
     /// Matches more windows than fit in the viewport in every style, `appIcons-large` included.
     private static let broadQuery = "e"
 
-    /// A summon with the shortcut, `query` typed, then a scroll through.
-    private func session(_ name: String, _ shortcut: Int, _ query: String) -> [() -> [Step]] {
+    /// `searched`, then a scroll through; `walked`, also down the rows, wheeled, hovered, dragged and changed under
+    /// first.
+    private func session(_ name: String, _ shortcut: Int, _ query: String, _ walked: Bool = false) -> [() -> [Step]] {
+        [searched(name, shortcut, query)] + (walked ? [rowsPhase, wheelPhase, pointerPhase, windowChangePhase] : []) + [scrollPhase]
+    }
+
+    /// A summon with the shortcut, then `query` typed.
+    private func searched(_ name: String, _ shortcut: Int, _ query: String) -> () -> [Step] {
         let summon = summonPhase("\(name)-summon", shortcut)
         let search = query.isEmpty ? [] : [Step(name: "\(name)-search-on", delay: 0.1) { TilesView.enableSearchEditing() }]
             + Self.typing("\(name)-type-", query)
-        return [{ summon() + search }, scrollPhase]
+        return { summon() + search }
     }
 
-    /// Return and a click on a tile focus a window, here one the OS refuses (`FocusIntents.refuseNextForQa`), so no
-    /// window is focused; Escape closes a session that started in search.
-    private func leaving(_ exit: Exit) -> [Step] {
-        guard let document = TilesView.scrollView?.documentView else { return [] }
-        let middle = max(0, (document.frame.height - TilesView.scrollView.contentView.bounds.height) / 2).rounded()
-        let leave = Step(name: "\(exit.rawValue)-leave", delay: 0.4, until: { !TilesPanel.shared.isVisible }) {
+    private func hide(_ name: String) -> () -> [Step] {
+        { [Step(name: "\(name)-hide", delay: 0.4) { App.hideUi() }] }
+    }
+
+    /// A summon with the shortcut and `broadQuery` typed, left by `exit` straight away. Return and a click on a tile
+    /// focus a window, here one the OS refuses (`FocusIntents.refuseNextForQa`), so no window is focused; Escape
+    /// closes a session that started in search.
+    private func leaving(_ exit: Exit, _ shortcut: Int) -> [() -> [Step]] {
+        let name = exit.rawValue
+        let leave = Step(name: "\(name)-leave", delay: 0.4, until: { !TilesPanel.shared.isVisible }) {
+            self.noteHeld("\(name)-leave")
             switch exit {
                 case .return:
                     FocusIntents.shared.refuseNextForQa()
@@ -204,7 +233,26 @@ final class BenchmarkWalk {
                     ShortcutActions.execute("cancelShortcut")
             }
         }
-        return [Step(name: "\(exit.rawValue)-middle@\(Int(middle))") { Self.scroll(to: middle) }, leave]
+        return [searched(name, shortcut, Self.broadQuery), { [leave] }]
+    }
+
+    /// With `broadQuery` typed and titles held back, the shortcut's size changed, which resets the switcher while it
+    /// is up under another font than its tiles were filled at, as a display change can with the automatic size
+    /// (`ScreensEvents`; `Appearance.update` applies the large size until the next layout resolves it); the selection
+    /// then moved down the rows before anything repaints (in App Icons, each move sets the selected tile's title
+    /// frame), a keystroke, a scroll through and the rows again. The size goes back once the switcher is hidden.
+    private func openReset(_ shortcut: Int) -> [() -> [Step]] {
+        let name = "open-reset-s\(shortcut)"
+        let key = Preferences.indexToName("appearanceSizeOverride", shortcut)
+        var size = AppearanceSizePreference.large
+        let reset = { [Step(name: name, delay: 0.4) {
+            self.noteHeld(name)
+            size = Preferences.effectiveAppearanceSize(shortcut)
+            Self.setPreferences([key: (size == .large ? AppearanceSizePreference.small : .large).indexAsString])
+        }] }
+        let restore = { [Step(name: "\(name)-restore", delay: 0.4) { App.hideUi(); Self.setPreferences([key: size.indexAsString]) }] }
+        return [searched(name, shortcut, Self.broadQuery), reset, rowsPhase, { Self.typing("\(name)-type-", "r") }, scrollPhase,
+                rowsPhase, restore]
     }
 
     /// As the second shortcut's settings override the general ones. Its apps setting shows the active app's windows
@@ -222,7 +270,9 @@ final class BenchmarkWalk {
     }
 
     /// Settings changed between summons, as the Settings window changes them (`setPreferences`): another style, then
-    /// the other title truncations and title contents, each summoned, scrolled and searched.
+    /// the other title truncations and title contents, each summoned, scrolled, searched for `broadQuery`, a window
+    /// retitled under the search (`retitleBeforeRepaint`), scrolled, cleared, and searched again, so the next change
+    /// comes with titles held back.
     private func preferencesPhase() -> [Step] {
         let styles = AppearanceStylePreference.allCases
         let style = Preferences.appearanceStyle
@@ -238,11 +288,36 @@ final class BenchmarkWalk {
     }
 
     private func variantPhases(_ name: String, _ values: [String: String]) -> [() -> [Step]] {
-        let summon = { [Step(name: "\(name)-hide", delay: 0.4) { App.hideUi(); Self.setPreferences(values) }, self.summonPhase("\(name)-summon")()[0]] }
-        let search = { [Step(name: "\(name)-search-on", delay: 0.1) { TilesView.enableSearchEditing() }] + Self.typing("\(name)-type-", self.options.query) }
+        let summon = { [Step(name: "\(name)-hide", delay: 0.4) { self.noteHeld("\(name)-hide"); App.hideUi(); Self.setPreferences(values) },
+                        self.summonPhase("\(name)-summon")()[0]] }
+        let search: (String) -> () -> [Step] = { prefix in
+            { [Step(name: "\(prefix)-search-on", delay: 0.1) { TilesView.enableSearchEditing() }] + Self.typing("\(prefix)-type-", Self.broadQuery) }
+        }
         let clear = { [Step(name: "\(name)-clear-all") { Self.editor()?.selectAll(nil); Self.editor()?.deleteBackward(nil) },
                        Step(name: "\(name)-search-off", delay: 0.1) { TilesView.disableSearchMode() }] }
-        return [summon, scrollPhase, options.query.isEmpty ? { [] } : search, scrollPhase, options.query.isEmpty ? { [] } : clear]
+        guard !options.query.isEmpty else { return [summon, scrollPhase, scrollPhase] }
+        return [summon, scrollPhase, search(name), { self.retitleBeforeRepaint(name) }, scrollPhase, clear, search("\(name)-again")]
+    }
+
+    /// The last displayed window out of view with a match in its title, its title held back where a build holds it,
+    /// retitled to its app's name and scrolled into view before the switcher repaints for it: the repaint is kept back
+    /// (`App.deferRepaintsForQa`) as a repaint's quiet period keeps it back after a costly one. With app names and
+    /// window titles shown, the name moves where the match falls in the title. Then the repaint.
+    private func retitleBeforeRepaint(_ name: String) -> [Step] {
+        let visible = viewportIndexes()
+        guard let index = displayedIndexes().last(where: { i in
+            guard let window = TilesView.recycledViews[i].window_ else { return false }
+            return !visible.contains(i) && window.swTitleMatchSpan != nil && window.title != window.application.localizedName
+        }), let window = TilesView.recycledViews[index].window_, let appName = window.application.localizedName else { return [] }
+        let tile = TilesView.recycledViews[index]
+        return [Step(name: "\(name)-retitle-scroll-in") {
+                    self.heldAt["\(name)-retitle-scroll-in"] = Self.holdsTitle(tile) ? 1 : 0
+                    App.deferRepaintsForQa(Self.repaintHold)
+                    Self.retitle(window, appName)
+                    self.heldAt["\(name)-retitled"] = window.title == appName ? 1 : 0
+                    Self.scroll(to: max(0, tile.frame.midY - TilesView.scrollView.contentView.bounds.height / 2))
+                },
+                Step(name: "\(name)-retitle-repainted", delay: Double(Self.repaintHold) / 1000 + Self.repaintWait) {}]
     }
 
     /// Through `Preferences.set`, as the Settings window sets one (`LabelAndControl.controlWasChanged`), which saves it in
@@ -332,6 +407,7 @@ final class BenchmarkWalk {
             return advance()
         }
         let step = pending.removeFirst()
+        panelLostKey = !panelIsKey()
         step.action()
         after(step.delay) { self.capture(step) }
     }
@@ -360,6 +436,7 @@ final class BenchmarkWalk {
             outOfViewWhileSearching = max(outOfViewWhileSearching, displayedIndexes().count - viewportIndexes().count)
         }
         after(Self.settle) {
+            if self.panelLostKey || !self.panelIsKey() { self.panelNotKey.insert(self.lines.count) }
             let line = [step.name, self.store("fc", firstCommit), self.store("vp", viewport), self.store("ax", self.axText())].joined(separator: "\t")
             self.lines.append(line)
             self.advance()
@@ -376,8 +453,11 @@ final class BenchmarkWalk {
     private func finish() {
         let table = lines.joined(separator: "\n") + "\n"
         FileManager.default.createFile(atPath: "\(directory)/steps.tsv", contents: table.data(using: .utf8))
+        let holdsTitlesBack = TilesView.recycledViews.first.map { Mirror(reflecting: $0).children.contains { $0.label == "pendingTitle" } } ?? false
+        let takenBy = Dictionary(uniqueKeysWithValues: keyTakenBy.map { ("\($0.key)", $0.value) })
         finished(["walkSteps": lines.count, "walkDigest": Self.fnv1a(table), "walkTimeouts": timeouts, "walkFootprintsMB": footprints,
-                  "walkOutOfViewWhileSearching": outOfViewWhileSearching])
+                  "walkOutOfViewWhileSearching": outOfViewWhileSearching, "walkHeldTitles": heldAt, "walkHoldsTitlesBack": holdsTitlesBack,
+                  "walkPanelNotKeySteps": panelNotKey.sorted(), "walkPanelKeyTakenBy": takenBy])
     }
 
     private func after(_ seconds: Double, _ block: @escaping () -> Void) {
@@ -386,8 +466,51 @@ final class BenchmarkWalk {
 
     // MARK: state
 
+    private func noteHeld(_ name: String) {
+        heldAt[name] = heldTitles()
+    }
+
+    /// Displayed tiles whose title the build holds back: `TileView.pendingTitle`, read by reflection, as a build that
+    /// holds nothing back has no such property (0 there).
+    private func heldTitles() -> Int {
+        displayedIndexes().filter { Self.holdsTitle(TilesView.recycledViews[$0]) }.count
+    }
+
+    private static func holdsTitle(_ tile: TileView) -> Bool {
+        guard let held = Mirror(reflecting: tile).children.first(where: { $0.label == "pendingTitle" }) else { return false }
+        return !Mirror(reflecting: held.value).children.isEmpty
+    }
+
+    /// `Windows.voiceOverWindow` moves the accessibility focus to a newly selected tile only while the panel is the key
+    /// window, so a step during which another window took the key, even for an instant, can leave the focus behind in
+    /// any build. Such steps are listed (`walkPanelNotKeySteps`) for `ai/bench.sh walk` to mark.
+    private func watchPanelKey() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: NSWindow.didResignKeyNotification, object: TilesPanel.shared, queue: nil) { _ in
+            guard SwitcherSession.current != nil else { return }
+            self.panelLostKey = true
+        }
+        center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: nil) { note in
+            guard SwitcherSession.current != nil, let window = note.object as? NSWindow, window !== TilesPanel.shared else { return }
+            self.keyTakenBy[self.lines.count] = "\(type(of: window))"
+        }
+        center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: nil) { _ in
+            guard SwitcherSession.current != nil else { return }
+            self.keyTakenBy[self.lines.count] = "another app"
+        }
+    }
+
+    /// Whether the panel is the key window, or is not up with a session open.
+    private func panelIsKey() -> Bool {
+        guard SwitcherSession.current != nil, let panel = TilesPanel.shared, panel.isVisible else { return true }
+        return panel.isKeyWindow
+    }
+
+    /// The tiles the last layout placed (`TilesView.rows`), in view or not, whether or not their window still matches
+    /// the search: a window retitled out of it keeps its tile on screen until the repaint.
     private func displayedIndexes() -> [Int] {
-        (0..<min(TilesView.recycledViews.count, Windows.list.count)).filter { Windows.shouldDisplay(Windows.list[$0]) && TilesView.recycledViews[$0].frame != .zero }
+        let placed = Set(TilesView.rows.joined().map { ObjectIdentifier($0) })
+        return (0..<min(TilesView.recycledViews.count, Windows.list.count)).filter { placed.contains(ObjectIdentifier(TilesView.recycledViews[$0])) }
     }
 
     private func viewportIndexes() -> [Int] {

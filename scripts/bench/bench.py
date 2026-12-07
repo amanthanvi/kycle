@@ -292,17 +292,25 @@ def read_steps(directory):
         return [tuple(line.rstrip("\n").split("\t")) for line in f if line.strip()]
 
 
-def compare_steps(base, other):
-    """Steps whose digests differ, by kind, and whether both walks took the same steps."""
+def compare_steps(base, other, panel_not_key=frozenset()):
+    """Steps whose digests differ, by kind, and whether both walks took the same steps. A differing step that either
+    walk took while its panel was not the key window (`panel_not_key`, line numbers) is marked: the accessibility
+    focus can be left behind there in any build. It still counts as differing."""
     if base is None or other is None:
         return {"same": False, "missing": True}
     diffs = []
-    for b, o in zip(base, other):
+    for i, (b, o) in enumerate(zip(base, other)):
         kinds = [k for k, x, y in zip(("name", "fc", "vp", "ax"), b, o) if x != y]
         if kinds:
-            diffs.append({"step": b[0], "otherStep": o[0], "differs": kinds, "base": list(b[1:]), "other": list(o[1:])})
+            diffs.append({"step": b[0], "otherStep": o[0], "differs": kinds, "base": list(b[1:]), "other": list(o[1:]),
+                          "panelNotKey": i in panel_not_key})
     same = not diffs and len(base) == len(other)
-    return {"same": same, "steps": [len(base), len(other)], "differingSteps": len(diffs), "first": diffs[:10]}
+    return {"same": same, "steps": [len(base), len(other)], "differingSteps": len(diffs),
+            "differingWhilePanelNotKey": sum(d["panelNotKey"] for d in diffs), "first": diffs[:10]}
+
+
+def panel_not_key(report):
+    return set(report.get("values", {}).get("walkPanelNotKeySteps", []))
 
 
 def walk(options):
@@ -322,7 +330,9 @@ def walk(options):
             print(f"[{time.time() - started:6.0f}s] walk {scenario} {app}: {note}", file=sys.stderr)
         base = read_steps(dirs[apps[0]])
         summary[scenario] = {a: {"report": {k: v for k, v in reports[a].items() if k not in ("samples", "cold")},
-                                 "vsFirst": compare_steps(base, read_steps(dirs[a]))} for a in apps[1:]}
+                                 "vsFirst": compare_steps(base, read_steps(dirs[a]),
+                                                          panel_not_key(reports[apps[0]]) | panel_not_key(reports[a]))}
+                             for a in apps[1:]}
         summary[scenario][apps[0]] = {"report": {k: v for k, v in reports[apps[0]].items() if k not in ("samples", "cold")}}
     json.dump({"out": out, "apps": apps, "results": summary}, sys.stdout, indent=1, sort_keys=True)
     print()
