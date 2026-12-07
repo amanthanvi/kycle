@@ -24,7 +24,7 @@ final class BenchmarkPlanTests: XCTestCase {
     func testAllFlags() {
         let options = parse("--bench-windows=50", "--bench-style=titles", "--bench-iterations=7",
             "--bench-navigation-steps=3", "--bench-query=ab c", "--bench-display-delay=0",
-            "--bench-output=/tmp/x.json", "--bench-exit-when-ready", "--bench-digest-dir=/tmp/d", "--bench-hold")
+            "--bench-output=/tmp/x.json", "--bench-exit-when-ready", "--bench-digest-dir=/tmp/d", "--bench-hold", "--bench-walk")
         XCTAssertEqual(options?.windowCount, 50)
         XCTAssertEqual(options?.style, .titles)
         XCTAssertEqual(options?.iterations, 7)
@@ -35,6 +35,7 @@ final class BenchmarkPlanTests: XCTestCase {
         XCTAssertEqual(options?.exitWhenReady, true)
         XCTAssertEqual(options?.digestDirectory, "/tmp/d")
         XCTAssertEqual(options?.hold, true)
+        XCTAssertEqual(options?.walk, true)
         XCTAssertEqual(options?.isSynthetic, true)
     }
 

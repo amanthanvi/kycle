@@ -3,6 +3,7 @@
 
   bench.py build NAME                 build the working tree (optimized, own bundle id) into build/bench/NAME.app
   bench.py run [--apps A,B] [...]     run scenarios against one or more built apps, interleaved, print JSON
+  bench.py walk --apps A,B [...]      walk one session per scenario and app, compare each step's digests to A's
 """
 import argparse
 import json
@@ -25,6 +26,8 @@ OPTIMIZED = ["SWIFT_OPTIMIZATION_LEVEL=-Osize", "SWIFT_COMPILATION_MODE=wholemod
 STYLES = ["thumbnails", "appIcons", "titles"]
 SIZES = {"small": 10, "medium": 50, "large": 200}
 RUN_TIMEOUT = 240
+# The walk's own deadline (`BenchmarkSuite.walkDeadline`) plus a margin.
+WALK_TIMEOUT = 960
 
 
 def scenario_args(name):
@@ -138,7 +141,7 @@ def failure(returncode, timed_out):
     return f"no report (exit {returncode})"
 
 
-def run_once(app, scenario, iterations):
+def run_once(app, scenario, iterations, extra=(), timeout=RUN_TIMEOUT):
     executable = os.path.join(app, "Contents", "MacOS", "Kycle")
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as out:
         output = out.name
@@ -146,13 +149,13 @@ def run_once(app, scenario, iterations):
     reset_settings()
     load_before = os.getloadavg()[0]
     args = [executable, "--qa-pristine-prefs", "--qa-no-menu", "--benchmark", "suite",
-            f"--bench-iterations={iterations}", f"--bench-output={output}"] + scenario_args(scenario)
+            f"--bench-iterations={iterations}", f"--bench-output={output}"] + scenario_args(scenario) + list(extra)
     log = output + ".log"
     with open(log, "w") as log_file:
         proc = subprocess.Popen(args, stdout=log_file, stderr=subprocess.STDOUT)
         timed_out = False
         try:
-            proc.wait(RUN_TIMEOUT)
+            proc.wait(timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
             stop(proc, executable)
@@ -280,6 +283,61 @@ def run(options):
     print()
 
 
+def read_steps(directory):
+    """`steps.tsv` as written by `BenchmarkWalk`: one (name, fc, vp, ax) per step."""
+    path = os.path.join(directory, "steps.tsv")
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        return [tuple(line.rstrip("\n").split("\t")) for line in f if line.strip()]
+
+
+def compare_steps(base, other, panel_not_key=frozenset()):
+    """Steps whose digests differ, by kind, and whether both walks took the same steps. A differing step that either
+    walk took while its panel was not the key window (`panel_not_key`, line numbers) is marked: the accessibility
+    focus can be left behind there in any build. It still counts as differing."""
+    if base is None or other is None:
+        return {"same": False, "missing": True}
+    diffs = []
+    for i, (b, o) in enumerate(zip(base, other)):
+        kinds = [k for k, x, y in zip(("name", "fc", "vp", "ax"), b, o) if x != y]
+        if kinds:
+            diffs.append({"step": b[0], "otherStep": o[0], "differs": kinds, "base": list(b[1:]), "other": list(o[1:]),
+                          "panelNotKey": i in panel_not_key})
+    same = not diffs and len(base) == len(other)
+    return {"same": same, "steps": [len(base), len(other)], "differingSteps": len(diffs),
+            "differingWhilePanelNotKey": sum(d["panelNotKey"] for d in diffs), "first": diffs[:10]}
+
+
+def panel_not_key(report):
+    return set(report.get("values", {}).get("walkPanelNotKeySteps", []))
+
+
+def walk(options):
+    apps = options.apps.split(",")
+    paths = {a: app_path(a) for a in apps}
+    scenarios = options.scenarios.split(",")
+    out = options.out or os.path.join(ROOT, "ai", "output", f"walk-{time.strftime('%Y%m%d-%H%M%S')}")
+    started = time.time()
+    summary = {}
+    for scenario in scenarios:
+        dirs, reports = {}, {}
+        for app in apps:
+            dirs[app] = os.path.join(out, scenario.replace("/", "_"), app)
+            os.makedirs(dirs[app], exist_ok=True)
+            reports[app] = run_once(paths[app], scenario, 1, ["--bench-walk", f"--bench-digest-dir={dirs[app]}"], WALK_TIMEOUT)
+            note = reports[app].get("error") or f"{reports[app].get('values', {}).get('walkSteps')} steps"
+            print(f"[{time.time() - started:6.0f}s] walk {scenario} {app}: {note}", file=sys.stderr)
+        base = read_steps(dirs[apps[0]])
+        summary[scenario] = {a: {"report": {k: v for k, v in reports[a].items() if k not in ("samples", "cold")},
+                                 "vsFirst": compare_steps(base, read_steps(dirs[a]),
+                                                          panel_not_key(reports[apps[0]]) | panel_not_key(reports[a]))}
+                             for a in apps[1:]}
+        summary[scenario][apps[0]] = {"report": {k: v for k, v in reports[apps[0]].items() if k not in ("samples", "cold")}}
+    json.dump({"out": out, "apps": apps, "results": summary}, sys.stdout, indent=1, sort_keys=True)
+    print()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -291,9 +349,15 @@ def main():
     r.add_argument("--rounds", type=int, default=1, help="each round runs every scenario once per app, alternating app order")
     r.add_argument("--iterations", type=int, default=20, help="warm summons per run")
     r.add_argument("--launch-runs", type=int, default=20, help="launches per round for the launch scenarios")
+    w = sub.add_parser("walk")
+    w.add_argument("--apps", required=True, help="comma-separated build names; each is compared step by step with the first")
+    w.add_argument("--scenarios", default="thumbnails-large", help="comma-separated synthetic scenarios")
+    w.add_argument("--out", help="where the digests go, default ai/output/walk-<time>")
     options = parser.parse_args()
     if options.command == "build":
         build(options.name)
+    elif options.command == "walk":
+        walk(options)
     else:
         run(options)
 

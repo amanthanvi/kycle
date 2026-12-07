@@ -20,6 +20,7 @@ final class BenchmarkSuite {
     private var thumbnailsAtSummon = [CGWindowID: ObjectIdentifier]()
     private var iteration = 0
     private var finished = false
+    private var walk: BenchmarkWalk?
     private static let stepTimeout = 5.0
     private static let gapBetweenSummons = 0.3
     private static let openIdleWindow = 0.3
@@ -27,6 +28,7 @@ final class BenchmarkSuite {
     /// A run that has not finished by then writes what it has and quits, so a stalled instance never lingers
     /// on the machine answering nothing.
     private static let runDeadline = 180.0
+    private static let walkDeadline = 900.0
     private static var stage = "launching"
 
     private init(_ options: BenchmarkSuiteOptions) {
@@ -43,6 +45,8 @@ final class BenchmarkSuite {
             "settingsWindowShownOnFirstLaunch": "true",
         ]
         if let delay = options.displayDelayMs { overrides["windowDisplayDelay"] = "\(delay)" }
+        // The hint appears on a timer, a second into an idle summon, so a walk's digests would depend on its pace.
+        if options.walk { overrides["showSearchHint"] = "false" }
         // A benchmark instance must not answer the owner's own shortcuts, and keys typed while its panel is
         // key must not close, quit, hide or focus a real window.
         let disabled = (0..<Preferences.maxShortcutCount).map { Preferences.indexToName("nextWindowShortcut", $0) }
@@ -56,7 +60,7 @@ final class BenchmarkSuite {
         overrides.keys.forEach { CachedUserDefaults.removeFromCache($0) }
         Preferences.invalidateAllCache()
         if options.isSynthetic { BenchmarkFixture.refuseRealProcesses() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + runDeadline) { stalled(options) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (options.walk ? walkDeadline : runDeadline)) { stalled(options) }
     }
 
     private static func stalled(_ options: BenchmarkSuiteOptions) {
@@ -104,11 +108,21 @@ final class BenchmarkSuite {
         values["windowsInModel"] = Windows.list.count
         guard !options.exitWhenReady else { finish(); return }
         guard !options.hold else { return }
+        guard !options.walk else { return startWalk() }
         let cpu = BenchmarkProbe.cpuSeconds()
         after(Self.closedIdleWindow) {
             self.values["closedIdleCpuPercent"] = (BenchmarkProbe.cpuSeconds() - cpu) / Self.closedIdleWindow * 100
             self.summon()
         }
+    }
+
+    private func startWalk() {
+        Self.stage = "walk"
+        walk = BenchmarkWalk(options) { walkValues in
+            self.values.merge(walkValues) { $1 }
+            self.finish()
+        }
+        walk?.run()
     }
 
     // MARK: one summon
@@ -270,16 +284,21 @@ final class BenchmarkSuite {
 
     // MARK: layout digest
 
-    /// A fingerprint of what the switcher draws, so two builds can be shown to draw the same thing: per tile in
-    /// list order, its window, frame, title text and the frames of its parts, plus the panel and the selection.
+    /// A fingerprint of what the switcher shows, so two builds can be shown to show the same thing: per displayed tile
+    /// in list order, its window, frame and the frames of its parts, and for a tile in the viewport its title's frame
+    /// and text; plus the panel, the visible rect and the selection. A title out of view is left out: what it holds
+    /// is not on screen, and a build may set it only once it scrolls in, which the walk checks step by step.
     /// Taken on the first warm summon, once its idle period is over, when every capture has landed.
     private func recordDigest(_ key: String) {
         guard iteration == 1 else { return }
+        let visible = TilesView.scrollView.documentVisibleRect
         var text = "panel:\(TilesPanel.shared.frame.size) doc:\(TilesView.scrollView.documentView?.frame.size ?? .zero) "
-            + "sel:\(SwitcherSession.current?.selectedIndex ?? -1) scroll:\(TilesView.currentScrollOrigin())\n"
+            + "visible:\(visible) sel:\(SwitcherSession.current?.selectedIndex ?? -1) scroll:\(TilesView.currentScrollOrigin())\n"
         for (i, tile) in TilesView.recycledViews.prefix(Windows.list.count).enumerated() where tile.frame != .zero {
+            let title = !visible.intersects(tile.frame) ? "out of view"
+                : (tile.label.isHidden ? "-" : "\(tile.label.frame)") + tile.label.attributedStringValue.string
             text += "\(i) \(tile.window_?.cgWindowId ?? 0) \(tile.frame) t:\(tile.thumbnail.isHidden ? "-" : "\(tile.thumbnail.frame)") "
-                + "i:\(tile.appIcon.frame) l:\(tile.label.isHidden ? "-" : "\(tile.label.frame)")\(tile.label.attributedStringValue.string) "
+                + "i:\(tile.appIcon.frame) l:\(title) "
                 + "s:\(tile.statusIcons.frame) d:\(tile.dockLabelIcon.isHidden ? "-" : "\(tile.dockLabelIcon.frame)") "
                 + "h:\(tile.appIconHighlight.isHidden ? "-" : "\(tile.appIconHighlight.frame)")\n"
         }

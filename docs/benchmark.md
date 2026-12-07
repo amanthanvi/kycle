@@ -110,8 +110,11 @@ faster for it. `comparison` leaves the sanity counters out.
 
 Each run also fingerprints what the switcher draws on its first warm summon (`digestSummon`, then
 `digestNavigation` once the navigation steps are done, even when none ran or none moved the selection, and
-`digestSearch` after the query): every displayed tile's window, frame, title text and the frames of its parts.
-`comparison.<scenario>.<build>.sameLayout` says whether two builds drew the same thing, for every digest either
+`digestSearch` after the query): the panel, the visible rect, the selection and, for every displayed tile, its
+window, frame and the frames of its thumbnail, icon, status icons, badge and match highlight, and, for a tile in the
+viewport, its title's frame and text. A title out of view is left out: it is not on screen, and a build may set it
+only once it scrolls in, which the walk checks step by step.
+`comparison.<scenario>.<build>.sameLayout` says whether two builds show the same thing, for every digest either
 build recorded. A digest only one build recorded is never the same, and `missingDigests` lists it under the
 build that lacks it (`base` or `candidate`). On synthetic scenarios it is deterministic; on real windows it
 moves with whatever changed on screen between runs.
@@ -154,6 +157,90 @@ Two suffixes work on any scenario:
   round, so machine load affects both alike. The load average is recorded per run (`loadAverage`).
 - The switcher appears on screen for each summon (about half a second), and its panel takes keyboard focus
   while it is up.
+
+## Comparing what two builds show: the walk
+
+A change meant to be invisible (such as doing less work for tiles out of view) is checked with the walk rather than
+the timings:
+
+```sh
+bash ai/bench.sh walk --apps base,cand --scenarios thumbnails-large,titles-large,appIcons-large > walk.json
+```
+
+`--bench-walk` replaces the timed summons with one session driven through every step a user can take, in the
+synthetic scenarios only (`BenchmarkWalk`): the summon; the selection moved to every tile and past the last one, back
+past the first, and down and up through the rows; the scroll view scrolled directly in steps that never line up with
+a row and in jumps, and by wheel events delivered to it; hovers and a drag over tiles that have just scrolled in, and
+a drag that autoscrolls; a search typed, then walked, scrolled, wheeled, hovered and dragged through, the window
+changes below made and scrolled through, a window retitled out of view, the switcher reset as a screen or appearance
+change resets it, the search deleted, a query that matches nothing, and the search cleared; a window retitled,
+captured and closed in the viewport and out of it, and one opened, then everything scrolled through again; two more
+summons.
+
+Then the switcher is left by each way out, Return, a click on a tile and Escape, with a search for `e` typed (more
+windows than fit in view, in every style) and nothing scrolled, so the titles out of view are still held back where
+a build holds them back. After each, a summon on each shortcut without a query and one with `e`, each scrolled
+through; after Return, those searches are also walked down the rows, wheeled, hovered, dragged through and changed
+under. A second shortcut with its own style, size, theme and search on release takes part: the click and Escape
+leave it, Return the first. Right after Escape comes a reset, as a screen or appearance change makes, with the
+second shortcut's titles held back under its appearance. Then, on each shortcut, a reset while the switcher is up
+with `e` typed, made by changing that shortcut's size, so the tiles were filled at another font; the selection moved
+down the rows before anything repaints (in App Icons each move frames the selected tile's title), a keystroke, a
+scroll through and the rows again.
+
+Then three settings changes, each followed by a summon, a scroll through, a search for `e`, the last window out of
+view with a match in its title retitled to its app's name and scrolled into view before the switcher repaints for
+it, the repaint, a scroll through, the search cleared and `e` typed again, so the next change comes with titles held
+back: another style; the title truncated in the middle and showing the app name and window title, where the retitle
+moves where the match falls in the title; truncated at the start and showing the app name. The repaint is kept back
+for 1.5s (`App.deferRepaintsForQa`); in use, a repaint's quiet period keeps it back up to 200ms after a costly one.
+Last, fifteen summon and dismiss cycles, with the physical footprint after each (`walkFootprintsMB`).
+
+Settings, the second shortcut's included, are changed as the Settings window changes them, through `Preferences.set`,
+which saves them in the benchmark build's own settings (cleared around every run) and dispatches the change, so a
+setting that resets the switcher in use resets it here and one that does not, does not. Each is also put in the
+argument domain, which the run's pinned settings occupy and reads come from first. Return and the click focus the
+selected window as they do in use, with the focus refused before it reaches the OS
+(`FocusIntents.refuseNextForQa`), so no window is focused; the windows are synthetic in any case.
+
+`walkOutOfViewWhileSearching` reports the most tiles displayed out of view at a step with a query typed.
+`walkHeldTitles` counts the displayed tiles holding their title back just before each step that leaves
+(`return-leave`, `click-leave`, `escape-leave`), resets (`escape-reset`, `open-reset-s0`, `open-reset-s1`) or changes
+settings (`prefs0-hide` to `prefs2-hide`); `prefsN-retitle-scroll-in` is 1 when the retitled tile held its title, and
+`prefsN-retitled` 1 when the retitle took effect before the scroll. It reads `TileView.pendingTitle` by reflection:
+`walkHoldsTitlesBack` says whether the build has it, and a build that holds nothing back counts 0. Such a build still
+matches step for step: the walk checks that two builds show and announce the same thing, not that one of them skips
+work, which the timings measure.
+
+`walkPanelNotKeySteps` lists the steps (lines of `steps.tsv`) during which the panel was up with a session open but
+not the key window. `walkPanelKeyTakenBy` names what took the key: a window of the app by its class, or another app
+while this one was active; the panel does not activate the app, so a listed step without an entry most likely lost
+the key to another app. `Windows.voiceOverWindow` moves the accessibility focus to a newly selected tile only while
+the panel is key, so in any build a step like that can leave the focus on the previous tile. `walk` marks a
+differing step that either build took like that (`panelNotKey`, counted in `differingWhilePanelNotKey`); it still
+counts in `differingSteps`.
+
+After each step it records three digests in `steps.tsv`, and the text of each distinct one beside it:
+
+- `fc`: what the viewport shows at the first commit after the step: per tile in view, its window, frame, title text
+  with every attribute run (font, colours, highlight pill, truncation), the parts' frames, whether the thumbnail and
+  icon are the window's own images, the status icons, badge, selection and hover rings, window controls and tooltip.
+  A tile completed a run-loop turn late differs here even if it is right by the end of the step. Also where each
+  displayed tile's title sits vertically, in view or not, the one part of a title `--qa-state` reports. The tiles
+  are those the last layout placed, including one whose window no longer matches the search but that stays on screen
+  until the repaint.
+- `vp`: the same once no title in the viewport has a draw pending, the endpoint of the timed steps.
+- `ax`: the panel's accessibility tree as AppKit answers it (each element's unignored children, in order, with role,
+  label, title, value, help, focus and frame), every tile included, in view or not.
+
+`walk` prints, per scenario, whether every step of each build matches the first build's, and the first steps that
+differ with the kinds that differ; the digests stay in `ai/output/walk-<time>/` (or `--out`). The walk turns the
+search hint off: it appears on a one-second timer, so whether it is up at a given step would depend on the pace of
+the run. Not covered: real trackpad or mouse events through the WindowServer (the wheel events are handed to the
+scroll view directly), a click delivered through the WindowServer (the walk calls what the click calls), a focus
+the OS carries out, and real windows. The first search types the scenario's query, which in `appIcons-large` matches
+only windows that fit in view, so it holds nothing back there; App Icons with titles held back is walked, scrolled,
+wheeled, hovered and changed under in the searches for `e`.
 
 ## Photographing the switcher
 

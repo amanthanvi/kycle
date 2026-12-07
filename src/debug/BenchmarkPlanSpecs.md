@@ -24,6 +24,7 @@ is in `docs/benchmark.md`.
 | `--bench-digest-dir=DIR` | none | also write each layout digest's full text into DIR |
 | `--bench-exit-when-ready` | off | record the launch timings and quit without summoning |
 | `--bench-hold` | off | QA: set up the windows, summon nothing, and stay up until the run's deadline (3 minutes) for `--qa-open=switcher` |
+| `--bench-walk` | off | one session walked through every tile with a digest per step instead of the timed summons (`BenchmarkWalk`, `ai/bench.sh walk`) |
 | `--bench-scene=demo` | off | `DemoScene`'s fictional working day instead of the generated set; `--bench-windows` is then ignored |
 
 An unknown `--bench-` flag, a malformed number, an unknown style or scene, a negative count or delay, or zero

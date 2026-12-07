@@ -363,6 +363,12 @@ class TilesView {
     }
 
     static func reset() {
+        // held-back titles are set as their fills would have set them, under the appearance before the reset: a
+        // selection moved before the next layout frames an App Icons title from the width measured then. A tile that a
+        // later layout under another appearance did not display (another shortcut's summon, or a keystroke that resized
+        // the switcher) gets its title under the current one: it is not on screen, and the next fill to display it sets
+        // the title again
+        recycledViews.forEach { $0.showPendingTitle() }
         // it would be nicer to remove this whole "reset" logic, and instead update each component to check Appearance properties before showing
         // Maybe in some Appkit willDraw() function that triggers before drawing it
         NSScreen.updatePreferred()
@@ -481,6 +487,20 @@ class TilesView {
             if let preservedScrollOrigin {
                 restoreScrollOrigin(preservedScrollOrigin)
             }
+            showTitlesNearViewport()
+        }
+    }
+
+    /// Sets the titles the fills held back (`TileView.holdTitle`) on the tiles now near the viewport.
+    static func showTitlesNearViewport() {
+        guard let scrollView else { return }
+        let visible = scrollView.documentVisibleRect
+        showTitles { TileViewport.isNear($0, visible: visible) }
+    }
+
+    static func showTitles(where isShown: (CGRect) -> Bool) {
+        for row in rows {
+            for tile in row where tile.hasPendingTitle && isShown(tile.frame) { tile.showPendingTitle() }
         }
     }
 
@@ -759,6 +779,15 @@ class ScrollView: NSScrollView {
     private func observeScrollingEvents() {
         NotificationCenter.default.addObserver(self, selector: #selector(scrollingStarted), name: NSScrollView.willStartLiveScrollNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(scrollingEnded), name: NSScrollView.didEndLiveScrollNotification, object: nil)
+        contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: contentView)
+    }
+
+    /// Posted synchronously on the main thread, before the new position is committed: measured on macOS 27.2 for wheel
+    /// events, `scroll(to:)`, `scrollToVisible` and a keyboard selection move; a drag's autoscroll takes the same path.
+    @objc private func scrolled() {
+        guard self === TilesView.scrollView else { return }
+        TilesView.showTitlesNearViewport()
     }
 
     @objc private func scrollingStarted() { isCurrentlyScrolling = true }
@@ -793,6 +822,12 @@ class TilesDocumentView: FlippedView {
     @objc func _layoutSubtreeWithOldSize(_ oldSize: NSSize) {}
 
     override func wantsPeriodicDraggingUpdates() -> Bool { false }
+
+    /// AppKit's overdraw for responsive scrolling: what it may scroll into view before the main thread catches up.
+    override func prepareContent(in rect: NSRect) {
+        if self === TilesView.scrollView?.documentView { TilesView.showTitles { rect.intersects($0) } }
+        super.prepareContent(in: rect)
+    }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)

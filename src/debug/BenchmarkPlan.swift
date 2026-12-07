@@ -27,6 +27,8 @@ struct BenchmarkSuiteOptions: Equatable {
     var hold = false
     /// The fictional scene of `DemoScene` instead of the generated set; `windowCount` is then ignored.
     var demoScene = false
+    /// One session walked through every tile with a digest per step (`BenchmarkWalk`) instead of the timed summons.
+    var walk = false
 
     var isSynthetic: Bool { windowCount > 0 || demoScene }
 
@@ -63,6 +65,7 @@ struct BenchmarkSuiteOptions: Equatable {
             case "digest-dir": digestDirectory = value.isEmpty ? nil : value
             case "exit-when-ready": exitWhenReady = true
             case "hold": hold = true
+            case "walk": walk = true
             default: return false
         }
         return true
