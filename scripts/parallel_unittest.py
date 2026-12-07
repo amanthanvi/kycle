@@ -57,8 +57,8 @@ def verdict(returncode, output):
 
 
 def skip_reason(output):
-    """The reason unittest's verbose line gives for a skipped test, or '' if it printed none."""
-    match = re.search(r"\.\.\. skipped '(.*)'$", output, re.MULTILINE)
+    """The reason unittest's verbose line gives for a skipped test, or '' if it printed none. What the test printed first may sit between the '... ' and the word skipped."""
+    match = re.search(r"^(?:.*\.\.\. )?skipped '(.*)'$", output, re.MULTILINE)
     return match.group(1) if match else ''
 
 
