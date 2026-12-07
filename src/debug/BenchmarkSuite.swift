@@ -284,16 +284,21 @@ final class BenchmarkSuite {
 
     // MARK: layout digest
 
-    /// A fingerprint of what the switcher draws, so two builds can be shown to draw the same thing: per tile in
-    /// list order, its window, frame, title text and the frames of its parts, plus the panel and the selection.
+    /// A fingerprint of what the switcher shows, so two builds can be shown to show the same thing: per displayed tile
+    /// in list order, its window, frame and the frames of its parts, and for a tile in the viewport its title's frame
+    /// and text; plus the panel, the visible rect and the selection. A title out of view is left out: what it holds
+    /// is not on screen, and a build may set it only once it scrolls in, which the walk checks step by step.
     /// Taken on the first warm summon, once its idle period is over, when every capture has landed.
     private func recordDigest(_ key: String) {
         guard iteration == 1 else { return }
+        let visible = TilesView.scrollView.documentVisibleRect
         var text = "panel:\(TilesPanel.shared.frame.size) doc:\(TilesView.scrollView.documentView?.frame.size ?? .zero) "
-            + "sel:\(SwitcherSession.current?.selectedIndex ?? -1) scroll:\(TilesView.currentScrollOrigin())\n"
+            + "visible:\(visible) sel:\(SwitcherSession.current?.selectedIndex ?? -1) scroll:\(TilesView.currentScrollOrigin())\n"
         for (i, tile) in TilesView.recycledViews.prefix(Windows.list.count).enumerated() where tile.frame != .zero {
+            let title = !visible.intersects(tile.frame) ? "out of view"
+                : (tile.label.isHidden ? "-" : "\(tile.label.frame)") + tile.label.attributedStringValue.string
             text += "\(i) \(tile.window_?.cgWindowId ?? 0) \(tile.frame) t:\(tile.thumbnail.isHidden ? "-" : "\(tile.thumbnail.frame)") "
-                + "i:\(tile.appIcon.frame) l:\(tile.label.isHidden ? "-" : "\(tile.label.frame)")\(tile.label.attributedStringValue.string) "
+                + "i:\(tile.appIcon.frame) l:\(title) "
                 + "s:\(tile.statusIcons.frame) d:\(tile.dockLabelIcon.isHidden ? "-" : "\(tile.dockLabelIcon.frame)") "
                 + "h:\(tile.appIconHighlight.isHidden ? "-" : "\(tile.appIconHighlight.frame)")\n"
         }

@@ -110,8 +110,11 @@ faster for it. `comparison` leaves the sanity counters out.
 
 Each run also fingerprints what the switcher draws on its first warm summon (`digestSummon`, then
 `digestNavigation` once the navigation steps are done, even when none ran or none moved the selection, and
-`digestSearch` after the query): every displayed tile's window, frame, title text and the frames of its parts.
-`comparison.<scenario>.<build>.sameLayout` says whether two builds drew the same thing, for every digest either
+`digestSearch` after the query): the panel, the visible rect, the selection and, for every displayed tile, its
+window, frame and the frames of its thumbnail, icon, status icons, badge and match highlight, and, for a tile in the
+viewport, its title's frame and text. A title out of view is left out: it is not on screen, and a build may set it
+only once it scrolls in, which the walk checks step by step.
+`comparison.<scenario>.<build>.sameLayout` says whether two builds show the same thing, for every digest either
 build recorded. A digest only one build recorded is never the same, and `missingDigests` lists it under the
 build that lacks it (`base` or `candidate`). On synthetic scenarios it is deterministic; on real windows it
 moves with whatever changed on screen between runs.
