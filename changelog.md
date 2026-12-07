@@ -2,6 +2,14 @@
 
 Kycle releases are listed first. The older entries are the history of [AltTab](https://github.com/lwouis/alt-tab-macos), the project Kycle is forked from, through AltTab 11.10.2.
 
+## [Kycle 1.0.2](https://github.com/amanthanvi/kycle/releases/tag/v1.0.2) (2026-12-07)
+
+Searching in the switcher is faster with many windows, because only the window titles in view are set and drawn while you type. Searching also no longer highlights the wrong character or crashes when two window titles differ only in how an accent is encoded.
+
+## [Kycle 1.0.1](https://github.com/amanthanvi/kycle/releases/tag/v1.0.1) (2026-12-05)
+
+Kycle keeps trying longer at login before it shows "Kycle couldn't start", and it restores macOS's own Command-Tab whenever Kycle stops. Updates now require a signed update feed, using Sparkle 2.10.1.
+
 ## [Kycle 1.0.0](https://github.com/amanthanvi/kycle/releases/tag/v1.0.0) (2026-11-30)
 
 First Kycle release, forked from AltTab 11.10.2. [NOTICE.md](NOTICE.md) summarises what changed.
