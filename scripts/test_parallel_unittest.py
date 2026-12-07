@@ -13,6 +13,8 @@ import time
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPTS))
+import parallel_unittest
 HEADER = f'''import os, subprocess, sys, time, unittest
 sys.path.insert(0, {str(SCRIPTS)!r})
 import parallel_unittest
@@ -27,7 +29,7 @@ TIMEOUT = 4
 def run_module(directory, body, timeout='60', limit=30, python_flags=()):
     module = directory / 'example_tests.py'
     module.write_text(HEADER + textwrap.dedent(body) + FOOTER, encoding='utf-8')
-    env = {**os.environ, 'RELEASE_TEST_TIMEOUT': timeout, 'RELEASE_TEST_WORKERS': '4', 'TMPDIR': str(directory)}
+    env = {**{name: value for name, value in os.environ.items() if name != 'PYTHONUNBUFFERED'}, 'RELEASE_TEST_TIMEOUT': timeout, 'RELEASE_TEST_WORKERS': '4', 'TMPDIR': str(directory)}
     return subprocess.run([sys.executable, *python_flags, str(module)], cwd=directory, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, timeout=limit)
 
@@ -68,7 +70,7 @@ class TimedOutRun:
                 reached("session")
                 time.sleep(60)
             def test_printed(self):
-                print("printed-before-the-timeout", flush=True)
+                print("printed-before-the-timeout")
                 reached("printed")
                 time.sleep(60)
         '''
@@ -164,6 +166,48 @@ class ParallelUnittestTests(unittest.TestCase):
     def test_what_a_timed_out_test_printed_before_the_timeout_is_in_the_failure_output(self):
         self.assertTrue(self.timed_out_run.reached('printed'), self.timed_out_run.result.stdout)
         self.assertRegex(self.timed_out_run.result.stdout, rf'FAILED T.test_printed: timed out after {TIMEOUT} s, killed\n-+\n(?s:.*)printed-before-the-timeout')
+
+    def test_output_after_kill_returns_what_was_printed_when_a_surviving_child_holds_the_pipe_and_does_not_wait_for_it(self):
+        pid_file = self.directory / 'holder.pid'
+        script = (f'import os, subprocess, sys, time\n'
+                  f'print("first-line", flush=True)\nsys.stdout.buffer.write(b"bad-byte-\\xff\\n")\nprint("last-line", flush=True)\n'
+                  f'child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)\n'
+                  f'open({str(pid_file)!r} + ".tmp", "w").write(str(child.pid))\nos.replace({str(pid_file)!r} + ".tmp", {str(pid_file)!r})\ntime.sleep(60)\n')
+        process = subprocess.Popen([sys.executable, '-c', script], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   text=True, errors='replace', start_new_session=True)
+        self.addCleanup(self.end_process, process)
+        self.addCleanup(kill_pid_files, self.directory)
+        deadline = time.monotonic() + 30
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(pid_file.exists(), 'the test process never started its child')
+        child_pid = int(pid_file.read_text())
+        parallel_unittest.kill_group(process)
+        wait = parallel_unittest.KILLED_OUTPUT_WAIT
+        started = time.monotonic()
+        output = parallel_unittest.output_after_kill(process)
+        elapsed = time.monotonic() - started
+        os.kill(child_pid, 0)
+        self.assertLessEqual(wait, 3, 'the wait for a killed test\'s output is meant to be short')
+        self.assertLess(elapsed, wait + 3, 'output_after_kill waited for the surviving child, which holds the pipe for 30 s')
+        self.assertEqual(output.splitlines(), ['first-line', 'bad-byte-\ufffd', 'last-line'])
+        self.assertIsNotNone(process.returncode, 'output_after_kill did not reap the killed process')
+        self.assertTrue(process.stdout.closed)
+
+    def end_process(self, process):
+        parallel_unittest.kill_group(process)
+        process.wait()
+        process.stdout.close()
+
+    def test_a_test_that_prints_before_skipping_is_reported_skipped_with_its_reason(self):
+        result = self.run_module('''
+            class T(unittest.TestCase):
+                def test_x(self):
+                    print("printed first")
+                    self.skipTest("no display")
+            ''')
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn('  skipped: T.test_x (no display)', result.stdout)
 
     def test_each_test_has_a_temporary_directory_of_its_own_that_is_gone_after_the_run(self):
         result = self.run_module(f'''

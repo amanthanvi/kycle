@@ -140,6 +140,6 @@ apply_local_patches() {
     for p in "$dest/patches"/*.diff; do
         [ -e "$p" ] || continue
         echo "→ applying $(basename "$p")"
-        patch --forward -p1 -d "$dest" < "$p"
+        patch --forward -p1 -d "$dest" < "$p" || return $?
     done
 }
