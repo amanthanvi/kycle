@@ -33,20 +33,57 @@ final class SettingsSectionSearchContentTests: XCTestCase {
 
     func testEmptyQueryAlwaysMatches() {
         let content = SettingsSectionSearchContent()
-        XCTAssertTrue(content.matches(""), "an empty query keeps every section visible")
-        XCTAssertTrue(content.matches("   "), "a whitespace-only query is treated as empty")
+        XCTAssertTrue(content.matches(SettingsSearch("")), "an empty query keeps every section visible")
+        XCTAssertTrue(content.matches(SettingsSearch("   ")), "a whitespace-only query is treated as empty")
+        XCTAssertTrue(content.matches(SettingsSearch("⌘ + /")), "symbols and punctuation produce no search terms")
+    }
+
+    func testRepeatedQueriesUseTheCurrentLabelText() {
+        let label = LightLabel("Window title")
+        let content = SettingsSectionSearchContent(targets: [SettingsSearchHighlight.highlightTarget(label)!])
+        let query = SettingsSearch("title")
+        XCTAssertTrue(content.matches(query))
+        content.highlightMatches(query)
+        XCTAssertEqual(label.highlightRanges, [NSRange(location: 7, length: 5)])
+        label.stringValue = "Application name"
+        XCTAssertFalse(content.matches(query))
+        content.highlightMatches(query)
+        XCTAssertTrue(label.highlightRanges.isEmpty)
+        label.stringValue = "Title"
+        content.highlightMatches(query)
+        XCTAssertEqual(label.highlightRanges, [NSRange(location: 0, length: 5)])
+    }
+
+    func testEachViewHighlightsOnceAndDisclosureActionsStillRun() {
+        let view = NSView()
+        var updates = [Int]()
+        func target(_ id: Int, view: NSView? = nil) -> SettingsSearchHighlightTarget {
+            SettingsSearchHighlightTarget({ _ in true }, { updates.append(id) }, {}, view: view)
+        }
+        let content = SettingsSectionSearchContent(targets: [target(1, view: view), target(2), target(3, view: view), target(4)])
+        content.highlightMatches(SettingsSearch("Quit"))
+        XCTAssertEqual(updates, [1, 2, 4])
+    }
+
+    func testSearchKeepsTheOriginalCharacterRanges() {
+        XCTAssertEqual(SettingsSearch("strasse").ranges(in: "Straße"), [0..<6])
+        XCTAssertEqual(SettingsSearch("cafe mode").ranges(in: "👁 Café / Ｍｏｄｅ"), [2..<13])
+        XCTAssertEqual(SettingsSearch("title").ranges(in: "Titles and title"), [11..<16])
+        XCTAssertTrue(SettingsSearch("shorcut").matches("Shortcut"))
+        XCTAssertFalse(SettingsSearch("short title").matches("Shortcut"))
+        XCTAssertFalse(SettingsSearch(String(repeating: "a", count: 10_000)).matches("Appearance"))
     }
 
     func testBaseStringIsSearchable() {
         let content = SettingsSectionSearchContent(strings: ["Appearance"], targets: [])
-        XCTAssertTrue(content.matches("appea"), "a base string must drive a match")
-        XCTAssertFalse(content.matches("zzzzz"), "a non-matching query must not match")
+        XCTAssertTrue(content.matches(SettingsSearch("appea")), "a base string must drive a match")
+        XCTAssertFalse(content.matches(SettingsSearch("zzzzz")), "a non-matching query must not match")
     }
 
     func testDynamicStringIsSearchable() {
         let content = SettingsSectionSearchContent()
         content.setDynamic(strings: ["Shortcut 1"], targets: [])
-        XCTAssertTrue(content.matches("sho"),
+        XCTAssertTrue(content.matches(SettingsSearch("sho")),
             "a string published via setDynamic must be searchable — this is the sidebar-row path")
     }
 
@@ -54,8 +91,8 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         let tf = NSTextField(labelWithString: "Shortcut 1")
         let content = SettingsSectionSearchContent()
         content.setDynamic(strings: [], targets: [SettingsSearchHighlight.highlightTarget(tf)!])
-        XCTAssertTrue(content.matches("Sho"), "a dynamic highlight target alone must drive section visibility")
-        content.highlightMatches("Sho")
+        XCTAssertTrue(content.matches(SettingsSearch("Sho")), "a dynamic highlight target alone must drive section visibility")
+        content.highlightMatches(SettingsSearch("Sho"))
         XCTAssertTrue(hasMatchColor(tf), "highlightMatches must light up the dynamic target's label")
     }
 
@@ -67,7 +104,7 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         let firstTf = NSTextField(labelWithString: "Shortcut 1")
         let firstTarget = SettingsSearchHighlight.highlightTarget(firstTf)!
         content.setDynamic(strings: ["Shortcut 1"], targets: [firstTarget])
-        XCTAssertTrue(content.matches("Shortcut 1"))
+        XCTAssertTrue(content.matches(SettingsSearch("Shortcut 1")))
 
         // Rebuild: refreshShortcutRows recreates the rows as fresh instances.
         let rebuiltTf = NSTextField(labelWithString: "Shortcut 2")
@@ -78,11 +115,11 @@ final class SettingsSectionSearchContentTests: XCTestCase {
             "the removed row's highlight target must be dropped, not left dangling")
         XCTAssertTrue(content.highlightTargets.contains { $0 === rebuiltTarget },
             "the rebuilt row's highlight target must be registered")
-        XCTAssertFalse(content.matches("Shortcut 1"),
+        XCTAssertFalse(content.matches(SettingsSearch("Shortcut 1")),
             "the removed row must no longer be searchable")
-        XCTAssertTrue(content.matches("Shortcut 2"),
+        XCTAssertTrue(content.matches(SettingsSearch("Shortcut 2")),
             "the rebuilt row must be searchable")
-        content.highlightMatches("Sho")
+        content.highlightMatches(SettingsSearch("Sho"))
         XCTAssertTrue(hasMatchColor(rebuiltTf),
             "regression: a rebuilt 'Shortcut N' row must light up when the user types 'sho'")
     }
@@ -103,7 +140,7 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         let tf = NSTextField(labelWithString: "Shortcut 1")
         let content = SettingsSectionSearchContent()
         content.setDynamic(strings: [], targets: [SettingsSearchHighlight.highlightTarget(tf)!])
-        content.highlightMatches("Sho")
+        content.highlightMatches(SettingsSearch("Sho"))
         XCTAssertTrue(hasMatchColor(tf))
         content.clearHighlights()
         XCTAssertFalse(hasMatchColor(tf), "clearHighlights must revert dynamic targets too")
@@ -144,10 +181,10 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         row.isHidden = true
         let disclosure = SettingsSearchHighlightTarget({ _ in true }, {}, {})
         let content = SettingsSectionSearchContent(strings: [], targets: [disclosure] + [nested, higher, behindDisclosure, unrelated].map { target(for: $0) })
-        XCTAssertIdentical(content.firstMatch("window", in: section, rightToLeft: false), higher, "100 points down, above the nested label at 210")
+        XCTAssertIdentical(content.firstMatch(SettingsSearch("window"), in: section, rightToLeft: false), higher, "100 points down, above the nested label at 210")
         row.isHidden = false
-        XCTAssertIdentical(content.firstMatch("window", in: section, rightToLeft: false), behindDisclosure)
-        XCTAssertNil(content.firstMatch("zzzzz", in: section, rightToLeft: false))
+        XCTAssertIdentical(content.firstMatch(SettingsSearch("window"), in: section, rightToLeft: false), behindDisclosure)
+        XCTAssertNil(content.firstMatch(SettingsSearch("zzzzz"), in: section, rightToLeft: false))
     }
 
     /// A target outlives the row it highlighted when the rows are rebuilt (the Exceptions pattern fields): its view, out
@@ -162,7 +199,7 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         let live = place(NSTextField(labelWithString: "Window title"), top: 300, in: section)
         XCTAssertNotNil(elsewhere.window)
         let content = SettingsSectionSearchContent(strings: [], targets: [rebuilt, elsewhere, live].map { target(for: $0) })
-        XCTAssertIdentical(content.firstMatch("window", in: section, rightToLeft: false), live)
+        XCTAssertIdentical(content.firstMatch(SettingsSearch("window"), in: section, rightToLeft: false), live)
     }
 
     /// A row in a list with its own scroll view (the Exceptions list, the shortcut list) ranks where the list sits and
@@ -181,9 +218,9 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         list.reflectScrolledClipView(list.contentView)
         XCTAssertLessThan(scrolledAbove.convert(scrolledAbove.bounds, to: heading).maxY, 0, "scrolled above the heading on screen")
         let headingAndRow = SettingsSectionSearchContent(strings: [], targets: [scrolledAbove, heading].map { target(for: $0) })
-        XCTAssertIdentical(headingAndRow.firstMatch("window", in: section, rightToLeft: false), heading)
+        XCTAssertIdentical(headingAndRow.firstMatch(SettingsSearch("window"), in: section, rightToLeft: false), heading)
         let rowAndAfter = SettingsSectionSearchContent(strings: [], targets: [afterList, farDown].map { target(for: $0) })
-        XCTAssertIdentical(rowAndAfter.firstMatch("window", in: section, rightToLeft: false), farDown)
+        XCTAssertIdentical(rowAndAfter.firstMatch(SettingsSearch("window"), in: section, rightToLeft: false), farDown)
     }
 
     /// Top to bottom first; frames whose tops or centres are within a few points sit on one row, where the leading edge
@@ -247,10 +284,10 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         let button = place(NSButton(title: "Export settings…", target: nil, action: nil), top: 560, in: section)
         let buttonPlace = try XCTUnwrap(SettingsSearchHighlight.targetOrPlace(nil, for: button, texts: [button.title]))
         let content = SettingsSectionSearchContent(strings: [heading.stringValue, button.title], targets: [target(for: heading), buttonPlace])
-        XCTAssertIdentical(content.firstMatch("export", in: section, rightToLeft: false), button)
-        content.highlightMatches("export")
+        XCTAssertIdentical(content.firstMatch(SettingsSearch("export"), in: section, rightToLeft: false), button)
+        content.highlightMatches(SettingsSearch("export"))
         XCTAssertEqual(button.title, "Export settings…")
-        XCTAssertIdentical(content.firstMatch("settings", in: section, rightToLeft: false), heading)
+        XCTAssertIdentical(content.firstMatch(SettingsSearch("settings"), in: section, rightToLeft: false), heading)
         let own = target(for: heading)
         XCTAssertIdentical(SettingsSearchHighlight.targetOrPlace(own, for: heading, texts: [heading.stringValue]), own)
         XCTAssertNil(SettingsSearchHighlight.targetOrPlace(nil, for: NSButton(), texts: [""]))
@@ -262,7 +299,7 @@ final class SettingsSectionSearchContentTests: XCTestCase {
     func testAClickOnTheSelectedSidebarRowBringsTheFirstMatchBack() {
         func scrolls(_ row: Int, _ column: Int, _ selected: Int, _ query: String) -> Bool {
             SettingsSectionSearchContent.clickScrollsToFirstMatch(clickedRow: row, clickedColumn: column,
-                                                                  selectedRow: selected, query: query)
+                                                                  selectedRow: selected, query: SettingsSearch(query))
         }
         XCTAssertTrue(scrolls(2, 0, 2, "anim"))
         XCTAssertFalse(scrolls(2, 0, 2, ""), "no query: nothing, as on main")

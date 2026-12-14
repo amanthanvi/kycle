@@ -132,6 +132,8 @@
 "Multiple screens" = "מסכים מרובים";
 "Never" = "אף פעם";
 "Next" = "הבא";
+"No matching settings" = "לא נמצאו הגדרות מתאימות";
+"No matching windows" = "לא נמצאו חלונות מתאימים";
 "No Window" = "אין חלון";
 "Non-active apps" = "יישומים לא פעילים";
 "Non-visible Spaces" = "מרחבים לא נראים";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "מלא את הטופס";
 "press" = "לחץ";
 "Press %@" = "לחצו על %@";
-"Press %@ any time" = "יש ללחוץ על %@ בכל עת";
 "Preview selected window" = "תצוגה מקדימה של החלון הנבחר";
 "Quit %@" = "צא מ-%@";
 "Quit AltTab" = "צא מ‑AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "האחרונים שמוקדו תחילה";
 "Red badge" = "תג אדום";
 "Red badge with number %@" = "תג אדום עם המספר %@";
+"Release to switch windows" = "יש לשחרר את המקש כדי לעבור לחלון אחר";
 "Remove" = "הסר";
 "Report a bug" = "דווח על באג";
 "Report on current version" = "דווח על הגרסה הנוכחית";
@@ -165,6 +167,7 @@
 "Screen Recording" = "הקלטת מסך";
 "Screen showing Kycle" = "מסך המציג את Kycle";
 "Search" = "חיפוש";
+"Search windows or apps" = "חיפוש חלונות או יישומים";
 "Select next window" = "בחר בחלון הבא";
 "Select previous window" = "בחר בחלון הקודם";
 "Select windows on mouse hover" = "בחר חלונות בעת ריחוף עכבר";
@@ -210,7 +213,6 @@
 "Sync with global value" = "סנכרן עם הערך הגלובלי";
 "System" = "מערכת";
 "System Default" = "ברירת המחדל של המערכת";
-"That's it" = "זהו";
 "The application needs to restart to apply the imported settings." = "היישום צריך להיפתח מחדש כדי להחיל את ההגדרות שיובאו.";
 "The application needs to restart to apply the language change." = "היישום צריך להיפתח מחדש כדי להחיל את שינוי השפה.";
 "Theme" = "ערכת נושא";
@@ -225,8 +227,8 @@
 "Trigger" = "טריגר";
 "Trip checklist" = "רשימת נסיעה";
 "Trip list" = "רשימת ציוד";
+"Try a different search or clear the search field." = "אפשר לנסות חיפוש אחר או לנקות את שדה החיפוש.";
 "Try again" = "ניסיון נוסף";
-"Try it right now" = "נסה עכשיו";
 "Unassign existing shortcut and continue" = "בטל שיוך של קיצור דרך קיים והמשך";
 "Update now" = "עדכן כעת";
 "Updates policy" = "מדיניות עדכונים";

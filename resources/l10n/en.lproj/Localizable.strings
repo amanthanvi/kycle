@@ -132,6 +132,8 @@
 "Multiple screens" = "Multiple screens";
 "Never" = "Never";
 "Next" = "Next";
+"No matching settings" = "No matching settings";
+"No matching windows" = "No matching windows";
 "No Window" = "No Window";
 "Non-active apps" = "Non-active apps";
 "Non-visible Spaces" = "Non-visible Spaces";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "Please fill in the form";
 "press" = "press";
 "Press %@" = "Press %@";
-"Press %@ any time" = "Press %@ any time";
 "Preview selected window" = "Preview selected window";
 "Quit %@" = "Quit %@";
 "Quit AltTab" = "Quit AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "Recently Focused First";
 "Red badge" = "Red badge";
 "Red badge with number %@" = "Red badge with number %@";
+"Release to switch windows" = "Release to switch windows";
 "Remove" = "Remove";
 "Report a bug" = "Report a bug";
 "Report on current version" = "Report on current version";
@@ -165,6 +167,7 @@
 "Screen Recording" = "Screen Recording";
 "Screen showing Kycle" = "Screen showing Kycle";
 "Search" = "Search";
+"Search windows or apps" = "Search windows or apps";
 "Select next window" = "Select next window";
 "Select previous window" = "Select previous window";
 "Select windows on mouse hover" = "Select windows on mouse hover";
@@ -210,7 +213,6 @@
 "Sync with global value" = "Sync with global value";
 "System" = "System";
 "System Default" = "System Default";
-"That's it" = "That's it";
 "The application needs to restart to apply the imported settings." = "The application needs to restart to apply the imported settings.";
 "The application needs to restart to apply the language change." = "The application needs to restart to apply the language change.";
 "Theme" = "Theme";
@@ -225,8 +227,8 @@
 "Trigger" = "Trigger";
 "Trip checklist" = "Trip checklist";
 "Trip list" = "Trip list";
+"Try a different search or clear the search field." = "Try a different search or clear the search field.";
 "Try again" = "Try again";
-"Try it right now" = "Try it right now";
 "Unassign existing shortcut and continue" = "Unassign existing shortcut and continue";
 "Update now" = "Update now";
 "Updates policy" = "Updates policy";

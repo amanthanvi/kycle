@@ -1,56 +1,42 @@
 import Cocoa
 
-class TileView: FlippedView {
+final class TileView: FlippedView {
     static let noOpenWindowToolTip = NSLocalizedString("App is running but has no open window", comment: "")
-    // when calculating the width of a nstextfield, somehow we need to add this suffix to get the correct width
-    static let extraTextForPadding = "lmnopqrstuvw"
-
-    var window_: Window?
-    var thumbnail = LightImageLayer()
-    var appIcon = LightImageLayer()
-    var appIconHighlight = noAnimation { CALayer() }
-    var label = TileTitleView(font: Appearance.font)
-    private var titleHalo: NSColor?
-    private static let titleHaloRadius = CGFloat(2.5)
-    var statusIcons = StatusIconsView()
-    var dockLabelIcon = TileFontIconView(badgeSize: TileFontIconView.badgeBaseSize(forIconSize: TileView.iconSize().width))
-    var windowlessAppIndicator = WindowlessAppIndicator(tooltip: TileView.noOpenWindowToolTip)
+    private(set) var destination: Window? {
+        didSet {
+            guard destination !== oldValue else { return }
+            // A window moving to an earlier slot has already claimed its new tile.
+            if oldValue?.tile === self { oldValue?.tile = nil }
+            destination?.tile = self
+            if oldValue == nil || destination == nil { isHidden = destination == nil }
+        }
+    }
+    let thumbnail = LightImageLayer()
+    let appIcon = LightImageLayer()
+    let appIconHighlight = noAnimation { CALayer() }
+    let label = TileTitleView(frame: .zero)
+    let statusIcons = StatusIconsView()
+    private var dockBadge: TileFontIconView?
+    private var windowlessIndicator: WindowlessAppIndicator?
+    var visibleBadge: TileFontIconView? { dockBadge?.isHidden == false ? dockBadge : nil }
+    var visibleWindowlessIndicator: WindowlessAppIndicator? { windowlessIndicator?.isHidden == false ? windowlessIndicator : nil }
     private var fullTitle = ""
-    private var fullTitleWidth = CGFloat(0)
-    private struct TruncationKey: Hashable {
-        let title: ExactText
-        let font: NSFont
-        let width: CGFloat
-        let mode: UInt
+    private var measuredTitleWidth: CGFloat?
+    private var lastAccessibilityHelp: String?
+
+    private var pendingTitle: TileTitle?
+
+    let index: Int
+    var modelIndex: Int? {
+        guard let destination else { return nil }
+        return SelectionResolver.resolvedIndex(in: Windows.list, at: index, target: destination.id, id: { $0.id })
     }
-    private typealias TruncatedTitle = (text: String, visibleToOriginal: [Int?], ellipsisIndex: Int?)
-    private static var truncationCache = [TruncationKey: TruncatedTitle]()
-    /// What the last fill would have set on the title, until `showPendingTitle` sets it (`holdTitle`).
-    private struct PendingTitle {
-        /// The label width the fill set; a fill that sets none (App Icons) keeps the one held before it, if any, as the
-        /// label would have kept it
-        let width: CGFloat?
-        let query: String
-        let spans: [NSRange]
-    }
-    private var pendingTitle: PendingTitle?
-    var hasPendingTitle: Bool { pendingTitle != nil }
+    var rowEdges = TileGridLayout.RowEdges(column: 0, columns: 1, isLeftToRight: true)
 
-    var mouseUpCallback: (() -> Void)!
-    var mouseMovedCallback: (() -> Void)!
-    var indexInRecycledViews: Int!
-
-    var isFirstInRow = false
-    var isLastInRow = false
-    var indexInRow = 0
-    var numberOfViewsInRow = 0
-
-    // for VoiceOver cursor; gate on window != nil so recycled TileViews not in the
-    // current hierarchy are skipped by AppKit's key-view loop walker (called e.g.
-    // from _selectFirstKeyView during makeKeyAndOrderFront), avoiding a
-    // "different window" error on _validateFirstResponder.
-    override var canBecomeKeyView: Bool { window != nil }
-    override var acceptsFirstResponder: Bool { window != nil }
+    // Filtered tiles stay in the document. During an appearance reset even a bound
+    // tile can be between documents when AppKit walks the key-view loop.
+    override var canBecomeKeyView: Bool { acceptsFirstResponder }
+    override var acceptsFirstResponder: Bool { destination != nil && window != nil }
 
     // AppKit recursively walks every view in our subtree during makeKeyAndOrderFront and resize:
     // _windowChangedKeyState marks NSControl subviews needsDisplay; _layoutSubtreeWithOldSize: drives
@@ -63,23 +49,40 @@ class TileView: FlippedView {
     // periphery:ignore - AppKit private overrides, found by the ObjC runtime rather than called
     @objc func _layoutSubtreeWithOldSize(_ oldSize: NSSize) {}
 
-    override func isAccessibilityElement() -> Bool { true }
+    override func isAccessibilityElement() -> Bool { destination != nil }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard SwitcherSession.isActive, window === TilesPanel.shared, window?.isVisible == true,
+              let destination, Windows.list.contains(where: { $0 === destination }), Windows.shouldDisplay(destination) else { return false }
+        activate()
+        return true
+    }
 
     func mouseMoved() {
-        showPendingTitle()
-        updateLabelTooltipIfNeeded()
-        mouseMovedCallback()
+        if !label.isHidden {
+            showPendingTitle()
+            label.toolTip = fullTitleWidth() > label.frame.width ? fullTitle : nil
+        }
+        selectFromMouse()
     }
 
-    private func updateLabelTooltipIfNeeded() {
-        guard Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) != .appIcons else { return }
-        label.toolTip = fullTitleWidth >= label.frame.size.width ? fullTitle : nil
+    func selectFromMouse() {
+        guard let modelIndex else { return }
+        Windows.select(modelIndex, from: .mouse)
     }
 
-    convenience init() {
-        self.init(frame: .zero)
+    func activate() {
+        guard let destination else { return }
+        App.focusSelectedWindow(destination)
+    }
+
+    init(index: Int) {
+        self.index = index
+        super.init(frame: .zero)
         setupView()
     }
+
+    required init?(coder: NSCoder) { fatalError() }
 
     /// The frame used by TileUnderLayer to position the highlight rectangle.
     /// In appIcons style, it covers appIcon + edge insets. Otherwise, it covers the full cell.
@@ -91,94 +94,125 @@ class TileView: FlippedView {
         return CGRect(origin: .zero, size: frame.size)
     }
 
-    func updateRecycledCellWithNewContent(_ element: Window, _ index: Int, _ newHeight: CGFloat) {
-        window_ = element
-        label.toolTip = nil
-        applyCurrentStyle()
-        updateValues(element, index)
-        let labelWidth = updateSizes(newHeight)
-        updatePositions()
-        holdTitle(labelWidth)
+    /// These inputs are shared by every tile, including the Space policy that reads the screen list.
+    struct Layout {
+        let style = Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex)
+        let titles = Preferences.showTitles
+        let iconSize = TileView.iconSize()
+        let height = TileView.height(TilesView.layoutCache.labelHeight)
+        let thumbnail = TileView.thumbnailLayout()
+        let minimumWidth = TileView.minThumbnailWidth()
+        let isLeftToRight = App.shared.userInterfaceLayoutDirection == .leftToRight
+        let showStatus = !Preferences.hideStatusIcons
+        let showSpace: Bool = {
+            guard !Spaces.isSingleSpace(), !Preferences.hideSpaceNumberLabels else { return false }
+            let shortcut = SwitcherSession.activeShortcutIndex
+            return Preferences.spacesToShow[shortcut] != .visible ||
+                (Preferences.screensToShow[shortcut] != .showingAltTab && NSScreen.screens.count >= 2)
+        }()
+
+        func width(thumbnailWidth: @autoclosure () -> CGFloat) -> CGFloat {
+            let content: CGFloat
+            switch style {
+            case .thumbnails: content = thumbnailWidth()
+            case .titles: content = thumbnail.bounds.width
+            case .appIcons: content = Appearance.iconSize
+            }
+            return max(minimumWidth, content + 2 * Appearance.edgeInsetsSize).rounded()
+        }
+
+        func thumbnailSize(for element: Window) -> CGSize {
+            if element.thumbnail != nil { return thumbnail.fit(element.thumbnailArea?.size) }
+            if TileView.placeholderReservesWindowGeometry(element) { return thumbnail.fit(element.size) }
+            return thumbnail.fit(element.icon?.size(), allowUpscaling: true)
+        }
     }
 
-    /// While a search is typed, the fill keeps everything about the tile current but its title, which waits for
-    /// `showPendingTitle`; without one, the title is set now.
-    private func holdTitle(_ labelWidth: CGFloat?) {
-        let query = Search.normalizedQuery(SwitcherSession.current?.searchQuery ?? "")
-        updateAppIconHighlight(query)
-        // a keystroke changes every title's highlight: over a 1,000-window Thumbnails run of summons and keystrokes on
-        // macOS 27.2, drawing titles took 1.15s of the 3.85s the main thread spent filling tiles and committing frames,
-        // most of them out of view, and setting and measuring them another 0.55s
-        pendingTitle = PendingTitle(width: labelWidth ?? pendingTitle?.width, query: query, spans: searchSpanRanges())
-        // a summon rarely changes a title, and AppKit does not redraw an unchanged one: held back without a search,
-        // titles made a 120pt wheel step into new rows take a median 3ms (Thumbnails) and 8ms (Titles) instead of
-        // 0.03ms (macOS 27.2)
-        if query.isEmpty { showPendingTitle() }
+    func fill(_ element: Window, layout: Layout) {
+        destination = element
+        if label.toolTip != nil { label.toolTip = nil }
+        applyCurrentStyle(layout.style)
+        updateImages(element, layout)
+        updatePositions(layout)
+        refreshBadge()
+        let result = element.searchResult
+        updateAppIconHighlight(result?.app != nil, layout.style)
+        let title = TileTitle(appName: layout.titles == .windowTitle ? nil : element.application.localizedName,
+            windowTitle: layout.titles == .appName ? nil : element.title, result: result)
+        pendingTitle = title
+        measuredTitleWidth = nil
+        if ExactText(title.text) != ExactText(fullTitle) {
+            fullTitle = title.text
+            setAccessibilityLabel(fullTitle)
+        }
     }
 
-    /// Sets the title the last fill held back, in the order the fill would have, with that fill's query, match spans
-    /// and width; fonts, colours, alignment and truncation mode are read now (`TilesView.reset` says when they can
-    /// differ from the fill's). Called for the tiles near the viewport at the end of a layout and when the clip view
-    /// scrolls (`TilesView.showTitlesNearViewport`), for the rect AppKit prepares to scroll in
-    /// (`TilesDocumentView.prepareContent`), before the hover tooltip and the App Icons label frame read the label,
-    /// and by `TilesView.reset`.
     func showPendingTitle() {
-        guard let pending = pendingTitle else { return }
-        pendingTitle = nil
-        if label.stringValue != fullTitle { label.stringValue = fullTitle }
-        if let width = pending.width { label.setWidth(width) }
-        applyTitle(pending.query, pending.spans)
-        measureFullTitleWidth()
+        guard let pendingTitle, !label.isHidden else { return }
+        self.pendingTitle = nil
+        label.setTitle(pendingTitle)
     }
 
-    /// The width of the whole title, for the hover tooltip and the App Icons label frame: on the title as displayed,
-    /// or, when a search cuts the display short, on the plain full title in the label's own font. It measures the
-    /// label, so it runs after `showPendingTitle` has set it.
-    private func measureFullTitleWidth() {
-        guard label.stringValue != fullTitle else {
-            fullTitleWidth = label.cell!.cellSize.width
+    /// Once the tile forgets its window, a close event can no longer find it to release the IOSurface.
+    func releaseWindow() {
+        guard destination != nil else { return }
+        destination = nil
+        pendingTitle = nil
+        thumbnail.releaseImage()
+        appIcon.releaseImage()
+    }
+
+    /// Only a hover or the selected App Icons label needs the full title's width.
+    private func fullTitleWidth() -> CGFloat {
+        if let measuredTitleWidth { return measuredTitleWidth }
+        let width = TileTitleView.size(of: fullTitle).width
+        measuredTitleWidth = width
+        return width
+    }
+
+    func refreshBadge() {
+        guard let destination else { return }
+        let badgeText = destination.dockLabel.map(Self.badgeDescription)
+        let help = Self.accessibilityHelp(destination.application.localizedName, badgeText)
+        if lastAccessibilityHelp != help {
+            lastAccessibilityHelp = help
+            setAccessibilityHelp(help)
+        }
+        guard let dockLabel = destination.dockLabel, let badgeText, appIcon.frame.width > 0 else {
+            if let visibleBadge { visibleBadge.isHidden = true }
             return
         }
-        let shown = label.attributedStringValue
-        label.stringValue = fullTitle
-        fullTitleWidth = label.cell!.cellSize.width
-        label.attributedStringValue = shown
+        let badge = badgeView()
+        badge.setText(dockLabel)
+        badge.setAccessibilityLabel(badgeText)
+        let largeIcon = Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .appIcons && Appearance.resolvedSize == .large
+        let offset = (appIcon.frame.width * (largeIcon ? 0.03 : 0.05)).rounded()
+        let origin = NSPoint(x: appIcon.frame.maxX + offset - badge.frame.width, y: appIcon.frame.minY - offset)
+        if badge.frame.origin != origin { badge.frame.origin = origin }
+        if badge.isHidden { badge.isHidden = false }
     }
 
-    func drawHighlight() {
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .appIcons {
-            let session = SwitcherSession.current
-            let isFocused = indexInRecycledViews == (session?.selectedIndex ?? 0)
-            let isHovered = indexInRecycledViews == session?.hoveredIndex
-            let shouldBeVisible = isFocused || isHovered
-            // Update the frame BEFORE unhiding. `applyCurrentStyle()` already set
-            // `label.isHidden = true` in `updateRecycledCellWithNewContent`; the label's frame is
-            // still at its previous-style position (e.g. right-of-icon from thumbnails). Setting
-            // `isHidden = false` first would briefly reveal the label at the stale position before
-            // `updateAppIconsLabelFrame()` moves it under the icon — that's the "title slides from
-            // right of icon to under the icon" frame the user reported during cross-style summons.
-            if shouldBeVisible {
-                updateAppIconsLabelFrame()
-            }
-            label.isHidden = !shouldBeVisible
-            updateAppIconsLabel(isFocused: isFocused, isHovered: isHovered)
-        }
-    }
-
-    func updateDockLabelIcon(_ dockLabel: String?) {
-        assignIfDifferent(&dockLabelIcon.isHidden, dockLabel == nil || Appearance.iconSize == 0)
-        if !dockLabelIcon.isHidden, let dockLabel {
-            dockLabelIcon.setText(dockLabel)
-            dockLabelIcon.setAccessibilityLabel(getAccessibilityTextForBadge(dockLabel))
-        }
+    /// Badge metrics are fixed at construction. Most apps never need a badge.
+    private func badgeView() -> TileFontIconView {
+        let size = TileFontIconView.badgeBaseSize(forIconSize: appIcon.frame.width)
+        if let dockBadge, dockBadge.symbolSize == size { return dockBadge }
+        dockBadge?.removeFromSuperview()
+        let badge = TileFontIconView(badgeSize: size)
+        addSubview(badge)
+        Self.disableImplicitLayerAnimations(on: badge)
+        badge.shadow = Self.makeShadow(Appearance.imagesShadowColor)
+        dockBadge = badge
+        return badge
     }
 
     private func setupView() {
+        isHidden = true
+        setAccessibilityRole(.button)
         setAccessibilityChildren([])
         wantsLayer = true
         layer!.masksToBounds = false // without this, label will be clipped in app-icons style since its larger than its parentView
         setupSharedSubviews()
-        applyCurrentStyle()
+        applyCurrentStyle(Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex))
     }
 
     private func setupSharedSubviews() {
@@ -186,92 +220,30 @@ class TileView: FlippedView {
         appIconHighlight.isHidden = true
         layer!.addSublayer(appIconHighlight)
         layer!.addSublayer(appIcon)
-        // All style-dependent subviews/layers are attached up front. Per-shortcut overrides can
-        // change the effective appearance style between summons; the recycled `TileView` instances
-        // outlive any single style, so we toggle visibility in `applyCurrentStyle()` instead of
-        // conditionally attaching at init time.
+        // A shortcut can change style while reusing the same tile.
         layer!.addSublayer(thumbnail)
         addSubviews([label, statusIcons])
-        setSubviewAbove(windowlessAppIndicator)
-        addSubview(dockLabelIcon)
-        label.fixHeight()
-        // Disable implicit CALayer animations on every subview that moves between styles. The
-        // `caTransaction { setDisableActions(true) }` in `TilesPanel.updateContents` covers the
-        // bulk of the relayout, but `NSWindow.setContentSize` triggers a follow-up layout pass
-        // that adjusts subview frames *outside* that transaction — and at that point the layer's
-        // default action dictionary fires a position/bounds animation, producing the visible
-        // "title slides from right of icon to under icon" frames during a cross-style summon.
-        // Permanently nulling these actions makes every frame change instant, which is what we
-        // want for a switcher (no animations are ever desired here).
+        // A panel resize can move subviews again after the layout transaction ends.
         TileView.disableImplicitLayerAnimations(on: label)
         TileView.disableImplicitLayerAnimations(on: statusIcons)
-        TileView.disableImplicitLayerAnimations(on: windowlessAppIndicator)
-        TileView.disableImplicitLayerAnimations(on: dockLabelIcon)
         applyShadows()
     }
 
-    /// Re-apply every appearance-baked value on the long-lived subviews so a recycled tile can be
-    /// reused across an appearance/screen/size change instead of being reallocated. Reallocating used
-    /// to be how `TilesView.reset()` picked up these changes, but it freed the tooltip-owning subviews
-    /// (label, statusIcons, windowlessAppIndicator) out from under NSToolTipManager, which crashed when
-    /// an in-flight tooltip timer later fired. Reusing the objects retires that whole class of bug.
-    /// Per-show layout (`updateRecycledCellWithNewContent`) already refreshes frames and content; this
-    /// only covers the state baked at construction time.
+    /// NSToolTipManager can still call the label, status icons or indicator after a
+    /// screen change. Keep those views alive and refresh their appearance in place.
     func reapplyAppearance() {
-        label.reapplyAppearance()
         statusIcons.reapplyAppearance()
-        windowlessAppIndicator.reapplyAppearance()
-        rebuildDockLabelIcon()
+        windowlessIndicator?.reapplyAppearance()
         applyShadows()
-        applyCurrentStyle()
-    }
-
-    /// The halo is drawn twice on purpose, on the label here and on the text in `baseTitleAttributes`. Either
-    /// one alone left a dark title on dark glass hard to read (compared on screen); and the text's own is
-    /// clipped at the label's edges when a long title fills it, which the label's is not.
-    /// During a search the label's is dropped: it lies under everything the label draws, so it showed through
-    /// the translucent pill behind a match and dimmed it (seen on screen in the dark theme).
-    private func applyTitleHalo(searching: Bool) {
-        let halo = searching ? nil : Appearance.titleHaloColor
-        guard halo != titleHalo else { return }
-        titleHalo = halo
-        label.shadow = halo.map { TileView.makeTitleHalo($0) }
-    }
-
-    private static func makeTitleHalo(_ color: NSColor) -> NSShadow {
-        let shadow = NSShadow()
-        shadow.shadowColor = color
-        shadow.shadowBlurRadius = titleHaloRadius
-        return shadow
+        applyCurrentStyle(Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex))
     }
 
     private func applyShadows() {
         thumbnail.applyShadow(TileView.makeThumbnailShadow(Appearance.imagesShadowColor))
         appIcon.applyShadow(TileView.makeAppIconShadow(Appearance.imagesShadowColor))
-        dockLabelIcon.shadow = TileView.makeShadow(Appearance.imagesShadowColor)
+        dockBadge?.shadow = TileView.makeShadow(Appearance.imagesShadowColor)
     }
 
-    /// dockLabelIcon's badge metrics are baked into `let`s sized from the app-icon size, so it can't
-    /// be reconfigured in place. Unlike the other subviews it owns no tooltip, so it's safe to
-    /// recreate.
-    /// A fresh badge is visible and reads "0". A screen change while the switcher is open rebuilds every
-    /// tile, and the refresh that follows lands a few frames later, so the fresh badge takes the tile's
-    /// current one (or hides) right away.
-    private func rebuildDockLabelIcon() {
-        dockLabelIcon.removeFromSuperview()
-        dockLabelIcon = TileFontIconView(badgeSize: TileFontIconView.badgeBaseSize(forIconSize: TileView.iconSize().width))
-        addSubview(dockLabelIcon)
-        TileView.disableImplicitLayerAnimations(on: dockLabelIcon)
-        dockLabelIcon.shadow = TileView.makeShadow(Appearance.imagesShadowColor)
-        updateDockLabelIcon(window_?.dockLabel)
-        updateDockLabelIconPosition()
-    }
-
-    /// Set `wantsLayer = true` and null out the implicit-animation entries in the layer's actions
-    /// dictionary, so subsequent `frame` / `position` / `bounds` / `hidden` / `opacity` changes
-    /// commit without a transition — even when triggered from an AppKit layout pass running
-    /// outside our `caTransaction`. NSNull conforms to `CAAction` and is the documented sentinel
-    /// for "no animation for this key".
     private static let nullActions: [String: any CAAction] = [
         "position": NSNull(),
         "bounds": NSNull(),
@@ -285,164 +257,62 @@ class TileView: FlippedView {
         view.layer?.actions = nullActions
     }
 
-    /// Apply visibility / alignment rules for the current effective appearance style. Called from
-    /// `updateRecycledCellWithNewContent` so each summon picks up the active shortcut's override
-    /// without forcing a full `TilesView.reset()` (which would recreate all 20 recycled tiles).
-    func applyCurrentStyle() {
-        let style = Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex)
-        thumbnail.isHidden = Appearance.hideThumbnails
-        statusIcons.isHidden = style == .appIcons
-        // Set only when it changes, since this runs for every tile on every fill. A plain comparison:
-        // `assignIfDifferent(&label.alignment, …)` would still call the setter, because Swift writes a computed
-        // property back after passing it by pointer.
-        let alignment: NSTextAlignment = style == .appIcons ? .center : .natural
-        if label.alignment != alignment { label.alignment = alignment }
-        label.isHidden = style == .appIcons
-        rebuildDockLabelIconIfIconSizeChanged()
-    }
-
-    /// The app-icon size follows the active shortcut's style and size, which can differ from the one
-    /// this tile was built or last reset under.
-    private func rebuildDockLabelIconIfIconSizeChanged() {
-        guard dockLabelIcon.symbolSize != TileFontIconView.badgeBaseSize(forIconSize: TileView.iconSize().width) else { return }
-        rebuildDockLabelIcon()
-    }
-
-    private func updateAppIconsLabel(isFocused: Bool, isHovered: Bool) {
-        let selectedIndex = SwitcherSession.current?.selectedIndex ?? 0
-        let focusedView = TilesView.recycledViews[selectedIndex]
-        var hoveredView: TileView? = nil
-        if let hovered = SwitcherSession.current?.hoveredIndex {
-            hoveredView = TilesView.recycledViews[hovered]
+    private func applyCurrentStyle(_ style: AppearanceStylePreference) {
+        let iconsOnly = style == .appIcons
+        if thumbnail.isHidden != Appearance.hideThumbnails {
+            thumbnail.isHidden = Appearance.hideThumbnails
+            if thumbnail.isHidden { thumbnail.releaseImage() }
         }
-        // Always move the frame BEFORE unhiding (see comment in `drawHighlight`). Hide-before-show
-        // is fine in either order because hiding doesn't reveal a stale position.
-        if isFocused || (!isFocused && !isHovered) {
-            hoveredView?.label.isHidden = true
-            focusedView.updateAppIconsLabelFrame()
-            focusedView.label.isHidden = false
-        } else if isHovered {
-            focusedView.label.isHidden = true
-            if let hoveredView {
-                hoveredView.updateAppIconsLabelFrame()
-                hoveredView.label.isHidden = false
-            }
-        }
+        if statusIcons.isHidden != iconsOnly { statusIcons.isHidden = iconsOnly }
+        if label.isHidden != iconsOnly { label.isHidden = iconsOnly }
+        label.alignment = iconsOnly ? .center : (App.shared.userInterfaceLayoutDirection == .rightToLeft ? .right : .natural)
     }
 
-    private func getMaxAllowedLabelWidth() -> CGFloat {
-        let viewWidth = frame.width
-        let maxAllowedWidth = min(viewWidth * 2, TilesView.thumbnailsWidth)
-        let availableLeftWidth = isFirstInRow ? 0 : CGFloat(indexInRow) * viewWidth
-        let availableRightWidth = isLastInRow ? 0 : CGFloat(numberOfViewsInRow - 1 - indexInRow) * viewWidth
-        let totalWidth = availableLeftWidth + availableRightWidth + viewWidth
-        let maxLabelWidth = min(totalWidth, maxAllowedWidth)
-        return maxLabelWidth - Appearance.intraCellPadding * 2
-    }
-
-    private func updateAppIconsLabelFrame() {
+    /// The previous style can leave the label to the right of the icon. Set its final frame
+    /// under the icon before unhiding it, or AppKit can show one frame in the stale position.
+    func showAppIconsLabel() {
+        guard label.isHidden || pendingTitle != nil else { return }
+        let titleWidth = fullTitleWidth()
+        let padding = Appearance.intraCellPadding
+        let inset = (Appearance.resolvedSize == .small ? 0 : (Appearance.resolvedSize == .medium ? 1 : 2)) * padding
+        let bounds = rowEdges.labelBounds(tileWidth: frame.width, titleWidth: titleWidth,
+            viewportWidth: TilesView.thumbnailsWidth, padding: padding, inset: inset)
+        let frame = NSRect(x: bounds.x, y: appIcon.frame.maxY + padding * 2, width: bounds.width,
+            height: TilesView.layoutCache.labelHeight)
+        if label.frame != frame { label.frame = frame }
+        label.toolTip = titleWidth > bounds.width ? fullTitle : nil
+        label.isHidden = false
         showPendingTitle()
-        let viewWidth = frame.width
-        let labelWidth = fullTitleWidth
-        let padding = (Appearance.resolvedSize == .small ? 0 : (Appearance.resolvedSize == .medium ? 1 : 2)) * Appearance.intraCellPadding
-        let maxAllowedLabelWidth = getMaxAllowedLabelWidth()
-        let sidesToOffset: CGFloat = (isFirstInRow ? 1 : 0) + (isLastInRow ? 1 : 0)
-        let paddingForOffset = sidesToOffset * padding
-        var effectiveLabelWidth = max(min(labelWidth, maxAllowedLabelWidth), viewWidth) - paddingForOffset
-        // if the label is small, and with an offset only on one side, we reduce its width to center its text
-        if sidesToOffset == 1 && labelWidth <= (effectiveLabelWidth - paddingForOffset) {
-            effectiveLabelWidth -= paddingForOffset
-        }
-        var leftOffset = CGFloat(0)
-        if isFirstInRow {
-            leftOffset = -padding
-        } else if isLastInRow {
-            leftOffset = effectiveLabelWidth - viewWidth + padding
-        } else {
-            let halfNeededOffset = max(0, (effectiveLabelWidth - viewWidth) / 2)
-            let availableLeftWidth = isFirstInRow ? 0 : CGFloat(indexInRow) * viewWidth
-            let availableRightWidth = isLastInRow ? 0 : CGFloat(numberOfViewsInRow - 1 - indexInRow) * viewWidth
-            if availableLeftWidth >= halfNeededOffset && availableRightWidth >= halfNeededOffset {
-                leftOffset = halfNeededOffset
-            } else if availableLeftWidth <= halfNeededOffset && availableRightWidth <= halfNeededOffset {
-                leftOffset = availableLeftWidth
-            } else if availableRightWidth <= halfNeededOffset {
-                leftOffset = min(effectiveLabelWidth - viewWidth - availableRightWidth, availableLeftWidth)
-            } else if availableLeftWidth <= halfNeededOffset {
-                leftOffset = availableLeftWidth
-            }
-        }
-        let xPosition = -leftOffset
-        let height = TilesView.layoutCache.labelHeight
-        let yPosition = appIcon.frame.maxY + Appearance.intraCellPadding * 2
-        label.frame = NSRect(x: xPosition, y: yPosition, width: effectiveLabelWidth, height: height)
-        label.setWidth(effectiveLabelWidth)
-        label.toolTip = labelWidth >= label.frame.size.width ? fullTitle : nil
-        applySearchHighlight()
+        // Commit the one visible title with the selection ring, without waiting for
+        // AppKit's next view update (one refresh later on macOS 27).
+        label.displayIfNeeded()
     }
 
-    private func updateAppIcon(_ element: Window) {
-        let appIconSize = TileView.iconSize()
-        // Tiles are pooled: without this, a window whose icon isn't loaded shows the previous window's
-        if element.icon == nil { appIcon.releaseImage() }
-        appIcon.updateContents(.cgImage(element.icon), appIconSize)
-    }
-
-    private func updateValues(_ element: Window, _ index: Int) {
-        assignIfDifferent(&windowlessAppIndicator.isHidden, !element.isWindowlessApp)
+    private func updateImages(_ element: Window, _ layout: Layout) {
         statusIcons.update(
-            isHidden: element.isHidden && !Preferences.hideStatusIcons,
-            isFullscreen: element.isFullscreen && !Preferences.hideStatusIcons,
-            isMinimized: element.isMinimized && !Preferences.hideStatusIcons,
-            showSpace: !(element.isWindowlessApp || Spaces.isSingleSpace() || Preferences.hideSpaceNumberLabels || {
-                let shortcutIndex = SwitcherSession.current?.shortcutIndex ?? 0
-                return Preferences.spacesToShow[shortcutIndex] == .visible && (
-                    NSScreen.screens.count < 2 || Preferences.screensToShow[shortcutIndex] == .showingAltTab
-                )
-            }())
-        )
+            isHidden: element.isHidden && layout.showStatus,
+            isFullscreen: element.isFullscreen && layout.showStatus,
+            isMinimized: element.isMinimized && layout.showStatus,
+            showSpace: layout.showSpace && !element.isWindowlessApp,
+            isOnAllSpaces: element.isOnAllSpaces, spaceIndex: element.spaceIndexes.first)
         if !thumbnail.isHidden {
             if let screenshot = element.thumbnail {
                 thumbnail.contentsGravity = .resize
-                thumbnail.updateContents(screenshot, TileView.thumbnailSize(for: element))
+                thumbnail.updateContents(screenshot, layout.thumbnailSize(for: element))
             } else {
                 thumbnail.contentsGravity = TileView.placeholderReservesWindowGeometry(element) ? .resizeAspect : .resize
                 if element.icon == nil { thumbnail.releaseImage() }
-                thumbnail.updateContents(.cgImage(element.icon), TileView.thumbnailSize(for: element))
+                thumbnail.updateContents(.cgImage(element.icon), layout.thumbnailSize(for: element))
             }
         }
-        let title = getAppOrAndWindowTitle()
-        // `fullTitle` is still the last fill's title, which the accessibility label holds; the label's own text can be
-        // held back or truncated
-        if title != fullTitle { setAccessibilityLabel(title) }
-        fullTitle = title
-        label.updateTruncationModeIfNeeded()
-        if statusIcons.spaceVisible {
-            let spaceIndex = element.spaceIndexes.first
-            if element.isOnAllSpaces || (spaceIndex != nil && spaceIndex! > 30) {
-                statusIcons.setSpaceStar()
-            } else if let spaceIndex {
-                statusIcons.setSpaceNumber(spaceIndex)
-            }
-        }
-        updateAppIcon(element)
-        updateDockLabelIcon(element.dockLabel)
-        setAccessibilityHelp(getAccessibilityHelp(element.application.localizedName, element.dockLabel))
-        mouseUpCallback = { () -> Void in App.focusSelectedWindow(element) }
-        mouseMovedCallback = { () -> Void in Windows.updateSelectedAndHoveredWindowIndex(index, true) }
+        if element.icon == nil { appIcon.releaseImage() }
+        appIcon.updateContents(.cgImage(element.icon), layout.iconSize)
     }
 
-    private func applySearchHighlight() {
-        let query = Search.normalizedQuery(SwitcherSession.current?.searchQuery ?? "")
-        updateAppIconHighlight(query)
-        applyTitle(query, searchSpanRanges())
-    }
-
-    private func updateAppIconHighlight(_ query: String) {
-        let hasAppMatch = window_?.swAppMatchSpan != nil
-        appIconHighlight.isHidden = query.isEmpty || !hasAppMatch
-        if !appIconHighlight.isHidden {
-            if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .appIcons {
+    private func updateAppIconHighlight(_ hasAppMatch: Bool, _ style: AppearanceStylePreference) {
+        if appIconHighlight.isHidden == hasAppMatch { appIconHighlight.isHidden = !hasAppMatch }
+        if hasAppMatch {
+            if style == .appIcons {
                 // match the blue focus outline's visual curvature: same cornerRadius/height ratio,
                 // applied to our smaller rect (the blue outline uses highlightFrame, which is taller).
                 let rect = appIcon.frame.insetBy(dx: -2, dy: -2)
@@ -457,323 +327,70 @@ class TileView: FlippedView {
                 appIconHighlight.frame = rect
                 appIconHighlight.cornerRadius = rect.height * 0.3237
             }
-            appIconHighlight.backgroundColor = Appearance.searchMatchHighlightColor.cgColor
+            appIconHighlight.backgroundColor = Appearance.tileMatchColor.cgColor
         }
     }
 
-    private func applyTitle(_ query: String, _ spanRanges: [NSRange]) {
-        applyTitleHalo(searching: !query.isEmpty)
-        if query.isEmpty {
-            label.attributedStringValue = NSAttributedString(string: fullTitle, attributes: baseTitleAttributes())
+    private func updatePositions(_ layout: Layout) {
+        let edge = Appearance.edgeInsetsSize
+        let width = layout.width(thumbnailWidth: thumbnail.frame.width)
+        let size = NSSize(width: width, height: layout.height)
+        if frame.size != size { frame.size = size }
+        let iconOnLeft = layout.isLeftToRight || layout.style == .appIcons
+        let iconOrigin = NSPoint(x: iconOnLeft ? edge : width - edge - layout.iconSize.width, y: edge)
+        if appIcon.frame.origin != iconOrigin { appIcon.frame.origin = iconOrigin }
+        if layout.style != .appIcons {
+            let labelHeight = TilesView.layoutCache.labelHeight
+            let headerHeight = max(layout.iconSize.height, labelHeight)
+            let contentWidth = width - edge * 2
+            statusIcons.layoutIcons(hWidth: contentWidth, hHeight: headerHeight, edgeInsets: edge)
+            let leadingWidth = layout.iconSize.width + Appearance.appIconLabelSpacing
+            let labelFrame = NSRect(x: edge + (layout.isLeftToRight ? leadingWidth : statusIcons.totalWidth),
+                y: edge + ((headerHeight - labelHeight) / 2).rounded(),
+                width: max(0, contentWidth - leadingWidth - statusIcons.totalWidth), height: labelHeight)
+            if label.frame != labelFrame { label.frame = labelFrame }
+            if layout.style == .thumbnails {
+                let origin = NSPoint(x: ((width - thumbnail.frame.width) / 2).rounded(),
+                    y: edge + headerHeight + Appearance.intraCellPadding)
+                if thumbnail.frame.origin != origin { thumbnail.frame.origin = origin }
+            }
+        }
+        updateWindowlessIndicator(layout.style)
+    }
+
+    private func updateWindowlessIndicator(_ style: AppearanceStylePreference) {
+        guard destination?.isWindowlessApp == true else {
+            if let visibleWindowlessIndicator { visibleWindowlessIndicator.isHidden = true }
             return
         }
-        let clippingAttributes = baseTitleAttributes(true)
-        let titleChars = Array(fullTitle)
-        let highlightedIndexes = highlightedIndexes(spanRanges, titleChars.count)
-        let truncation = truncatedDisplay(fullTitle, maxWidth: label.frame.size.width, mode: label.lineBreakMode, attributes: clippingAttributes)
-        // Match spans and truncation mappings count Characters; attributed-string ranges count UTF-16 code units.
-        // Measured per mapped piece, not over `text`: a combining mark kept beside the ellipsis fuses with it into
-        // one Character, which would leave `offsets` shorter than the mapping.
-        let offsets = truncation.visibleToOriginal.reduce(into: [0]) { offsets, originalIndex in
-            let piece = originalIndex.map { String(titleChars[$0]) } ?? "…"
-            offsets.append(offsets.last! + piece.utf16.count)
+        let indicator: WindowlessAppIndicator
+        if let windowlessIndicator {
+            indicator = windowlessIndicator
+            indicator.reapplyAppearance()
+        } else {
+            indicator = WindowlessAppIndicator(tooltip: Self.noOpenWindowToolTip)
+            setSubviewAbove(indicator)
+            Self.disableImplicitLayerAnimations(on: indicator)
+            windowlessIndicator = indicator
         }
-        let attributed = NSMutableAttributedString(string: truncation.text, attributes: clippingAttributes)
-        for range in visibleHighlightRanges(truncation.visibleToOriginal, highlightedIndexes, offsets) {
-            attributed.addAttribute(TileTitleView.searchHighlightBackgroundKey, value: Appearance.searchMatchHighlightColor, range: range)
-            attributed.addAttribute(.foregroundColor, value: Appearance.searchMatchForegroundColor, range: range)
-            attributed.removeAttribute(.shadow, range: range) // a match sits on its own pill; a halo would only smudge it
-        }
-        let visibleOriginalIndexes = Set(truncation.visibleToOriginal.compactMap { $0 })
-        let hasHiddenHighlights = highlightedIndexes.contains { !visibleOriginalIndexes.contains($0) }
-        if hasHiddenHighlights, let ellipsisIndex = truncation.ellipsisIndex {
-            let range = NSRange(location: offsets[ellipsisIndex], length: offsets[ellipsisIndex + 1] - offsets[ellipsisIndex])
-            attributed.addAttribute(TileTitleView.searchHighlightBackgroundKey, value: Appearance.searchMatchHighlightColor, range: range)
-            attributed.addAttribute(.foregroundColor, value: Appearance.searchMatchForegroundColor, range: range)
-            attributed.removeAttribute(.shadow, range: range) // a match sits on its own pill; a halo would only smudge it
-        }
-        label.attributedStringValue = attributed
-    }
-
-    private func baseTitleAttributes(_ forceClipping: Bool = false) -> [NSAttributedString.Key: Any] {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = label.alignment
-        paragraphStyle.baseWritingDirection = .leftToRight
-        paragraphStyle.lineBreakMode = forceClipping ? .byClipping : label.lineBreakMode
-        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: Appearance.fontColor, .font: Appearance.font, .paragraphStyle: paragraphStyle]
-        if let halo = Appearance.titleHaloColor { attributes[.shadow] = TileView.makeTitleHalo(halo) }
-        return attributes
-    }
-
-    /// The title the tile draws is built from the app name, the window title, or both joined by " - ",
-    /// so a title-side match has to be shifted by the joined prefix to land on the right characters.
-    private func searchSpanRanges() -> [NSRange] {
-        func range(_ span: Range<Int>?, offsetBy offset: Int = 0) -> [NSRange] {
-            guard let span else { return [] }
-            return [NSRange(location: offset + span.lowerBound, length: span.count)]
-        }
-        switch Preferences.showTitles {
-        case .appName:
-            return range(window_?.swAppMatchSpan)
-        case .appNameAndWindowTitle:
-            let appName = window_?.application.localizedName ?? ""
-            let windowTitle = window_?.title ?? ""
-            let offset = (appName.isEmpty || appName == windowTitle) ? 0 : (appName + " - ").count
-            return range(window_?.swAppMatchSpan) + range(window_?.swTitleMatchSpan, offsetBy: offset)
-        case .windowTitle:
-            return range(window_?.swTitleMatchSpan)
-        }
-    }
-
-    private func highlightedIndexes(_ ranges: [NSRange], _ titleLength: Int) -> Set<Int> {
-        var indexes = Set<Int>()
-        for range in ranges {
-            if range.length <= 0 { continue }
-            let start = max(0, range.location)
-            let end = min(titleLength, start + range.length)
-            if start >= end { continue }
-            for index in start..<end {
-                indexes.insert(index)
-            }
-        }
-        return indexes
-    }
-
-    private func visibleHighlightRanges(_ visibleToOriginal: [Int?], _ highlightedIndexes: Set<Int>, _ offsets: [Int]) -> [NSRange] {
-        var ranges = [NSRange]()
-        var runStart: Int?
-        for (displayIndex, originalIndex) in visibleToOriginal.enumerated() {
-            let highlighted = originalIndex.flatMap { highlightedIndexes.contains($0) } ?? false
-            if highlighted {
-                if runStart == nil {
-                    runStart = displayIndex
-                }
-            } else if let runStartValue = runStart {
-                ranges.append(NSRange(location: offsets[runStartValue], length: offsets[displayIndex] - offsets[runStartValue]))
-                runStart = nil
-            }
-        }
-        if let runStart {
-            ranges.append(NSRange(location: offsets[runStart], length: offsets[visibleToOriginal.count] - offsets[runStart]))
-        }
-        return ranges
-    }
-
-    private func truncatedDisplay(_ title: String, maxWidth: CGFloat, mode: NSLineBreakMode, attributes: [NSAttributedString.Key: Any]) -> TruncatedTitle {
-        let key = TruncationKey(title: ExactText(title), font: Appearance.font, width: maxWidth, mode: mode.rawValue)
-        if let cached = Self.truncationCache[key] { return cached }
-        let result = computeTruncatedDisplay(title, maxWidth: maxWidth, mode: mode, attributes: attributes)
-        if Self.truncationCache.count >= truncationCacheCapacity() { Self.truncationCache.removeAll(keepingCapacity: true) }
-        Self.truncationCache[key] = result
-        return result
-    }
-
-    /// Room for every tile at two widths, and never under 256. Below the number of tiles a search matches, it would
-    /// empty itself within every keystroke and never hit. The pool never shrinks: it grows to the most windows
-    /// known at once (`TilePool`), which bounds this.
-    private func truncationCacheCapacity() -> Int {
-        max(256, 2 * TilesView.recycledViews.count)
-    }
-
-    private func computeTruncatedDisplay(_ title: String, maxWidth: CGFloat, mode: NSLineBreakMode, attributes: [NSAttributedString.Key: Any]) -> TruncatedTitle {
-        let chars = Array(title)
-        if chars.isEmpty { return ("", [], nil) }
-        if maxWidth <= 0 { return ("", [], nil) }
-        if measuredWidth(title, attributes) <= maxWidth {
-            return (title, Array(0..<chars.count).map { Optional($0) }, nil)
-        }
-        let ellipsis = "…"
-        if measuredWidth(ellipsis, attributes) > maxWidth {
-            return (ellipsis, [nil], 0)
-        }
-        if mode == .byTruncatingHead {
-            var low = 0
-            var high = chars.count
-            while low < high {
-                let mid = (low + high + 1) / 2
-                let candidate = ellipsis + String(chars.suffix(mid))
-                if measuredWidth(candidate, attributes) <= maxWidth {
-                    low = mid
-                } else {
-                    high = mid - 1
-                }
-            }
-            let suffixCount = low
-            let suffixStart = chars.count - suffixCount
-            let text = ellipsis + String(chars.suffix(suffixCount))
-            let mapping = [Int?](arrayLiteral: nil) + Array(suffixStart..<chars.count).map { Optional($0) }
-            return (text, mapping, 0)
-        }
-        if mode == .byTruncatingMiddle {
-            // Remove from the right before the left, including the extra left character in odd-length titles.
-            func middleLeftCount(_ kept: Int) -> Int { min(kept, (chars.count + 1) / 2 - (chars.count - kept) / 2) }
-            var low = 0
-            var high = chars.count
-            while low < high {
-                let mid = (low + high + 1) / 2
-                let left = middleLeftCount(mid)
-                let candidate = String(chars.prefix(left)) + ellipsis + String(chars.suffix(mid - left))
-                if measuredWidth(candidate, attributes) <= maxWidth {
-                    low = mid
-                } else {
-                    high = mid - 1
-                }
-            }
-            let leftCount = middleLeftCount(low)
-            let rightStart = chars.count - (low - leftCount)
-            let text = String(chars.prefix(leftCount)) + ellipsis + String(chars.suffix(chars.count - rightStart))
-            let mapping = Array(0..<leftCount).map { Optional($0) } + [nil] + Array(rightStart..<chars.count).map { Optional($0) }
-            return (text, mapping, leftCount)
-        }
-        var low = 0
-        var high = chars.count
-        while low < high {
-            let mid = (low + high + 1) / 2
-            let candidate = String(chars.prefix(mid)) + ellipsis
-            if measuredWidth(candidate, attributes) <= maxWidth {
-                low = mid
-            } else {
-                high = mid - 1
-            }
-        }
-        let prefixCount = low
-        let text = String(chars.prefix(prefixCount)) + ellipsis
-        let mapping = Array(0..<prefixCount).map { Optional($0) } + [nil]
-        return (text, mapping, prefixCount)
-    }
-
-    private func measuredWidth(_ text: String, _ attributes: [NSAttributedString.Key: Any]) -> CGFloat {
-        (text as NSString).size(withAttributes: attributes).width
-    }
-
-    /// Returns the label's width for `holdTitle`, nil in App Icons.
-    private func updateSizes(_ newHeight: CGFloat) -> CGFloat? {
-        setFrameWidthHeight(newHeight)
-        guard Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) != .appIcons else { return nil }
-        let hWidth = frame.width - Appearance.edgeInsetsSize * 2
-        return hWidth - appIcon.frame.width - Appearance.appIconLabelSpacing - statusIcons.totalWidth
-    }
-
-    private func updatePositions() {
-        let edgeInsets = Appearance.edgeInsetsSize
-        assignIfDifferent(&appIcon.frame.origin, NSPoint(x: edgeInsets, y: edgeInsets))
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) != .appIcons {
-            let hWidth = frame.width - edgeInsets * 2
-            let hHeight = max(appIcon.frame.height, TilesView.layoutCache.labelHeight)
-            if App.shared.userInterfaceLayoutDirection == .rightToLeft {
-                assignIfDifferent(&appIcon.frame.origin.x, edgeInsets + hWidth - appIcon.frame.width)
-            }
-            statusIcons.layoutIcons(hWidth: hWidth, hHeight: hHeight, edgeInsets: edgeInsets)
-            let labelWidth = hWidth - appIcon.frame.width - Appearance.appIconLabelSpacing - statusIcons.totalWidth
-            let labelX: CGFloat
-            if App.shared.userInterfaceLayoutDirection == .leftToRight {
-                labelX = appIcon.frame.maxX + Appearance.appIconLabelSpacing
-            } else {
-                labelX = edgeInsets + hWidth - appIcon.frame.width - Appearance.appIconLabelSpacing - labelWidth
-            }
-            assignIfDifferent(&label.frame.origin.x, labelX)
-            assignIfDifferent(&label.frame.origin.y, edgeInsets + ((hHeight - TilesView.layoutCache.labelHeight) / 2).rounded())
-        }
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .thumbnails {
-            let hHeight = max(appIcon.frame.height, TilesView.layoutCache.labelHeight)
-            assignIfDifferent(&thumbnail.frame.origin, NSPoint(x: edgeInsets, y: edgeInsets + hHeight + Appearance.intraCellPadding))
-            thumbnail.centerInSuperlayer(x: true)
-        }
-        updateWindowlessAppIndicatorPosition()
-        updateDockLabelIconPosition()
-    }
-
-    private func updateDockLabelIconPosition() {
-        let iconSize = max(appIcon.frame.width, appIcon.frame.height)
-        let offset = (iconSize * (Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .appIcons && Appearance.resolvedSize == .large ? 0.03 : 0.05)).rounded()
-        let badgeTopRightX = appIcon.frame.maxX + offset
-        let badgeTopRightY = appIcon.frame.minY - offset
-        assignIfDifferent(&dockLabelIcon.frame.origin.x, badgeTopRightX - dockLabelIcon.frame.width)
-        assignIfDifferent(&dockLabelIcon.frame.origin.y, badgeTopRightY)
-    }
-
-    private func updateWindowlessAppIndicatorPosition() {
-        guard !windowlessAppIndicator.isHidden else { return }
-        assignIfDifferent(&windowlessAppIndicator.frame.origin.x, windowlessIndicatorXPosition())
-        assignIfDifferent(&windowlessAppIndicator.frame.origin.y, windowlessIndicatorYPosition())
-        windowlessAppIndicator.needsDisplay = true
-    }
-
-    private func windowlessIndicatorXPosition() -> CGFloat {
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .thumbnails {
-            return thumbnail.frame.origin.x + ((thumbnail.frame.width - windowlessAppIndicator.frame.width) / 2).rounded()
-        }
-        return (appIcon.frame.midX - windowlessAppIndicator.frame.width / 2).rounded()
-    }
-
-    private func windowlessIndicatorYPosition() -> CGFloat {
-        let verticalOffset = Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .titles ? CGFloat(5) : CGFloat(10)
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .thumbnails {
-            return (thumbnail.frame.maxY - windowlessAppIndicator.frame.height + verticalOffset).rounded()
-        }
-        return (appIcon.frame.maxY - windowlessAppIndicator.frame.height + verticalOffset).rounded()
-    }
-
-    private func getAppOrAndWindowTitle() -> String {
-        let appName = window_?.application.localizedName
-        let windowTitle = window_?.title
-        if Preferences.showTitles == .appName {
-            return appName ?? ""
-        } else if Preferences.showTitles == .appNameAndWindowTitle {
-            if appName == windowTitle {
-                return appName ?? ""
-            }
-            return [appName, windowTitle].compactMap { $0 }.joined(separator: " - ")
-        }
-        return windowTitle ?? ""
-    }
-
-    private func setFrameWidthHeight(_ newHeight: CGFloat) {
-        assignIfDifferent(&frame.size.width, TileView.width(thumbnailWidth: { thumbnail.frame.size.width }))
-        assignIfDifferent(&frame.size.height, newHeight)
-    }
-
-    /// The width `updateRecycledCellWithNewContent` gives this tile for `element` at the current size, worked
-    /// out without touching the tile. The auto-size dry runs (`TilesView.resolveAutoSize`) measure every
-    /// displayed window once per candidate size; filling the whole tile for that (title, attributed text,
-    /// icon, and a rebuilt badge view each time the candidate size changed the icon size) made them most of
-    /// the cost of every show and every search keystroke.
-    func measuredWidth(_ element: Window) -> CGFloat {
-        // a hidden thumbnail is not updated, so the fill keeps whatever width it last had
-        TileView.width(thumbnailWidth: { Appearance.hideThumbnails ? thumbnail.frame.size.width : TileView.thumbnailSize(for: element).width })
-    }
-
-    private static func width(thumbnailWidth: () -> CGFloat) -> CGFloat {
-        let contentWidth: CGFloat
-        switch Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) {
-            // Preferred to the width of the image, and the minimum width may be set to be large.
-            case .thumbnails: contentWidth = thumbnailWidth()
-            case .titles: contentWidth = TileView.maxThumbnailWidth() - Appearance.edgeInsetsSize * 2
-            case .appIcons: contentWidth = Appearance.iconSize
-        }
-        let frameWidth = (contentWidth + Appearance.edgeInsetsSize * 2).rounded()
-        return max(frameWidth, TileView.minThumbnailWidth()).rounded()
-    }
-
-    /// The thumbnail's size for `element`: its screenshot's, or else the placeholder's.
-    private static func thumbnailSize(for element: Window) -> NSSize {
-        if element.thumbnail != nil { return thumbnailSize(element.thumbnailArea?.size, false) }
-        let reservesWindowGeometry = placeholderReservesWindowGeometry(element)
-        return thumbnailSize(reservesWindowGeometry ? element.size : element.icon?.size(), !reservesWindowGeometry)
+        let anchor = style == .thumbnails ? thumbnail.frame : appIcon.frame
+        let size = indicator.frame.size
+        indicator.frame.origin = NSPoint(x: (anchor.midX - size.width / 2).rounded(),
+            y: (anchor.maxY - size.height + (style == .titles ? 5 : 10)).rounded())
+        indicator.isHidden = false
     }
 
     private static func placeholderReservesWindowGeometry(_ element: Window) -> Bool {
-        ThumbnailPlaceholderLayout.reservesWindowGeometry(element.size,
+        ThumbnailLayout.reservesWindowGeometry(element.size,
             screenRecordingGranted: ScreenRecordingPermission.status == .granted)
     }
 
-    private func getAccessibilityHelp(_ appName: String?, _ dockLabel: String?) -> String {
-        [appName, dockLabel.map { getAccessibilityTextForBadge($0) }]
-            .compactMap { $0 }
-            .joined(separator: " - ")
+    private static func accessibilityHelp(_ appName: String?, _ badge: String?) -> String {
+        guard let badge else { return appName ?? "" }
+        return appName.map { $0 + " - " + badge } ?? badge
     }
 
-    private func getAccessibilityTextForBadge(_ dockLabel: String) -> String {
+    private static func badgeDescription(_ dockLabel: String) -> String {
         if let dockLabelInt = Int(dockLabel) {
             return String(format: NSLocalizedString("Red badge with number %@", comment: "VoiceOver description of an app notification badge"), UsageStats.formatCount(dockLabelInt))
         }
@@ -810,10 +427,9 @@ class TileView: FlippedView {
         return TilesPanel.maxThumbnailsWidth(screen) * Appearance.windowMaxWidthInRow - Appearance.interCellPadding * 2
     }
 
-    static func widthOfComfortableReadability() -> CGFloat? {
-        let labTitleView = TileTitleView(font: Appearance.font)
-        labTitleView.stringValue = "abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz" + extraTextForPadding
-        return labTitleView.cell!.cellSize.width
+    /// Leave room for roughly 92 lowercase characters in the Titles style.
+    static func widthOfComfortableReadability() -> CGFloat {
+        TileTitleView.size(of: "abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyzlmnopqrstuvw").width
     }
 
     static func minThumbnailWidth(_ screen: NSScreen = NSScreen.preferred) -> CGFloat {
@@ -827,40 +443,10 @@ class TileView: FlippedView {
         return ((TilesPanel.maxThumbnailsHeight(screen) - Appearance.interCellPadding) / Appearance.rowsCount - Appearance.interCellPadding).rounded()
     }
 
-    static func thumbnailSize(_ imageSize: NSSize?, _ isWindowlessApp: Bool) -> NSSize {
-        guard let imageSize else { return NSSize(width: 0, height: 0) }
-        let imageWidth = imageSize.width
-        let imageHeight = imageSize.height
-        let thumbnailHeightMax = TileView.maxThumbnailHeight()
-            - Appearance.edgeInsetsSize * 2
-            - Appearance.intraCellPadding
-            - Appearance.iconSize
-        let thumbnailWidthMax = TileView.maxThumbnailWidth()
-            - Appearance.edgeInsetsSize * 2
-        // don't stretch very small windows; keep them 1:1 in the switcher
-        if !isWindowlessApp && imageWidth < thumbnailWidthMax && imageHeight < thumbnailHeightMax {
-            return imageSize
-        }
-        let thumbnailHeight = min(imageHeight, thumbnailHeightMax)
-        let thumbnailWidth = min(imageWidth, thumbnailWidthMax)
-        let imageRatio = imageWidth / imageHeight
-        let thumbnailRatio = thumbnailWidth / thumbnailHeight
-        var width: CGFloat
-        var height: CGFloat
-        if thumbnailRatio > imageRatio {
-            // Keep the height and reduce the width
-            width = imageWidth * thumbnailHeight / imageHeight
-            height = thumbnailHeight
-        } else if thumbnailRatio < imageRatio {
-            // Keep the width and reduce the height
-            width = thumbnailWidth
-            height = imageHeight * thumbnailWidth / imageWidth
-        } else {
-            // Enlarge the height to the maximum height and enlarge the width
-            width = thumbnailHeightMax / imageHeight * imageWidth
-            height = thumbnailHeightMax
-        }
-        return NSSize(width: width.rounded(), height: height.rounded())
+    static func thumbnailLayout() -> ThumbnailLayout {
+        let insets = 2 * Appearance.edgeInsetsSize
+        return ThumbnailLayout(bounds: NSSize(width: maxThumbnailWidth() - insets,
+            height: maxThumbnailHeight() - insets - Appearance.intraCellPadding - Appearance.iconSize))
     }
 
     static func iconSize(_ screen: NSScreen = NSScreen.preferred) -> NSSize {

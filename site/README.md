@@ -4,7 +4,7 @@ The marketing site for Kycle: one static page, with no build step and no server 
 
 - `public/` is everything that gets deployed: `index.html`, `styles-2.css`, `demo-2.js` (optional
   enhancement; the page reads and downloads without it), `nojs-2.css` (loaded only when JavaScript is
-  off, so the demo shows the switcher open), the self-hosted Archivo font with its SIL Open Font
+  off, so the still can use the space for the controls), the self-hosted Archivo font with its SIL Open Font
   License, images, `404.html`, `_headers` (Cloudflare Pages headers: a strict Content-Security-Policy
   that allows only same-origin files, HSTS, and cache rules) and `_redirects` (the `/download` link).
 - `public/img/win/` holds the twelve window pictures of the demo and `public/img/shots/` the screenshots.
@@ -28,6 +28,22 @@ python3 -m http.server 8000 --directory site/public
 
 Then open http://localhost:8000. Paths are root-relative (`/styles-2.css`), so open it through a server
 rather than as a file.
+
+### Check the demo
+
+Start with the switcher open. On a wide screen, search for `launch` to find four windows.
+Search for `Editor` to find two by app name. On a phone only four windows participate,
+and `launch` finds the budget. The other eight background images load on demand when
+the demo grows wide enough. These are case-insensitive substring matches against the
+fictional scene. Kycle itself also ranks fuzzy matches. Search runs entirely in the page.
+
+- Before using Tab to navigate, hold Option and press Tab twice. Press S, release Option
+  and type. Use Down and Return to bring a match forward. Reopen the list and check the order.
+- Enter a query with no matches. Return leaves the desktop alone. Clear restores the list.
+  Escape from search returns to the list, and another Escape closes it.
+- Try each style with a single match and with no matches. Rotate a phone or resize the window.
+  The count, selected tile and full title should follow the visible results.
+- With JavaScript off, check that the still, caption and download links work without controls.
 
 ## Deploy
 

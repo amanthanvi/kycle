@@ -1117,7 +1117,7 @@ class Applications {
                 let semantic = SemanticSurface(title: newTitle, subrole: a.subrole, role: a.role, isMain: a.isMain)
                 guard Windows.reevaluateAdmission(window, semantic) else { return }
                 let changed = window.title != newTitle
-                if changed { window.title = newTitle; window.lastSearchQuery = nil }
+                if changed { window.title = newTitle }
                 window.axTitleIsEmpty = a.title?.isEmpty ?? true
                 window.isMainWindow = a.isMain ?? false
                 TrackedWindowStateBridge.dispatch(.titleAndTabsRead(wid: wid, tabGroup: tabObservation,
@@ -1137,7 +1137,6 @@ class Applications {
             let newTitle = window.bestEffortTitle(title)
             guard window.title != newTitle else { return }
             window.title = newTitle
-            window.lastSearchQuery = nil
             TrackedWindowStateBridge.dispatch(.titleAndTabsRead(wid: wid, tabGroup: .unknown,
                 reconcileTabs: false, changedSoFar: true))
         }
@@ -1281,30 +1280,22 @@ class Applications {
                           a.subrole == kAXApplicationDockItemSubrole, a.appIsRunning ?? false else { return nil }
                     return (a.url, a.statusLabel)
                 }
-                guard !axAppDockItemUrlAndLabel.isEmpty else { return }
-                DispatchQueue.main.async {
-                    guard SwitcherSession.isActive else { return }
-                    refreshBadges_(axAppDockItemUrlAndLabel)
-                }
+                guard let badges = DockBadges(axAppDockItemUrlAndLabel) else { return }
+                DispatchQueue.main.async { applyDockBadges(badges) }
             }
         }
     }
 
-    static func refreshBadges_(_ items: [(URL?, String?)]) {
-        Windows.list.enumerated().forEach { (i, window) in
-            let view = TilesView.recycledViews[i]
-            if let app = findOrCreate(window.application.pid) {
-                if app.activationPolicy == .regular,
-                   let matchingItem = (items.first { $0.0 == app.bundleURL }),
-                   let label = matchingItem.1 {
-                    app.dockLabel = label
-                    view.updateDockLabelIcon(label)
-                } else {
-                    app.dockLabel = nil
-                    assignIfDifferent(&view.dockLabelIcon.isHidden, true)
-                }
-            }
+    private static func applyDockBadges(_ badges: DockBadges) {
+        guard SwitcherSession.isActive else { return }
+        var changed = false
+        for app in list {
+            let label = badges.label(for: app.bundleURL, isRegular: app.activationPolicy == .regular)
+            guard label != app.dockLabel else { continue }
+            app.dockLabel = label
+            changed = true
         }
+        if changed { TilesView.refreshBadges() }
     }
 
     static func knownPid(_ runningApp: NSRunningApplication) -> pid_t? {

@@ -5,10 +5,10 @@ final class SearchTests: XCTestCase {
     // MARK: - Helpers
 
     private func match(_ query: String, _ text: String) -> MatchResult? {
-        SearchTestable.tierMatch(query: query, text: text)
+        SearchMatcher(query).match(SearchText(text))
     }
 
-    private func tier(_ query: String, _ text: String) -> Int? {
+    private func tier(_ query: String, _ text: String) -> MatchResult.Tier? {
         match(query, text)?.tier
     }
 
@@ -19,96 +19,96 @@ final class SearchTests: XCTestCase {
     // MARK: - Tier 1: exact match
 
     func testT1Exact() throws {
-        XCTAssertEqual(tier("kyoto", "Kyoto"), 1)
-        XCTAssertEqual(tier("Kyoto", "Kyoto"), 1)
-        XCTAssertEqual(tier("kyoto", "kyoto"), 1)
+        XCTAssertEqual(tier("kyoto", "Kyoto"), .exact)
+        XCTAssertEqual(tier("Kyoto", "Kyoto"), .exact)
+        XCTAssertEqual(tier("kyoto", "kyoto"), .exact)
     }
 
     func testT1ExactIgnoresSpaces() throws {
-        XCTAssertEqual(tier(" kyoto ", "Kyoto"), 1)
-        XCTAssertEqual(tier("kyoto", "Ky oto"), 1)
+        XCTAssertEqual(tier(" kyoto ", "Kyoto"), .exact)
+        XCTAssertEqual(tier("kyoto", "Ky oto"), .exact)
     }
 
     func testT1NotMatchedWhenDifferent() throws {
-        XCTAssertNotEqual(tier("kyoto", "Kyoto Trip"), 1)
+        XCTAssertNotEqual(tier("kyoto", "Kyoto Trip"), .exact)
     }
 
     // MARK: - Tier 2: text prefix
 
     func testT2TextPrefix() throws {
-        XCTAssertEqual(tier("chr", "Chrome"), 2)
-        XCTAssertEqual(tier("chr", "Chrome - About"), 2)
+        XCTAssertEqual(tier("chr", "Chrome"), .prefix)
+        XCTAssertEqual(tier("chr", "Chrome - About"), .prefix)
     }
 
     func testT2NotPrefix() throws {
-        XCTAssertNotEqual(tier("chr", "My Chrome"), 2)
+        XCTAssertNotEqual(tier("chr", "My Chrome"), .prefix)
     }
 
     // MARK: - Tier 3: word prefix
 
     func testT3WordPrefix() throws {
-        XCTAssertEqual(tier("chr", "Google Chrome"), 3)
-        XCTAssertEqual(tier("dev", "Chrome DevTools"), 3) // camelCase split
-        XCTAssertEqual(tier("kyo", "Airbnb | Kyoto - Locations"), 3)
+        XCTAssertEqual(tier("chr", "Google Chrome"), .wordPrefix)
+        XCTAssertEqual(tier("dev", "Chrome DevTools"), .wordPrefix) // camelCase split
+        XCTAssertEqual(tier("kyo", "Airbnb | Kyoto - Locations"), .wordPrefix)
     }
 
     func testT3PunctuationAsBoundary() throws {
-        XCTAssertEqual(tier("kyo", "Trip-Kyoto"), 3)
+        XCTAssertEqual(tier("kyo", "Trip-Kyoto"), .wordPrefix)
     }
 
     // MARK: - Tier 4: contiguous substring
 
     func testT4Substring() throws {
-        XCTAssertEqual(tier("rome", "Google Chrome"), 4)
-        XCTAssertEqual(tier("oogl", "Google"), 4)
+        XCTAssertEqual(tier("rome", "Google Chrome"), .substring)
+        XCTAssertEqual(tier("oogl", "Google"), .substring)
     }
 
     func testT4SubstringSpansAcrossCamelCase() throws {
-        XCTAssertEqual(tier("github", "🎉 Project · GitHub"), 4)
+        XCTAssertEqual(tier("github", "🎉 Project · GitHub"), .substring)
     }
 
     // MARK: - Tier 5: acronym
 
     func testT5Acronym() throws {
-        XCTAssertEqual(tier("cd", "Chrome DevTools"), 5)
-        XCTAssertEqual(tier("vsc", "Visual Studio Code"), 5)
-        XCTAssertEqual(tier("gcd", "Google Chrome DevTools"), 5)
+        XCTAssertEqual(tier("cd", "Chrome DevTools"), .acronym)
+        XCTAssertEqual(tier("vsc", "Visual Studio Code"), .acronym)
+        XCTAssertEqual(tier("gcd", "Google Chrome DevTools"), .acronym)
     }
 
     func testT5AcronymWithEmoji() throws {
-        XCTAssertEqual(tier("pg", "🎉 Project · GitHub"), 5)
+        XCTAssertEqual(tier("pg", "🎉 Project · GitHub"), .acronym)
     }
 
     // MARK: - Tier 6: fuzzy
 
     func testT6FuzzySubstitution() throws {
-        XCTAssertEqual(tier("tokio", "Tokyo"), 6)
-        XCTAssertEqual(tier("shrome", "Chrome"), 6) // sub 'c'→'s' = 1 edit
-        XCTAssertEqual(tier("chrime", "Chrome"), 6) // sub 'o'→'i' = 1 edit
+        XCTAssertEqual(tier("tokio", "Tokyo"), .fuzzy)
+        XCTAssertEqual(tier("shrome", "Chrome"), .fuzzy) // sub 'c'→'s' = 1 edit
+        XCTAssertEqual(tier("chrime", "Chrome"), .fuzzy) // sub 'o'→'i' = 1 edit
     }
 
     func testT6FuzzyTransposition() throws {
-        XCTAssertEqual(tier("tkyo", "Tokyo"), 6)
-        XCTAssertEqual(tier("develpoment", "Development"), 6)
+        XCTAssertEqual(tier("tkyo", "Tokyo"), .fuzzy)
+        XCTAssertEqual(tier("develpoment", "Development"), .fuzzy)
     }
 
     func testT6FuzzyInsertionAndDeletion() throws {
-        XCTAssertEqual(tier("chrme", "Chrome"), 6)   // 1 deletion (missing 'o')
-        XCTAssertEqual(tier("chrrome", "Chrome"), 6) // 1 insertion (extra 'r')
+        XCTAssertEqual(tier("chrme", "Chrome"), .fuzzy)   // 1 deletion (missing 'o')
+        XCTAssertEqual(tier("chrrome", "Chrome"), .fuzzy) // 1 insertion (extra 'r')
     }
 
     // MARK: - Tier 6: partial-prefix-with-typo (incremental typing rescue)
 
     func testT6PartialPrefixWithTypo() throws {
         // user typed half the word with a typo — should still match
-        XCTAssertEqual(tier("kio", "Kyoto"), 6)        // qLen 3 < wLen 5, sub i→y in prefix "kyo"
-        XCTAssertEqual(tier("chrm", "Chrome"), 6)      // qLen 4 < wLen 6, missing 'o' in prefix
-        XCTAssertEqual(tier("gthub", "GitHub"), 6)     // qLen 5 < wLen 6, missing 'i' in whole word
+        XCTAssertEqual(tier("kio", "Kyoto"), .fuzzy)        // qLen 3 < wLen 5, sub i→y in prefix "kyo"
+        XCTAssertEqual(tier("chrm", "Chrome"), .fuzzy)      // qLen 4 < wLen 6, missing 'o' in prefix
+        XCTAssertEqual(tier("gthub", "GitHub"), .fuzzy)     // qLen 5 < wLen 6, missing 'i' in whole word
     }
 
     func testT6PartialPrefixOutgrows() throws {
         // user typed slightly more than the prefix, with a typo
-        XCTAssertEqual(tier("kiot", "Kyoto"), 6)
+        XCTAssertEqual(tier("kiot", "Kyoto"), .fuzzy)
     }
 
     func testT6FullWordRanksAbovePartial() throws {
@@ -136,7 +136,7 @@ final class SearchTests: XCTestCase {
         // 3-char query with the first char as typo can't match (would need 2 edits at qLen=3)
         XCTAssertNil(match("xio", "Kyoto")) // sub k→x + sub i→y = 2 edits
         // but a longer query with first-char typo can match at qLen=10+
-        XCTAssertEqual(tier("xevelopment", "Development"), 6) // sub d→x = 1 edit
+        XCTAssertEqual(tier("xevelopment", "Development"), .fuzzy) // sub d→x = 1 edit
     }
 
     // MARK: - Rejection tests (regressions for the user's screenshots)
@@ -154,20 +154,20 @@ final class SearchTests: XCTestCase {
         // (kno ≈ kyo with 1 sub). The CRITICAL property is that Kyoto ranks far above the noisy match.
         let kyoto = score("kyo", "Airbnb | Kyoto - Locations de vacances et logements - Kyoto")
         let underrated = score("kyo", "Underrated Osaka: 10 lesser known attractions & hidden gems - Home in the World")
-        XCTAssertEqual(tier("kyo", "Airbnb | Kyoto - Locations de vacances et logements - Kyoto"), 3)
+        XCTAssertEqual(tier("kyo", "Airbnb | Kyoto - Locations de vacances et logements - Kyoto"), .wordPrefix)
         XCTAssertGreaterThan(kyoto, underrated * 2) // Kyoto at least 2x the noisy match
     }
 
     func testAcceptKyoAgainstKyoto() throws {
-        XCTAssertEqual(tier("kyo", "Airbnb | Kyoto - Locations de vacances et logements - Kyoto"), 3)
+        XCTAssertEqual(tier("kyo", "Airbnb | Kyoto - Locations de vacances et logements - Kyoto"), .wordPrefix)
     }
 
     // MARK: - Single-char queries (no fuzzy)
 
     func testSingleCharNoFuzzy() throws {
         XCTAssertNil(match("k", "abcdef"))           // no T1-T4 hit
-        XCTAssertEqual(tier("a", "Apple"), 2)        // T2 prefix on single char
-        XCTAssertEqual(tier("p", "Apple"), 4)        // T4 substring (mid-word)
+        XCTAssertEqual(tier("a", "Apple"), .prefix)        // T2 prefix on single char
+        XCTAssertEqual(tier("p", "Apple"), .substring)        // T4 substring (mid-word)
     }
 
     func testTwoCharQueryNoFuzzy() throws {
@@ -178,32 +178,32 @@ final class SearchTests: XCTestCase {
 
     func testDiacriticsFoldingAtTextStart() throws {
         // text starts with diacritic-folded query → T2
-        XCTAssertEqual(tier("general", "général (Channel) - Engineering Managers"), 2)
-        XCTAssertEqual(tier("cafe", "Café Wifi"), 2)
+        XCTAssertEqual(tier("general", "général (Channel) - Engineering Managers"), .prefix)
+        XCTAssertEqual(tier("cafe", "Café Wifi"), .prefix)
     }
 
     func testDiacriticsFoldingMidText() throws {
         // diacritic-folded query matches a non-leading word → T3
-        XCTAssertEqual(tier("general", "App: général"), 3)
-        XCTAssertEqual(tier("cafe", "Trip - Café Wifi"), 3)
+        XCTAssertEqual(tier("general", "App: général"), .wordPrefix)
+        XCTAssertEqual(tier("cafe", "Trip - Café Wifi"), .wordPrefix)
     }
 
     func testDiacriticsBidirectional() throws {
         // query has diacritics, text doesn't — still match
-        XCTAssertEqual(tier("général", "general settings"), 2)
+        XCTAssertEqual(tier("général", "general settings"), .prefix)
     }
 
     func testDiacriticHighlightSpansMapToOriginal() throws {
         let r = match("cafe", "Café Wifi")
         XCTAssertNotNil(r)
-        XCTAssertEqual(r?.span, 0..<4)               // covers C, a, f, é (4 graphemes)
+        XCTAssertEqual(r?.spans.first, 0..<4)               // covers C, a, f, é (4 graphemes)
     }
 
     // MARK: - Emojis
 
     func testEmojiAsBoundary() throws {
-        XCTAssertEqual(tier("project", "🎉 Project · GitHub"), 3)
-        XCTAssertEqual(tier("github", "🎉 Project · GitHub"), 4)
+        XCTAssertEqual(tier("project", "🎉 Project · GitHub"), .wordPrefix)
+        XCTAssertEqual(tier("github", "🎉 Project · GitHub"), .substring)
     }
 
     func testTitleAllEmojiNoMatch() throws {
@@ -226,8 +226,8 @@ final class SearchTests: XCTestCase {
         let t2 = score("Chro", "Chronicle")           // T2 base 800
         let t3 = score("Chro", "Mozilla Chronicle")   // T3 base 600
         XCTAssertGreaterThan(t2, t3)
-        XCTAssertEqual(tier("Chro", "Chronicle"), 2)
-        XCTAssertEqual(tier("Chro", "Mozilla Chronicle"), 3)
+        XCTAssertEqual(tier("Chro", "Chronicle"), .prefix)
+        XCTAssertEqual(tier("Chro", "Mozilla Chronicle"), .wordPrefix)
     }
 
     func testCaseBonusForT3WordPrefix() throws {
@@ -245,10 +245,10 @@ final class SearchTests: XCTestCase {
         XCTAssertGreaterThan(prefix, wordPrefix)
         XCTAssertGreaterThan(wordPrefix, strictSubstring)
         // sanity: tiers are correct
-        XCTAssertEqual(tier("chr", "chr"), 1)
-        XCTAssertEqual(tier("chr", "Chrome"), 2)
-        XCTAssertEqual(tier("chr", "Google Chrome"), 3)
-        XCTAssertEqual(tier("chr", "abchrxx"), 4)
+        XCTAssertEqual(tier("chr", "chr"), .exact)
+        XCTAssertEqual(tier("chr", "Chrome"), .prefix)
+        XCTAssertEqual(tier("chr", "Google Chrome"), .wordPrefix)
+        XCTAssertEqual(tier("chr", "abchrxx"), .substring)
     }
 
     func testEarlyMatchBeatsLateMatch() throws {
@@ -268,7 +268,7 @@ final class SearchTests: XCTestCase {
     }
 
     func testCamelCaseSplitProvidesWordBoundary() throws {
-        XCTAssertEqual(tier("dev", "MyDevTools"), 3)
+        XCTAssertEqual(tier("dev", "MyDevTools"), .wordPrefix)
     }
 
     // MARK: - Edit-distance edge cases
@@ -280,11 +280,11 @@ final class SearchTests: XCTestCase {
 
     func testTwoEditsAcceptedForLongQuery() throws {
         // 11-char query with transposition (1 edit) — accepted at len 10+
-        XCTAssertEqual(tier("development", "developmnet"), 6)
+        XCTAssertEqual(tier("development", "developmnet"), .fuzzy)
     }
 
     func testTranspositionIsOneEdit() throws {
-        XCTAssertEqual(tier("tkyo", "Tokyo"), 6)
+        XCTAssertEqual(tier("tkyo", "Tokyo"), .fuzzy)
     }
 
     // MARK: - Rejection variants
@@ -316,34 +316,34 @@ final class SearchTests: XCTestCase {
     // MARK: - Boundary characters (inspired by fzf algo tests)
 
     func testUnderscoreAsWordBoundary() throws {
-        XCTAssertEqual(tier("func", "my_func_name"), 3) // T3 word prefix on "func"
-        XCTAssertEqual(tier("name", "my_func_name"), 3)
+        XCTAssertEqual(tier("func", "my_func_name"), .wordPrefix) // T3 word prefix on "func"
+        XCTAssertEqual(tier("name", "my_func_name"), .wordPrefix)
     }
 
     func testDotAsWordBoundary() throws {
-        XCTAssertEqual(tier("readme", "project.readme.md"), 3)
+        XCTAssertEqual(tier("readme", "project.readme.md"), .wordPrefix)
     }
 
     func testSlashAsWordBoundary() throws {
-        XCTAssertEqual(tier("settings", "app/main/settings"), 3)
+        XCTAssertEqual(tier("settings", "app/main/settings"), .wordPrefix)
     }
 
     func testColonAsWordBoundary() throws {
-        XCTAssertEqual(tier("title", "App: Title"), 3)
+        XCTAssertEqual(tier("title", "App: Title"), .wordPrefix)
     }
 
     // MARK: - Numbers
 
     func testSingleDigitMatchesNumberWord() throws {
-        XCTAssertEqual(tier("3", "Mac mini 3"), 3) // word "3" prefix
+        XCTAssertEqual(tier("3", "Mac mini 3"), .wordPrefix) // word "3" prefix
     }
 
     func testMultiDigitWordPrefix() throws {
-        XCTAssertEqual(tier("2024", "Report 2024 Q1"), 3)
+        XCTAssertEqual(tier("2024", "Report 2024 Q1"), .wordPrefix)
     }
 
     func testAlphanumericMix() throws {
-        XCTAssertEqual(tier("v2", "App v2.0"), 3)
+        XCTAssertEqual(tier("v2", "App v2.0"), .wordPrefix)
     }
 
     // MARK: - Empty / whitespace inputs
@@ -367,31 +367,30 @@ final class SearchTests: XCTestCase {
     func testHighlightSpansForT3WordPrefix() throws {
         // span covers exactly the matched prefix within the matched word
         let r = match("chr", "Google Chrome")
-        XCTAssertEqual(r?.tier, 3)
-        XCTAssertEqual(r?.span, 7..<10)
-        XCTAssertEqual(r?.subspans, [7..<10])
+        XCTAssertEqual(r?.tier, .wordPrefix)
+        XCTAssertEqual(r?.spans, [7..<10])
     }
 
     func testHighlightSpansForT4Substring() throws {
         let r = match("rome", "Google Chrome")
-        XCTAssertEqual(r?.tier, 4)
-        XCTAssertEqual(r?.span, 9..<13)
+        XCTAssertEqual(r?.tier, .substring)
+        XCTAssertEqual(r?.spans.first, 9..<13)
     }
 
     func testHighlightSubspansForT5Acronym() throws {
         // each subspan covers exactly one matched word-start char
         let r = match("cd", "Chrome DevTools")
-        XCTAssertEqual(r?.tier, 5)
-        XCTAssertEqual(r?.subspans.count, 2)
-        XCTAssertEqual(r?.subspans[0], 0..<1) // 'C' in Chrome
-        XCTAssertEqual(r?.subspans[1], 7..<8) // 'D' in DevTools (orig idx 7 — past the space)
+        XCTAssertEqual(r?.tier, .acronym)
+        XCTAssertEqual(r?.spans.count, 2)
+        XCTAssertEqual(r?.spans[0], 0..<1) // 'C' in Chrome
+        XCTAssertEqual(r?.spans[1], 7..<8) // The space before DevTools counts in the source.
     }
 
     func testHighlightSpansForT6PartialPrefix() throws {
         // span only covers the matched prefix, not the whole word
         let r = match("kio", "Kyoto")
-        XCTAssertEqual(r?.tier, 6)
-        XCTAssertEqual(r?.span, 0..<3) // K, y, o
+        XCTAssertEqual(r?.tier, .fuzzy)
+        XCTAssertEqual(r?.spans.first, 0..<3) // K, y, o
     }
 
     // MARK: - Case bonus across tiers
@@ -413,7 +412,7 @@ final class SearchTests: XCTestCase {
 
     func testTitleCombinedWithEmoji() throws {
         // emoji + camelCase + punctuation in one title — query still finds the right word
-        XCTAssertEqual(tier("dev", "🎉 MyDevTools - v2"), 3)
+        XCTAssertEqual(tier("dev", "🎉 MyDevTools - v2"), .wordPrefix)
     }
 
     func testCJKDoesNotCrash() throws {
@@ -432,18 +431,18 @@ final class SearchTests: XCTestCase {
 
     func testShinkansenWithSubstitution() throws {
         // 10-char query, 1 sub at position 0
-        XCTAssertEqual(tier("chinkansen", "shinkansen"), 6)
+        XCTAssertEqual(tier("chinkansen", "shinkansen"), .fuzzy)
     }
 
     func testShinkansenWithDeletion() throws {
         // 9-char query, 1 deletion at position 3 (missing 'n')
-        XCTAssertEqual(tier("shikansen", "shinkansen"), 6)
+        XCTAssertEqual(tier("shikansen", "shinkansen"), .fuzzy)
     }
 
     func testShinkansenInLongerTitle() throws {
         // realistic window title
-        XCTAssertEqual(tier("shikansen", "Tokyo Shinkansen Schedule"), 6)
-        XCTAssertEqual(tier("chinkansen", "Shinkansen - Wikipedia"), 6)
+        XCTAssertEqual(tier("shikansen", "Tokyo Shinkansen Schedule"), .fuzzy)
+        XCTAssertEqual(tier("chinkansen", "Shinkansen - Wikipedia"), .fuzzy)
     }
 
     // MARK: - Exact text
@@ -464,43 +463,55 @@ final class SearchTests: XCTestCase {
         }
     }
 
-    // MARK: - damerauLevenshtein primitive
-
-    func testDLEdits() throws {
-        XCTAssertEqual(SearchTestable.damerauLevenshtein(Array("kitten"), Array("kitten"), k: 2), 0)
-        XCTAssertEqual(SearchTestable.damerauLevenshtein(Array("tokio"), Array("tokyo"), k: 1), 1)
-        XCTAssertEqual(SearchTestable.damerauLevenshtein(Array("tkyo"), Array("tokyo"), k: 1), 1) // transposition
-        XCTAssertNil(SearchTestable.damerauLevenshtein(Array("abcd"), Array("efgh"), k: 1))
+    func testLongPastedQueryWithTransposition() {
+        let prefix = String(repeating: "a", count: 12_000)
+        let match = match(prefix + "cb", prefix + "bc")
+        XCTAssertEqual(match?.tier, .fuzzy)
+        XCTAssertEqual(match?.spans, [0..<12_002])
     }
 
-    // MARK: - Normalization memo
-
-    /// What the memo hands back, from memory or after it started over, scores exactly as a fresh `normalize`,
-    /// including for a text that reads like one it remembers but is encoded differently. Capacity 4 starts over
-    /// within every pass; capacity 64 remembers every text, so the second pass is all hits.
-    func testNormalizationMemoScoresAsFreshNormalize() throws {
+    func testReusingPreparedTextMatchesFreshScoring() {
         let texts = ["Café Crème", "fooBar_baz.swift", "Tokyo Shinkansen Schedule", " ", "GitHub — Edited",
                      "caf\u{00E9}Bar", "cafe\u{0301}Bar", "caf\u{00C9}bar", "cafE\u{0301}bar"]
         let queries = ["c", "Ca", "tss", "shikansen", "gthub", "édi", "café crème", "bar", "cb", "ebar", "fe"]
         for capacity in [4, 64] {
-            let memo = SearchTestable.NormalizationMemo(capacity: capacity)
-            for _ in 0..<2 {
-                for query in queries {
-                    for text in texts {
-                        let fresh = SearchTestable.tierMatch(query: query, text: text)
-                        let remembered = SearchTestable.tierMatch(query: query, normalizedQuery: memo.normalized(query),
-                                                                  text: text, normalizedText: memo.normalized(text))
-                        XCTAssertEqual(remembered?.score, fresh?.score, "\(query) in \(text)")
-                        XCTAssertEqual(remembered?.tier, fresh?.tier, "\(query) in \(text)")
-                        XCTAssertEqual(remembered?.span, fresh?.span, "\(query) in \(text)")
-                        XCTAssertEqual(remembered?.subspans, fresh?.subspans, "\(query) in \(text)")
-                        XCTAssertLessThanOrEqual(memo.count, capacity)
-                    }
+            let search = Search(capacity: capacity)
+            for query in queries {
+                search.update(query)
+                for text in texts {
+                    let expected = match(query, text)
+                    XCTAssertEqual(search.match(text), expected)
+                    XCTAssertEqual(search.match(text), expected)
+                    XCTAssertLessThanOrEqual(search.entryCount, capacity)
                 }
             }
-            guard capacity == 64 else { continue }
-            XCTAssertEqual(memo.count, texts.count + queries.count)
+            if capacity == 64 { XCTAssertEqual(search.entryCount, texts.count) }
         }
     }
 
+    func testSessionChangesCaseWithoutLosingTheSelection() {
+        let search = Search()
+        XCTAssertEqual(search.update("cd"), .reset)
+        let lower = search.match("Chrome DevTools")
+        XCTAssertEqual(search.update("C D"), .preserve)
+        let upper = search.match("Chrome DevTools")
+        XCTAssertGreaterThan(upper!.score, lower!.score)
+        XCTAssertEqual(upper?.spans, [0..<1, 7..<8])
+        XCTAssertEqual(search.update("  "), .reset)
+        XCTAssertFalse(search.isActive)
+        XCTAssertNil(search.match("Chrome DevTools"))
+    }
+
+    func testRetitledWindowAndRenamedAppUseCurrentNames() {
+        let search = Search()
+        search.update("report")
+        let title = search.result(appName: "Browser", title: "Report")
+        let app = search.result(appName: "Report", title: "Inbox")
+        XCTAssertNil(title.app)
+        XCTAssertNil(app.title)
+        XCTAssertGreaterThan(app.relevance, title.relevance)
+        XCTAssertEqual(search.result(appName: nil, title: "Inbox").relevance, 0)
+        search.update("inbox")
+        XCTAssertEqual(search.result(appName: nil, title: "Inbox").title?.tier, .exact)
+    }
 }

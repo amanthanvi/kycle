@@ -1,18 +1,58 @@
 # Search and extra-shortcut discovery
 
-One local, nonactivating child panel belongs to one switcher session. The app icon introduces a benefit headline and a separate keyboard instruction. It is placed above the switcher on its actual screen, within the visible frame. When the switcher leaves no room above it, the bubble overlaps the switcher's bottom edge instead; nothing appears only when the bubble is larger than the screen. The window preview is ordered below the switcher and never affects placement. The pointer over the bubble does not hover, select or middle-click-close the tile beneath it. It never resizes the switcher or takes keyboard focus.
+## When to offer a tip
 
-The speaker in discovery messages is the app icon, drawn whole in a 76-point slot.
-It keeps the icon's own margin and baked shadow, so the view adds no shadow of its own.
+One nonactivating child panel belongs to one switcher session. Search needs at least eight eligible windows.
+The active app shortcut needs two windows of the active app and at least one window from another app.
+The tip names the active app and uses the actual key and hold modifiers. It needs an enabled extra slot
+with the same hold modifiers and window filters, a displayable key and no conflict with the current interaction.
 
-The existing Search history is the shared budget: at most three exposures, 72 hours apart. No independent budget is added for shortcuts. Unknown adoption history is ineligible. The existing showSearchHint preference suppresses both tips. Each feature stops after actual use. Dismissal disables discovery. Preview mode writes nothing.
+- `testThresholdUsesEligibleTargets`, `testActiveAppTipRequiresBothAUsefulGroupAndOtherAppsToExclude`
+- `testShortcutLabelReflectsBindingWithoutInventingHoldModifiers`, `testExtraShortcutInstructionShowsHoldAndKeyAsKeycaps`
 
-Search requires at least eight relevant windows, inactive Search, and a configured key that has a representation on the current keyboard and does not conflict with the current interaction. Extra-shortcut discovery requires at least two relevant active-app windows and another app, a configured extra slot targeting the active app, the same other window filters, the same hold modifiers, and no conflicting key. It names the actual active app. It never assumes Option or the grave key is configured.
+Both tips share the existing Search history and showSearchHint setting. At most three exposures are allowed,
+at least 72 hours apart. Unknown history suppresses the tip. Dismissing it disables discovery.
+Using a feature suppresses its own tip. The search counter records a started search.
 
-The global next-window matcher permits switching to another indexed shortcut during the same session. Only the newly active slot's release action can commit the selected window. Both production-shaped bindings and same-session identity are tested.
+- `testUnknownOrUsedSearchNeverOffersHint`, `testHistoricalSearchSuppressesHint`, `testLateHistoryCannotUndoNewSearch`
+- `testSearchAndExtraShortcutShareExposureBudgetAndCooldown`, `testCooldownBoundaryAndClockRollback`
+- `testMissingExposureDateDoesNotResetLimits`, `testThirdExposureRemainsVisibleButNeverRepeats`
 
-Presentation waits one second and a 500ms navigation quiet period. Onboarding, menus, modal or permission UI, Settings, feedback, active Search and a locked screen block it. Dismissal, preference changes, screen/Space changes and adoption cancel it. Rendering and ordering are deferred past the switcher's visible work; no polling, server requests or telemetry are introduced.
+## Timing and input
 
-SearchDiscoveryTests cover history migration, shared cooldown/cap, per-feature adoption, keyboard labels, preview isolation, click/drag routing, geometry and light/dark/high-contrast native rendering. The period counter elsewhere describes a started search; it does not claim a successful result.
+Wait one second after opening and 500 ms after navigation. Onboarding, menus, modal or permission UI,
+Settings, feedback, active Search and a locked screen block the tip. Dismissal, preference changes,
+screen or Space changes and feature use cancel it. Rendering follows the visible switcher work.
+Preview mode leaves history untouched. There is no polling, network traffic or telemetry.
 
-The bubble reuses the switcher's effect kind and appearance, including system transparency accessibility behavior. A single closed silhouette joins the tail and rounded body; there is no border across the tail's base. A 12-point gap separates the 76-point icon from the bubble. Width hugs measured text up to 560 points and the screen limit; AppKit measures wrapped label height including the keycap attachment. RTL mirrors the silhouette and spacing. The material is reused until its kind changes, and presentation remains deferred outside the switcher's critical path.
+- `testRefusalSearchAndCompetingUIHavePriority`, `testOneOpportunityPerSessionEvenAfterDismissal`
+- `testDelayedHintCannotCrossIntoAnotherSession`, `testQuietPeriodIncludesNavigationThatDidNotChangeIndex`
+- `testQAPreviewBypassesDiscoveryEligibilityOnlyForItsSession`, `testQAPreviewStillYieldsToSearchAndCompetingUI`
+
+The tip keeps keyboard focus in the switcher. A left press on the tip and its release both go to AppKit,
+even if the pointer leaves the tip. Releasing a switcher click over the tip cancels the action.
+The tile beneath the bubble cannot receive hover, selection or a middle click through it.
+Changing shortcuts keeps the session and lets only the active shortcut's release commit the selection.
+
+- `testPanelDoesNotTakeFocusAndCloseButtonIsAccessible`, `testHintClickAndDragDoNotDismissTheSwitcher`
+
+## Layout
+
+Center the tip above the switcher on its actual display. If space is tight, overlap the bottom edge
+of the switcher. Keep the bubble inside the visible display or hide it if it cannot fit. The switcher
+keeps its size and the window preview stays behind it.
+
+- `testPlacementAboveSwitcherWhenItFits`, `testPlacementOverBottomOfSwitcherWhenAboveDoesNotFit`
+- `testPlacementOverBottomStaysOnScreenWhenSwitcherExtendsBelowIt`, `testPlacementUsesActualScreenOriginAndClampsHorizontally`
+- `testNoHintWhenWiderOrTallerThanScreen`
+
+The complete app icon occupies a 76-point slot with its own margin and shadow. A 12-point gap separates
+it from the bubble. The tail and body share one outline, mirrored in right-to-left layouts. Reuse the
+switcher's material and transparency behavior. Fit the headline and keyboard instruction on separate
+single lines up to 560 points or the screen limit. Keep the full spoken instruction when text truncates.
+
+- `testAppIconFitsTheMascotSlotWithoutClipping`, `testBubbleTailHasOneClosedOutlineInBothDirections`
+- `testPanelTakesSwitcherBackgroundAndCloseButtonHovers`, `testNativeHintRendering`
+- `testTipUsesEqualBodyInsets`, `testTipInsetsKeepCloseControlInsideBodyAndClearOfText`
+- `testPanelFitsCustomShortcutAndNarrowScreenInBothThemes`, `testBubbleHugsShortContentAndCapsLongContent`
+- `testLongTipKeepsTwoSingleLinesAndFullAccessibleInstructions`

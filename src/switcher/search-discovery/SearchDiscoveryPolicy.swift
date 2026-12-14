@@ -96,21 +96,6 @@ enum SearchDiscoveryPolicy {
         }
     }
 
-    struct Click {
-        private var beganInside = false
-
-        mutating func begin(inside: Bool) -> Bool {
-            beganInside = inside
-            return inside
-        }
-
-        mutating func end(inside: Bool) -> Bool {
-            let passToAppKit = beganInside || inside
-            beganInside = false
-            return passToAppKit
-        }
-    }
-
     /// Above the switcher when it fits, else over its bottom edge. The window preview is ordered below the switcher, so it never matters.
     static func frame(size: CGSize, switcher: CGRect, visibleScreen: CGRect) -> CGRect? {
         let safe = visibleScreen.insetBy(dx: 8, dy: 8)

@@ -132,6 +132,8 @@
 "Multiple screens" = "Plusieurs écrans";
 "Never" = "Jamais";
 "Next" = "Ensuite";
+"No matching settings" = "Aucun réglage correspondant";
+"No matching windows" = "Aucune fenêtre correspondante";
 "No Window" = "Aucune fenêtre";
 "Non-active apps" = "Apps non actives";
 "Non-visible Spaces" = "Bureaux non visibles";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "Veuillez remplir le formulaire";
 "press" = "appuyer";
 "Press %@" = "Appuyez sur %@";
-"Press %@ any time" = "Appuyez sur %@ à tout moment";
 "Preview selected window" = "Aperçu de la fenêtre sélectionnée";
 "Quit %@" = "Quitter %@";
 "Quit AltTab" = "Quitter AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "Récemment sélectionnées d'abord";
 "Red badge" = "Pastille rouge";
 "Red badge with number %@" = "Pastille rouge avec le nombre %@";
+"Release to switch windows" = "Relâchez la touche pour changer de fenêtre";
 "Remove" = "Supprimer";
 "Report a bug" = "Signaler un bug";
 "Report on current version" = "Signaler sur la version actuelle";
@@ -165,6 +167,7 @@
 "Screen Recording" = "Enregistrement de l'écran";
 "Screen showing Kycle" = "Écran affichant Kycle";
 "Search" = "Recherche";
+"Search windows or apps" = "Rechercher des fenêtres ou des apps";
 "Select next window" = "Sélectionner la fenêtre suivante";
 "Select previous window" = "Sélectionner la fenêtre précédente";
 "Select windows on mouse hover" = "Sélectionner les fenêtres au survol de la souris";
@@ -210,7 +213,6 @@
 "Sync with global value" = "Synchroniser avec la valeur globale";
 "System" = "Système";
 "System Default" = "Réglage système";
-"That's it" = "Et voilà";
 "The application needs to restart to apply the imported settings." = "L'application doit redémarrer pour appliquer les réglages importés.";
 "The application needs to restart to apply the language change." = "L'application doit redémarrer pour appliquer le changement de langue.";
 "Theme" = "Thème";
@@ -225,8 +227,8 @@
 "Trigger" = "Déclencheur";
 "Trip checklist" = "Liste de voyage";
 "Trip list" = "Valise";
+"Try a different search or clear the search field." = "Essayez une autre recherche ou effacez le champ de recherche.";
 "Try again" = "Réessayer";
-"Try it right now" = "Essayez dès maintenant";
 "Unassign existing shortcut and continue" = "Désaffecter le raccourci existant et continuer";
 "Update now" = "Mettre à jour maintenant";
 "Updates policy" = "Politique des mises à jour";

@@ -6,6 +6,14 @@ import Cocoa
 /// asks this one instead, from the live view tree on every Tab: the section picked in the sidebar, rows a
 /// disclosure shows or hides, and rows rebuilt since are always current.
 enum SettingsKeyViewLoop {
+    static func focusSearch(for event: NSEvent, in field: NSSearchField, recordingShortcut: Bool) -> Bool {
+        guard event.type == .keyDown, event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command,
+              event.charactersIgnoringModifiers?.lowercased() == "f", !recordingShortcut,
+              let window = field.window, window.attachedSheet == nil, window.makeFirstResponder(field) else { return false }
+        field.selectText(nil)
+        return true
+    }
+
     static func loop(searchField: NSView, sidebar: NSView, section: NSView?, canBecomeKey: (NSView) -> Bool) -> [NSView] {
         [searchField, sidebar] + (section.map { stops(in: $0, canBecomeKey: canBecomeKey) } ?? [])
     }

@@ -132,6 +132,8 @@
 "Multiple screens" = "شاشات متعددة";
 "Never" = "أبدًا";
 "Next" = "التالي";
+"No matching settings" = "لا توجد إعدادات مطابقة";
+"No matching windows" = "لا توجد نوافذ مطابقة";
 "No Window" = "لا توجد نافذة";
 "Non-active apps" = "التطبيقات غير النشطة";
 "Non-visible Spaces" = "المساحات غير المرئية";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "يرجى ملء النموذج";
 "press" = "اضغط";
 "Press %@" = "اضغط على %@";
-"Press %@ any time" = "اضغط على %@ في أي وقت";
 "Preview selected window" = "معاينة النافذة المحددة";
 "Quit %@" = "إنهاء %@";
 "Quit AltTab" = "إنهاء AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "الأحدث تركيزًا أولاً";
 "Red badge" = "شارة حمراء";
 "Red badge with number %@" = "شارة حمراء تحمل الرقم %@";
+"Release to switch windows" = "أفلت المفتاح للتبديل بين النوافذ";
 "Remove" = "إزالة";
 "Report a bug" = "الإبلاغ عن خلل";
 "Report on current version" = "الإبلاغ عن الإصدار الحالي";
@@ -165,6 +167,7 @@
 "Screen Recording" = "تسجيل الشاشة";
 "Screen showing Kycle" = "الشاشة التي تعرض Kycle";
 "Search" = "البحث";
+"Search windows or apps" = "البحث عن نوافذ أو تطبيقات";
 "Select next window" = "تحديد النافذة التالية";
 "Select previous window" = "تحديد النافذة السابقة";
 "Select windows on mouse hover" = "تحديد النوافذ عند تمرير الفأرة";
@@ -210,7 +213,6 @@
 "Sync with global value" = "المزامنة مع القيمة العامة";
 "System" = "النظام";
 "System Default" = "افتراضي النظام";
-"That's it" = "هذا كل شيء";
 "The application needs to restart to apply the imported settings." = "يحتاج التطبيق إلى إعادة التشغيل لتطبيق الإعدادات المستوردة.";
 "The application needs to restart to apply the language change." = "يحتاج التطبيق إلى إعادة التشغيل لتطبيق تغيير اللغة.";
 "Theme" = "السمة";
@@ -225,8 +227,8 @@
 "Trigger" = "المُشغّل";
 "Trip checklist" = "قائمة السفر";
 "Trip list" = "قائمة السفر";
+"Try a different search or clear the search field." = "جرّب بحثًا آخر أو امسح حقل البحث.";
 "Try again" = "المحاولة مرة أخرى";
-"Try it right now" = "جرّبه الآن";
 "Unassign existing shortcut and continue" = "إلغاء تعيين الاختصار الحالي والمتابعة";
 "Update now" = "التحديث الآن";
 "Updates policy" = "سياسة التحديثات";

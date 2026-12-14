@@ -214,15 +214,15 @@ final class SearchDiscoveryTests: XCTestCase {
     }
 
     func testHintClickAndDragDoNotDismissTheSwitcher() {
-        var click = SearchDiscoveryPolicy.Click()
-        XCTAssertTrue(click.begin(inside: true))
-        XCTAssertTrue(click.end(inside: true))
-        XCTAssertTrue(click.begin(inside: true))
-        XCTAssertTrue(click.end(inside: false))
-        XCTAssertFalse(click.begin(inside: false))
-        XCTAssertFalse(click.end(inside: false))
-        XCTAssertTrue(click.end(inside: true))
-        XCTAssertFalse(click.end(inside: false))
+        var presses = MousePresses()
+        let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left)!
+        let up = CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: .zero, mouseButton: .left)!
+        XCTAssertEqual(presses.route(down) { _, _ in nil }, .forward)
+        XCTAssertEqual(presses.route(up) { _, _ in nil }, .forward)
+        XCTAssertEqual(presses.route(down) { _, _ in nil }, .forward)
+        XCTAssertEqual(presses.route(up) { _, _ in .outside }, .forward)
+        XCTAssertEqual(presses.route(down) { _, _ in .outside }, .consume)
+        XCTAssertEqual(presses.route(up) { _, _ in nil }, .consume)
     }
 
     func testPanelFitsCustomShortcutAndNarrowScreenInBothThemes() throws {

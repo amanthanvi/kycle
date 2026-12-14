@@ -1,42 +1,81 @@
 import Foundation
 
-final class Search {
-    static func normalizedQuery(_ query: String) -> String {
-        normalized(query).text
+/// Swift strings compare canonically. Two equal strings can have different UTF-16 offsets
+/// and different scalar case boundaries, so a cached layout or match needs the exact spelling.
+struct ExactText: Hashable {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
     }
 
-    private static func normalized(_ text: String) -> SearchTestable.Normalized {
-        SwitcherSession.current?.searchNormalizations.normalized(text) ?? SearchTestable.normalize(text)
+    static func == (lhs: ExactText, rhs: ExactText) -> Bool {
+        lhs.text.utf8.elementsEqual(rhs.text.utf8)
     }
 
-    static func matches(_ window: Window, query: String) -> Bool {
-        let normalized = normalizedQuery(query)
-        if normalized.isEmpty { return true }
-        ensureCache(for: window, normalizedQuery: normalized, originalQuery: query)
-        return window.swBestSimilarity > 0
-    }
-
-    static func relevance(for window: Window, query: String) -> Double {
-        let normalized = normalizedQuery(query)
-        if normalized.isEmpty { return 0 }
-        ensureCache(for: window, normalizedQuery: normalized, originalQuery: query)
-        return window.swBestSimilarity
-    }
-
-    private static func ensureCache(for window: Window, normalizedQuery: String, originalQuery: String) {
-        let cacheKey = normalizedQuery + "|3|" + originalQuery
-        if window.lastSearchQuery == cacheKey { return }
-        let appName = window.application.localizedName ?? ""
-        let title = window.title
-        let query = normalized(originalQuery)
-        let appResult = SearchTestable.tierMatch(query: originalQuery, normalizedQuery: query, text: appName, normalizedText: normalized(appName))
-        let titleResult = SearchTestable.tierMatch(query: originalQuery, normalizedQuery: query, text: title, normalizedText: normalized(title))
-        window.swAppMatchSpan = appResult?.span
-        window.swTitleMatchSpan = titleResult?.span
-        let appScore = Double(appResult?.score ?? 0)
-        let titleScore = Double(titleResult?.score ?? 0)
-        window.swBestSimilarity = max(appScore * 1.02, titleScore)
-        window.lastSearchQuery = cacheKey
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(text)
     }
 }
 
+/// One search per switcher session. Windows often share an app name, and selection, layout and
+/// drawing all ask about the same title. Cache misses as well as hits until the next edit.
+final class Search {
+    enum Selection { case preserve, reset }
+
+    struct Result {
+        let app: MatchResult?
+        let title: MatchResult?
+
+        var relevance: Double {
+            max(Double(app?.score ?? 0) * 1.02, Double(title?.score ?? 0))
+        }
+    }
+
+    private struct Entry {
+        let text: SearchText
+        let revision: Int
+        let match: MatchResult?
+    }
+
+    private var entries = [ExactText: Entry]()
+    private let capacity: Int
+    private var revision = 0
+    private var matcher: SearchMatcher?
+    private(set) var query = ""
+    var entryCount: Int { entries.count }
+    var isActive: Bool { matcher != nil }
+
+    init(capacity: Int = 4096) {
+        self.capacity = capacity
+    }
+
+    /// Apply the decision at edit time. A second shortcut can clear the query and
+    /// cycle again before the first frame, so a delayed reset would undo that move.
+    @discardableResult
+    func update(_ query: String) -> Selection {
+        guard ExactText(query) != ExactText(self.query) else { return .preserve }
+        let previous = matcher?.query.chars ?? []
+        self.query = query
+        revision += 1
+        let next = SearchMatcher(query)
+        matcher = next.query.chars.isEmpty ? nil : next
+        return next.query.chars == previous ? .preserve : .reset
+    }
+
+    func result(appName: String?, title: String) -> Result {
+        Result(app: appName.flatMap(match), title: match(title))
+    }
+
+    func match(_ text: String) -> MatchResult? {
+        guard let matcher, !text.isEmpty else { return nil }
+        let key = ExactText(text)
+        let entry = entries[key]
+        if let entry, entry.revision == revision { return entry.match }
+        let prepared = entry?.text ?? SearchText(text)
+        let match = matcher.match(prepared)
+        if entry == nil && entries.count >= capacity { entries.removeAll(keepingCapacity: true) }
+        entries[key] = Entry(text: prepared, revision: revision, match: match)
+        return match
+    }
+}

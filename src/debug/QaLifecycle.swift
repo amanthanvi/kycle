@@ -1,5 +1,6 @@
 #if DEBUG
 import Cocoa
+import Carbon.HIToolbox
 
 /// Lifecycle QA keeps the real app, storage and UI. Permission replies and request effects stay in memory;
 /// the input-failure fixture and the recovery budget live in a disposable, session-scoped namespace.
@@ -48,6 +49,7 @@ enum QaLifecycle {
         let action: String
         var fresh: Bool?
         var completed: Bool?
+        var shortcutUsed: Bool?
         var text: String?
         var key: String?
         var value: String?
@@ -100,6 +102,24 @@ enum QaLifecycle {
         case "state": break
         case "seed": try seed(r)
         case "startup": App.replayFirstLaunchForQa()
+        case "quick-switch":
+            guard OnboardingPopover.isInProgress else { throw QaError("Expected onboarding") }
+            App.showUi(0)
+            App.hideUi()
+        case "escape-onboarding", "return-onboarding":
+            guard let window = NSApp.keyWindow, OnboardingPopover.ownsForQa(window) else { throw QaError("Expected a key onboarding popover") }
+            if r.action == "escape-onboarding" {
+                try sendKey(kVK_Escape, "\u{1B}")
+            } else {
+                try sendKey(kVK_Return, "\r")
+            }
+        case "find-settings":
+            guard NSApp.keyWindow is SettingsWindow else { throw QaError("Expected a key Settings window") }
+            try sendKey(kVK_ANSI_F, "f", modifiers: .command)
+        case "type-settings":
+            guard let settings = NSApp.keyWindow as? SettingsWindow, let editor = settings.firstResponder as? NSTextView,
+                  editor.delegate is NSSearchField else { throw QaError("Expected the Settings search field to be editing") }
+            editor.insertText(r.text ?? "", replacementRange: editor.selectedRange())
         case "permissions":
             permissionLock.lock()
             if let value = r.accessibility { permissionValues[0] = value }
@@ -132,13 +152,22 @@ enum QaLifecycle {
         for key in ["appearanceStyle", "shortcutStyle"] { Preferences.set(key, "0", false) }
         UserDefaults.standard.set(r.fresh ?? true, forKey: "isFreshInstall")
         Preferences.set("settingsWindowShownOnFirstLaunch", r.completed == false ? "false" : "true", false)
-        Preferences.remove("onboardingShortcutUsed", false)
+        if r.shortcutUsed == true { Preferences.set("onboardingShortcutUsed", "true", false) }
+        else { Preferences.remove("onboardingShortcutUsed", false) }
         actions.removeAll(keepingCapacity: true)
         guard UserDefaults.standard.synchronize() else { throw QaError("Could not persist QA fixture") }
     }
 
     static func closeSurfaces() {
         for window in NSApp.windows where window is SettingsWindow { window.close() }
+    }
+
+    private static func sendKey(_ key: Int, _ text: String, modifiers: NSEvent.ModifierFlags = []) throws {
+        guard let window = NSApp.keyWindow,
+              let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text,
+                isARepeat: false, keyCode: UInt16(key)) else { throw QaError("Expected a key window") }
+        NSApp.sendEvent(event)
     }
 
     private static func click(_ text: String) throws {

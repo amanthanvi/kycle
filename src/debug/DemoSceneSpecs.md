@@ -1,10 +1,10 @@
-# DemoScene — Specs
+# Demo scene
 
 ## Summary
 
 `DemoScene.swift` is the window set of `--benchmark suite --bench-scene=demo --bench-hold`: a fictional
-working day for the press kit's screenshots and recordings (`scripts/press/`). `DemoSceneArt.swift` draws its
-app icons and window pictures in code; `BenchmarkFixture` puts it into the model exactly as it does the
+working day for press screenshots and recordings in `scripts/press/`. `DemoSceneArt.swift` draws its
+app icons and window pictures in code. `BenchmarkFixture` puts it into the model exactly as it does the
 generated set, so it exists only in Debug builds and only in a run started with that flag.
 `QaSwitcherDrive.swift` lets a script move the selection, search and scroll Settings over the command-line
 port while it is on screen.
@@ -22,16 +22,16 @@ port while it is on screen.
 - Four titles share the word "launch" and no app name holds it, so typing it narrows 12 tiles to 4, and
   every prefix of it narrows the list or keeps it.
 
-## Scenarios
+## Test scenarios
 
-| Scenario | Spec |
+| Test | Expected result |
 |---|---|
-| Window count | between 9 and 14 windows |
-| Apps in range, all used | every window points at an existing app; every app has a window |
-| Own icon per app | no two apps share an icon |
-| Every picture once | each kind of picture is used by exactly one window |
-| Titles distinct | no two titles are equal |
-| Proportions vary | at least one portrait and one window at least 1.6 times as wide as tall |
-| Search narrows | "launch" matches exactly the four launch windows, by title, under the switcher's own matcher |
-| Search narrows key by key | each prefix of "launch" matches no more windows than the one before it |
-| Plan mirrors the scene | `DemoScene.plan` holds the scene's app names, titles and sizes in order |
+| `testWindowCount` | Between 9 and 14 windows. |
+| `testAppsInRangeAllUsed` | Every window points at an existing app and every app has a window. |
+| `testOwnIconPerApp` | No two apps share an icon. |
+| `testEveryPictureOnce` | Each kind of picture is used by exactly one window. |
+| `testTitlesDistinct` | No two titles are equal. |
+| `testProportionsVary` | At least one portrait and one window at least 1.6 times as wide as tall. |
+| `testSearchNarrows` | Searching titles and app names for "launch" returns exactly the four launch windows. |
+| `testSearchNarrowsKeyByKey` | Each prefix of "launch" matches no more windows than the one before it. |
+| `testPlanMirrorsTheScene` | `DemoScene.plan` holds the scene's app names, titles and sizes in order. |

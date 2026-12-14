@@ -203,6 +203,13 @@ argument domain, which the run's pinned settings occupy and reads come from firs
 selected window as they do in use, with the focus refused before it reaches the OS
 (`FocusIntents.refuseNextForQa`), so no window is focused; the windows are synthetic in any case.
 
+`walkTilesWithUnusedImages` reports the most tiles holding an image after losing their
+window or retaining a thumbnail in a style that hides it. `walkHitsThroughSearchField`
+counts steps where a pointer at the center of the search field would reach a tile or
+window control behind it. `walkMissedVisibleTiles` counts failed hit tests at the center
+of each tile's visible portion. `walkInvalidTileBindings` counts hidden or incorrectly
+linked window tiles and unused slots that remain visible, accessible or focusable.
+It reports the largest count at any step. All four should be zero.
 `walkOutOfViewWhileSearching` reports the most tiles displayed out of view at a step with a query typed.
 `walkHeldTitles` counts the displayed tiles holding their title back just before each step that leaves
 (`return-leave`, `click-leave`, `escape-leave`), resets (`escape-reset`, `open-reset-s0`, `open-reset-s1`) or changes
@@ -215,7 +222,7 @@ work, which the timings measure.
 `walkPanelNotKeySteps` lists the steps (lines of `steps.tsv`) during which the panel was up with a session open but
 not the key window. `walkPanelKeyTakenBy` names what took the key: a window of the app by its class, or another app
 while this one was active; the panel does not activate the app, so a listed step without an entry most likely lost
-the key to another app. `Windows.voiceOverWindow` moves the accessibility focus to a newly selected tile only while
+the key to another app. `TilesView.scheduleAccessibilityFocus` moves accessibility focus to a tile only while
 the panel is key, so in any build a step like that can leave the focus on the previous tile. `walk` marks a
 differing step that either build took like that (`panelNotKey`, counted in `differingWhilePanelNotKey`); it still
 counts in `differingSteps`.
@@ -239,8 +246,8 @@ search hint off: it appears on a one-second timer, so whether it is up at a give
 the run. Not covered: real trackpad or mouse events through the WindowServer (the wheel events are handed to the
 scroll view directly), a click delivered through the WindowServer (the walk calls what the click calls), a focus
 the OS carries out, and real windows. The first search types the scenario's query, which in `appIcons-large` matches
-only windows that fit in view, so it holds nothing back there; App Icons with titles held back is walked, scrolled,
-wheeled, hovered and changed under in the searches for `e`.
+only windows that fit in view. App Icons keeps hidden labels pending until selected or hovered.
+The searches for `e` exercise both hidden and offscreen labels.
 
 ## Photographing the switcher
 
@@ -254,3 +261,42 @@ for Graphite) for the accent, and `--qa-increase-contrast` draws the selection a
 `--bench-scene=demo` swaps the generated set for twelve fictional windows made to be looked at, with icons and
 window contents drawn in code; `scripts/press/` uses it for the screenshots and recordings in the README and
 on the website.
+
+## Trying changes in a held fixture
+
+A held synthetic run has a separate app identifier. The build overrides
+`KYCLE_DEBUG_BUNDLE_IDENTIFIER` on Kycle alone so Swift package resource bundles keep
+their own identifiers. This matters when opening Settings, which loads ShortcutRecorder.
+
+With the switcher open in that fixture, send these commands through its QA port.
+
+- `--qa-title=<text>` retitles the selected window through the observed-title path.
+- `--qa-badge=42` changes the badge on every window of the selected app. Use
+  `--qa-badge=-` to clear it.
+- `--qa-windowless=Music` adds a synthetic app with no open window.
+- `--qa-remove=<index>` removes a synthetic window. To test cycling during a
+  delayed repaint, select the third window, send `--qa-defer-repaints=2000`,
+  `--qa-remove=0` and `--qa-step=leading`. The fourth window of the original
+  list should be selected both before and after the repaint.
+- `--qa-hover=<index>` hovers a displayed window. In Thumbnails, defer repaint
+  and remove it. Its controls and hover ring should disappear at once. In
+  `--qa-state`, both `windowControlsWid` and `hoveredIndex` should be absent.
+- `--qa-ax-press=<index>` presses the tile's accessibility button. Use the index
+  from `--qa-state`. A held synthetic panel dismisses without asking macOS to
+  switch apps. A filtered tile, windowless app or hidden panel must reject the press.
+
+To check a shortcut change during search, set `--bench-display-delay=500` on a held
+demo fixture. Send `--show=1`, wait for the panel and send `--qa-search` followed by
+`--qa-type=launch`. Send `--show=0` twice within 500 ms. The second press advances
+the selection from index 1 to 2. Verify in `--qa-state` that it stays at 2 when the
+panel reappears.
+
+For a first-launch check, use `--qa-lifecycle-session=<UUID> --qa-permissions=granted`
+with `--benchmark suite --bench-hold --bench-scene=demo`. Omit `--qa-pristine-prefs`
+so the disposable lifecycle suite records completion. The real shortcut appears in
+the lesson. This combination skips global shortcut registration. The lifecycle actions
+`quick-switch`, `return-onboarding` and `escape-onboarding` exercise dismissal.
+`find-settings` sends Command-F to the key Settings window and `type-settings` inserts
+the request's `text` through its search field editor. The keyboard events stay in Kycle.
+After quitting the fixture, run the same executable with
+`--qa-lifecycle-cleanup=<UUID>` to remove that session's preferences and support files.

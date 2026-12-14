@@ -1,27 +1,20 @@
-# WindowOrderResolver — Specs
+# Window order
 
-> **Line coverage:** `WindowOrderResolver.swift` 96% · _refreshed 2026-05-27 by `/coverage-explore`_
+`Windows.sort` snapshots the values for each window once before sorting. When the user is
+searching, `SearchRank` puts higher relevance first, then recent focus. A miss scores zero.
+Comparing these two numbers needs no tab or Space information.
 
-## Summary
+Outside search, `WindowOrderResolver.isOrderedBefore` compares the window and app states
+in each `OrderWindow`. The active shortcut supplies the sort type and which kinds of windows
+belong at the end.
 
-`WindowOrderResolver.isOrderedBefore` decides the order windows appear in the switcher. It's the
-comparator behind `Windows.sort`, extracted as a pure kernel: the caller precomputes each window's
-ordering facts once (`OrderWindow` — a window's `WindowState` + its `ApplicationState` + the
-query-derived search rank) and the kernel compares two of them; the sort-mode knobs (`searchActive`,
-`windowlessAtEnd`, `hiddenAtEnd`, `minimizedAtEnd`, `sortType`) are labeled parameters with defaults,
-hoisted once per sort by the caller and captured by the comparator closure. Besides testability,
-precomputing `OrderWindow`s let the sort drop from O(n log n) `Search` calls to O(n) (facts are
-snapshotted once).
-
-Decision order:
-1. **Search active** → matched windows first; then higher relevance; then `lastFocusOrder`.
-2. **Show-at-the-end buckets** → windows whose type is set to "show at the end" (windowless / hidden /
+1. **Show-at-the-end buckets** → windows whose type is set to "show at the end" (windowless / hidden /
    minimized) sink below the rest.
-3. **Sort type** → `recentlyFocused` (lowest `lastFocusOrder`), `recentlyCreated` (highest
+2. **Sort type** → `recentlyFocused` (lowest `lastFocusOrder`), `recentlyCreated` (highest
    `creationOrder`), `alphabetical` (app name, then title; `localizedStandardCompare`), or `space`
    (all-spaces windows first, then lowest space index, then windows with no space index, then
    alphabetical).
-4. **Tiebreak** → `lastFocusOrder` (for the alphabetical/space paths).
+3. **Tiebreak** → `lastFocusOrder` (for the alphabetical/space paths).
 
 ## Behavior & edge cases
 
@@ -78,3 +71,12 @@ Mirrors `WindowOrderResolverTests.swift` 1:1.
 
 ### G. Tiebreak / symmetry
 - **testEqualWindowsAreNotOrderedBeforeEachOther** — equal facts are not ordered before each other.
+
+### H. One window per app
+
+- **testCurrentAttentionWinsEveryFallback** chooses current attention even over a stable main window.
+- **testStableRepresentativeWinsWhileStillEligible** keeps the displayed window despite a more recent sibling.
+- **testLastConfirmedAttentionWinsBeforeAxMain** uses the last attended window before the main window.
+- **testAxMainIsColdStartFallback** uses the main window before recent focus.
+- **testMruAndCreationBreakFallbackTiesDeterministically** prefers recent focus and then newer creation.
+- **testIneligibleStableRepresentativeDoesNotBlockReplacement** replaces a filtered representative.

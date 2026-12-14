@@ -52,7 +52,8 @@ class TilesPanel: NSPanel {
         caTransaction {
             TilesView.updateItemsAndLayout(preservedScrollOrigin)
             guard SwitcherSession.isActive else { return }
-            setContentSize(TilesView.contentView.frame.size)
+            let size = TilesView.contentView.frame.size
+            if frame.size != size { setContentSize(size) }
             guard SwitcherSession.isActive else { return }
             repositionOrFreeze()
         }
@@ -60,7 +61,6 @@ class TilesPanel: NSPanel {
         TilesView.clearNeedsLayout()
         SearchDiscoveryHint.shared.refreshAfterVisibleWork()
     }
-
 
     private func repositionOrFreeze() {
         let size = frame.size
@@ -74,7 +74,8 @@ class TilesPanel: NSPanel {
             highWaterHeight = size.height
             frozenTopCenter = NSPoint(x: frame.midX, y: frame.maxY)
         } else if let topCenter = frozenTopCenter {
-            setFrameOrigin(NSPoint(x: topCenter.x - size.width * 0.5, y: topCenter.y - size.height))
+            let origin = NSPoint(x: topCenter.x - size.width * 0.5, y: topCenter.y - size.height)
+            if frame.origin != origin { setFrameOrigin(origin) }
         }
     }
 
@@ -230,6 +231,7 @@ extension TilesPanel: NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
+        TilesView.scheduleAccessibilityFocus()
         // we toggle the mainMenu off when showing the main window
         // this avoids command+q from quitting AltTab itself, or command+p from printing
         DispatchQueue.main.async {

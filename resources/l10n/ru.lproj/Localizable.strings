@@ -132,6 +132,8 @@
 "Multiple screens" = "Несколько экранов";
 "Never" = "Никогда";
 "Next" = "Далее";
+"No matching settings" = "Нет подходящих настроек";
+"No matching windows" = "Нет подходящих окон";
 "No Window" = "Без окна";
 "Non-active apps" = "Неактивные приложения";
 "Non-visible Spaces" = "Невидимые пространства";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "Заполните форму";
 "press" = "нажать";
 "Press %@" = "Нажмите %@";
-"Press %@ any time" = "Нажимайте %@ в любой момент";
 "Preview selected window" = "Предпросмотр выбранного окна";
 "Quit %@" = "Завершить %@";
 "Quit AltTab" = "Завершить AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "Сначала недавно активные";
 "Red badge" = "Красная наклейка";
 "Red badge with number %@" = "Красная наклейка с числом %@";
+"Release to switch windows" = "Отпустите клавишу, чтобы сменить окно";
 "Remove" = "Удалить";
 "Report a bug" = "Сообщить об ошибке";
 "Report on current version" = "Сообщить о текущей версии";
@@ -165,6 +167,7 @@
 "Screen Recording" = "Запись экрана";
 "Screen showing Kycle" = "Экран с Kycle";
 "Search" = "Поиск";
+"Search windows or apps" = "Поиск окон или приложений";
 "Select next window" = "Выбрать следующее окно";
 "Select previous window" = "Выбрать предыдущее окно";
 "Select windows on mouse hover" = "Выбирать окна при наведении курсора";
@@ -210,7 +213,6 @@
 "Sync with global value" = "Синхронизировать с общим значением";
 "System" = "Система";
 "System Default" = "По умолчанию";
-"That's it" = "Готово";
 "The application needs to restart to apply the imported settings." = "Чтобы применить импортированные настройки, приложение нужно перезапустить.";
 "The application needs to restart to apply the language change." = "Чтобы применить смену языка, приложение нужно перезапустить.";
 "Theme" = "Тема";
@@ -225,8 +227,8 @@
 "Trigger" = "Триггер";
 "Trip checklist" = "Список в дорогу";
 "Trip list" = "В дорогу";
+"Try a different search or clear the search field." = "Введите другой запрос или очистите поле поиска.";
 "Try again" = "Повторить попытку";
-"Try it right now" = "Попробуйте прямо сейчас";
 "Unassign existing shortcut and continue" = "Снять текущее сочетание и продолжить";
 "Update now" = "Обновить сейчас";
 "Updates policy" = "Политика обновлений";

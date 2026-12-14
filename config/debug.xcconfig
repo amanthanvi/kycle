@@ -4,7 +4,10 @@
 
 // A Debug build is its own app to macOS: its own preferences, command-line port and privacy grants, so
 // running one never touches an installed Kycle's settings.
-PRODUCT_BUNDLE_IDENTIFIER = com.amanthanvi.kycle.dev
+// The benchmark overrides only Kycle's identifier. A command-line PRODUCT_BUNDLE_IDENTIFIER also
+// renames Swift package resource bundles, breaking ShortcutRecorder's asset lookup in Settings.
+KYCLE_DEBUG_BUNDLE_IDENTIFIER = com.amanthanvi.kycle.dev
+PRODUCT_BUNDLE_IDENTIFIER = $(KYCLE_DEBUG_BUNDLE_IDENTIFIER)
 CODE_SIGN_IDENTITY = Local Self-Signed
 // Turns off library validation, which Release keeps: Debug loads Sparkle from Xcode's ad-hoc-signed PackageFrameworks
 // copy (a runpath ahead of the embedded one), and the default Local Self-Signed identity has no Team ID for any copy to match.

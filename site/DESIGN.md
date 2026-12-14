@@ -23,6 +23,8 @@ colors:
   dusk-low: "#6c4dac"
   glass-light: "rgb(230 208 255 / 0.86)"
   glass-dark: "rgb(58 35 110 / 0.8)"
+  search-field: "rgb(20 11 40 / 0.62)"
+  search-prompt: "#e5d9ff"
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
@@ -44,6 +46,21 @@ typography:
     fontWeight: 640
     letterSpacing: "-0.008em"
     fontVariation: "'wdth' 104"
+  hero-lead:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem)"
+    fontWeight: 400
+    lineHeight: 1.5
+  demo-status:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.4
+  demo-input:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.3
   body:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.0625rem"
@@ -180,13 +197,17 @@ up, that visit stays in the system font and nothing moves when it lands (a swap 
 actions below the fold), and the next page draws it from the cache.
 
 ### Hierarchy
-- **Display** (680, 36 to 60px, 1.14, wdth 108): the hero headline with keycaps inline; "Hold ⌥" and
-  "press ⇥" never break from their key, and up to 384px and from 560px "to see" stays together, so no line ends on
-  "to" (between, at most widths, that would cost a third line). The page ends on the same chord at the same size.
+- **Display** (680, 1.14, wdth 108). The two lines of the headline pair the keys with their action.
+  "Hold ⌥" and "press ⇥" stay together. Above 600px, each key carries the symbol in its upper right
+  corner and its name in the lower left. Phones keep the symbols and give the names to screen readers.
+  Desktop type scales up to 60px. Below 900px tall it follows the available height, down to 40px.
+  Phones use 8.25vw within the limits in the stylesheet.
 - **Headline** (660, 28 to 40px, 1.12, wdth 106): section titles, at most 34ch, capped at 12vw (which only
   matters with enlarged text on a phone, where it keeps whole words on a line).
 - **Title** (640, 1.125rem, wdth 104): sub-blocks and table captions.
-- **Lead** (1.125rem, Ink) then **Body** (1.0625rem, Second Ink): a lead is never lighter than what follows.
+- The hero lead scales from 17 to 19px. Section leads use 1.125rem in Ink and body
+  text uses 1.0625rem in Second Ink. The demo uses 15px for hints and 16px for input
+  so focusing the field on a phone keeps the page at the visitor's chosen zoom.
 - **Label** (0.875rem): meta lines, captions.
 - **Figures** (640, 40 to 56px, tabular lining numerals): the benchmark's two ranges, with the × in
   Second Ink. Under each, what it measures with its condition, in Ink at 580; under the first, at label size in
@@ -201,20 +222,14 @@ actions below the fold), and the next page draws it from the cache.
 
 A 72rem column with a fluid gutter (1.25 to 2.5rem), left-aligned. Paragraphs keep to about 80
 characters a line (leads 37rem, body 35rem). Sections are separated by a full-width hairline and padded 3.5
-to 6rem, so short sections have room around them; the styles section follows search without one. The first
-screen at 1440 × 900 holds the headline, the one-sentence lead, the download with its file name and size, and
-the whole plate; the style and accent controls start just below it. The hero's lines are short, and the room
-they leave is given to space around them (more above the headline, between the lead and the buttons, and above
-the demo), so the plate's top is where it was when they were longer: 431px at 1440 × 900, 402 at 1280 × 800,
-441 at 768 × 1024 and 564 at 390 × 844. The download's details sit beside its button in two lines wherever 22rem
-is left for them; where their lines need more than is left, they wrap there rather than dropping below the
-buttons. On desktop screens under 900px tall (what
-most Macs give a browser window) the hero's top padding and the space above the demo shrink and the plate gives
-up height, with the switcher sizing itself from it, down to what twelve Titles rows of at least 24px need (about
-24.6rem with a mouse or trackpad, 25.4rem on touch screens, whose status line is taller): with a mouse or
-trackpad the whole plate shows with 9px to spare at 1512 × 870 and 1470 × 840 and 2 to 4px at 1440 × 800 and
-1280 × 800, and at 1366 × 768 its bottom 30px fall below the fold (on touch screens 8 to 10px at 1440 × 800 and
-1280 × 800, and 42px at 1366 × 768). Each section is a heading with its sentence under it, then the thing itself: a wide capture
+to 6rem, so short sections have room around them; the styles section follows search without one. At 1440 × 900 and 1280 × 800 with default text,
+the first screen includes the headline, the one-sentence lead, the download and its details, the open
+switcher and the controls for style and accent. The details sit beside the download wherever 22rem
+remains for them. On shorter screens the headline and the plate share the available height, down
+to what twelve Titles rows of at least 24px need. At 390 × 844 all four thumbnails fit below the
+two touch actions, the file details and the demo's search field.
+
+Each section is a heading with its sentence under it, then the thing itself: a wide capture
 (search), App Icons and Titles side by side at 7:5 and the same height (styles; equal columns would cut the
 selected App Icons title off), a side note beside the text whose top lines up with the heading (free), steps
 beside a table (install, the two tables' first hairlines level, side by side from 60em, which is 960px at the
@@ -225,17 +240,16 @@ and Source, and the demo's caption carries a link to the shortcuts instead, at i
 601 to 899px the two style captures stack at 34rem, so their edges line up, and the App Icons crop (1.845:1,
 its inset 2.95% of the frame's width) starts in the gap between two columns of icons at every width and text size.
 
-"Build it from source" is a plain link beside the buttons. Phones get their own composition: full-width
-actions with that link under them, the header keeps Install and Source, the demo shows four windows at 12px or larger (two by two in
-Thumbnails, in two columns as wide as their pictures, so the glass hugs them), captions talk about tapping,
-the 404 page offers only the way home (no download on a phone), and the three captures are cropped from the press kit so their
+Phones get full-width actions. The header keeps Install and Source. The demo shows four windows
+at 12px or larger, two by two in Thumbnails. A single search result keeps room for the selected
+title even where its picture is narrower. On a touch screen the 404 page offers only the way home (no download on a phone), and the three captures are cropped from the press kit so their
 text stays readable.
 
 No word splits and nothing scrolls sideways with Chromium's own text size at 16, 24 or 32px (100, 150 and
 200%) from 320 to 1920px wide, with the script on or off: the header and controls wrap, headings are capped at
 12vw and the two big headlines at 15vw, compounds (open-source, double-click, full-screen, made-up), the file
 name and a link that ends a line move to the next line whole, Install's step numbers go above their steps below
-14.5em, and only the file name, where no line can hold it (a phone under about 405px at 200%), breaks, at its hyphen. "Hold ⌥" and "press ⇥" never break; "to see your open windows" may. A header that
+14.5em, and only the file name, where no line can hold it (a phone under about 405px at 200%), breaks, at its hyphen. The second line of the headline can wrap. A header that
 enlarged text wraps gets room above, between and below its rows, and a section reached from a link lands clear
 of it at whatever height it has: with the script, by its measured height; without, by em media queries for
 where the header takes two rows (6.75rem) or three (9.5rem). Where the header would take more than about a third
@@ -298,7 +312,7 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms), and its keys press
   down filled with the spot colour, legend in paper (Highlight in forced colours), so the press is plain to see. Each lit row has its
   own timer, so a row always goes out and a newer press is never cut short; ⌥⇧⇥ lights only ⇧, and letting go
-  of ⌥ lights the Return row only after ⌥⇥ in the same hold with no esc since, as only then does it switch. Side by side, the
+  of ⌥ lights the Return row only after ⌥⇥ without Escape or S. Typing in search leaves the card alone. Side by side, the
   card's two columns share its rows, so the hairlines run straight across the divider. The card also follows its
   own width measured in its own text size, so enlarged text stacks what no longer fits side by side, as a narrower
   screen does: the two columns (where 820px puts them at the default size), then the letter keys one to a row
@@ -316,31 +330,16 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   lights on the left only. On phones only the front window's title shows, because the windows overlap
   too much for the rest to read; wider, a title is hidden while anything covers or cuts part of it: a window
   above, the open switcher, the capsule (where it sits on the desktop, as on narrow plates) or the edge of the
-  desktop. Without JavaScript the switcher is
-  always open and names every window, so the windows behind it show no titles. Every window that can come to the front sits where its whole title
-  shows, from 320px up; on phones that is the four windows the switcher lists there. Windows are drawn
+  desktop. Without JavaScript the switcher is always open, so the windows behind it show no titles.
+  Narrow screens show four windows and defer loading the other eight images. If the screen narrows
+  after a switch, the chosen window stays in front. When it falls outside the shorter list, reopening
+  selects the first available window. Windows are drawn
   at 0.0174 of the plate's width per point (never under 0.17px), 0.03 on phones (never under 0.135px).
-  The desktop stays hidden (not only transparent, so nothing in it can take focus) until its pictures
-  have decoded, so it never shows empty frames, and until then the status line says "Loading the demo…". A
-  style, an accent or the ⌥⇥ chord chosen before then shows the switcher at once over the bare dusk (names
-  and icons are there; thumbnails fill in as their pictures arrive), and once it closes the windows are drawn
-  as they are, a window still without its picture as its title bar on a blank body. Before the script has
-  run, the plate is the same bare dusk, with the status line's band and the controls' room (and on touch
-  screens the hero's place for sending the page to a Mac, see Buttons) already kept, so nothing moves when it
-  takes over. If it hasn't taken over 1.5s after the page has arrived (4s after the first paint where :has()
-  is missing), because it was blocked, failed or is very slow, the still picture the page shows without
-  JavaScript fades in with that page's caption. The still keeps the controls' room under the plate, so nothing
-  under the demo moves whether the script comes late or is blocked: beside the caption the room stays empty, and
-  where the two stack the caption moves up into it and the room is left under the caption. The page without
-  JavaScript (whose stylesheet holds up its first paint, so it is never anything else) keeps no room: its
-  caption sits right under the picture. The caption's two texts ("The windows are made up." and "A still
-  picture of made-up windows.", short enough that the link fits beside either on one line from 390px) share one place as wide and tall as the longer, and its link to the
-  shortcuts sits outside them, so the caption keeps one shape and the link keeps keyboard focus through both
-  hand-overs. A script that arrives after that takes the
-  still over where it stands: the switcher stays open, the controls appear, and the intro is skipped for that
-  visit. An ordinary load, throttled or not, never shows the still. The script waits for the stylesheet as the
-  first paint does, so it has usually run before anything is drawn; if a frame is painted first, it is the bare
-  dusk with every room kept, so nothing moves and nothing changes colour.
+- The switcher is open on arrival. It stays open until the visitor switches windows or closes it.
+  The list and the selection are in the HTML. Each picture fills in as it arrives.
+  While the script loads, the still retains the space for the controls. The caption describes a still
+  picture until the controls work. With scripting turned off, the picture uses the space of the status
+  line and the controls disappear. Download works in all three states.
 - The open switcher always sits inside the stage under the status line with at least 8px to spare, at every
   width from 320 to 2560px and in every style: thumbnails are sized by the height left as well as the width,
   Titles rows give up padding before the panel grows (under 900px tall, the icon gives up size first, so each
@@ -348,17 +347,24 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   phone lists, two by two, with thumbnails sized by the narrower of the height and width budgets, so they
   fit with text at 200% too. Browsers without container queries get the same from 641 to 819px.
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
-  from `src/debug/DemoSceneArt.swift`. No animation anywhere: the panel appears 100ms after ⌥⇥, the
-  ring jumps, and letting go brings the chosen window to the front.
-- It answers the real chord only while the demo is on screen (the middle of the capsule, where its keycaps sit,
-  in view below the header, or 40% of the plate) and focus is on the page or the hero, never plain Tab, never on
-  a touch screen, and stops after the first plain Tab. The same test decides whether the capsule shows the chord's keycaps, so
-  they show exactly where the chord works; without them it says only "Try it", in the same place and size. Every chord starts from the window behind the front one, even when
-  the panel is already open. ⇧ on its own steps back, and ⇥ does nothing while ⇧ is held, as in the app; Arrows move the selection, Return switches, esc closes
-  and returns focus to the capsule (or the control that opened the switcher), scrolled clear of the sticky
-  header. The capsule is the button that takes focus; a click anywhere on the closed desktop opens the
-  switcher too. Click and tap act on release, so a swipe scrolls. Focus stays outside the list during
-  the chord, so the selected window's title is read out from a polite live region as it changes.
+  from `src/debug/DemoSceneArt.swift`. The ring jumps to the selection. A switch moves the chosen
+  window to the front of the desktop and to the start of the list.
+- The demo only answers ⌥⇥ while its status line or at least 40% of the desktop is in view and
+  focus is on the page or the hero. Touch screens, an active search and the first plain Tab leave
+  this chord to the browser. Plain Tab always moves focus. A new chord starts on the window behind
+  the front one. When closed, the panel appears after 100ms. Releasing Option sooner still switches.
+  Shift on its own steps back. Arrows move the selection, Return switches and Escape cancels.
+  During the chord a polite live region reads the selected title without moving focus.
+- The search field matches part of a title or app name in the visible demo windows, ignoring case.
+  It keeps their recent order. The Mac app also ranks fuzzy matches. The page handles the query
+  locally and sends nothing. Matching letters in titles are underlined. The result count and selection
+  follow the query, including when a resize changes the set of windows. An empty list has no
+  selection. A short message gives the visitor another way to search.
+- S while holding the chord or with the list focused moves focus to search. Releasing Option
+  leaves the field open. Up and Down select results. Left and Right edit the query. Return switches
+  when a result is selected. Clear restores the windows and keeps focus in the field. Escape returns
+  to the full list, then a second Escape closes it. A click or tap on a window switches on release,
+  so swiping scrolls.
 - In App Icons the selected window's title has its own lane under its row of icons, as in the app, on a
   chip (white at 92%, deep violet in dark) that keeps it at 4.5:1 or more over whatever is behind it. In
   Thumbnails, where a phone under 390px (or larger text) cuts the selected title short, the same chip shows it
@@ -373,43 +379,14 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   the capsule, clear of the title chip (where :has() is known). In forced colours the chosen accent is
   marked by its border, so focus adds an outline set apart from it, and on touch screens the labelled accent
   buttons keep their 44px.
-- The line across the top of the plate (at least 60px high; 72px on touch screens, 58px on phones; it grows
-  with enlarged text, and the stage moves down with it) reports a switch the visitor made ("…is in front.") on the left, and is empty at rest before one (the window
-  in front shows itself, so the line would only label the picture; the empty band reads as the menu bar it stands for),
-  and, while the switcher is closed, a capsule at its right end invites a try: the ⌥ and ⇥ keycaps and
-  "Try it", or "Tap to open the switcher" on touch screens. It keeps the keycaps' room when they go (8.9em at
-  least, "Try it" centred), so it never changes size or place. Up there it never covers a window and is on
-  the first screen wherever the plate's top is; the status text keeps clear of it. On phones (plates up
-  to 600px wide) the capsule is centred under the line instead, with as much air above it, to the line's
-  words, as below it, to the windows (15 and 16px), on bare dusk above the four windows a phone can switch to
-  (no window starts above 16% of the stage there). It is dark and translucent (white text at 7:1 or more over what is behind it): 40px high with
-  15px text and 10px from the plate's top and right edges, or 48px with 16px text and 12px on touch screens,
-  so its focus ring is always whole. It goes while the switcher is open, when the line says how to use it
-  from where focus is ("Click a window to switch to it." until the window list has focus, then "Click a
-  window, or use the arrow keys. ↩ switches, esc closes."; on touch screens "Tap a window to switch to it."
-  unless a keyboard put focus in the list; opened by the ⌥⇥ chord, on any screen, "Press ⇥ to move along,
-  and let go of ⌥ to switch."), and comes back
-  600ms after a switch, so the window that came forward is seen first (at once if it has keyboard focus).
-  If the plate is already in view when the demo is ready, it stays back until after the intro, so it never
-  shows for a second and vanishes; a capsule already showing (on phones, where the demo is scrolled to)
-  stays through the lead-in and goes only when the intro opens the switcher. It comes back at once if the
-  visitor stops the intro or scrolls the plate away before it starts. Keys that move the selection, the chord's
-  steps included, keep the selected window in view, clear of the header, and so does a rotation or other change of width
-  while the capsule or the list has keyboard focus (the selection first moves to a window still shown). Opening from
-  the capsule (a tap, a click, ↩ or Space) where the panel would open partly out of view scrolls by the least that
-  shows the whole panel (its top under the header where it is taller than the room). The intro never scrolls the page, and closing from the list returns focus to the style or accent checked now.
-  Style and accent controls sit under the plate; the panel follows the page's light or dark scheme.
-- The one authored motion: once the desktop is ready and the plate is half in view (95% on plates up to
-  600px wide), motion allowed, after 1.2s the headline's keys press themselves: the panel at 100ms, ⇥ steps
-  at 0.8s and 1.5s, and letting go at 2.4s brings the chosen window to the front. Meanwhile the line
-  describes rather than instructs ("⌥ is held. Each ⇥ selects the next window; letting go switches to
-  it."; on touch screens "On a Mac you hold ⌥, and each ⇥ selects the next window."). Before and after it, the
-  line is empty. It plays once, and not at all if the visitor has already used
-  the demo; any key, press or focus in the demo from the visitor stops it for good, as does a click
-  anywhere in the 1.2s before it. Visibility is checked again as it starts, and if less than half the
-  plate stays in view it stops where it is, without switching. With reduced motion or without JavaScript the switcher is shown open and
-  still (turning reduced motion on while the closed capsule has keyboard focus opens it with focus on the
-  list, and scrolls the selected window into view if the capsule sat at the foot of the screen); without JavaScript the caption calls it a picture.
+- The status line and search field share the top of the desktop. The line gives a pointer, touch
+  or keyboard instruction, then a count while filtering. After a switch the line names the front
+  window and the field gives way to the button that opens the switcher again. On phones the button
+  sits beneath the line. Its keycaps appear only when the demo answers the chord.
+- Opening from the button focuses the list. The page scrolls just enough to keep the panel clear
+  of the header. Keyboard navigation keeps the selection visible. Closing from the list returns
+  focus to the button that opened it or the current choice in the style or accent controls.
+  Changing style or accent shows the result immediately in the page's light or dark scheme.
 
 ### Captures
 - Real screenshots of Kycle 1.0.0 sit on Panel Stock in a hairline frame, light or dark to match the page.

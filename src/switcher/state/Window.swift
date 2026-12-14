@@ -68,15 +68,19 @@ class Window {
     var admissionEvidence: WindowAdmissionEvidence
     var semanticSurface: SemanticSurface?
     var application: Application
+    /// TileView.destination owns the binding. Captures arrive in batches, and a
+    /// window can move to another index between a capture and its delivery.
+    weak var tile: TileView?
     var rowIndex: Int?
     var debugId: String!
-    var lastSearchQuery: String?
     /// AX answered this window's last title read, or its discovery, with an empty title
     /// (`AxTitleNotificationPolicy.pushCoversTitle`).
     var axTitleIsEmpty = false
-    var swAppMatchSpan: Range<Int>?
-    var swTitleMatchSpan: Range<Int>?
-    var swBestSimilarity = 0.0
+
+    var searchResult: Search.Result? {
+        guard let search = SwitcherSession.current?.search, search.isActive else { return nil }
+        return search.result(appName: application.localizedName, title: self.title)
+    }
 
     /// Forwards every `TrackedWindow` field by name — `window.title` resolves to the backing record,
     /// `window.isFullscreen = true` writes through. Replaces a stack of one-per-field computed
@@ -156,7 +160,6 @@ class Window {
         self.isFullscreen = isFullscreen ?? false
         self.isMinimized = isMinimized ?? false
         self.isFullscreenMirrored = false
-        lastSearchQuery = nil
     }
 
     /// DERIVED "phantom" verdict, computed at read time and never latched — so a window whose Space
@@ -249,12 +252,11 @@ class Window {
         thumbnail = screenshot
         capturedArea = area
         if !SwitcherSession.isActive || !shouldShowTheUser { return }
-        if let shownArea = thumbnailArea,
-           let view = (TilesView.recycledViews.first { $0.window_?.cgWindowId == cgWindowId }) {
-            if !view.thumbnail.isHidden {
-                let thumbnailSize = TileView.thumbnailSize(shownArea.size, false)
-                let newSize = thumbnailSize.width != view.thumbnail.frame.width || thumbnailSize.height != view.thumbnail.frame.height
-                view.thumbnail.updateContents(screenshot, thumbnailSize)
+        if let shownArea = thumbnailArea, let tile {
+            if !tile.thumbnail.isHidden {
+                let thumbnailSize = TileView.thumbnailLayout().fit(shownArea.size)
+                let newSize = thumbnailSize != tile.thumbnail.frame.size
+                tile.thumbnail.updateContents(screenshot, thumbnailSize)
                 // if the thumbnail size has changed, we need to refresh the open UI
                 if newSize {
                     App.refreshOpenUiAfterExternalEvent([])

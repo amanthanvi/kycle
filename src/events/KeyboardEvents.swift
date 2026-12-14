@@ -196,6 +196,9 @@ class KeyboardEvents {
     }
 
     private static func registerHotKeyIfNeeded(_ controlId: String, _ shortcut: Shortcut) {
+        #if DEBUG
+        if QaLifecycle.enabled && BenchmarkRunner.config != nil { return }
+        #endif
         guard !StartupRecovery.isRecovering else { return }
         if shortcut.keyCode != .none {
             guard let id = KeyboardEventsTestable.globalShortcutsIds[controlId] else { return }

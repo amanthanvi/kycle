@@ -58,5 +58,6 @@ Mirrors `KeyboardEventsTests.swift` 1:1.
 - **testOnReleaseDoNothing** — `doNothingOnRelease` style: releasing the modifier doesn't focus.
 - **testOnReleaseToggleSearchModeDoesNotFocus** — search-on-release: releasing enters search, doesn't focus the window.
 - **testTransitionFromOneShortcutToAnother** — switching slots mid-stream is handled.
+- **testConfiguredIndexedShortcutChangesScopeWithoutReleasingOption** keeps the session open and applies the second shortcut on release.
 - **testEscapeFiresCancelShortcutWhileSwitcherActiveWithOptionHeld** — Escape → cancel while active.
 - **testEscapeDoesNothingWhenSwitcherIsClosed** — Escape is a no-op when the switcher is closed.

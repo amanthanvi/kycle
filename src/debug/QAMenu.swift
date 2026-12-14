@@ -117,8 +117,7 @@ final class QAMenu: NSPanel {
     private func surfaceMenu() -> NSPopUpButton {
         pullDown("Show", [
             ("First launch", [
-                ("Onboarding: press the shortcut", { OnboardingPopover.showForQa(completion: false) }),
-                ("Onboarding: That's it", { OnboardingPopover.showForQa(completion: true) }),
+                ("Onboarding", { OnboardingPopover.showForQa() }),
             ]),
             ("Switcher tips", [
                 ("Search tip on the next Alt-Tab", { SearchDiscoveryHint.shared.showForQA() }),

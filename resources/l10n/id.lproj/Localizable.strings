@@ -132,6 +132,8 @@
 "Multiple screens" = "Beberapa layar";
 "Never" = "Tidak Pernah";
 "Next" = "Berikutnya";
+"No matching settings" = "Tidak ada pengaturan yang cocok";
+"No matching windows" = "Tidak ada jendela yang cocok";
 "No Window" = "Tanpa Jendela";
 "Non-active apps" = "Aplikasi tidak aktif";
 "Non-visible Spaces" = "Ruang tidak terlihat";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "Isi formulir";
 "press" = "tekan";
 "Press %@" = "Tekan %@";
-"Press %@ any time" = "Tekan %@ kapan saja";
 "Preview selected window" = "Pratinjau jendela terpilih";
 "Quit %@" = "Keluar dari %@";
 "Quit AltTab" = "Keluar dari AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "Terbaru Difokuskan Dulu";
 "Red badge" = "Lencana merah";
 "Red badge with number %@" = "Lencana merah dengan angka %@";
+"Release to switch windows" = "Lepaskan tombol untuk beralih jendela";
 "Remove" = "Hapus";
 "Report a bug" = "Laporkan bug";
 "Report on current version" = "Laporkan pada versi saat ini";
@@ -165,6 +167,7 @@
 "Screen Recording" = "Perekaman Layar";
 "Screen showing Kycle" = "Layar yang menampilkan Kycle";
 "Search" = "Cari";
+"Search windows or apps" = "Cari jendela atau app";
 "Select next window" = "Pilih jendela berikutnya";
 "Select previous window" = "Pilih jendela sebelumnya";
 "Select windows on mouse hover" = "Pilih jendela saat kursor diarahkan";
@@ -210,7 +213,6 @@
 "Sync with global value" = "Sinkronkan dengan nilai global";
 "System" = "Sistem";
 "System Default" = "Bawaan Sistem";
-"That's it" = "Selesai";
 "The application needs to restart to apply the imported settings." = "Aplikasi perlu dimulai ulang untuk menerapkan pengaturan yang diimpor.";
 "The application needs to restart to apply the language change." = "Aplikasi perlu dimulai ulang untuk menerapkan perubahan bahasa.";
 "Theme" = "Tema";
@@ -225,8 +227,8 @@
 "Trigger" = "Pemicu";
 "Trip checklist" = "Daftar perjalanan";
 "Trip list" = "Bawaan";
+"Try a different search or clear the search field." = "Coba pencarian lain atau kosongkan kolom pencarian.";
 "Try again" = "Coba lagi";
-"Try it right now" = "Coba sekarang";
 "Unassign existing shortcut and continue" = "Hapus penetapan pintasan yang ada dan lanjutkan";
 "Update now" = "Perbarui sekarang";
 "Updates policy" = "Kebijakan pembaruan";

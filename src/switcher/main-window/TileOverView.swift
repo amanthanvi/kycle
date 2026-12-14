@@ -28,23 +28,16 @@ class TileOverView: FlippedView {
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
-        for button in windowControlButtons {
-            guard !button.isHidden else { continue }
-            let buttonPoint = button.convert(point, from: self)
-            if button.bounds.contains(buttonPoint) {
-                return button.hitTest(button.convert(point, from: self))
-            }
-        }
-        return nil
+        findButton(convert(point, from: superview))
     }
 
     // MARK: - Mouse hover management
 
-    func updateHover() {
+    func updateHover(at screenPoint: NSPoint) {
         guard let scrollView, !scrollView.isCurrentlyScrolling, !TilesView.hasMarkedText(), !ContextMenuEvents.isMenuOpen else { return }
-        let location = convert(TilesPanel.shared.mouseLocationOutsideOfEventStream, from: nil)
+        let location = convert(TilesPanel.shared.convertPoint(fromScreen: screenPoint), from: nil)
         updateButtonHover(location)
-        let newTarget = SearchDiscoveryHint.shared.containsMouseLocation ? nil : findTarget(location)
+        let newTarget = SearchDiscoveryHint.shared.contains(screenPoint) ? nil : findTarget(location)
         if let target = newTarget ?? previousTarget {
             let statusFrame = target.convert(target.statusIcons.frame, to: superview)
             if statusFrame.contains(location) {
@@ -52,6 +45,10 @@ class TileOverView: FlippedView {
             }
         }
         guard newTarget !== previousTarget else { return }
+        moveHover(to: newTarget)
+    }
+
+    func moveHover(to newTarget: TileView?) {
         caTransaction {
             if let newTarget {
                 hideWindowControls()
@@ -66,27 +63,12 @@ class TileOverView: FlippedView {
 
     /// Find the TrafficLightButton at the given point (in TileOverView's coordinate space)
     func findButton(_ location: NSPoint) -> TrafficLightButton? {
-        guard isShowingWindowControls else { return nil }
-        for button in windowControlButtons where !button.isHidden {
-            let buttonPoint = button.convert(location, from: self)
-            if button.bounds.contains(buttonPoint) {
-                return button
-            }
-        }
-        return nil
+        guard isShowingWindowControls, scrollView?.documentVisibleRect.contains(location) == true else { return nil }
+        return windowControlButtons.first { !$0.isHidden && $0.frame.contains(location) }
     }
 
     private func updateButtonHover(_ location: NSPoint) {
-        var newHoveredButton: TrafficLightButton?
-        if isShowingWindowControls {
-            for button in windowControlButtons where !button.isHidden {
-                let buttonPoint = button.convert(location, from: self)
-                if button.bounds.contains(buttonPoint) {
-                    newHoveredButton = button
-                    break
-                }
-            }
-        }
+        let newHoveredButton = findButton(location)
         guard newHoveredButton !== previousHoveredButton else { return }
         if let old = previousHoveredButton {
             old.isMouseOver = false
@@ -100,23 +82,27 @@ class TileOverView: FlippedView {
     }
 
     func findTarget(_ location: NSPoint) -> TileView? {
-        guard let documentView = superview else { return nil }
-        for case let view as TileView in documentView.subviews {
-            let frame = view.frame
-            let expandedFrame = CGRect(x: frame.minX - (App.shared.userInterfaceLayoutDirection == .leftToRight ? 0 : 1), y: frame.minY, width: frame.width + 1, height: frame.height + 1)
-            if expandedFrame.contains(location) {
-                return view
-            }
+        let rows = TilesView.rows
+        let gap = Appearance.interCellPadding
+        guard let scrollView, let first = rows.first?.first else { return nil }
+        let viewport = TileViewport(scrollView.documentVisibleRect)
+        guard let row = viewport.hitRow(at: location, firstTile: first.frame, spacing: gap),
+              rows.indices.contains(row) else { return nil }
+        let extendsLeft = App.shared.userInterfaceLayoutDirection == .rightToLeft
+        return rows[row].first { tile in
+            guard tile.destination != nil else { return false }
+            let frame = tile.frame
+            let x = extendsLeft ? frame.minX - gap : frame.minX
+            return location.x >= x && location.x < x + frame.width + gap
         }
-        return nil
     }
 
-    func resetHoveredWindow() {
+    func resetHoveredWindow(redraw: Bool = true) {
         previousTarget = nil
         SwitcherSession.current?.hoveredTarget = nil
-        if let oldIndex = SwitcherSession.current?.hoveredIndex {
+        if SwitcherSession.current?.hoveredIndex != nil {
             SwitcherSession.current?.hoveredIndex = nil
-            TilesView.highlight(oldIndex)
+            if redraw { TilesView.updateHighlights() }
         }
         hideWindowControls()
     }
@@ -126,9 +112,9 @@ class TileOverView: FlippedView {
     func showWindowControls(for view: TileView) {
         guard Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .thumbnails else { hideWindowControls(); return }
         let shouldShow = !Preferences.hideColoredCircles && !Appearance.hideThumbnails
-        guard shouldShow, let window = view.window_ else { hideWindowControls(); return }
+        guard shouldShow, let window = view.destination else { hideWindowControls(); return }
         isShowingWindowControls = true
-        for button in windowControlButtons { button.window_ = window }
+        for button in windowControlButtons { button.destination = window }
         let thumbnailOrigin = NSPoint(
             x: view.frame.origin.x + view.thumbnail.frame.origin.x,
             y: view.frame.origin.y + view.thumbnail.frame.origin.y
@@ -163,6 +149,7 @@ class TileOverView: FlippedView {
         }
         for button in windowControlButtons {
             button.isHidden = true
+            button.destination = nil
         }
     }
 }

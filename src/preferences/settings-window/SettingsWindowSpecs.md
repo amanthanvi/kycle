@@ -6,7 +6,44 @@ The sidebar is at least 175 points wide. It expands when necessary to show the c
 
 ## Search
 
-A search keeps the selected section when it still matches, and otherwise selects the first section that matches. While a query is active, when the search selects a section, when the reader picks one in the filtered sidebar (a click, the row already selected included, or the arrow keys there), or when a link elsewhere in Settings opens one (`navigateToSection`), Settings scrolls to its heading and then to its first match: the highlighted item a reader reaches first (`SettingsSectionSearchContentSpecs.md`). A link to a section the search has filtered out clears the search first, so the section it opens is one the reader can see and the sidebar lists, and Settings scrolls to its heading; selecting it under the query would leave it hidden, with no sidebar row, and keeping it hidden would make the link do nothing. A link that also changes what the section shows, like Appearance's override note, which selects a shortcut and its Appearance pane in Controls, makes that change before it opens the section, so the first match is found in what the link shows. If that match is in view after the scroll to the heading, nothing more moves; otherwise it is scrolled fully into view by the least distance. A row the search had to show counts like any other: a query that matches an action behind Controls' "More actions" opens the disclosure, and that row is the first match when nothing above it matches. A click on the row already selected changes no selection, so the sidebar sends no notice of one; it is taken from the click itself, when it is released, by where it is released (the sidebar's action, `sidebarClicked`), so that after scrolling the first match away by hand the reader can click the row to bring it back. It counts when it is released on the selected row as it is drawn: the row's one column, which the selection highlight fills, and which leaves a 10-point margin at each end of the row. A press on the selected row released below the rows, beside the sidebar, or in either margin is no click on it; one on another row released on the selected row's column is. A click that selects another row, which AppKit does from its margins too, scrolls there through the selection change, then, when it was released on the column, once more to the same place. With no query, such a click does nothing, as on main. A Cmd-click on the selected row keeps it selected: the sidebar has no row selected only when the search leaves it none. To VoiceOver the rows offer no press, only selection, which sends no click: choosing the row already selected with it does not bring the first match back. Return and Space do nothing in the sidebar. A section that becomes the selected one because the reader scrolled to it by hand, or because Tab moved the focus into it, is not scrolled to its first match (`selectSection` with `scroll: false`): that selection follows what the reader is already looking at, the scroll position or the focused control, and a scroll to the match would take the view away from it. A shown control matched without a highlight of its own (a plain button, a text view) is a first match like any other, and so is a control that stands for text it does not show: the Filtering, Appearance and Ordering tabs of a shortcut light up for text in their panes, built or not, and count as a match for it. When no shown view matches, the section stays at its heading.
+Command-F focuses the sidebar search field and selects the query. The active shortcut recorder keeps
+the keystroke. A sheet or another key window handles its own shortcuts.
+
+Search keeps the selected section when it still matches and otherwise selects the first matching
+section. With no matches, the sidebar has no selection and the content pane explains how to change
+or clear the search. VoiceOver receives the title once when results disappear. The message stays
+centered on resize and leaves focus in the search field. Correcting a typo or clearing the field
+restores the last selected section if it matches.
+
+### Bringing a match into view
+
+A search, a sidebar selection with the mouse or arrow keys, or a link within Settings scrolls to the
+section heading. With an active query, Settings then brings the first match in reading order fully
+into view by the least distance needed. A match already in view needs no scroll. When no visible view
+matches, the section stays at its heading. See `SettingsSectionSearchContentSpecs.md`.
+
+- A search for an action behind "More actions" in Controls opens the disclosure. If nothing above that
+  row matches, it becomes the first match.
+- A button or text view without its own highlight counts. The Filtering, Appearance and Ordering tabs
+  of a shortcut also count when text in their panes matches, even before the panes are built.
+- A link to a hidden section clears the search and opens the section at its heading. A link that
+  changes a section first makes that change. For example, the Appearance override note selects the
+  shortcut and its Appearance pane before looking for the first match in Controls.
+- When scrolling or Tab changes the selected section, the sidebar follows the current position or
+  focused control. It leaves that position alone.
+
+### Clicking the selected row
+
+During a search, clicking the selected row again brings back the first match after scrolling away.
+AppKit sends no selection change for that click, so `sidebarClicked` checks where the mouse was
+released. The single column fills the selection highlight and leaves a 10-point margin on either side.
+A release on the selected column counts even if the press started on another row. A release in a
+margin, beside the sidebar or below the rows does not count.
+
+AppKit can select a different row from its margins. The selection change scrolls there, and releasing
+over the column scrolls to the same place again. A Command-click on the selected row keeps it selected.
+With no query, clicking the selected row does nothing. Return and Space do nothing in the sidebar.
+VoiceOver offers selection only, so choosing an already selected row sends no click.
 
 ## Keyboard
 

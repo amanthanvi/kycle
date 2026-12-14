@@ -1,478 +1,212 @@
 import Cocoa
-import Carbon.HIToolbox
 import ShortcutRecorder
 
-/// The end of the first-run flow, off the menubar icon, in two beats. First it hands over the
-/// shortcut and waits for it to be used, lighting each key as the user presses it. It steps aside
-/// while the switcher is up, then comes back as "That's it": the shortcut restated and one button
-/// into Settings.
-///
-/// Neither beat can be dismissed: the only way past the first is the shortcut, the only way past the
-/// second is the button. Each beat activates AltTab and makes the popover key, since a popover washes
-/// out whenever it isn't. For the second beat, that takes focus back from the window the switcher
-/// just focused; the user leaves it with a click on the button anyway.
-enum OnboardingPopover {
+/// A first switch finishes the lesson. Only an explicit request for a style opens Settings.
+final class OnboardingPopover: AnchoredPopover, NSPopoverDelegate {
+    private static var current: OnboardingPopover?
+    static var isInProgress: Bool { current != nil }
+    private lazy var flow = OnboardingFlow { [weak self] in self?.finish($0) }
+    private var keyMonitor: Any?
+    private var isPreview = false
+
     #if DEBUG
     static func closeForQa() {
-        close()
-        isInProgress = false
+        guard let current else { return }
+        current.flow.cancel()
+        current.releasePopover()
+        current.close()
     }
-    static func ownsForQa(_ window: NSWindow) -> Bool { popover?.contentViewController?.view.window === window }
 
-    /// Either beat on demand: `show` skips the first one once the shortcut has been used.
-    static func showForQa(completion: Bool) {
-        guard Menubar.isInitialized else { return }
-        close()
-        if completion {
-            stage = .done
-            presentCompletion()
-        } else {
-            presentFirstBeat()
-        }
+    static func ownsForQa(_ window: NSWindow) -> Bool {
+        current?.contentViewController?.view.window === window
+    }
+
+    static func showForQa() {
+        closeForQa()
+        _ = show(preview: true)
     }
     #endif
-    private static var popover: AnchoredPopover?
-    private static var stage = Stage.waitingForShortcut
-    /// From a successful `show` until the user leaves through the button into Settings. Other first-run
-    /// surfaces, like the search tip, stay out of the way meanwhile.
-    private(set) static var isInProgress = false
-    private static var keyMonitors = [Any]()
-    private static var pendingDone: DispatchWorkItem?
-    private static weak var holdKey: KeycapView?
-    private static weak var nextKey: KeycapView?
-    private static weak var tick: SuccessTickView?
 
-    /// Returns false before the menubar exists, so the caller can fall back. A hidden or unplaced icon is not a
-    /// reason to: the popover then shows under the menu bar (`StatusItemAnchor`).
-    static func show() -> Bool {
-        guard Menubar.isInitialized else {
-            Logger.debug { "no menubar yet" }
-            return false
-        }
-        close()
-        isInProgress = true
-        if UserDefaults.standard.bool(forKey: "onboardingShortcutUsed") {
-            stage = .done
-            presentCompletion()
-        } else {
-            presentFirstBeat()
-        }
+    static func show(preview: Bool = false) -> Bool {
+        guard Menubar.isInitialized, let hold = Preferences.shortcut("holdShortcut"),
+              let press = Preferences.shortcut("nextWindowShortcut") else { return false }
+        guard current == nil else { return true }
+        let popover = OnboardingPopover()
+        current = popover
+        popover.isPreview = preview
+        popover.behavior = .transient
+        popover.delegate = popover
+        let keys = ShortcutKeys(hold, press)
+        popover.present(popover.content(keys), from: Menubar.statusItem, canPresent: { [weak popover] in
+            popover?.flow.canPresent == true
+        }, onShown: { [weak popover] in
+            popover?.monitor(keys)
+        })
         return true
     }
 
-    private static func presentFirstBeat() {
-        popover = makePopover()
-        stage = .waitingForShortcut
-        present(makeTryItView())
-        startKeyFeedback()
+    static func switcherWasSummoned(_ discovery: SearchDiscoveryPolicy.Opportunity) {
+        current?.flow.switcherWasSummoned(discovery)
     }
 
-    /// Called at every summon and every cycling keystroke, where the checks are the whole cost on
-    /// every launch that never saw the popover. The switcher showing up is the proof the shortcut
-    /// landed. Either beat steps aside so a late presentation cannot cover the switcher. Closing
-    /// can be a round trip to the window server, so it waits for the frame the user is waiting for.
-    static func switcherWasSummoned() {
-        if stage == .switcherOpen { pendingDone?.cancel(); return }
-        guard let popover else { return }
-        stage = .switcherOpen
-        stopKeyFeedback()
-        popover.cancelPresentation()
-        DispatchQueue.main.async {
-            guard Self.popover === popover, stage == .switcherOpen else { return }
-            popover.close()
-        }
+    static func switcherDidShowOrDismiss() {
+        current?.flow.switcherDidShowOrDismiss()
     }
 
-    /// Called from the end of every dismissal. The second beat waits a second after the switcher is
-    /// gone, so the window it focused settles before the popover takes focus back. Summoning the
-    /// switcher again within that second restarts the wait.
-    static func switcherWasDismissed() {
-        guard let popover, stage == .switcherOpen else { return }
-        pendingDone?.cancel()
-        let item = DispatchWorkItem {
-            guard Self.popover === popover, stage == .switcherOpen else { return }
-            stage = .done
-            presentCompletion()
-        }
-        pendingDone = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: item)
+    func popoverDidClose(_ notification: Notification) {
+        flow.dismiss(.done)
     }
 
-    private static func presentCompletion() {
-        popover?.close()
-        popover = makePopover()
-        Preferences.set("onboardingShortcutUsed", "true", false)
-        present(makeDoneView()) { celebrate() }
+    /// A rejected fallback has no window to send didClose. Leave first launch unfinished.
+    override func showUnanchored() -> Bool {
+        let shown = super.showUnanchored()
+        if !shown { releasePopover() }
+        return shown
     }
 
-    private static func makePopover() -> AnchoredPopover {
-        let popover = AnchoredPopover()
-        popover.behavior = .applicationDefined
-        popover.delegate = UndismissablePopover.shared
-        return popover
-    }
-
-    private static func present(_ content: NSView, onShown: (() -> Void)? = nil) {
-        guard let popover else { return }
-        popover.present(content, from: Menubar.statusItem, onShown: onShown)
-    }
-
-    /// The check mark springs in and throws confetti, past the popover's edges.
-    private static func celebrate() {
-        guard let tick, let window = tick.window, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-        tick.pop()
-        ConfettiBurst.fire(around: window.convertToScreen(tick.convert(tick.bounds, to: nil)), above: window)
-    }
-
-    fileprivate static func chooseStyle() {
-        close()
-        Preferences.markSettingsWindowShownOnFirstLaunch()
-        isInProgress = false
+    private func finish(_ exit: OnboardingFlow.Exit) {
+        guard Self.current === self else { return }
+        releasePopover()
+        if isShown || isWaitingForAnchor { close() }
+        if !isPreview { Preferences.markSettingsWindowShownOnFirstLaunch() }
+        guard exit == .appearance else { return }
         App.showAndCenterSettingsWindow()
         SettingsWindow.shared?.navigateToSection("appearance")
+    }
+
+    private func releasePopover() {
+        guard Self.current === self else { return }
+        Self.current = nil
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
         AltTabRunningNotice.obstacleCleared()
     }
 
-    private static func close() {
-        pendingDone?.cancel()
-        pendingDone = nil
-        stopKeyFeedback()
-        popover?.close()
-        popover = nil
-    }
-
-    /// Global monitors see presses while another app is frontmost, local ones while AltTab is.
-    /// Both only run during the first beat.
-    private static func startKeyFeedback() {
-        let events: NSEvent.EventTypeMask = [.flagsChanged, .keyDown, .keyUp]
-        keyMonitors = [
-            NSEvent.addGlobalMonitorForEvents(matching: events) { refreshKeys($0) },
-            NSEvent.addLocalMonitorForEvents(matching: events) { refreshKeys($0); return $0 },
-        ].compactMap { $0 }
-    }
-
-    private static func stopKeyFeedback() {
-        keyMonitors.forEach { NSEvent.removeMonitor($0) }
-        keyMonitors = []
-    }
-
-    private static func refreshKeys(_ event: NSEvent) {
-        let holdFlags = Preferences.holdShortcut[safe: 0].flatMap { $0 }?.modifierFlags ?? .option
-        holdKey?.isPressed = !holdFlags.isEmpty && event.modifierFlags.intersection(.deviceIndependentFlagsMask).isSuperset(of: holdFlags)
-        guard event.type != .flagsChanged else { return }
-        let nextKeyCode = Preferences.nextWindowShortcut[safe: 0].flatMap { $0 }?.carbonKeyCode ?? UInt32(kVK_Tab)
-        guard UInt32(event.keyCode) == nextKeyCode else { return }
-        nextKey?.isPressed = event.type == .keyDown
-    }
-
-    /// First beat: the shortcut as two keycaps, and nothing to click.
-    private static func makeTryItView() -> NSView {
-        let title = OnboardingLayout.title(NSLocalizedString("Kycle is ready", comment: "Onboarding popover"))
-        let hold = KeycapWithCaption(NSLocalizedString("hold", comment: "Onboarding popover, above the key to keep down"), OnboardingLayout.holdGlyphs)
-        let plus = OnboardingLayout.plusSign()
-        let press = KeycapWithCaption(NSLocalizedString("press", comment: "Onboarding popover, above the key to press"), OnboardingLayout.nextGlyphs)
-        holdKey = hold.key
-        nextKey = press.key
-        let keys = NSStackView(views: [hold, plus, press])
-        keys.translatesAutoresizingMaskIntoConstraints = false
-        keys.alignment = .bottom
-        keys.spacing = 10
-        plus.centerYAnchor.constraint(equalTo: hold.key.centerYAnchor).isActive = true
-        let stack = NSStackView(views: [title, keys, OnboardingLayout.tryItNow()])
-        stack.spacing = 16
-        return OnboardingLayout.root(stack)
-    }
-
-    /// Second beat: confirms the keypress landed and leads into Settings.
-    private static func makeDoneView() -> NSView {
-        let title = OnboardingLayout.title(NSLocalizedString("That's it", comment: "Onboarding popover, once the shortcut was used"))
-        let reminder = pressAnyTime()
-        let button = AccentButton(NSLocalizedString("Choose a style", comment: "Onboarding popover; opens Settings on Appearance")) {
-            chooseStyle()
+    private func monitor(_ keys: ShortcutKeys) {
+        guard flow.canPresent else { return }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown, .keyUp]) { [weak self] event in
+            if self?.flow.canPresent == true { keys.refresh(event) }
+            return event
         }
-        let tick = SuccessTickView()
-        Self.tick = tick
-        let stack = NSStackView(views: [tick, title, reminder, button])
-        stack.spacing = 8
-        stack.setCustomSpacing(14, after: tick)
-        stack.setCustomSpacing(14, after: title)
-        stack.setCustomSpacing(22, after: reminder)
-        // wider when the sentence needs it (French, Russian), rather than cutting it off
-        return OnboardingLayout.root(stack, width: max(290, reminder.fittingSize.width + 2 * OnboardingLayout.horizontalInset))
     }
 
-    /// "Press [⌥ Option] + [⇥ Tab] any time", the user's own keys as small keycaps between the two
-    /// halves of the sentence.
-    private static func pressAnyTime() -> NSView {
-        let template = NSLocalizedString("Press %@ any time", comment: "Onboarding popover, once the shortcut was used; %@ is the keyboard shortcut")
-        let halves = template.components(separatedBy: "%@")
-        let keys = [OnboardingLayout.holdGlyphs, OnboardingLayout.nextGlyphs].map {
-            KeycapView($0, name: OnboardingLayout.keyName($0), scale: .small)
-        }
-        let words = [halves.first, halves.count > 1 ? halves.last : nil].map { half -> NSTextField? in
-            guard let half = half?.trimmingCharacters(in: .whitespaces), !half.isEmpty else { return nil }
-            let label = NSTextField(labelWithString: half)
-            label.font = .systemFont(ofSize: 15)
-            label.textColor = .secondaryLabelColor
-            return label
-        }
-        let plus = NSTextField(labelWithString: "+")
-        plus.font = .systemFont(ofSize: 13)
-        plus.textColor = .tertiaryLabelColor
-        let row = NSStackView(views: [words[0], keys[0], plus, keys[1], words[1]].compactMap { $0 })
-        row.translatesAutoresizingMaskIntoConstraints = false
-        row.alignment = .centerY
-        row.spacing = 6
-        row.setAccessibilityElement(true)
-        row.setAccessibilityRole(.staticText)
-        row.setAccessibilityLabel(String(format: template, OnboardingLayout.holdGlyphs + OnboardingLayout.nextGlyphs))
-        return row
-    }
-}
-
-/// Esc and clicks elsewhere ask the delegate first; `close()` doesn't.
-private class UndismissablePopover: NSObject, NSPopoverDelegate {
-    static let shared = UndismissablePopover()
-
-    func popoverShouldClose(_ popover: NSPopover) -> Bool { false }
-}
-
-private enum Stage {
-    case waitingForShortcut
-    case switcherOpen
-    case done
-}
-
-private enum OnboardingLayout {
-    static let horizontalInset = CGFloat(24)
-
-    static func title(_ text: String) -> NSTextField {
-        let title = NSTextField(labelWithString: text)
-        title.translatesAutoresizingMaskIntoConstraints = false
+    private func content(_ keys: ShortcutKeys) -> NSView {
+        let title = NSTextField(labelWithString: NSLocalizedString("Kycle is ready", comment: "Onboarding popover"))
         title.font = .systemFont(ofSize: 17, weight: .semibold)
-        return title
-    }
-
-    /// `width` nil hugs the content.
-    static func root(_ stack: NSStackView, width: CGFloat? = nil) -> NSView {
-        stack.translatesAutoresizingMaskIntoConstraints = false
+        let stack = NSStackView(views: [title, keys])
         stack.orientation = .vertical
         stack.alignment = .centerX
-        let root = NSView()
-        root.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
-            stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -20),
-            stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: horizontalInset),
-            stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -horizontalInset),
-        ])
-        width.map { root.widthAnchor.constraint(equalToConstant: $0).isActive = true }
-        return root
+        stack.spacing = 16
+        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
+        if Preferences.effectiveShortcutStyle(0) == .focusOnRelease {
+            let release = NSTextField(labelWithString: NSLocalizedString("Release to switch windows", comment: "Onboarding popover, release the held key"))
+            release.font = .systemFont(ofSize: 13)
+            stack.addArrangedSubview(release)
+            stack.setCustomSpacing(8, after: keys)
+        }
+        stack.addArrangedSubview(buttons())
+        // A center-aligned stack's fitting width can be just its widest child, even with edgeInsets.
+        for view in stack.arrangedSubviews {
+            stack.widthAnchor.constraint(greaterThanOrEqualTo: view.widthAnchor, constant: 40).isActive = true
+        }
+        stack.widthAnchor.constraint(greaterThanOrEqualToConstant: 236).isActive = true
+        return stack
     }
 
-    static func plusSign() -> NSTextField {
-        let plus = NSTextField(labelWithString: "+")
-        plus.translatesAutoresizingMaskIntoConstraints = false
-        plus.font = .systemFont(ofSize: 15)
-        plus.textColor = .tertiaryLabelColor
-        return plus
-    }
-
-    static func tryItNow() -> NSView {
-        let dot = DotView(color: .systemGreen, diameter: 7)
-        let label = NSTextField(labelWithString: NSLocalizedString("Try it right now", comment: "Onboarding popover"))
-        label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = .systemFont(ofSize: 13, weight: .medium)
-        let row = NSStackView(views: [dot, label])
-        row.translatesAutoresizingMaskIntoConstraints = false
-        row.alignment = .centerY
-        row.spacing = 6
+    private func buttons() -> NSView {
+        let style = NSButton(title: NSLocalizedString("Choose a style", comment: "Onboarding popover, opens Appearance in Settings"), target: nil, action: nil)
+        style.onAction = { [weak self] _ in self?.flow.dismiss(.appearance) }
+        let done = NSButton(title: NSLocalizedString("Done", comment: ""), target: nil, action: nil)
+        done.keyEquivalent = "\r"
+        done.onAction = { [weak self] _ in self?.flow.dismiss(.done) }
+        let row = NSStackView()
+        row.setViews([style, done], in: .center)
+        row.spacing = 8
         return row
     }
-
-    /// The user's own glyphs: an unfinished first launch can resume after the shortcut was customized.
-    static var holdGlyphs: String { Preferences.holdShortcut[safe: 0].flatMap { $0 }?.description ?? "⌥" }
-    static var nextGlyphs: String { Preferences.nextWindowShortcut[safe: 0].flatMap { $0 }?.description ?? "⇥" }
-
-    /// A lone modifier or Tab spelled out, since ⌥ alone means nothing to many new users. English and
-    /// lowercase in every language: Apple prints control, option and command that way on the
-    /// keyboards of every country. Most non-US keyboards show only a symbol for tab and shift; they
-    /// are spelled out anyway, for the same reason as ⌥.
-    static func keyName(_ glyphs: String) -> String? {
-        ["⌘": "command", "⌥": "option", "⌃": "control", "⇧": "shift", "⇥": "tab"][glyphs]
-    }
 }
 
-/// Always blue: AppKit only draws a default button blue in the key window, and the popover stops
-/// being key as soon as the user clicks elsewhere. Return still triggers it while the popover is key.
-/// It accepts the first click, which would otherwise only activate AltTab.
-private class AccentButton: NSButton {
-    private static let padding = NSSize(width: 16, height: 6)
-    override var wantsUpdateLayer: Bool { true }
+private final class ShortcutKeys: NSGridView {
+    private let hold: KeycapView
+    private let press: KeycapView
 
-    convenience init(_ title: String, _ onClick: @escaping () -> Void) {
-        self.init(title: title, target: nil, action: nil)
-        onAction = { _ in onClick() }
-        translatesAutoresizingMaskIntoConstraints = false
-        isBordered = false
-        keyEquivalent = "\r"
-        wantsLayer = true
-        layer!.cornerRadius = 7
-        attributedTitle = NSAttributedString(string: title, attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .medium),
-            .foregroundColor: NSColor.white,
-        ])
+    init(_ holdShortcut: Shortcut, _ pressShortcut: Shortcut) {
+        hold = KeycapView(holdShortcut)
+        press = KeycapView(pressShortcut)
+        super.init(frame: .zero)
+        let plus = NSTextField(labelWithString: "+")
+        plus.font = .systemFont(ofSize: 15)
+        plus.textColor = .secondaryLabelColor
+        xPlacement = .center
+        yPlacement = .center
+        rowSpacing = 4
+        columnSpacing = 12
+        let holdLabel = caption(NSLocalizedString("hold", comment: "Onboarding popover, above the key to keep down"))
+        let pressLabel = caption(NSLocalizedString("press", comment: "Onboarding popover, above the key to press"))
+        addRow(with: [holdLabel, NSGridCell.emptyContentView, pressLabel])
+        addRow(with: [hold, plus, press])
+        let instruction = NSLocalizedString("Keep holding %@ then press %@", comment: "Window switcher shortcut, hold key followed by press key")
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel(String(format: instruction, hold.spokenName, press.spokenName))
+        setAccessibilityChildren([])
     }
 
-    override var intrinsicContentSize: NSSize {
-        let title = attributedTitle.size()
-        return NSSize(width: ceil(title.width) + 2 * Self.padding.width, height: ceil(title.height) + 2 * Self.padding.height)
+    required init?(coder: NSCoder) {
+        fatalError("Class only supports programmatic initialization")
     }
 
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func updateLayer() {
-        layer!.backgroundColor = (isHighlighted ? NSColor.controlAccentColor.shadow(withLevel: 0.2)! : NSColor.controlAccentColor).cgColor
-    }
-}
-
-/// "hold" above a keycap.
-private class KeycapWithCaption: NSStackView {
-    private(set) var key: KeycapView!
-
-    convenience init(_ caption: String, _ glyphs: String) {
+    private func caption(_ caption: String) -> NSView {
         let label = NSTextField(labelWithString: caption)
-        label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = .systemFont(ofSize: 11)
+        label.font = .systemFont(ofSize: 12)
         label.textColor = .secondaryLabelColor
-        let key = KeycapView(glyphs, name: OnboardingLayout.keyName(glyphs), scale: .large)
-        self.init(views: [label, key])
-        self.key = key
-        translatesAutoresizingMaskIntoConstraints = false
-        orientation = .vertical
-        alignment = .centerX
-        spacing = 5
+        return label
+    }
+
+    func refresh(_ event: NSEvent) {
+        hold.refresh(event)
+        press.refresh(event)
     }
 }
 
-/// A key with its symbol on top and its name along the bottom, both centered. Drawn like the search
-/// hint's keycap: a face with a thin outline, lifted by a thicker bottom edge. Pressed, the face
-/// sinks onto that edge and lights up in the accent color.
-private class KeycapView: NSView {
-    struct Scale {
-        let minSize: NSSize
-        let glyphFont: NSFont
-        let nameFont: NSFont
-        let inset: CGFloat
-        let cornerRadius: CGFloat
-        let lift: CGFloat
-        static let large = Scale(minSize: NSSize(width: 64, height: 52), glyphFont: .systemFont(ofSize: 14), nameFont: .systemFont(ofSize: 11),
-            inset: 7, cornerRadius: 7, lift: 2)
-        static let small = Scale(minSize: NSSize(width: 40, height: 38), glyphFont: .systemFont(ofSize: 12), nameFont: .systemFont(ofSize: 10),
-            inset: 4, cornerRadius: 5, lift: 1.5)
+private final class KeycapView: NSView {
+    private let shortcut: Shortcut
+    private var center: NSLayoutConstraint!
+    private var isPressed = false
+
+    /// ShortcutRecorder's readable string still renders Tab as ⇥.
+    var spokenName: String {
+        let modifiers = LiteralModifierFlagsTransformer.shared.transformedValue(NSNumber(value: shortcut.modifierFlags.rawValue)) ?? ""
+        guard shortcut.keyCode != .none else { return modifiers }
+        let key = shortcut.keyCode == .tab ? "Tab" : LiteralKeyCodeTransformer.shared.transformedValue(NSNumber(value: shortcut.carbonKeyCode)) ?? shortcut.description
+        return modifiers.isEmpty ? key : modifiers + " " + key
     }
 
-    private let scale: Scale
-    private let glyph: NSTextField
-    private let name: NSTextField?
-    /// Every label constraint whose constant follows the face as it sinks.
-    private var sinkingConstraints = [(NSLayoutConstraint, CGFloat)]()
-    var isPressed = false {
-        didSet {
-            guard isPressed != oldValue else { return }
-            sinkingConstraints.forEach { $0.0.constant = $0.1 + (isPressed ? scale.lift / 2 : 0) }
-            refreshTextColors()
-            needsDisplay = true
+    init(_ shortcut: Shortcut) {
+        self.shortcut = shortcut
+        let symbol = shortcut.description
+        super.init(frame: .zero)
+        let glyph = NSTextField(labelWithString: symbol)
+        let names = ["⌘": "command", "⌥": "option", "⌃": "control", "⇧": "shift", "⇥": "tab"]
+        let labels = NSStackView(views: [glyph])
+        labels.translatesAutoresizingMaskIntoConstraints = false
+        labels.orientation = .vertical
+        labels.alignment = .centerX
+        labels.spacing = 2
+        glyph.font = .systemFont(ofSize: symbol == "⇥" ? 19 : 17)
+        if let name = names[symbol] {
+            let label = NSTextField(labelWithString: name)
+            label.font = .systemFont(ofSize: 11)
+            labels.addArrangedSubview(label)
         }
-    }
-
-    init(_ glyphs: String, name: String?, scale: Scale) {
-        self.scale = scale
-        glyph = NSTextField(labelWithString: glyphs)
-        glyph.translatesAutoresizingMaskIntoConstraints = false
-        // the system font draws ⇥ visibly smaller than the modifier symbols next to it
-        glyph.font = glyphs == "⇥" ? scale.glyphFont.withSize(scale.glyphFont.pointSize * 1.15) : scale.glyphFont
-        self.name = name.map { NSTextField(labelWithString: $0) }
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        addSubview(glyph)
-        // as narrow as the name allows: without an intrinsic width, a stack view would stretch the key
-        let narrowest = widthAnchor.constraint(equalToConstant: scale.minSize.width)
-        // below the name's resistance to being cut, which is `.defaultHigh` too
-        narrowest.priority = .defaultHigh - 1
+        addSubview(labels)
+        center = labels.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -1)
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(greaterThanOrEqualToConstant: scale.minSize.width),
-            narrowest,
-            heightAnchor.constraint(equalToConstant: scale.minSize.height),
-        ])
-        if let label = self.name { layOutGlyphAndName(label) } else { layOutGlyphAlone() }
-        refreshTextColors()
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("Class only supports programmatic initialization")
-    }
-
-    /// Offsets are from the view's edges; the unpressed face starts 1pt in, and ends `lift` above the bottom.
-    private func layOutGlyphAndName(_ label: NSTextField) {
-        label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = scale.nameFont
-        addSubview(label)
-        let glyphTop = glyph.topAnchor.constraint(equalTo: topAnchor, constant: 1 + scale.inset)
-        let nameBottom = label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -(1 + scale.lift + scale.inset))
-        sinkingConstraints = [(glyphTop, glyphTop.constant), (nameBottom, nameBottom.constant)]
-        NSLayoutConstraint.activate([
-            glyphTop,
-            glyph.centerXAnchor.constraint(equalTo: centerXAnchor),
-            nameBottom,
-            label.centerXAnchor.constraint(equalTo: centerXAnchor),
-            label.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 1 + scale.inset + 2),
-        ])
-    }
-
-    /// Glyphs with no single name (a combination, a letter) sit in the middle, like a letter key's.
-    private func layOutGlyphAlone() {
-        let centerY = glyph.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -scale.lift / 2)
-        sinkingConstraints = [(centerY, centerY.constant)]
-        NSLayoutConstraint.activate([
-            centerY,
-            glyph.centerXAnchor.constraint(equalTo: centerXAnchor),
-            glyph.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 1 + scale.inset),
-        ])
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let r = scale.cornerRadius
-        let edge = NSRect(x: 1, y: 1, width: bounds.width - 2, height: bounds.height - 2 - scale.lift)
-        let face = edge.offsetBy(dx: 0, dy: isPressed ? scale.lift / 2 : scale.lift)
-        NSColor(calibratedWhite: 0, alpha: dark ? 0.5 : 0.28).setFill()
-        NSBezierPath(roundedRect: edge, xRadius: r, yRadius: r).fill()
-        let facePath = NSBezierPath(roundedRect: face, xRadius: r, yRadius: r)
-        (isPressed ? NSColor.controlAccentColor : NSColor(calibratedWhite: dark ? 0.32 : 1, alpha: 1)).setFill()
-        facePath.fill()
-        NSColor(calibratedWhite: dark ? 0.42 : 0.8, alpha: 1).setStroke()
-        facePath.lineWidth = 0.75
-        facePath.stroke()
-    }
-
-    private func refreshTextColors() {
-        glyph.textColor = isPressed ? .white : .labelColor
-        name?.textColor = isPressed ? .white : .secondaryLabelColor
-    }
-}
-
-private class DotView: NSView {
-    private let color: NSColor
-
-    init(color: NSColor, diameter: CGFloat) {
-        self.color = color
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: diameter),
-            heightAnchor.constraint(equalToConstant: diameter),
+            widthAnchor.constraint(greaterThanOrEqualToConstant: 68),
+            heightAnchor.constraint(equalToConstant: 56),
+            labels.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 8),
+            labels.centerXAnchor.constraint(equalTo: centerXAnchor),
+            center,
         ])
     }
 
@@ -480,59 +214,34 @@ private class DotView: NSView {
         fatalError("Class only supports programmatic initialization")
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        color.setFill()
-        NSBezierPath(ovalIn: bounds).fill()
-    }
-}
-
-/// The green circle with the checkmark.
-class SuccessTickView: NSView {
-    private static let diameter = CGFloat(50)
-
-    init() {
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        wantsLayer = true
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: Self.diameter),
-            heightAnchor.constraint(equalToConstant: Self.diameter),
-        ])
-    }
-
-    /// Springs in from small, about its center. The transform applies about the layer's anchor,
-    /// which AppKit keeps at the corner, so the scale is wrapped in a move to the center and back.
-    /// Scale and move are both linear in the scale factor, so the spring interpolates them exactly.
-    func pop() {
-        guard let layer else { return }
-        let center = CGPoint(x: bounds.width * (0.5 - layer.anchorPoint.x), y: bounds.height * (0.5 - layer.anchorPoint.y))
-        let toCenter = CATransform3DMakeTranslation(-center.x, -center.y, 0)
-        let small = CATransform3DConcat(CATransform3DConcat(toCenter, CATransform3DMakeScale(0.4, 0.4, 1)), CATransform3DInvert(toCenter))
-        let spring = CASpringAnimation(keyPath: "transform")
-        spring.fromValue = NSValue(caTransform3D: small)
-        spring.toValue = NSValue(caTransform3D: CATransform3DIdentity)
-        spring.damping = 9
-        spring.stiffness = 180
-        spring.initialVelocity = 6
-        spring.duration = spring.settlingDuration
-        layer.add(spring, forKey: nil)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("Class only supports programmatic initialization")
+    func refresh(_ event: NSEvent) {
+        let matches = event.modifierFlags.isSuperset(of: shortcut.modifierFlags)
+        let down: Bool
+        if shortcut.keyCode == .none {
+            down = matches
+        } else {
+            guard event.type != .flagsChanged, shortcut.carbonKeyCode == UInt32(event.keyCode) else { return }
+            down = matches && event.type == .keyDown
+        }
+        guard down != isPressed else { return }
+        isPressed = down
+        center.constant = down ? 1 : -1
+        needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.systemGreen.setFill()
-        NSBezierPath(ovalIn: bounds).fill()
-        let check = NSBezierPath()
-        check.move(to: NSPoint(x: bounds.width * 0.30, y: bounds.height * 0.52))
-        check.line(to: NSPoint(x: bounds.width * 0.44, y: bounds.height * 0.36))
-        check.line(to: NSPoint(x: bounds.width * 0.72, y: bounds.height * 0.66))
-        check.lineWidth = 4
-        check.lineCapStyle = .round
-        check.lineJoinStyle = .round
-        NSColor.white.setStroke()
-        check.stroke()
+        let edge = NSRect(x: 1, y: 1, width: bounds.width - 2, height: bounds.height - 4)
+        NSColor.separatorColor.setFill()
+        NSBezierPath(roundedRect: edge, xRadius: 8, yRadius: 8).fill()
+        let face = NSBezierPath(roundedRect: edge.offsetBy(dx: 0, dy: isPressed ? 0 : 2), xRadius: 8, yRadius: 8)
+        NSColor.controlBackgroundColor.setFill()
+        face.fill()
+        if isPressed {
+            NSColor.controlAccentColor.withAlphaComponent(0.18).setFill()
+            face.fill()
+        }
+        (isPressed ? NSColor.controlAccentColor : NSColor.separatorColor).setStroke()
+        face.lineWidth = isPressed ? 2 : 1
+        face.stroke()
     }
 }

@@ -1,44 +1,34 @@
 import XCTest
-import CoreGraphics
+import Cocoa
 
-/// Pins drag-and-drop over the switcher as pure, deterministic decisions — no AppKit drag session, timers,
-/// or event tap. Covers the four refinements from issue #5350 (no grab on appear, the movement deadzone,
-/// the inter-tile gap targeting like hover, the always-on auto-select timer with its reset radius), the
-/// drop's validity, and the regression fix: the mouse tap must yield the drop's mouseUp. Future refactors
-/// of the drag pipeline must keep this green.
+/// Synthetic events exercise the same routing as the global tap without posting input to the desktop.
 final class DragAndDropResolverTests: XCTestCase {
 
-    // MARK: - A. Drag-over operation (deadzone, targeting, always-on timer)
+    // MARK: - Drag targeting
 
     func testNoTargetReportsNoDrop() {
-        // off the grid: no tile under the cursor → report no drop and clear hover
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: false, pastDeadzone: true, targetChanged: true, movedBeyondResetRadius: true), .noTarget)
     }
 
     func testTargetInDeadzoneLinksWithoutSelecting() {
-        // a drag already in flight when the switcher appears must NOT grab a window on the first stray pixel
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: false, targetChanged: true, movedBeyondResetRadius: true), .inDeadzone)
     }
 
     func testTargetChangeArmsTimer() {
-        // moving onto a different tile (re)arms the auto-select timer regardless of distance
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: true, movedBeyondResetRadius: false), .track(restartTimer: true))
     }
 
     func testSameTargetWithinRadiusKeepsTimerRunning() {
-        // sub-radius jitter within the same tile lets the running timer fire (does not re-arm)
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: false), .track(restartTimer: false))
     }
 
     func testSameTargetBeyondRadiusRearmsTimer() {
-        // leaving the reset radius within the same tile re-arms the timer
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: true), .track(restartTimer: true))
     }
 
-    // MARK: - B. Auto-select timer reset radius (the 5px rule)
+    // MARK: - Timer reset radius
 
     func testNoAnchorAlwaysRearms() {
-        // no anchor yet (timer not armed) → the first move arms it
         XCTAssertTrue(DragAndDropResolver.movedBeyondResetRadius(from: nil, to: CGPoint(x: 0, y: 0), resetRadius: 5))
     }
 
@@ -47,9 +37,7 @@ final class DragAndDropResolverTests: XCTestCase {
     }
 
     func testAtResetRadiusRearms() {
-        // boundary is inclusive (>=): exactly the radius re-arms
         XCTAssertTrue(DragAndDropResolver.movedBeyondResetRadius(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 5, y: 0), resetRadius: 5))
-        // diagonal: 3-4-5 triangle is exactly the radius
         XCTAssertTrue(DragAndDropResolver.movedBeyondResetRadius(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 3, y: 4), resetRadius: 5))
     }
 
@@ -57,20 +45,104 @@ final class DragAndDropResolverTests: XCTestCase {
         XCTAssertTrue(DragAndDropResolver.movedBeyondResetRadius(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 20, y: 10), resetRadius: 5))
     }
 
-    // MARK: - C. Mouse-up pass-through (the regression fix)
+    // MARK: - Mouse presses
+
+    private func mouse(_ type: CGEventType, _ button: CGMouseButton = .left, at point: CGPoint = .zero, number: Int64 = 0) -> CGEvent {
+        let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: button)!
+        event.setIntegerValueField(.mouseEventNumber, value: number)
+        return event
+    }
 
     func testPassesThroughMouseUpForUnseenDown() {
-        // the fix: a drag's down was never seen (it started in another app before the switcher showed), so
-        // the tap yields the drop's up — AppKit / the source app concludes it instead of the tap swallowing it
-        XCTAssertTrue(DragAndDropResolver.passesThroughMouseUp(mouseDownWasSeen: false))
+        var presses = MousePresses()
+        for event in [mouse(.leftMouseUp), mouse(.rightMouseUp, .right), mouse(.otherMouseUp, .center)] {
+            XCTAssertEqual(presses.route(event) { _, _ in
+                XCTFail("A foreign gesture should skip hit testing")
+                return .background
+            }, .forward)
+        }
     }
 
-    func testSwallowsMouseUpForSeenDown() {
-        // a normal click's down WAS seen, so its up routes normally (select tile / dismiss), not yielded
-        XCTAssertFalse(DragAndDropResolver.passesThroughMouseUp(mouseDownWasSeen: true))
+    func testMenuKeepsReleaseAfterItCloses() {
+        var presses = MousePresses()
+        let down = mouse(.otherMouseDown, .center)
+        let up = mouse(.otherMouseUp, .center)
+        XCTAssertEqual(presses.route(down) { _, _ in nil }, .forward)
+        XCTAssertEqual(presses.route(up) { _, _ in .background }, .forward)
+        XCTAssertEqual(presses.route(down) { _, _ in .background }, .consume)
+        XCTAssertEqual(presses.route(up) { _, _ in nil }, .consume)
+        XCTAssertEqual(presses.route(up) { _, _ in .background }, .forward)
     }
 
-    // MARK: - D. Drop validity
+    func testMenuReleaseCannotFinishAnotherMiddleClick() {
+        var presses = MousePresses()
+        let tile = NSView()
+        let hit: MousePresses.Target = .control(tile, NSObject())
+        XCTAssertEqual(presses.route(mouse(.otherMouseDown, .center, number: 201)) { _, _ in nil }, .forward)
+        XCTAssertEqual(presses.route(mouse(.otherMouseDown, .center, number: 202)) { _, _ in hit }, .consume)
+        XCTAssertEqual(presses.route(mouse(.otherMouseUp, .center, number: 201)) { _, _ in hit }, .forward)
+        XCTAssertEqual(presses.route(mouse(.otherMouseUp, .center, number: 202)) { _, _ in hit }, .click(tile, button: 2))
+    }
+
+    func testOverlappingPressesKeepTheirOwnTargets() {
+        var presses = MousePresses()
+        let a = NSView()
+        let b = NSView()
+        let first: MousePresses.Target = .control(a, NSObject())
+        let second: MousePresses.Target = .control(b, NSObject())
+        XCTAssertEqual(presses.route(mouse(.leftMouseDown, number: 1)) { _, _ in first }, .consume)
+        XCTAssertEqual(presses.route(mouse(.leftMouseDown, number: 2)) { _, _ in second }, .consume)
+        XCTAssertEqual(presses.route(mouse(.leftMouseUp, number: 1)) { _, _ in first }, .click(a, button: 0))
+        XCTAssertEqual(presses.route(mouse(.leftMouseUp, number: 2)) { _, _ in second }, .click(b, button: 0))
+    }
+
+    func testSimultaneousButtonsHaveSeparateOwners() {
+        var presses = MousePresses()
+        let tile = NSView()
+        let window = NSObject()
+        let hit: MousePresses.Target = .control(tile, window)
+        XCTAssertEqual(presses.route(mouse(.otherMouseDown, .center)) { _, _ in hit }, .consume)
+        XCTAssertEqual(presses.route(mouse(.leftMouseDown)) { _, _ in .outside }, .consume)
+        XCTAssertEqual(presses.route(mouse(.rightMouseDown, .right)) { _, _ in nil }, .forward)
+        XCTAssertEqual(presses.route(mouse(.leftMouseUp)) { _, _ in .outside }, .dismiss)
+        XCTAssertEqual(presses.route(mouse(.rightMouseUp, .right)) { _, _ in .outside }, .forward)
+        XCTAssertEqual(presses.route(mouse(.otherMouseUp, .center)) { _, _ in hit }, .click(tile, button: 2))
+    }
+
+    func testDelayedMouseEventsUseTheirRecordedScreenPoints() {
+        var presses = MousePresses()
+        let down = mouse(.otherMouseDown, .center, at: CGPoint(x: -120, y: 80))
+        let up = mouse(.otherMouseUp, .center, at: CGPoint(x: 390, y: 240))
+        let tile = NSView()
+        let first = NSObject()
+        let second = NSObject()
+        var points = [CGPoint]()
+        func hitTest(_ button: Int64, _ point: CGPoint) -> MousePresses.Target? {
+            points.append(point)
+            return .control(tile, point.x < 0 ? first : second)
+        }
+        XCTAssertEqual(presses.route(down, hitTest: hitTest), .consume)
+        XCTAssertEqual(presses.route(up, hitTest: hitTest), .consume)
+        XCTAssertEqual(points, [down.unflippedLocation, up.unflippedLocation])
+    }
+
+    func testPressOnlyMatchesTheSameControlAndWindow() {
+        var presses = MousePresses()
+        let tile = NSView()
+        let window = NSObject()
+        let hit: MousePresses.Target = .control(tile, window)
+        func click(_ release: MousePresses.Target?) -> MousePresses.Action {
+            XCTAssertEqual(presses.route(mouse(.leftMouseDown)) { _, _ in hit }, .consume)
+            return presses.route(mouse(.leftMouseUp)) { _, _ in release }
+        }
+        XCTAssertEqual(click(hit), .click(tile, button: 0))
+        XCTAssertEqual(click(.control(tile, NSObject())), .consume)
+        XCTAssertEqual(click(.control(NSView(), window)), .consume)
+        XCTAssertEqual(click(.outside), .consume)
+        XCTAssertEqual(click(nil), .consume)
+    }
+
+    // MARK: - Drop validity
 
     func testDropNeedsTargetWindowBundleAndUrls() {
         XCTAssertTrue(DragAndDropResolver.canDrop(hasTarget: true, hasWindow: true, hasAppBundleURL: true, urlCount: 1))
@@ -89,34 +161,29 @@ final class DragAndDropResolverTests: XCTestCase {
     }
 
     func testNoUrlsRejectsDrop() {
-        // a non-URL drag (text, image) or an empty pasteboard is rejected
         XCTAssertFalse(DragAndDropResolver.canDrop(hasTarget: true, hasWindow: true, hasAppBundleURL: true, urlCount: 0))
     }
 
-    // MARK: - E. Use-case integration (the discussed scenarios as decision sequences)
+    // MARK: - Drag sequences
 
     func testUseCaseDragPresentWhenSwitcherAppears() {
-        // frame 1: cursor already over a tile when the switcher shows → no grab (deadzone not cleared)
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: false, targetChanged: true, movedBeyondResetRadius: true), .inDeadzone)
-        // frame 2: after a few pixels the deadzone clears → now we select and arm the timer
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: true, movedBeyondResetRadius: true), .track(restartTimer: true))
     }
 
     func testUseCaseDropOnTileConcludes() {
-        // dropping a file on a tile: the down wasn't seen → the tap yields the up, and the valid target drops
-        XCTAssertTrue(DragAndDropResolver.passesThroughMouseUp(mouseDownWasSeen: false))
+        var presses = MousePresses()
+        XCTAssertEqual(presses.route(mouse(.leftMouseUp)) { _, _ in .background }, .forward)
         XCTAssertTrue(DragAndDropResolver.canDrop(hasTarget: true, hasWindow: true, hasAppBundleURL: true, urlCount: 1))
     }
 
     func testUseCaseReleaseOnPaddingEndsDragWithoutOpening() {
-        // releasing on the padding around the tiles (or outside the panel): the up is still yielded so the
-        // drag concludes (no file left stuck on the cursor), but there's no tile target so nothing opens
-        XCTAssertTrue(DragAndDropResolver.passesThroughMouseUp(mouseDownWasSeen: false))
+        var presses = MousePresses()
+        XCTAssertEqual(presses.route(mouse(.leftMouseUp)) { _, _ in .background }, .forward)
         XCTAssertFalse(DragAndDropResolver.canDrop(hasTarget: false, hasWindow: false, hasAppBundleURL: false, urlCount: 1))
     }
 
     func testUseCaseAutoSelectTimerSurvivesJitterButRearmsOnMove() {
-        // dragging always runs the timer (no preference gate, unlike hover); jitter keeps it, a real move re-arms
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: false), .track(restartTimer: false))
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: false, movedBeyondResetRadius: true), .track(restartTimer: true))
     }

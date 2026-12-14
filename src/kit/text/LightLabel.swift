@@ -1,23 +1,10 @@
 import Cocoa
 
-/// A lightweight, read-only label drawn directly via `NSAttributedString.draw(in:)` — bypasses
-/// `NSTextField` / `NSCell` / TextKit2 / SwiftUI rendering paths.
-///
-/// `NSTextField(labelWithString:)` is a Swiss-army knife: editable, selectable, IME-aware,
-/// focusable, find-and-replace-capable, accessibility-integrated, dynamic-type-scaling, etc. For
-/// each of those features it pays a per-redraw cost. With hundreds of labels in a window and a
-/// `_windowChangedKeyState` cascade firing on every focus change, those costs compound into a
-/// perceptible hang.
-///
-/// `LightLabel` skips that machinery: it's an `NSView` whose `draw(_:)` renders the text via
-/// `NSAttributedString.draw(in:)` (which goes through CoreText, not TextKit2). Per-redraw cost
-/// is a fraction of `NSTextField`'s. Functionality is intentionally limited to "show some text":
-/// no editing, no selection, no focus ring, no IME. Accessibility is registered as `.staticText`.
-///
-/// Drop-in compatible with the subset of `NSTextField` properties our row-label sites use:
-/// `stringValue`, `textColor`, `font`, `alignment`, `lineBreakMode`,
-/// `maximumNumberOfLines`. Search-highlight is built in via `applyHighlight` / `clearHighlight`.
+/// Static labels skip NSTextField's editor and focus handling. The label owns its
+/// accessibility text, the attributed string and the inline search highlights.
 final class LightLabel: NSView {
+    private static let highlightLayout = TextKitLayout()
+
     var stringValue: String = "" {
         didSet {
             guard stringValue != oldValue else { return }
@@ -164,10 +151,6 @@ final class LightLabel: NSView {
         } else {
             drawingRect = bounds
         }
-        // Yellow rounded backgrounds for search-match ranges sit *under* the text. We render them
-        // inline (instead of as `CAShapeLayer` overlays the way `NSTextField` does) because we
-        // own the entire draw path here and a single attributed string + glyph-range pass is
-        // cheaper than juggling sublayers.
         if !highlightRanges.isEmpty {
             drawHighlightBackgrounds(attributedString: attr, in: drawingRect)
         }
@@ -175,21 +158,12 @@ final class LightLabel: NSView {
     }
 
     private func drawHighlightBackgrounds(attributedString: NSAttributedString, in rect: NSRect) {
-        let textStorage = NSTextStorage(attributedString: attributedString)
-        let layoutManager = NSLayoutManager()
-        let textContainer = NSTextContainer(size: NSSize(width: rect.width, height: .greatestFiniteMagnitude))
-        textContainer.lineFragmentPadding = 0
-        textContainer.maximumNumberOfLines = maximumNumberOfLines
-        textContainer.lineBreakMode = lineBreakMode
-        layoutManager.addTextContainer(textContainer)
-        textStorage.addLayoutManager(layoutManager)
-        layoutManager.ensureLayout(for: textContainer)
+        let layout = Self.highlightLayout
+        layout.prepare(attributedString, width: rect.width, lines: maximumNumberOfLines, lineBreakMode: lineBreakMode)
         Appearance.searchMatchHighlightColor.setFill()
         let isRTL = userInterfaceLayoutDirection == .rightToLeft
-        for range in highlightRanges where range.location >= 0 && range.upperBound <= attributedString.length {
-            let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-            guard glyphRange.length > 0 else { continue }
-            layoutManager.enumerateEnclosingRects(forGlyphRange: glyphRange, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0), in: textContainer) { glyphRect, _ in
+        for range in highlightRanges {
+            layout.forEachRect(in: range) { glyphRect in
                 var bgRect = glyphRect.offsetBy(dx: rect.minX, dy: rect.minY)
                 bgRect = bgRect.insetBy(dx: -2, dy: -1)
                 // Trim a sliver off the leading edge for visual breathing room between adjacent

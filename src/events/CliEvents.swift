@@ -19,9 +19,8 @@ class CliEvents {
         messagePort = nil
     }
 
-    /// Returning nil is not an error the caller can see: a NULL from a message-port callback arrives as a
-    /// zero-byte reply, so the CLI prints an empty line and exits 0, exactly like a healthy call. Every
-    /// way out therefore says in the log what it could not do.
+    /// A NULL CFMessagePort reply reaches the client as zero bytes. The client treats it
+    /// as a failure. Log the specific reason here before returning nil.
     private static let handleEvent: CFMessagePortCallBack = { (_: CFMessagePort?, _: Int32, _ data: CFData?, _: UnsafeMutableRawPointer?) in
         Logger.debug { "" }
         guard let data, let message = String(data: data as Data, encoding: .utf8) else {
@@ -197,14 +196,8 @@ class CliServer {
             App.showUi(shortcutIndex)
             return noOutput
         }
-        // The counterpart to `--show=`, for automated runs. `--show=` opens the switcher WITHOUT making
-        // AltTab the active app (no modifier is held, nothing activates us), and in that state Esc can
-        // only arrive through the global cghid tap — the local monitor never sees it, because local
-        // monitors only get events aimed at their own app. So a synthetic Esc is not a reliable way for
-        // the harness to close what `--show=` opened, and when it failed the whole suite cascaded: the
-        // switcher stayed up, later tests died in their setup, and it was written up as a product bug
-        // before the maintainer showed a real keyboard never reproduces it. Dismissal the harness drives
-        // itself, so a test that is not ABOUT Esc cannot be derailed by it.
+        // `--show` leaves the previous app active. Kycle's local monitor can miss
+        // synthetic Escape events, so tests can dismiss the panel with `--hide`.
         if rawValue == "--hide" {
             App.hideUi()
             return noOutput
@@ -213,10 +206,8 @@ class CliServer {
     }
 
     #if DEBUG
-    /// Read-only snapshot of everything the switcher would decide, without showing the UI. Exists for the
-    /// automated runs: a live assertion oracle that costs one IPC round-trip instead of
-    /// parsing debug logs or screenshotting tiles. Mutates nothing — `shown` is computed into a local, not
-    /// written to `Window.shouldShowTheUser`, and the list is not sorted.
+    /// Compare the model with the last frame without forcing a repaint. Compute filter
+    /// eligibility locally so inspecting the list cannot change its order or visibility.
     private static func qaState() -> Codable {
         let filters = WindowFilters.snapshot()
         let frontmostPid = Applications.frontmostPid
@@ -304,7 +295,7 @@ class CliServer {
 
     private static func windowControlsWid() -> CGWindowID? {
         guard SwitcherSession.isActive, TilesView.thumbnailOverView.isShowingWindowControls else { return nil }
-        return TilesView.thumbnailOverView.closeButton.window_?.cgWindowId
+        return TilesView.thumbnailOverView.closeButton.destination?.cgWindowId
     }
 
     private static func qaScreens() -> [QaScreen] {
@@ -325,19 +316,19 @@ class CliServer {
     private static func renderedTiles() -> [QaTile] {
         guard SwitcherSession.isActive else { return [] }
         return TilesView.recycledViews.enumerated().compactMap { (i, view) -> QaTile? in
-            guard view.frame != .zero, let window = view.window_ else { return nil }
+            guard view.frame != .zero, let window = view.destination else { return nil }
             let icons = view.statusIcons.icons
             let frame = view.frame
-            let badge = view.dockLabelIcon
+            let badge = view.visibleBadge
             return QaTile(index: i, wid: window.cgWindowId, title: window.title,
                 app: window.application.runningApplication.localizedName,
                 minimizedIcon: icons[StatusIconsView.minimizedIdx].visible,
                 fullscreenIcon: icons[StatusIconsView.fullscreenIdx].visible,
                 appHiddenIcon: icons[StatusIconsView.hiddenIdx].visible,
                 spaceIcon: icons[StatusIconsView.spaceIdx].visible,
-                dockLabel: badge.isHidden ? nil : badge.text,
-                dockLabelAccessibility: badge.isHidden ? nil : badge.accessibilityLabel(),
-                dockLabelHeight: badge.isHidden ? nil : badge.frame.height,
+                dockLabel: badge?.text,
+                dockLabelAccessibility: badge?.accessibilityLabel(),
+                dockLabelHeight: badge?.frame.height,
                 appIconHeight: view.appIcon.frame.height,
                 thumbnailPixelSize: window.thumbnail?.size(),
                 expectedThumbnailPixelSize: expectedThumbnailPixelSize(window),
@@ -349,8 +340,9 @@ class CliServer {
         }
     }
 
-    /// The tile's centre where a synthetic pointer event would land on it: CGEvent space, origin at the
-    /// top-left of the primary screen, unlike the bottom-left origin of the Cocoa frame it converts from.
+    /// The tile center in CGEvent coordinates. Cocoa measures from the bottom of the
+    /// primary screen and Quartz measures from the top. A scrolled tile's center can
+    /// fall outside the visible portion of the document.
     private static func pointerTarget(_ view: TileView) -> CGPoint? {
         guard let panel = view.window, let primary = NSScreen.screens.first else { return nil }
         let inPanel = view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
@@ -446,9 +438,7 @@ class CliServer {
         var fullscreenIcon: Bool
         var appHiddenIcon: Bool
         var spaceIcon: Bool
-        /// The Dock badge as DRAWN on the tile, nil when the badge view is hidden. `dockLabelAccessibility`
-        /// is the VoiceOver text next to it, which differs for a numeric and a non-numeric label
-        /// (`TileView.getAccessibilityTextForBadge`).
+        /// VoiceOver announces a number for numeric badges and a generic badge for other labels.
         var dockLabel: String?
         var dockLabelAccessibility: String?
         /// The badge's drawn height next to the app icon's, so a test can judge the badge against the icon it sits on.
@@ -475,7 +465,6 @@ class CliServer {
         var thumbY: CGFloat
         var labelY: CGFloat
         var row: Int
-        /// Where to post a pointer event to land on the tile (`pointerTarget`); nil when it is not on screen.
         var pointerTarget: CGPoint?
     }
 
@@ -595,10 +584,7 @@ class CliClient {
         return nil
     }
 
-    /// Every failure exits non-zero and says which one it was, on stderr so it cannot be mistaken for the
-    /// answer. Silence on stdout with exit 0 means one thing only: the command ran and has no output.
-    /// A reply of zero bytes is a failure, not an answer — that is what the callback returning NULL looks
-    /// like from here, and reading it as success is what let a broken port pass for a healthy one.
+    /// Only a successful command with no output can exit zero without printing anything.
     static func sendCommandAndProcessResponse(_ command: String) {
         do {
             let serverPortClient = try CFMessagePortCreateRemote(nil, CliEvents.portName as CFString).unwrapOrThrow()

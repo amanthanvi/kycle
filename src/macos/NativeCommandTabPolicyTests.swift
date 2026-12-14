@@ -554,15 +554,17 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     func testTheIdentifiersMatchTheBuildConfigurations() throws {
         let config = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("config")
-        XCTAssertEqual(try bundleIdentifier(config.appendingPathComponent("base.xcconfig")), NativeCommandTabPolicy.releaseBundleIdentifier)
-        XCTAssertEqual(try bundleIdentifier(config.appendingPathComponent("debug.xcconfig")), NativeCommandTabPolicy.developmentBundleIdentifier)
-        XCTAssertNil(try bundleIdentifier(config.appendingPathComponent("release.xcconfig")), "Release overrides base.xcconfig's identifier")
+        let debug = config.appendingPathComponent("debug.xcconfig")
+        XCTAssertEqual(try setting("PRODUCT_BUNDLE_IDENTIFIER", in: config.appendingPathComponent("base.xcconfig")), NativeCommandTabPolicy.releaseBundleIdentifier)
+        XCTAssertEqual(try setting("PRODUCT_BUNDLE_IDENTIFIER", in: debug), "$(KYCLE_DEBUG_BUNDLE_IDENTIFIER)")
+        XCTAssertEqual(try setting("KYCLE_DEBUG_BUNDLE_IDENTIFIER", in: debug), NativeCommandTabPolicy.developmentBundleIdentifier)
+        XCTAssertNil(try setting("PRODUCT_BUNDLE_IDENTIFIER", in: config.appendingPathComponent("release.xcconfig")), "Release overrides base.xcconfig's identifier")
     }
 
-    private func bundleIdentifier(_ xcconfig: URL) throws -> String? {
+    private func setting(_ name: String, in xcconfig: URL) throws -> String? {
         try String(contentsOf: xcconfig, encoding: .utf8).components(separatedBy: .newlines)
             .map { $0.components(separatedBy: "//")[0].trimmingCharacters(in: .whitespaces) }
-            .first { ["PRODUCT_BUNDLE_IDENTIFIER ", "PRODUCT_BUNDLE_IDENTIFIER=", "PRODUCT_BUNDLE_IDENTIFIER["].contains(where: $0.hasPrefix) }?
+            .first { [name + " ", name + "=", name + "["].contains(where: $0.hasPrefix) }?
             .components(separatedBy: "=").last?.trimmingCharacters(in: .whitespaces)
     }
 }

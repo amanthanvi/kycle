@@ -1,53 +1,83 @@
 import Cocoa
 
-/// Pure decisions for drag-and-drop over the switcher — extracted from `TilesDocumentView` (the
-/// `NSDraggingDestination`) and `CursorEvents` (the global mouse tap) so the behavior is unit-testable
-/// without AppKit drag sessions, timers, or an event tap (same idea as `AxQueryRouting`). The two call
-/// sites turn these decisions into real `NSDragOperation`s, timers, and tap pass-through.
+/// The tap only owns releases for downs it consumed in this switcher session.
+/// A drag or pan can have started in another app before the switcher appeared.
+struct MousePresses {
+    enum Target {
+        case background
+        case outside
+        case control(NSView, AnyObject)
+    }
+
+    enum Action: Equatable {
+        case forward
+        case consume
+        case dismiss
+        case click(NSView, button: Int64)
+    }
+
+    /// Core Graphics gives a matching down and up the same event number.
+    /// A second press of the same button can arrive before the first release.
+    private struct PressID: Hashable {
+        let button: Int64
+        let number: Int64
+    }
+
+    private var consumed = [PressID: Target]()
+
+    /// A delayed callback can run after the pointer moved to another window.
+    /// Use the recorded AppKit screen point for every hit test. A nil hit belongs to AppKit.
+    mutating func route(_ event: CGEvent, hitTest: (Int64, NSPoint) -> Target?) -> Action {
+        let id = PressID(button: event.getIntegerValueField(.mouseEventButtonNumber),
+                         number: event.getIntegerValueField(.mouseEventNumber))
+        switch event.type {
+            case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+                let target = hitTest(id.button, event.unflippedLocation)
+                consumed[id] = target
+                return target == nil ? .forward : .consume
+            case .leftMouseUp, .rightMouseUp, .otherMouseUp:
+                guard let down = consumed.removeValue(forKey: id) else { return .forward }
+                guard let up = hitTest(id.button, event.unflippedLocation) else { return .consume }
+                return release(down, up, button: id.button)
+            default: return .forward
+        }
+    }
+
+    private func release(_ down: Target, _ up: Target, button: Int64) -> Action {
+        switch (down, up) {
+            case (.background, .outside), (.outside, .outside):
+                return button == CGMouseButton.left.rawValue ? .dismiss : .consume
+            case let (.control(view, window), .control(currentView, currentWindow)):
+                // Both tiles and traffic lights can be reassigned while a button is held.
+                guard view === currentView, window === currentWindow else { return .consume }
+                return .click(view, button: button)
+            default: return .consume
+        }
+    }
+}
+
+/// AppKit's drag destination uses these decisions for targeting, timing and accepting files.
 enum DragAndDropResolver {
-    /// what a drag-over of the tiles should do for the cursor position handed to us.
     enum DragOver: Equatable {
-        /// no tile under the cursor (off the grid) — report no drop and clear any hover.
         case noTarget
-        /// a tile is under the cursor, but the pointer hasn't cleared the show-time movement deadzone yet:
-        /// report a `.link` drop, but don't select or arm the timer. So a drag already in flight when the
-        /// switcher appears doesn't grab a window on the first stray pixel (same deadzone as mouse hover).
         case inDeadzone
-        /// a tile is under the cursor and we're past the deadzone — select it (hover highlight) and, when
-        /// `restartTimer`, (re)arm the auto-select timer.
         case track(restartTimer: Bool)
     }
 
-    /// Targeting reuses hover's `findTarget` (which expands each tile by 1px so the inter-tile gap still
-    /// resolves to a tile) and hover's movement deadzone, so dragging feels exactly like hovering. But
-    /// dragging is a stronger intent than hover, so the auto-select timer ALWAYS runs here — hover gates it
-    /// on a preference, dragging never does. The timer (re)arms on a target change or once the pointer
-    /// leaves the reset radius, and a sub-radius jitter lets the running timer fire.
+    /// A file already in flight when the switcher opens can be dropped immediately.
+    /// Wait for deliberate movement before selecting a tile or starting its timer.
     static func dragOver(hasTarget: Bool, pastDeadzone: Bool, targetChanged: Bool, movedBeyondResetRadius: Bool) -> DragOver {
         guard hasTarget else { return .noTarget }
         guard pastDeadzone else { return .inDeadzone }
         return .track(restartTimer: targetChanged || movedBeyondResetRadius)
     }
 
-    /// has the pointer moved at least `resetRadius` from `anchor` (where the timer was last armed)? A `nil`
-    /// anchor means the timer isn't armed yet, so it counts as "yes" (the first move (re)arms it).
+    /// Small movements within one tile leave the timer running.
     static func movedBeyondResetRadius(from anchor: CGPoint?, to location: CGPoint, resetRadius: CGFloat) -> Bool {
         guard let anchor else { return true }
         return hypot(location.x - anchor.x, location.y - anchor.y) >= resetRadius
     }
 
-    /// The global mouse tap must NOT consume a `leftMouseUp` ending a gesture it didn't initiate. A file drag
-    /// over the switcher can only have started in another app BEFORE the switcher showed (downs outside the
-    /// panel are swallowed, and tiles aren't drag sources), so the tap never saw its `leftMouseDown`. Yield
-    /// such an up so AppKit / the source app concludes the drop — whether released on a tile, the padding
-    /// around the tiles, or outside the panel — otherwise the file stays glued to the cursor. A normal
-    /// click's down IS seen, so clicks (select tile, dismiss) route normally and are not yielded.
-    static func passesThroughMouseUp(mouseDownWasSeen: Bool) -> Bool {
-        !mouseDownWasSeen
-    }
-
-    /// A drop opens the dragged URLs with the targeted tile's app, so it needs a target tile, that tile's
-    /// window, the app's bundle URL, and at least one URL; otherwise it's rejected (the drag snaps back).
     static func canDrop(hasTarget: Bool, hasWindow: Bool, hasAppBundleURL: Bool, urlCount: Int) -> Bool {
         hasTarget && hasWindow && hasAppBundleURL && urlCount > 0
     }

@@ -33,16 +33,15 @@ class Appearance {
     static var hoveredRingColor = NSColor.controlAccentColor.cgColor
     static var selectedFillColor = NSColor.clear.cgColor
     static var innerStrokeColor = NSColor.labelColor.cgColor
-    /// Set for App Icons on the clear glass only (macOS 26 and later). That glass takes its brightness from
-    /// whatever is behind the panel, not from the theme, so a title in the theme's text colour can land dark
-    /// on dark or light on light. A halo in the opposite colour keeps it readable, and does not show over a
-    /// backdrop that matches the theme.
-    static var titleHaloColor: NSColor?
+    /// Clear glass borrows the desktop's brightness, even when it conflicts with the
+    /// panel theme. Give the selected title a local background in the panel's theme.
+    private(set) static var glassTitleBackground: NSColor?
 
     // theme: constants
     static var enablePanelShadow = true
-    static var searchMatchHighlightColor: NSColor { get { NSColor.systemYellow.withAlphaComponent(0.5) } }
-    static var searchMatchForegroundColor: NSColor { get { NSColor(calibratedWhite: 0.12, alpha: 1) } }
+    static let searchMatchHighlightColor = NSColor.systemYellow.withAlphaComponent(0.76)
+    static let searchMatchForegroundColor = NSColor(calibratedWhite: 0.08, alpha: 1)
+    private(set) static var tileMatchColor = searchMatchHighlightColor
 
     private static var currentStyle: AppearanceStylePreference { Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) }
     private static var currentSize: AppearanceSizePreference { Preferences.effectiveAppearanceSize(SwitcherSession.activeShortcutIndex) }
@@ -92,10 +91,11 @@ class Appearance {
         // for Liquid Glass, we don't want a shadow around the panel
         if #available(macOS 26.0, *), currentStyle == .appIcons && LiquidGlass.canUsePrivateLook {
             enablePanelShadow = false
-            titleHaloColor = currentTheme == .dark ? .black : .white
+            let backing: NSColor = currentTheme == .dark ? .black : .white
+            glassTitleBackground = backing.withAlphaComponent(shouldIncreaseContrast ? 1 : 0.76)
         } else {
             enablePanelShadow = true
-            titleHaloColor = nil
+            glassTitleBackground = nil
         }
     }
 
@@ -203,6 +203,8 @@ class Appearance {
         hoveredHighlight = TileHighlightStyle.of(isTitles: isTitles, isSelected: false, increaseContrast: increaseContrast)
         // `cgColor` resolves a dynamic color against `NSAppearance.current`, not the panel's appearance.
         (currentTheme == .dark ? darkPanelAppearance : lightPanelAppearance).performAsCurrentDrawingAppearance {
+            let yellow = NSColor.systemYellow.usingColorSpace(.sRGB) ?? .yellow
+            tileMatchColor = yellow.withAlphaComponent(increaseContrast ? 1 : 0.84)
             var accent = NSColor.systemAccentColor
             var ringAlpha = CGFloat(1)
             if let rgb = accent.usingColorSpace(.sRGB),

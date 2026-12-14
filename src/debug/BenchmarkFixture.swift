@@ -20,6 +20,11 @@ import Cocoa
 /// With `demo`, the apps, icons and pictures are `DemoScene`'s fictional ones (`DemoSceneArt`) instead.
 enum BenchmarkFixture {
     private(set) static var isActive = false
+    static var isHeld: Bool {
+        guard isActive, case .suite(let options) = BenchmarkRunner.config?.mode else { return false }
+        return options.hold
+    }
+
     /// Set at launch, before discovery starts, rather than when the fixture is installed: launch admits the
     /// frontmost app (`App.continueAppLaunchAfterPermissionsAreGranted`) before `install` runs, and a real app
     /// admitted then could go on adding its windows, an extra tile on some launches.
@@ -77,6 +82,12 @@ enum BenchmarkFixture {
             CGSize(width: spec.width, height: spec.height))
         window.isOrderedIn = true
         Windows.appendWindow(window)
+    }
+
+    static func addWindowlessApp(_ name: String) {
+        let app = makeApp(Applications.list.count, name, Applications.list.first?.icon)
+        Windows.appendWindow(Window(app))
+        App.refreshOpenUiAfterExternalEvent([])
     }
 
     /// A window that appears while the switcher is up (`BenchmarkWalk`), in the first app, on a wid no plan uses.

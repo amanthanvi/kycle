@@ -9,6 +9,10 @@ import Cocoa
 ///   --qa-press=<label>                     click the visible style card with that label (Settings)
 ///   --qa-scroll-by=<points>                scroll Settings' Controls section by that much, animated
 ///
+/// Held synthetic runs also accept --qa-title=<text>, --qa-badge=<text> (use "-" to
+/// clear), --qa-windowless=<name>, --qa-remove=<index>, --qa-hover=<index> and
+/// --qa-ax-press=<index> without touching real apps.
+///
 /// In-process rather than as posted key events: a posted key goes to every event tap on the Mac, including
 /// another switcher the owner is running, and to whichever app is frontmost if this one's panel is not key.
 /// The steps end in the same calls the key handlers make (`App.cycleSelection`, the field editor's
@@ -28,8 +32,39 @@ enum QaSwitcherDrive {
             case "--qa-type": return type(parts[1]) ? CliServer.noOutput : CliServer.error
             case "--qa-press": return press(parts[1]) ? CliServer.noOutput : CliServer.error
             case "--qa-scroll-by": return scroll(by: CGFloat(Double(parts[1]) ?? 0)) ? CliServer.noOutput : CliServer.error
+            case "--qa-title", "--qa-badge", "--qa-windowless", "--qa-remove", "--qa-hover", "--qa-ax-press":
+                return driveFixture(parts[0], parts[1]) ? CliServer.noOutput : CliServer.error
             default: return nil
         }
+    }
+
+    private static func driveFixture(_ action: String, _ value: String) -> Bool {
+        guard BenchmarkFixture.isHeld, SwitcherSession.isActive else { return false }
+        switch action {
+        case "--qa-badge":
+            guard let window = Windows.selectedWindow() else { return false }
+            window.application.dockLabel = value == "-" ? nil : value
+            TilesView.refreshBadges()
+        case "--qa-windowless":
+            BenchmarkFixture.addWindowlessApp(value)
+        case "--qa-remove":
+            guard let index = Int(value), Windows.list.indices.contains(index) else { return false }
+            Windows.removeWindows([Windows.list[index]], false)
+        case "--qa-hover":
+            guard let index = Int(value), Windows.list.indices.contains(index), let tile = Windows.list[index].tile else { return false }
+            TilesView.thumbnailOverView.moveHover(to: tile)
+        case "--qa-title":
+            guard let wid = Windows.selectedWindow()?.cgWindowId else { return false }
+            Applications.applyObservedTitle(wid: wid, title: value)
+        case "--qa-ax-press":
+            guard let index = Int(value), TilesView.recycledViews.indices.contains(index) else { return false }
+            let tile = TilesView.recycledViews[index]
+            guard tile.accessibilityRole() == .button, let window = tile.destination,
+                  !window.isWindowlessApp, window.cgWindowId != nil else { return false }
+            return tile.accessibilityPerformPress()
+        default: return false
+        }
+        return true
     }
 
     private static func step(_ name: String) -> Bool {

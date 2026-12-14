@@ -26,9 +26,6 @@ class StatusIconsView: FlippedView {
     private var visibleCount = 0
     private var tooltipsDirty = true
     private var tooltipStrings: [NSView.ToolTipTag: String] = [:]
-    /// Single-character cell size, recomputed on appearance changes for the layout cache
-    var iconCellSize: NSSize
-
     // periphery:ignore - AppKit private overrides, found by the ObjC runtime rather than called
     @objc func _windowChangedKeyState() {}
     // periphery:ignore - AppKit private overrides, found by the ObjC runtime rather than called
@@ -40,14 +37,11 @@ class StatusIconsView: FlippedView {
 
     override init(frame: NSRect) {
         icons = Self.defaultSymbols.map { Icon(symbol: $0.0, tooltip: $0.1) }
-        iconCellSize = InlineSymbolLayout.cached(fontHeight: Appearance.fontHeight).cellSize
         super.init(frame: frame)
     }
 
-    /// Re-apply appearance-baked metrics so a recycled instance survives an appearance change
-    /// without being reallocated (which would free this tooltip owner; see TileView.reapplyAppearance).
+    /// Tooltip rectangles depend on the icon metrics of the current appearance.
     func reapplyAppearance() {
-        iconCellSize = InlineSymbolLayout.cached(fontHeight: Appearance.fontHeight).cellSize
         tooltipsDirty = true
     }
 
@@ -55,38 +49,43 @@ class StatusIconsView: FlippedView {
 
     var totalWidth: CGFloat { CGFloat(visibleCount) * TilesView.layoutCache.iconWidth }
 
-    func update(isHidden: Bool, isFullscreen: Bool, isMinimized: Bool, showSpace: Bool) {
+    func update(isHidden: Bool, isFullscreen: Bool, isMinimized: Bool, showSpace: Bool,
+                isOnAllSpaces: Bool, spaceIndex: Int?) {
         icons[Self.hiddenIdx].visible = isHidden
         icons[Self.fullscreenIdx].visible = isFullscreen
         icons[Self.minimizedIdx].visible = isMinimized
-        icons[Self.spaceIdx].visible = showSpace
+        let hasSpace = showSpace && (isOnAllSpaces || spaceIndex != nil)
+        icons[Self.spaceIdx].visible = hasSpace
         visibleCount = icons.count(where: { $0.visible })
+        guard hasSpace else { return }
+        if let spaceIndex, !isOnAllSpaces, spaceIndex <= 30 {
+            setSpaceNumber(spaceIndex)
+        } else {
+            setSpaceStar()
+        }
     }
 
-    func setSpaceStar() {
+    private func setSpaceStar() {
         icons[Self.spaceIdx].symbol = Symbols.circledAsterisk.rawValue
         icons[Self.spaceIdx].tooltip = NSLocalizedString("Window is on every Space", comment: "")
     }
 
-    func setSpaceNumber(_ number: Int) {
+    private func setSpaceNumber(_ number: Int) {
         icons[Self.spaceIdx].symbol = Self.symbolForSpace(number)
         icons[Self.spaceIdx].tooltip = String(format: NSLocalizedString("Window is on Space %d", comment: ""), number)
     }
 
-    /// SF Symbols has circled numbers from 0 to 50; `TileView` shows Spaces past 30 as on every Space.
+    /// SF Symbols has circled numbers from 0 to 50. Spaces past 30 use the all-Spaces star.
     static func symbolForSpace(_ number: Int) -> String {
         "\(number).circle"
     }
 
-    var spaceVisible: Bool { icons[Self.spaceIdx].visible }
-
     func layoutIcons(hWidth: CGFloat, hHeight: CGFloat, edgeInsets: CGFloat) {
         let indicatorSpace = totalWidth
-        assignIfDifferent(&frame.size.width, indicatorSpace)
-        assignIfDifferent(&frame.size.height, hHeight)
         let isLTR = App.shared.userInterfaceLayoutDirection == .leftToRight
-        assignIfDifferent(&frame.origin.x, isLTR ? edgeInsets + hWidth - indicatorSpace : edgeInsets)
-        assignIfDifferent(&frame.origin.y, edgeInsets)
+        let x = isLTR ? edgeInsets + hWidth - indicatorSpace : edgeInsets
+        let rect = NSRect(x: x, y: edgeInsets, width: indicatorSpace, height: hHeight)
+        if frame != rect { frame = rect }
         tooltipsDirty = true
         needsDisplay = true
     }

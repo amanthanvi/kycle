@@ -6,7 +6,7 @@ import Cocoa
 /// tied to the window's sheet lifecycle), collected per-section by `SettingsSearchIndex`, and
 /// driven by `SettingsWindow.applySearch`.
 final class SettingsSearchHighlightTarget {
-    private let matchRanges: (String) -> [Range<Int>]
+    private let matchRanges: (SettingsSearch) -> [Range<Int>]
     private let applyHighlight: ([Range<Int>]) -> Void
     private let clearHighlight: () -> Void
     /// What the highlight is drawn on, or for a place (`SettingsSearchHighlight.targetOrPlace`) the control it stands
@@ -14,7 +14,7 @@ final class SettingsSearchHighlightTarget {
     /// Controls' "More actions").
     let view: NSView?
 
-    init(_ matchRanges: @escaping (String) -> [Range<Int>], _ applyHighlight: @escaping ([Range<Int>]) -> Void, _ clearHighlight: @escaping () -> Void,
+    init(_ matchRanges: @escaping (SettingsSearch) -> [Range<Int>], _ applyHighlight: @escaping ([Range<Int>]) -> Void, _ clearHighlight: @escaping () -> Void,
          view: NSView? = nil) {
         self.matchRanges = matchRanges
         self.applyHighlight = applyHighlight
@@ -22,7 +22,7 @@ final class SettingsSearchHighlightTarget {
         self.view = view
     }
 
-    convenience init(_ hasMatch: @escaping (String) -> Bool, _ applyHighlight: @escaping () -> Void, _ clearHighlight: @escaping () -> Void,
+    convenience init(_ hasMatch: @escaping (SettingsSearch) -> Bool, _ applyHighlight: @escaping () -> Void, _ clearHighlight: @escaping () -> Void,
                      view: NSView? = nil) {
         self.init({ query in
             hasMatch(query) ? [0..<1] : []
@@ -31,11 +31,11 @@ final class SettingsSearchHighlightTarget {
         }, clearHighlight, view: view)
     }
 
-    func hasMatch(_ query: String) -> Bool {
+    func hasMatch(_ query: SettingsSearch) -> Bool {
         !matchRanges(query).isEmpty
     }
 
-    func updateHighlight(_ query: String) {
+    func updateHighlight(_ query: SettingsSearch) {
         let ranges = matchRanges(query)
         if ranges.isEmpty {
             clearHighlight()
@@ -58,6 +58,7 @@ final class SettingsSearchHighlightTarget {
 /// stay on `SettingsWindow`: their highlight is a `CAShapeLayer` pill keyed to the live sheet
 /// windows the settings window manages, so they're genuinely coupled to it.
 enum SettingsSearchHighlight {
+    private static let highlightLayout = TextKitLayout()
     private static let roundedHighlightLayerName = "settingsSearchRoundedHighlight"
     private static let roundedHighlightCornerRadius = CGFloat(4)
     private static let roundedHighlightHorizontalInset = CGFloat(1.5)
@@ -72,7 +73,7 @@ enum SettingsSearchHighlight {
         let texts = texts.filter { !$0.isEmpty }
         guard !texts.isEmpty else { return nil }
         return SettingsSearchHighlightTarget({ query in
-            texts.contains { SettingsSearch.match(query, in: $0) != nil }
+            texts.contains(where: query.matches)
         }, {}, {}, view: control)
     }
 
@@ -93,7 +94,7 @@ enum SettingsSearchHighlight {
         // It only computes positions and never touches the textField, so no display freezing.
         var isHighlighted = false
         return SettingsSearchHighlightTarget({ query in
-            SettingsSearch.match(query, in: textField.stringValue)?.ranges ?? []
+            query.ranges(in: textField.stringValue)
         }, { ranges in
             let text = textField.stringValue
             let nsRanges = ranges.compactMap { characterRangeToNSRange($0, in: text) }
@@ -128,7 +129,7 @@ enum SettingsSearchHighlight {
         guard !label.stringValue.isEmpty else { return nil }
         var isHighlighted = false
         return SettingsSearchHighlightTarget({ query in
-            SettingsSearch.match(query, in: label.stringValue)?.ranges ?? []
+            query.ranges(in: label.stringValue)
         }, { ranges in
             let text = label.stringValue
             let nsRanges = ranges.compactMap { characterRangeToNSRange($0, in: text) }
@@ -171,22 +172,11 @@ enum SettingsSearchHighlight {
         let textRect = textDrawingRect(textField)
         guard textRect.width > 0, textRect.height > 0 else { return }
         textField.wantsLayer = true
-        let textStorage = NSTextStorage(attributedString: attributedString)
-        let layoutManager = NSLayoutManager()
-        let textContainer = NSTextContainer(size: NSSize(width: textRect.width, height: CGFloat.greatestFiniteMagnitude))
-        textContainer.lineFragmentPadding = 0
-        textContainer.maximumNumberOfLines = textField.maximumNumberOfLines
-        textContainer.lineBreakMode = textField.lineBreakMode
-        layoutManager.addTextContainer(textContainer)
-        textStorage.addLayoutManager(layoutManager)
-        layoutManager.ensureLayout(for: textContainer)
-        let usedRect = layoutManager.usedRect(for: textContainer)
+        highlightLayout.prepare(attributedString, width: textRect.width, lines: textField.maximumNumberOfLines, lineBreakMode: textField.lineBreakMode)
         let horizontalOffset = textRect.minX
-        let verticalOffset = textRect.minY + max(0, (textRect.height - usedRect.height) / 2)
-        ranges.forEach { range in
-            let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-            guard glyphRange.length > 0 else { return }
-            layoutManager.enumerateEnclosingRects(forGlyphRange: glyphRange, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0), in: textContainer) { rect, _ in
+        let verticalOffset = textRect.minY + max(0, (textRect.height - highlightLayout.usedRect.height) / 2)
+        for range in ranges {
+            highlightLayout.forEachRect(in: range) { rect in
                 var highlightRect = rect.offsetBy(dx: horizontalOffset, dy: verticalOffset)
                 highlightRect = highlightRect.insetBy(dx: -roundedHighlightHorizontalInset, dy: -roundedHighlightVerticalInset)
                 highlightRect = leadingTrimmedHighlightRect(highlightRect, textField)

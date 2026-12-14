@@ -9,7 +9,7 @@ class TrafficLightButton: NSButton {
     static let spacing = CGFloat(8)
     var isMouseOver = false
     var type: TrafficLightButtonType!
-    var window_: Window?
+    var destination: Window?
 
     init(_ type: TrafficLightButtonType, _ tooltip: String) {
         super.init(frame: NSRect(origin: .zero, size: NSSize(width: TrafficLightButton.size, height: TrafficLightButton.size)))
@@ -26,13 +26,13 @@ class TrafficLightButton: NSButton {
 
     @objc func onClick() {
         if (type == .fullscreen) {
-            window_?.toggleFullscreen()
+            destination?.toggleFullscreen()
         } else if (type == .miniaturize) {
-            window_?.minDemin()
+            destination?.minDemin()
         } else if (type == .close) {
-            window_?.close()
+            destination?.close()
         } else if (type == .quit) {
-            window_?.application.quit()
+            destination?.application.quit()
         }
     }
 
@@ -114,7 +114,7 @@ class TrafficLightButton: NSButton {
         let symbol = NSBezierPath()
         if (type == .fullscreen) {
             var firstPointA, firstPointB, firstPointC, secondPointA, secondPointB, secondPointC: NSPoint!
-            if window_?.isFullscreen ?? false {
+            if destination?.isFullscreen ?? false {
                 // Defullscreen symbol that the angles of the two triangles are face-to-face
                 firstPointA = NSMakePoint(bounds.width * 0.5, bounds.height * 0.5)
                 firstPointB = NSMakePoint(bounds.width * 0.12, bounds.height * 0.5)

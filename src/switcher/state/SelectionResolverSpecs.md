@@ -1,248 +1,192 @@
-# SelectionResolver — Specs
+# Window selection
 
-> **Line coverage:** `SelectionResolver.swift` 93% · _refreshed 2026-05-27 by `/coverage-explore`_
+A switcher session tracks the selected window by ID. Its index is a hint that can
+go stale between a change to the window list and the next repaint. The initial pick
+is provisional. Once the user moves or acts on the selection, a refresh follows that
+window through reordering (#5665).
 
-## Where the hover highlight goes when the list changes (`reanchorHover`)
+## Cycling and pointer input
 
-- a list refresh leaves the hover alone; only the user dismisses it (keyboard selection, pointer leaving the tiles),
-  and a dismissed hover stays dismissed until the pointer moves
-- the hover follows the WINDOW it was on, not the position it occupied
-- a window inserted or removed before it moves its index, and the highlight moves with the window
-- a window that left the list takes its highlight with it: hover is cleared, never inherited by whoever
-  took the slot
-- no hover means no hover; there is nothing to re-anchor
+`cycle` finds the selected window's current position before moving. It checks at most
+one lap in the requested direction and skips filtered windows. A missing target
+falls back to the nearest remaining slot. An empty list or a list with no visible
+windows produces no selection. Key repeat stops at the end. A non-wrapping horizontal
+move stays in its row.
 
+Up and Down use positions on screen. They skip closed tiles and empty rows, then
+resolve the chosen tile's destination in the current list. The highlight, scroll
+position and accessibility focus follow the tile bound to that window.
 
-## Summary
+A hover follows its window through a refresh. Closing that window removes the
+highlight and controls immediately. A keyboard move clears hover. The pointer must
+move to establish a new one.
 
-`SelectionResolver` decides **which tile is highlighted** while the switcher is open. Every time the
-window list changes (a window opens/closes, an app steals focus, a search query filters the list), the
-switcher calls `SelectionResolver.decide(_:)` with a snapshot of the current state and gets back a
-`SelectionDecision` enum; the wrapper (`Windows`) turns that into highlight redraws, scroll-to-visible,
-target bookkeeping, and the preview. Pure data in, `Equatable` decision out — no globals, no AppKit.
+## Actions before a deferred repaint
 
-### The core idea: a stable "target"
+`Windows.selectedWindow()` resolves the target before focus, close, minimize, hide,
+quit or Preview. A missing or filtered target cannot pass the action to the window
+at its old index. Without an ID the index must still be valid. The next repaint
+repairs the selection. `CoalescedWorkTests` holds the repaint while testing release.
+Live QA case F-10 closes a background window and checks which window macOS focuses.
 
-Once the user moves the highlight, the selected window's id is remembered as the **target**. On every
-refresh the resolver tries to keep the highlight on that same window even as the list reorders — this is
-the #5665 fix (before it, a background app finishing launch could yank the highlight away mid-pick).
+## Choosing a window after a refresh
 
-### Actions before a deferred repaint
+1. Clearing search restores the initial pick. With no visible windows, clear the
+   target and hover.
+2. While search is active, use the best visible result until the user picks another.
+   Editing the folded query resets that choice. Results arriving after an empty
+   search use the same rule.
+3. Otherwise recompute an untouched default as discovery settles. Keep an explicit
+   choice if the window is still visible.
+4. A shortcut action can remove the selected window. Resolve the fallback recorded
+   at key-down so the order of focus and close notifications cannot change the
+   outcome. After closing a native tab, prefer a previously hidden sibling now
+   representing the same window. Then try the visible successors, followed by
+   predecessors in reverse order. A later selection supersedes the fallback.
+5. If the target disappeared without an eligible fallback, use the nearest visible
+   slot at or before the old index, wrapping to the last visible window if needed.
 
-`Windows.selectedWindow()` resolves the selected identity before focusing, closing, minimizing, hiding,
-quitting, or displaying Preview. Its cached index is a fast path only while it still names that identity.
-Removing a preceding window, inserting a window, or reordering the list cannot redirect an action to a
-neighbor while the repaint is pending. A missing or no-longer-visible target yields no action. The next
-selection refresh chooses a visible replacement and updates the target even when its index is unchanged.
+## Initial pick
 
-Regression tests cover removals with both valid and out-of-range stale indices, insertion/reordering,
-missing targets, and invalid indices without a target. `CoalescedWorkTests` also resolves the selection
-while the production `RepaintCoalescer` holds the removal repaint. Live QA `F-10` closes a real background
-window, releases the shortcut before repaint, and checks the window macOS actually focused.
+For alphabetical, creation or Space order with a known frontmost app, choose
+the most recently focused visible window, excluding windowless apps. If that rule
+gives no answer and the first two entries are minimized, use the first entry if
+visible. Leave the selection empty if that entry is hidden. In other cases, pick
+the second visible window in recent focus order, or the only one.
+A hidden tab can occupy slot zero, so raw indices cannot answer this question.
 
-## Behavior & edge cases (decision priority order)
+When the current window is filtered out, the first visible tile already represents
+the previous window (#5941). Use the exact window's visibility while attention
+identifies a viable window. For a missing, minimized, phantom, windowless or
+background-tab identity, check the frontmost app's windows. Without an exact
+identity, a visible sibling on another screen or Space can make that answer
+ambiguous. If there are no viable windows, keep the ordinary default. macOS can
+leave an app frontmost after its last real window closes (#5960).
 
-1. **Search-clear** (`restoreDefaultOnSearchClear`) takes precedence — re-runs the initial pick even with no visible windows.
-2. **Empty visible list** → `clearTargetAndHover`.
-3. **Search best-match** (`bestMatchOnSearchChange`) → jump to the first visible (best-scored) window.
-4. **No target yet** (`selectedTarget == nil`, first refresh) → "from scratch" initial pick.
-5. **Target still present** → follow it to its new index (`selectAt`).
-6. **Target gone after a shortcut action** (close, minimize, hide, quit, fullscreen) → the heir recorded at the
-   press: after closing a native tab, a sibling tab that was hidden (the same window, now drawn by another
-   tab); then the next drawn window, then the previous ones. Closing the frontmost window `[A1, A2, B]` makes
-   the app focus A2, before or after the removal lands: focus first used to end on B, removal first on A2.
-   Deciding from the list at the press ends on A2 either way. Any selection move by the user drops it.
-7. **Target gone** otherwise → adapt to the closest visible window.
-
-`selectedTarget` means two different things, split by `userPickedSelection`: while the user hasn't moved the
-selection it is merely where the DEFAULT landed, so step 4 re-derives it on every refresh; once the user
-cycles horizontally or vertically, or hovers, it is a commitment and step 5 follows THAT window by id however
-the list reorders (#5665). A successful vertical move records that commitment before updating the selected index.
-Conflating them was a bug: the switcher opens while the window set is still settling (tabs grouping, Spaces
-settling), so the default locked onto whatever occupied the slot mid-churn and then trailed that window across
-the list as things resolved — the highlight ending up on an unrelated tile.
-
-Initial-pick rules: with the last-focused rule, pick the visible non-windowless window with the lowest
-`lastFocusOrder`; the both-top-minimized edge lands on index 0; otherwise `secondVisibleIndex` — the SECOND
-VISIBLE window (the one you were on before the current one), wrapping to the only visible window when there
-is just one. It counts VISIBLE windows, not raw indices: hidden windows sit in the MRU too (a background tab
-is fronted when discovered, then hidden once grouped), so index 0 can be hidden and index 1 be the CURRENT
-window — counting indices then selected the current window itself. Windowless app entries and invisible
-windows are skipped when scanning. `findTarget` only matches a target id that is currently visible.
-
-**The front tile is stepped over because it is the window you are ON, so it is not stepped over when it
-isn't.** `Apps to show: Non-active apps` removes the whole frontmost app from the list, and the same happens
-whenever a filter excludes the current window (a blacklisted active app, a Space or screen scope it falls
-outside of). The front tile is then already "the window you were on before", and stepping over it aims one
-tile past what the user asked for: alt-tab hands them a window they never chose, and the two-window toggle
-never comes back (#5941). `SelectionInputs.currentWindowIsDrawn` carries the answer; when it is false the
-pick is the FIRST drawn tile as of the summon rather than the second, and every other rule is untouched.
-
-`SelectionResolver.currentWindowIsDrawn` answers it of the APP — "is a window of the frontmost app that
-could BE the current one being kept out of the list" — not of the window. The strict question ("is the
-frontmost app's focused window drawn") reads `application.focusedWindow`, which can be stale or nil, and
-answering it wrongly puts the default on the window the user is already looking at.
-
-Only windows that cannot be the one on screen are skipped: a windowless placeholder, a phantom, a minimized
-window. An app owning nothing else is not having anything hidden from the user, so the ordinary rule applies.
-Reading it as "does some drawn tile belong to the frontmost app" was #5960: closing the last window of the
-frontmost app leaves it running and still frontmost with only a placeholder, `Windowless apps: Hide` drops
-that, and the pick stopped stepping over a front tile that was the very window on top of the screen — alt-tab
-handed the user the window they were already looking at, and the two-window toggle took two presses to start.
-An app left with only minimized windows under `Minimized windows: Hide` had the same shape.
-
-That makes the answer exact for the filters that drop a whole app (`Non-active apps`, an Exceptions rule) and
-deliberately coarse for the two that can drop the current window while a SIBLING window of the same app stays
-drawn: `Spaces to show: other Spaces` and `Screens to show: screen showing AltTab`. Under those the pick still
-steps one tile too far, exactly as it did before — a known gap, not a regression. The only rule that would
-close it is per-window identity, and the cheap version (the frontmost app's lowest `lastFocusOrder` window)
-selects the current window itself in the grouped-tab case below, where a hidden tab holds rank 0 while the
-current window sits behind it. A worse bug than the one being fixed, so the gap stays.
-
-The pick counts the MRU **as of the summon**: windows flagged `appearedAfterSummon` are stepped
-over. The drawn list keeps showing the truth — a window created and focused behind the switcher takes tile 0
-and pushes everything along — but "the window you were on before" is a question about the moment the shortcut
-was pressed, and it does not change because something else appeared afterwards. The flag means ABSENT FROM THE LIST AT THE PRESS, not "focused since": a tab group re-electing a
-different member of itself is a focus change with no newcomer, and a late read telling us who was already
-frontmost only re-orders windows that were there all along, so the pick re-derives over both. Nothing is pinned: the answer is recomputed
-every refresh, so a window that closes or stops being drawn drops out of it, and when stepping over leaves
-nothing to land on the plain rule takes over.
-
-**Only an ARRIVAL is stepped over, never a REPLACEMENT.** A newcomer can take the tile of a window that left
-the drawn list in the same breath, and then nothing moved down for the pick to compensate for. Live case: two
-Finder windows with tabs, switch a tab, summon — the incoming tab is a window the model had never tracked
-(untracked inactive tabs are the norm), so it is a newcomer at tile 0, while the tab it replaced stops being
-drawn. Tile 1 is still the other Finder window, and stepping over aimed one tile past it at an unrelated app.
-The two are told apart by the length of the list: newcomers are stepped over only while there are more visible
-windows than at the summon (`visibleCountAtSummon`), which is exactly how many of them arrived rather than
-replaced. The count is measured on the summon's first selection pass — the same main-thread turn as the press,
-so no event can land in between.
+Compare IDs with the set at the shortcut press. A newly focused window can move
+to the front before the user makes a choice. Skip new arrivals only up to the
+increase in the number of visible windows. A Finder tab replacing another tab
+leaves that count unchanged. When every visible window is new, use the ordinary
+rule on the remaining list.
 
 ## Test scenarios
 
-Mirrors `SelectionResolverTests.swift` 1:1. Groups: A initial pick · B preserve target (#5665) ·
-C target removed · D search mode · E edge cases · F current window not drawn (#5941) · G answering that
-question from the frontmost app's windows (#5960) · plus direct helper-kernel checks.
+### Cycling
 
-### A. Initial pick (`selectedTarget == nil`)
-- **testInitialPickEmptyList** — no windows → `clearTargetAndHover`.
-- **testInitialPickSingleVisible** — one window → `resetThenSelect(0)`.
-- **testInitialPickTwoVisibleDefaultRules** — default Cmd-Tab cycles to slot 1.
-- **testInitialPickTopTwoMinimized** — both top windows minimized → land on index 0, not cycle past.
-- **testInitialPickUseLastFocusedRule** — alpha/space ordering → pick lowest `lastFocusOrder`.
-- **testInitialPickAllInvisible** — everything filtered out → `clearTargetAndHover`.
-- **testInitialPickSkipsWindowlessInLastFocusedRule** — windowless entries skipped when scanning.
+- `testCyclingStopsAtFirstVisibleWindow` wraps in either direction and stops at the first match.
+- `testCyclingFollowsTheDisplayedWindowWhileItsIndexIsStale` moves one place after an earlier window closes.
+- `testCyclingChecksWrapAfterTheTargetMoves` compares the new positions of both ends of the move.
+- `testCyclingAfterClosingWindowsStartsAtLastRemainingSlot` clamps an index beyond the list.
+- `testCyclingWithNoMatchesStopsAfterOneLap` checks each slot at most once.
 
-### B. Preserve target across reorders (the #5665 regression cluster)
-- **testPreserveTargetSameIndex** — target still at its index → `selectAt` unchanged.
-- **testPreserveTargetMovedToHigherIndexAfterPhotoshopLaunch** — an app launches and reorders the list; highlight follows the target to its new slot (not a re-pick).
-- **testPreserveTargetMovedToLowerIndex** — a window closed above the target; highlight follows down.
-- **testPreserveTargetIndexUnchangedByCoincidence** — churn that lands the target at the same index.
-- **testPreserveTargetNewWindowAppended** — new window appended at the end; target slot unchanged.
-- **testPreserveTargetAcrossMultipleReorders** — repeated focus-stealing; target tracked every refresh.
+### Actions while a repaint is pending
 
-### C. Target removed / no longer visible
-- **testTargetRemovedAdaptToClosestBelow** — target closed; backfill the target to the window now at that index.
-- **testTargetRemovedSelectedIndexOutOfBounds** — list shrank below `selectedIndex` → closest visible below.
-- **testTargetBecameInvisible** — target filtered out (search or space; same path either way) → closest visible below.
-- **testTargetRemovedAndListEmptied** — nothing left → `clearTargetAndHover`.
-- **testTargetRemovedOnlyOneLeft** — one window remains → select it and backfill the target.
-- **testActionHeirIsTheSameWhicheverOrderFocusAndRemovalArrive** — closing a window whose app focuses the
-  next one lands on that window, whether the focus bump or the removal arrives first.
-- **testActionHeirPrefersTheTabSiblingThatTookTheTile** — closing a native tab selects its window, now drawn by a
-  tab that was hidden, wherever it sorts.
-- **testActionHeirIgnoresTabSiblingsThatWereAlreadyDrawn** — with tabs as separate windows, the next window inherits.
-- **testActionHeirSkipsNeighborsThatLeftToo** — quitting an app skips its other windows.
-- **testActionHeirFallsBackToTheNearestPrecedingWindow** — nothing after the target → nearest window before it.
-- **testActionHeirIgnoredForAnotherTarget** — a fallback recorded for another window is not used.
+- `testActionFollowsTargetAfterRemovalBeforeItsIndex` resolves the shifted window.
+- `testActionFollowsTargetAfterItsIndexFallsOutOfBounds` finds it even after the list shrinks.
+- `testActionFollowsTargetAfterInsertionAndReordering` follows its ID across both changes.
+- `testActionDoesNotInheritARemovedTargetsIndex` rejects a replacement in the same slot.
+- `testActionWithoutATargetUsesOnlyAValidIndex` checks both index bounds.
 
-### D. Search-mode interactions
-- **testSearchBestMatchOnSearchChange** — new query produces a best match → jump to first visible.
-- **testSearchRestoreDefaultOnClear** — cleared query → restore the default initial pick.
-- **testTargetPreservedInSearchMode** — target preservation works the same with search active.
+### Hover
 
-### E. Edge cases
-- **testEdgeSingleWindowBecomesInvisible** — the only window goes invisible → clear selection.
-- **testEdgeNewWindowPushesTargetDown** — a window inserts ahead → highlight follows the target down.
-- **testEdgeStaleSelectedTarget** — target id never existed (corrupt/stale) → adapt + backfill.
+- `testHoverFollowsItsWindowWhenTheListGrowsBeforeIt` advances the index after an insertion.
+- `testHoverFollowsItsWindowWhenTheListShrinksBeforeIt` reduces the index after a removal.
+- `testHoverIsClearedWhenItsWindowLeaves` drops a missing window.
+- `testNoHoverStaysNoHover` leaves an unhovered list alone.
+- `testHoverIsUnchangedWhenNothingMoved` returns the same index.
 
-### F. The current window is not in the drawn list (#5941)
-- **testInitialPickCurrentWindowFilteredOutLandsOnTheFrontTile** — `Non-active apps` on VS Code draws Chrome's
-  two windows; the front one is the window you were on before, so the default lands there.
-- **testInitialPickCurrentWindowFilteredOutTogglesBackToWhereItCameFrom** — the return trip, which is what
-  makes alt-tab a toggle again instead of a walk further away each press.
-- **testInitialPickCurrentWindowDrawnStillStepsOverTheFrontTile** — the control on the same list shape: with
-  the current window drawn the default is still tile 1.
-- **testInitialPickCurrentWindowFilteredOutWithASingleTile** — one tile left, land on it.
-- **testInitialPickStepsOverANewcomerEvenWhenTheCurrentWindowIsFilteredOut** — the two step-over rules compose:
-  one steps over what ARRIVED behind the switcher, the other over the window you are on.
-- **testInitialPickDoesNotStepOverAReplacementWhenTheCurrentWindowIsFilteredOut** — a newcomer that replaced a
-  window that left keeps the pick on the front tile; the list never grew.
-- **testInitialPickFallsBackToTheFrontTileWhenSteppingOverLeavesNothing** — every drawn window arrived after
-  the summon; the fallback still lands on the front tile, never on nothing.
-- **testInitialPickCurrentWindowFilteredOutCountsDrawnTilesNotIndexes** — a hidden grouped tab ahead of the
-  first drawn tile does not shift the answer onto raw index 0.
-- **testInitialPickLastFocusedRuleIsUnaffectedByTheFlag** — alphabetical / Space ordering already picked the
-  most recently focused DRAWN window; the flag leaves that path alone.
-- **testSearchRestoreDefaultOnClearHonorsTheFilteredOutCurrentWindow** — clearing a query restores the #5941
-  default, not the old one.
-- **testUserPickedTargetIsFollowedWhenTheCurrentWindowIsFilteredOut** — a target the USER picked is still
-  followed by id (#5665); the flag only says where the DEFAULT starts.
-- **testInitialPickTopTwoMinimizedIsUnaffectedByTheFlag** — the both-top-minimized edge never stepped over
-  anything, and still doesn't.
+### Initial pick
 
-### G. Answering `currentWindowIsDrawn` from the frontmost app's windows (#5960)
+- `testInitialPickEmptyList` clears the target and hover when the list is empty.
+- `testInitialPickSingleVisible` selects the only window.
+- `testInitialPickTwoVisibleDefaultRules` selects the second visible window.
+- `testInitialPickTopTwoMinimized` selects the first of two minimized windows.
+- `testInitialPickUseLastFocusedRule` chooses the lowest `lastFocusOrder` in a custom sort.
+- `testInitialPickAllInvisible` clears the target and hover when filters exclude every window.
+- `testInitialPickSkipsWindowlessInLastFocusedRule` skips windowless apps in a custom sort.
 
-An exact attention identity is used only while that window can still be the drawn front window. A minimized,
-phantom, windowless, or background-tab identity is stale by construction; the shell then answers from the
-frontmost application's viable windows. This covers the handoff after minimizing the exact window and the brief
-tab-switch interval where attention still names the outgoing background tab.
-- **testCurrentWindowIsDrawnIsFalseWhenARealWindowIsFilteredOut** — the #5941 case the flag exists for.
-- **testCurrentWindowIsDrawnIsTrueWhenTheRealWindowIsDrawn** — its control.
-- **testCurrentWindowIsDrawnIsTrueWhenOnlySomeWindowsAreFilteredOut** — one tile of the app is drawn.
-- **testCurrentWindowIsDrawnIsTrueForAWindowlessFrontmostApp** — #5960: the last window was closed and
-  `Windowless apps: Hide` drops the placeholder; nothing of theirs is hidden, so the front tile is stepped over.
-- **testCurrentWindowIsDrawnIsTrueForADrawnWindowlessPlaceholder** — the same app with the placeholder shown.
-- **testCurrentWindowIsDrawnIsTrueWhenOnlyMinimizedWindowsAreHidden** — a minimized window is not one the
-  user can be looking at.
-- **testCurrentWindowIsDrawnIsTrueWhenTheOnlyWindowIsADrawnMinimizedOne** — the answer does not depend on the
-  minimized filter either way.
-- **testCurrentWindowIsDrawnIsTrueWhenTheOnlyWindowIsPhantom** — a window we say does not exist cannot be the
-  one being hidden.
-- **testCurrentWindowIsDrawnIsFalseWhenAPlaceholderAccompaniesAFilteredOutWindow** — the real window still
-  answers.
-- **testCurrentWindowIsDrawnIsTrueWhenTheAppHasNoWindows** — nothing tracked for the frontmost app.
-- **testExactAttentionAnswersForTheWindowRatherThanItsApplication** — when attention identifies the current
-  window, its own filter result decides even if a sibling from the same app remains drawn.
-- **testUnknownAttentionPreservesTheOrdinaryRule** — missing evidence never becomes evidence of absence.
-- **testInitialPickStepsOverTheFrontTileAfterTheFrontmostAppLostItsLastWindow** — #5960 through both kernels,
-  on the reporter's own steps: the pick lands on the second tile, not the window already on screen.
+### Reordering after a user choice (#5665)
 
-### Helper kernels (direct)
-- **testGetLastFocusedOrderWindowIndexIgnoresWindowlessAndInvisible** — scan ignores windowless + invisible.
-- **testInitialPickStepsOverWindowThatAppearedAfterSummon** — a window focused behind the switcher takes slot 0;
-  the default still lands on the window that was previous when the shortcut was pressed.
-- **testInitialPickFollowsALateCorrection** — the same shape without the flag (a correction about who was
-  already frontmost) re-derives over the corrected order instead.
-- **testInitialPickDoesNotStepOverANewcomerThatReplacedADrawnWindow** — switching a tab brings in an untracked
-  window at tile 0 while the tab it replaced stops being drawn; the list is no longer, so the pick stays on
-  tile 1 instead of aiming past it.
-- **testInitialPickDoesNotStepOverANewcomerThatTookFocusFromAWindowThatLeft** — the same one beat earlier, with
-  the focus change landing behind the switcher too.
-- **testInitialPickStepsOverOnlyAsManyNewcomersAsTheListGained** — two newcomers, one of them a replacement:
-  only the arrival is stepped over.
-- **testInitialPickDoesNotStepOverAWindowAppendedBehindTheCurrentOne** — a newcomer appended at the back
-  lengthens the list without disturbing its front, so the current window is not stepped over to pay for it.
-- **testInitialPickFallsBackWhenSteppingOverLeavesNothing** — every visible window focused during the session
-  → the plain rule takes over rather than returning nothing.
-- **testCycleFromZeroBehavior** — `secondVisibleIndex`: empty / single-visible (wraps to it) / multi; and a
-  HIDDEN window at index 0 must not shift the pick onto the CURRENT window (a background tab is fronted in the
-  MRU when discovered, then hidden once grouped, so index 0 can be hidden and index 1 IS the current window —
-  counting raw indices selected the current window itself).
-- **testFindTargetSkipsInvisibleMatches** — finds visible id; nil for invisible/missing/nil id.
-- **testDefaultSelectionRetracksModelUntilUserPicks** — an untouched default re-derives as the model settles.
-- **testUserPickedTargetIsFollowedNotRederived** — the same target, once the USER chose it, is followed (#5665).
-- **testVerticalNavigationCommitsTheUserPickBeforeMovingSelection** — a successful up/down move records user
-  intent before changing the selected index, so an immediate model refresh follows the chosen window.
-- **testDefaultDoesNotTrailAWindowThatSlidDownTheList** — the captured failure: the default locked onto a
-  window that then slid down the list, dragging the highlight to a nonsense slot.
+- `testPreserveTargetSameIndex` keeps the same position when the list is unchanged.
+- `testPreserveTargetMovedToHigherIndexAfterPhotoshopLaunch` follows the selected window when another app takes an earlier slot.
+- `testPreserveTargetMovedToLowerIndex` moves the highlight up after a preceding window closes.
+- `testPreserveTargetIndexUnchangedByCoincidence` preserves the choice when other windows trade places.
+- `testPreserveTargetNewWindowAppended` keeps the choice when a window joins the end of the list.
+- `testPreserveTargetAcrossMultipleReorders` follows the same window across successive focus changes.
+
+### A window closes or disappears
+
+- `testTargetRemovedAdaptToClosestBelow` selects the new occupant of the same slot.
+- `testTargetRemovedSelectedIndexOutOfBounds` selects the last visible window when the list shrinks past the selected index.
+- `testTargetBecameInvisible` moves back to a visible window after filtering.
+- `testTargetRemovedAndListEmptied` clears the target and hover when the last window closes.
+- `testTargetRemovedOnlyOneLeft` selects the remaining window.
+- `testActionHeirIsTheSameWhicheverOrderFocusAndRemovalArrive` selects the same successor for either notification order.
+- `testActionHeirPrefersTheTabSiblingThatTookTheTile` follows a previously hidden tab that now represents the same window.
+- `testActionHeirIgnoresTabSiblingsThatWereAlreadyDrawn` uses the next window when each tab has its own tile.
+- `testActionHeirSkipsNeighborsThatLeftToo` skips other windows of an app that quit.
+- `testActionHeirFallsBackToTheNearestPrecedingWindow` moves to the closest preceding window when no successor remains.
+- `testActionHeirIgnoredForAnotherTarget` ignores a fallback for a different window.
+
+### Search
+
+- `testSearchBestMatchOnSearchChange` selects the top result for a new query.
+- `testSearchRestoreDefaultOnClear` restores the initial choice when search clears.
+- `testCyclingBeforeTheFirstFrameSupersedesAClearedSearch` preserves a move made after changing shortcuts and before the delayed panel opens.
+- `testTargetPreservedInSearchMode` preserves an explicit choice while the query stays the same.
+- `testBackgroundRetitleKeepsTheBestSearchResult` keeps the first result selected on a repaint.
+- `testFirstMatchAfterAnEmptySearchIsSelected` picks the new top result.
+
+### Missing or shifted targets
+
+- `testEdgeSingleWindowBecomesInvisible` clears the selection when the only window disappears.
+- `testEdgeNewWindowPushesTargetDown` follows a target when a window appears before it.
+- `testEdgeStaleSelectedTarget` picks a visible neighbor for an unknown ID.
+
+### Filtering the current window (#5941)
+
+- `testInitialPickCurrentWindowFilteredOutLandsOnTheFrontTile` picks the first Chrome window when the filter excludes the active editor.
+- `testInitialPickCurrentWindowFilteredOutTogglesBackToWhereItCameFrom` returns to the original window on the second switch.
+- `testInitialPickCurrentWindowDrawnStillStepsOverTheFrontTile` picks the second tile when the first is current.
+- `testInitialPickCurrentWindowFilteredOutWithASingleTile` selects the sole visible tile.
+- `testInitialPickStepsOverANewcomerEvenWhenTheCurrentWindowIsFilteredOut` skips a new arrival before choosing the first eligible window.
+- `testInitialPickDoesNotStepOverAReplacementWhenTheCurrentWindowIsFilteredOut` keeps a replacement window at the front when the count stays constant.
+- `testInitialPickFallsBackToTheFrontTileWhenSteppingOverLeavesNothing` picks the first visible window if all windows are new.
+- `testInitialPickCurrentWindowFilteredOutCountsDrawnTilesNotIndexes` skips a hidden tab in slot zero.
+- `testInitialPickLastFocusedRuleIsUnaffectedByTheFlag` keeps the most recently focused visible window in a custom sort.
+- `testSearchRestoreDefaultOnClearHonorsTheFilteredOutCurrentWindow` chooses the first tile after search clears.
+- `testUserPickedTargetIsFollowedWhenTheCurrentWindowIsFilteredOut` preserves the user's choice by ID.
+- `testInitialPickTopTwoMinimizedIsUnaffectedByTheFlag` still chooses the first of two minimized windows.
+
+### Evidence about the current window (#5960)
+
+- `testCurrentWindowIsDrawnIsFalseWhenARealWindowIsFilteredOut` uses the first visible tile if filters exclude the app's only real window.
+- `testCurrentWindowIsDrawnIsTrueWhenTheRealWindowIsDrawn` steps past a visible current window.
+- `testCurrentWindowIsDrawnIsTrueWhenOnlySomeWindowsAreFilteredOut` accepts one visible sibling when only the app is known.
+- `testCurrentWindowIsDrawnIsTrueForAWindowlessFrontmostApp` keeps the ordinary default after the last window closes, even with placeholders hidden.
+- `testCurrentWindowIsDrawnIsTrueForADrawnWindowlessPlaceholder` keeps that default with the placeholder visible.
+- `testCurrentWindowIsDrawnIsTrueWhenOnlyMinimizedWindowsAreHidden` ignores hidden minimized windows.
+- `testCurrentWindowIsDrawnIsTrueWhenTheOnlyWindowIsADrawnMinimizedOne` keeps the ordinary default with a visible minimized window.
+- `testCurrentWindowIsDrawnIsTrueWhenTheOnlyWindowIsPhantom` ignores a phantom window.
+- `testCurrentWindowIsDrawnIsFalseWhenAPlaceholderAccompaniesAFilteredOutWindow` still detects a filtered real window.
+- `testCurrentWindowIsDrawnIsTrueWhenTheAppHasNoWindows` keeps the ordinary default when the app has no tracked windows.
+- `testExactAttentionAnswersForTheWindowRatherThanItsApplication` uses the known window's visibility even if the app has a visible sibling.
+- `testUnknownAttentionPreservesTheOrdinaryRule` keeps the ordinary default when focus is unknown.
+- `testInitialPickStepsOverTheFrontTileAfterTheFrontmostAppLostItsLastWindow` reproduces the last-window close and selects the second tile.
+
+### Discovery and selection changes
+
+- `testGetLastFocusedOrderWindowIndexIgnoresWindowlessAndInvisible` considers only visible real windows.
+- `testInitialPickStepsOverWindowThatAppearedAfterSummon` ignores a new window focused while the switcher opens.
+- `testInitialPickFollowsALateCorrection` updates the pick when focus information about an existing window changes.
+- `testInitialPickDoesNotStepOverANewcomerThatReplacedADrawnWindow` keeps the second tile when a new tab replaces a visible one.
+- `testInitialPickDoesNotStepOverANewcomerThatTookFocusFromAWindowThatLeft` also counts a replacement when focus changes during the session.
+- `testInitialPickStepsOverOnlyAsManyNewcomersAsTheListGained` skips only one of two newcomers when the count increases by one.
+- `testInitialPickDoesNotStepOverAWindowAppendedBehindTheCurrentOne` leaves the front of the list alone when a new window joins at the end.
+- `testInitialPickFallsBackWhenSteppingOverLeavesNothing` uses the ordinary rule when every visible window is new.
+- `testCycleFromZeroBehavior` checks empty, single and multiple results plus a hidden tab in slot zero.
+- `testFindTargetSkipsInvisibleMatches` accepts only visible matches for a known ID.
+- `testDefaultSelectionRetracksModelUntilUserPicks` recomputes an untouched default as discovery settles.
+- `testUserPickedTargetIsFollowedNotRederived` follows an explicit choice through a refresh.
+- `testVerticalNavigationCommitsTheUserPickBeforeMovingSelection` records a choice before moving so an immediate refresh preserves it.
+- `testDefaultDoesNotTrailAWindowThatSlidDownTheList` keeps the default at the expected position when a window moves down.

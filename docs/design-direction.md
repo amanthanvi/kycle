@@ -145,43 +145,33 @@ moves per scenario). It would also truncate the selected title sooner, the one t
   the ring separates from a thumbnail of the same hue as the accent.
 - Reduce Transparency: no change; the ring does not depend on the material.
 
-### The App Icons title on clear glass
+### Readable titles on clear glass
 
-On macOS 26 and later the App Icons panel is clear glass, which takes its brightness from whatever is
-behind it, while the title takes its colour from the theme. A light theme over a dark window drew a dark
-title on dark glass, and a dark theme over a white page a white title on pale glass. The title now carries
-a halo in the colour opposite to its own (`Appearance.titleHaloColor`, 2.5pt blur, on the text and on the
-label). Checked on screen in both themes over a white and a black backdrop: readable in all four, and
-the halo does not show where the backdrop matches the theme. During a search the label's halo is dropped
-and matched characters carry none, so the yellow pill behind a match stays clean.
+On macOS 26 and later, the App Icons panel can take its brightness from the window behind
+it. The title uses the panel's theme, so a light theme over a dark window can put dark
+text on dark glass. Draw a rounded white background behind the title in the light theme,
+or a black one in the dark theme. Use 76% opacity, rising to 100% with Increase Contrast.
+The empty search message uses the same backing.
 
-### Behaviour
+### Selection and search
 
-- Selection moves by updating the one ring layer's frame, as today: no animation (CATransaction with
-  actions disabled, `noAnimation`), so Reduce Motion needs no special case.
-- Search results: the ring marks the selected result; match highlighting (`searchMatchHighlightColor`)
-  is unchanged.
-- The window currently focused in macOS (not the selection) keeps no extra mark.
+- Move the ring without animation. A single repaint updates both selection and hover.
+- Use system yellow for matching characters and dark ink on top. In the switcher, resolve
+  the yellow against the panel at 84% opacity, or 100% with Increase Contrast. Show only
+  the matched initials of an acronym. The ellipsis carries matches hidden by truncation.
+- When a new search picks the best match, reveal it after the grid has its final frames.
+  Keep the current scroll position for a background update.
+- Each tile is a button in the accessibility tree. Pressing it switches to the displayed
+  window. Its label is the full title and its help includes the app name. A delayed focus
+  request checks that the panel still owns the keyboard and the same window is still
+  selected or hovered. Editing keeps the insertion point in the search field.
 
-### Accessibility
+### Drawing cost
 
-- VoiceOver: unchanged. Each selection move makes the selected tile first responder
-  (`Windows.voiceOverWindow`), and the tile's label is its title and its help the app name, so the title
-  is read first. "Title, app" as one label was not built: it would need a localized separator, and it
-  repeats the app name when titles already show it.
-- The ring is a shape, not only a colour, so it reads in grayscale; the selected title is not set
-  apart by weight (see the table).
-
-### Cost
-
-A selection move assigns the same properties as before on the two shared layers (frame, corner radius,
-fill, border colour and width); with Increase Contrast it also places the inner stroke, one sublayer of the
-selection layer. The ring itself is a plain layer border, with no offscreen pass. The summon path resolves
-the colours once, where every selection move used to resolve two. Measured against the filled look:
-selection moves and first frame unchanged (the benchmark, 200 windows, each style).
-
-The App Icons title halo is the one new offscreen pass: a layer shadow under the one or two titles that
-style shows at a time, on macOS 26 and later only.
+The panel resolves the ring colors once per appearance. The two shared layers move
+without drawing the tiles again. App Icons draws the selected or hovered title in the
+same update as the ring. Thumbnails and Titles prepare labels near the viewport.
+The switcher lays out the glyphs once for both the text and the search highlights.
 
 ### Later, each behind its own decision
 

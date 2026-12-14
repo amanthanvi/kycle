@@ -132,6 +132,8 @@
 "Multiple screens" = "複数の画面";
 "Never" = "しない";
 "Next" = "次";
+"No matching settings" = "一致する設定がありません";
+"No matching windows" = "一致するウインドウがありません";
 "No Window" = "ウインドウなし";
 "Non-active apps" = "非アクティブな App";
 "Non-visible Spaces" = "表示されていない Space";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "フォームを入力してください";
 "press" = "押す";
 "Press %@" = "%@を押す";
-"Press %@ any time" = "いつでも %@ を押してください";
 "Preview selected window" = "選択したウインドウをプレビュー";
 "Quit %@" = "%@ を終了";
 "Quit AltTab" = "AltTabを終了";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "最近フォーカスした順";
 "Red badge" = "赤いバッジ";
 "Red badge with number %@" = "数字%@の赤いバッジ";
+"Release to switch windows" = "キーを放してウインドウを切り替える";
 "Remove" = "削除";
 "Report a bug" = "バグを報告";
 "Report on current version" = "現在のバージョンについて報告";
@@ -165,6 +167,7 @@
 "Screen Recording" = "画面収録";
 "Screen showing Kycle" = "Kycle を表示する画面";
 "Search" = "検索";
+"Search windows or apps" = "ウインドウまたはアプリを検索";
 "Select next window" = "次のウインドウを選択";
 "Select previous window" = "前のウインドウを選択";
 "Select windows on mouse hover" = "マウスホバーでウインドウを選択";
@@ -210,7 +213,6 @@
 "Sync with global value" = "全体の値と同期";
 "System" = "システム";
 "System Default" = "システムのデフォルト";
-"That's it" = "完了です";
 "The application needs to restart to apply the imported settings." = "読み込んだ設定を適用するには App を再起動する必要があります。";
 "The application needs to restart to apply the language change." = "言語の変更を適用するには App を再起動する必要があります。";
 "Theme" = "テーマ";
@@ -225,8 +227,8 @@
 "Trigger" = "トリガー";
 "Trip checklist" = "旅行の持ち物";
 "Trip list" = "旅行リスト";
+"Try a different search or clear the search field." = "別の語句で検索するか、検索フィールドを消去してください。";
 "Try again" = "再試行";
-"Try it right now" = "今すぐ試してみましょう";
 "Unassign existing shortcut and continue" = "既存のショートカットを解除して続行";
 "Update now" = "今すぐアップデート";
 "Updates policy" = "アップデートのポリシー";

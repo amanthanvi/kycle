@@ -32,6 +32,10 @@ final class BenchmarkWalk {
     private var thumbnailsAtSummon = [CGWindowID: ObjectIdentifier]()
     /// The most tiles displayed out of the viewport at a step with a query typed: titles a build may hold back.
     private var outOfViewWhileSearching = 0
+    private var unusedImages = 0
+    private var hitsThroughSearchField = 0
+    private var missedVisibleTiles = 0
+    private var invalidTileBindings = 0
     /// Displayed tiles holding their title back (`heldTitles`) just before the steps that leave, reset or change
     /// settings with a query typed, and whether the retitled tile held its title, by step name.
     private var heldAt = [String: Int]()
@@ -228,7 +232,7 @@ final class BenchmarkWalk {
                     let visible = self.viewportIndexes()
                     guard !visible.isEmpty else { return }
                     FocusIntents.shared.refuseNextForQa()
-                    TilesView.recycledViews[visible[visible.count / 2]].mouseUpCallback()
+                    TilesView.recycledViews[visible[visible.count / 2]].activate()
                 case .escape:
                     ShortcutActions.execute("cancelShortcut")
             }
@@ -306,9 +310,9 @@ final class BenchmarkWalk {
     private func retitleBeforeRepaint(_ name: String) -> [Step] {
         let visible = viewportIndexes()
         guard let index = displayedIndexes().last(where: { i in
-            guard let window = TilesView.recycledViews[i].window_ else { return false }
-            return !visible.contains(i) && window.swTitleMatchSpan != nil && window.title != window.application.localizedName
-        }), let window = TilesView.recycledViews[index].window_, let appName = window.application.localizedName else { return [] }
+            guard let window = TilesView.recycledViews[i].destination else { return false }
+            return !visible.contains(i) && window.searchResult?.title != nil && window.title != window.application.localizedName
+        }), let window = TilesView.recycledViews[index].destination, let appName = window.application.localizedName else { return [] }
         let tile = TilesView.recycledViews[index]
         return [Step(name: "\(name)-retitle-scroll-in") {
                     self.heldAt["\(name)-retitle-scroll-in"] = Self.holdsTitle(tile) ? 1 : 0
@@ -354,26 +358,20 @@ final class BenchmarkWalk {
         TilesView.scrollView?.scrollWheel(with: wheel)
     }
 
-    /// What `TileOverView.updateHover` does once it has found the tile under the pointer.
     private func hover(_ which: String) {
         let visible = viewportIndexes()
         guard !visible.isEmpty else { return }
         let index = which == "first" ? visible[0] : which == "last" ? visible[visible.count - 1] : visible[visible.count / 2]
-        let tile = TilesView.recycledViews[index], overlay = TilesView.thumbnailOverView
-        caTransaction {
-            overlay.hideWindowControls()
-            tile.mouseMoved()
-            overlay.showWindowControls(for: tile)
-            overlay.previousTarget = tile
-        }
+        TilesView.thumbnailOverView.moveHover(to: TilesView.recycledViews[index])
     }
 
     /// What a drag over a tile does once past the deadzone: the overlay's hit test, then the tile's hover callback.
     private func dragOver() {
         guard let index = viewportIndexes().first else { return }
         let overlay = TilesView.thumbnailOverView
-        let center = NSPoint(x: TilesView.recycledViews[index].frame.midX, y: TilesView.recycledViews[index].frame.midY)
-        overlay.findTarget(center)?.mouseMovedCallback()
+        let visible = TilesView.recycledViews[index].frame.intersection(TilesView.scrollView.documentVisibleRect)
+        let center = NSPoint(x: visible.midX, y: visible.midY)
+        overlay.findTarget(center)?.selectFromMouse()
     }
 
     private static func autoscroll(down: Bool) {
@@ -432,7 +430,9 @@ final class BenchmarkWalk {
 
     private func record(_ step: Step, _ firstCommit: String) {
         let viewport = viewportText()
-        if !(SwitcherSession.current?.searchQuery ?? "").isEmpty {
+        recordTileReuse()
+        recordHitTests()
+        if !(SwitcherSession.current?.search.query ?? "").isEmpty {
             outOfViewWhileSearching = max(outOfViewWhileSearching, displayedIndexes().count - viewportIndexes().count)
         }
         after(Self.settle) {
@@ -441,6 +441,38 @@ final class BenchmarkWalk {
             self.lines.append(line)
             self.advance()
         }
+    }
+
+    private func recordTileReuse() {
+        let stale = TilesView.recycledViews.count {
+            ($0.destination == nil && $0.appIcon.contents != nil) ||
+                (($0.destination == nil || $0.thumbnail.isHidden) && $0.thumbnail.contents != nil)
+        }
+        unusedImages = max(unusedImages, stale)
+        let invalid = TilesView.recycledViews.count { tile in
+            guard let window = tile.destination else {
+                return !tile.isHidden || tile.canBecomeKeyView || tile.acceptsFirstResponder || tile.isAccessibilityElement()
+            }
+            return tile.isHidden || window.tile !== tile
+        }
+        invalidTileBindings = max(invalidTileBindings, invalid)
+    }
+
+    private func recordHitTests() {
+        guard SwitcherSession.isActive, let scrollView = TilesView.scrollView else { return }
+        let overlay = TilesView.thumbnailOverView
+        let viewport = scrollView.documentVisibleRect
+        for index in viewportIndexes() {
+            let tile = TilesView.recycledViews[index]
+            let visible = viewport.intersection(tile.frame)
+            guard !visible.isEmpty else { continue }
+            let point = CGPoint(x: visible.midX, y: visible.midY)
+            if overlay.findTarget(point) !== tile { missedVisibleTiles += 1 }
+        }
+        let field = TilesView.searchField
+        guard TilesView.isSearchEditing, field.window != nil else { return }
+        let center = overlay.convert(CGPoint(x: field.bounds.midX, y: field.bounds.midY), from: field)
+        if overlay.findTarget(center) != nil || overlay.findButton(center) != nil { hitsThroughSearchField += 1 }
     }
 
     private func store(_ kind: String, _ text: String) -> String {
@@ -457,7 +489,9 @@ final class BenchmarkWalk {
         let takenBy = Dictionary(uniqueKeysWithValues: keyTakenBy.map { ("\($0.key)", $0.value) })
         finished(["walkSteps": lines.count, "walkDigest": Self.fnv1a(table), "walkTimeouts": timeouts, "walkFootprintsMB": footprints,
                   "walkOutOfViewWhileSearching": outOfViewWhileSearching, "walkHeldTitles": heldAt, "walkHoldsTitlesBack": holdsTitlesBack,
-                  "walkPanelNotKeySteps": panelNotKey.sorted(), "walkPanelKeyTakenBy": takenBy])
+                  "walkPanelNotKeySteps": panelNotKey.sorted(), "walkPanelKeyTakenBy": takenBy,
+                  "walkTilesWithUnusedImages": unusedImages, "walkInvalidTileBindings": invalidTileBindings,
+                  "walkHitsThroughSearchField": hitsThroughSearchField, "walkMissedVisibleTiles": missedVisibleTiles])
     }
 
     private func after(_ seconds: Double, _ block: @escaping () -> Void) {
@@ -481,9 +515,8 @@ final class BenchmarkWalk {
         return !Mirror(reflecting: held.value).children.isEmpty
     }
 
-    /// `Windows.voiceOverWindow` moves the accessibility focus to a newly selected tile only while the panel is the key
-    /// window, so a step during which another window took the key, even for an instant, can leave the focus behind in
-    /// any build. Such steps are listed (`walkPanelNotKeySteps`) for `ai/bench.sh walk` to mark.
+    /// Only the key panel can move accessibility focus. Mark steps interrupted by another
+    /// window so `ai/bench.sh walk` can distinguish them from focus regressions.
     private func watchPanelKey() {
         let center = NotificationCenter.default
         center.addObserver(forName: NSWindow.didResignKeyNotification, object: TilesPanel.shared, queue: nil) { _ in
@@ -564,7 +597,7 @@ final class BenchmarkWalk {
         var text = "shown:\(panel.isVisible) alpha:\(panel.alphaValue) panel:\(panel.frame.size) content:\(TilesView.contentView.frame) "
             + "scroll:\(scrollView.frame) doc:\(scrollView.documentView?.frame.size ?? .zero) visible:\(scrollView.documentVisibleRect)\n"
         text += "session:\(session != nil) sel:\(session?.selectedIndex ?? -1) \(session?.selectedTarget ?? "-") hover:\(session?.hoveredIndex ?? -1) "
-            + "query:\(session?.searchQuery ?? "") field:\(TilesView.searchField.stringValue)/\(TilesView.searchField.superview != nil)/\(TilesView.searchField.frame) "
+            + "query:\(session?.search.query ?? "") field:\(TilesView.searchField.stringValue)/\(TilesView.searchField.superview != nil)/\(TilesView.searchField.frame) "
             + "noWindow:\(!TilesView.noWindowLabel.isHidden) rows:\(TilesView.rows.map { $0.count })\n"
         // the one part of a title `--qa-state` reports for every displayed tile, in view or not
         text += "labelY:\(displayedIndexes().map { "\(TilesView.recycledViews[$0].label.frame.origin.y)" }.joined(separator: ","))\n"
@@ -582,21 +615,22 @@ final class BenchmarkWalk {
     private func controlsText() -> String {
         let overlay = TilesView.thumbnailOverView
         let buttons = overlay.windowControlButtons.map { $0.isHidden ? "-" : "\($0.frame)" }.joined(separator: ",")
-        return "controls:\(overlay.isShowingWindowControls) \(overlay.closeButton.window_?.cgWindowId ?? 0) \(buttons)\n"
+        return "controls:\(overlay.isShowingWindowControls) \(overlay.closeButton.destination?.cgWindowId ?? 0) \(buttons)\n"
     }
 
     private func tileText(_ index: Int, _ tile: TileView) -> String {
-        let window = tile.window_
+        let window = tile.destination
         let thumbnail = tile.thumbnail.isHidden ? "hidden" : "\(tile.thumbnail.frame) real:\(Self.shows(tile.thumbnail, Self.image(window?.thumbnail))) "
             + "icon:\(Self.shows(tile.thumbnail, window?.icon)) gravity:\(tile.thumbnail.contentsGravity.rawValue)"
         let status = tile.statusIcons.icons.map { $0.visible ? $0.symbol : "-" }.joined(separator: ",")
-        let badge = tile.dockLabelIcon.isHidden ? "-" : "\(tile.dockLabelIcon.frame) \(tile.dockLabelIcon.text)"
+        let badge = tile.visibleBadge.map { "\($0.frame) \($0.text)" } ?? "-"
+        let indicator = tile.visibleWindowlessIndicator.map { "\($0.frame)" } ?? "-"
         let highlight = tile.appIconHighlight.isHidden ? "-" : "\(tile.appIconHighlight.frame) r:\(tile.appIconHighlight.cornerRadius) \(Self.color(tile.appIconHighlight.backgroundColor))"
         return "#\(index) wid:\(window?.cgWindowId ?? 0) \(tile.frame) ax:\(tile.accessibilityLabel() ?? "nil")|\(tile.accessibilityHelp() ?? "nil")\n"
             + " label \(labelText(tile.label))\n"
             + " thumbnail \(thumbnail)\n icon \(Self.layerText(tile.appIcon)) real:\(Self.shows(tile.appIcon, window?.icon)) match:\(highlight)\n"
             + " status \(tile.statusIcons.isHidden) \(tile.statusIcons.frame) \(status) badge:\(badge) "
-            + "windowless:\(tile.windowlessAppIndicator.isHidden ? "-" : "\(tile.windowlessAppIndicator.frame)")\n"
+            + "windowless:\(indicator)\n"
     }
 
     private func labelText(_ label: TileTitleView) -> String {

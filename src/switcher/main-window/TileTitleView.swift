@@ -1,137 +1,126 @@
 import Cocoa
 
-class TileTitleView: NSTextField {
+/// A tile owns its accessibility label and input. Its title only draws one line.
+final class TileTitleView: FlippedView {
     static let searchHighlightBackgroundKey = NSAttributedString.Key("tileSearchHighlightBackground")
-    private var currentWidth: CGFloat = -1
+    private static let renderer = TextKitLayout()
+    /// Two points on each side keep the text aligned with an unbordered NSTextFieldCell.
+    private static var inset: CGFloat { Appearance.glassTitleBackground == nil ? 2 : 6 }
 
-    // we set their size manually; override this to remove wasteful appkit-side work
-    override var intrinsicContentSize: NSSize {
-        return NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
+    private struct LayoutKey: Hashable {
+        let title: ExactText
+        let font: NSFont
+        let width: CGFloat
+        let truncation: TileTitleLayout.Truncation
+    }
+    private static var layouts = [LayoutKey: TileTitleLayout]()
+    var alignment: NSTextAlignment = .natural
+    private(set) var lineBreakMode: NSLineBreakMode = .byTruncatingTail
+    private(set) var attributedStringValue = NSAttributedString()
+    var stringValue: String { attributedStringValue.string }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        setAccessibilityElement(false)
     }
 
-    /// `NSView` is its own `CALayerDelegate`. By implementing `action(for:forKey:)` on this
-    /// subclass we intercept the lookup AppKit performs when a layer property changes, and
-    /// return `NSNull()` for the animation keys — the documented "no animation for this key"
-    /// sentinel. Without this, the label slides smoothly from its previous-style position
-    /// during a cross-style summon (e.g. right-of-icon → under-icon when going thumbnails →
-    /// appIcons), because `caTransaction { setDisableActions(true) }` in `TilesPanel.updateContents`
-    /// doesn't cover the follow-up layout pass that `NSWindow.setContentSize` triggers outside
-    /// the transaction.
-    ///
-    /// Not marked `override`: `NSView`'s `CALayerDelegate` conformance is via Objective-C and
-    /// Swift doesn't expose the method as overridable. Providing it here at the Swift level
-    /// installs it for the runtime to find when the layer asks the delegate for actions.
+    required init?(coder: NSCoder) { fatalError() }
+
+    // AppKit can move a label between the layout transaction and the panel resize that follows it.
     // periphery:ignore - CALayerDelegate, called by CoreAnimation through the ObjC runtime
     @objc func action(for layer: CALayer, forKey event: String) -> CAAction? {
         switch event {
-        case "position", "bounds", "frame", "hidden", "opacity", "transform":
-            return NSNull()
-        default:
-            return nil
+        case "position", "bounds", "frame", "hidden", "opacity", "transform": return NSNull()
+        default: return nil
         }
     }
 
-    convenience init(font: NSFont) {
-        self.init(frame: .zero)
-        stringValue = ""
-        isEditable = false
-        isSelectable = false
-        isBezeled = false
-        drawsBackground = false
-        self.font = font
-        textColor = Appearance.fontColor
-        lineBreakMode = .byTruncatingTail
-        allowsDefaultTighteningForTruncation = false
+    static func size(of title: String) -> NSSize {
+        var size = (title as NSString).size(withAttributes: [.font: Appearance.font])
+        size.width += 2 * inset
+        return size
+    }
+
+    private static var truncation: (cut: TileTitleLayout.Truncation, mode: NSLineBreakMode) {
+        switch Preferences.titleTruncation {
+        case .start: return (.head, .byTruncatingHead)
+        case .middle: return (.middle, .byTruncatingMiddle)
+        case .end: return (.tail, .byTruncatingTail)
+        }
+    }
+
+    func setTitle(_ title: TileTitle) {
+        let truncation = Self.truncation
+        lineBreakMode = title.spans == nil ? truncation.mode : .byClipping
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = alignment
+        paragraph.lineBreakMode = lineBreakMode
+        let attributes: [NSAttributedString.Key: Any] = [.foregroundColor: Appearance.fontColor,
+            .font: Appearance.font, .paragraphStyle: paragraph]
+        let attributed: NSAttributedString
+        if let spans = title.spans {
+            let layout = titleLayout(title.text, truncation.cut)
+            let highlighted = NSMutableAttributedString(string: layout.text, attributes: attributes)
+            for range in layout.highlights(spans) {
+                highlighted.addAttribute(Self.searchHighlightBackgroundKey, value: Appearance.tileMatchColor, range: range)
+                highlighted.addAttribute(.foregroundColor, value: Appearance.searchMatchForegroundColor, range: range)
+            }
+            attributed = highlighted
+        } else {
+            attributed = NSAttributedString(string: title.text, attributes: attributes)
+        }
+        guard !attributedStringValue.isEqual(to: attributed) else { return }
+        attributedStringValue = attributed
+        setNeedsDisplay(bounds)
+    }
+
+    private func titleLayout(_ title: String, _ truncation: TileTitleLayout.Truncation) -> TileTitleLayout {
+        let width = frame.width - 2 * Self.inset
+        let key = LayoutKey(title: ExactText(title), font: Appearance.font, width: width, truncation: truncation)
+        if let cached = Self.layouts[key] { return cached }
+        let result = TileTitleLayout(title, width: width, truncation: truncation) {
+            ($0 as NSString).size(withAttributes: [.font: key.font]).width
+        }
+        // If the cache is smaller than one result set, each edit can evict every hit.
+        let capacity = max(256, 2 * TilesView.recycledViews.count)
+        if Self.layouts.count >= capacity { Self.layouts.removeAll(keepingCapacity: true) }
+        Self.layouts[key] = result
+        return result
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        drawRoundedSearchHighlights()
-        super.draw(dirtyRect)
-    }
-
-    /// Re-apply appearance-baked font/color so a recycled instance survives an appearance change
-    /// without being reallocated (which would free this tooltip owner; see TileView.reapplyAppearance).
-    func reapplyAppearance() {
-        font = Appearance.font
-        textColor = Appearance.fontColor
-        fixHeight()
-    }
-
-    /// One line, always: `TilesView.labelLineHeight()` says why the label's own content must not decide.
-    func fixHeight() {
-        frame.size.height = TilesView.labelLineHeight()
-    }
-
-    func setWidth(_ width: CGFloat) {
-        guard currentWidth != width else { return }
-        currentWidth = width
-        frame.size.width = width
-    }
-
-    func updateTruncationModeIfNeeded() {
-        let newLineBreakMode = getTruncationMode()
-        if lineBreakMode != newLineBreakMode {
-            lineBreakMode = newLineBreakMode
+        let rect = bounds.insetBy(dx: Self.inset, dy: 0)
+        guard rect.width > 0, attributedStringValue.length > 0 else { return }
+        let layout = Self.renderer
+        let text = attributedStringValue
+        let scale = window?.backingScaleFactor ?? 2
+        layout.prepare(text, width: rect.width, lines: 1, lineBreakMode: lineBreakMode)
+        let used = layout.usedRect
+        // A fallback font (e.g. Devanagari) can be taller than the system font.
+        // Center its line in the same fixed row as the surrounding titles.
+        let origin = CGPoint(x: rect.minX, y: rect.minY + ((rect.height - used.height) / 2).rounded())
+        if let background = Appearance.glassTitleBackground {
+            let plate = NSRect(x: rect.minX + used.minX - 6, y: rect.minY, width: used.width + 12, height: rect.height)
+            background.setFill()
+            NSBezierPath(roundedRect: plate, xRadius: 5, yRadius: 5).fill()
         }
-    }
-
-    private func getTruncationMode() -> NSLineBreakMode {
-        if Preferences.titleTruncation == .end {
-            return .byTruncatingTail
-        }
-        if Preferences.titleTruncation == .middle {
-            return .byTruncatingMiddle
-        }
-        return .byTruncatingHead
-    }
-
-    private func drawRoundedSearchHighlights() {
-        let attributed = attributedStringValue
-        guard attributed.length > 0 else { return }
-        var hasHighlights = false
-        attributed.enumerateAttribute(Self.searchHighlightBackgroundKey, in: NSRange(location: 0, length: attributed.length)) { value, _, stop in
-            if value != nil {
-                hasHighlights = true
-                stop.pointee = true
+        let range = NSRange(location: 0, length: text.length)
+        text.enumerateAttribute(TileTitleView.searchHighlightBackgroundKey, in: range) { value, match, _ in
+            guard let color = value as? NSColor else { return }
+            color.setFill()
+            layout.forEachRect(in: match) { bounds in
+                let highlight = Self.highlightRect(bounds, at: origin, scale: scale)
+                let radius = min(4, highlight.height * 0.35)
+                NSBezierPath(roundedRect: highlight, xRadius: radius, yRadius: radius).fill()
             }
         }
-        guard hasHighlights else { return }
-        let textRect = cell?.drawingRect(forBounds: bounds) ?? bounds
-        guard textRect.width > 0, textRect.height > 0 else { return }
-        let storage = NSTextStorage(attributedString: attributed)
-        let layout = NSLayoutManager()
-        let container = NSTextContainer(size: textRect.size)
-        container.lineFragmentPadding = 0
-        container.maximumNumberOfLines = 1
-        container.lineBreakMode = .byClipping
-        layout.addTextContainer(container)
-        storage.addLayoutManager(layout)
-        layout.ensureLayout(for: container)
-        attributed.enumerateAttribute(Self.searchHighlightBackgroundKey, in: NSRange(location: 0, length: attributed.length)) { value, range, _ in
-            guard let color = value as? NSColor else { return }
-            let glyphRange = layout.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-            guard glyphRange.length > 0 else { return }
-            let glyphRect = layout.boundingRect(forGlyphRange: glyphRange, in: container)
-            guard glyphRect.width > 0, glyphRect.height > 0 else { return }
-            var rect = glyphRect
-            rect.origin.x += textRect.origin.x + 1.05
-            rect.origin.y += textRect.origin.y + 0.45
-            rect.size.width += 0.75
-            rect.size.height = max(1, rect.size.height - 0.9)
-            rect = pixelAligned(rect)
-            let radius = min(4, rect.height * 0.35)
-            color.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
-        }
+        layout.draw(at: origin)
     }
 
-    private func pixelAligned(_ rect: NSRect) -> NSRect {
-        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-        var result = rect
-        result.origin.x = round(result.origin.x * scale) / scale
-        result.origin.y = round(result.origin.y * scale) / scale
-        result.size.width = max(1 / scale, ceil(result.size.width * scale) / scale)
-        result.size.height = max(1 / scale, ceil(result.size.height * scale) / scale)
-        return result
+    private static func highlightRect(_ glyphs: CGRect, at origin: CGPoint, scale: CGFloat) -> CGRect {
+        let left = floor((origin.x + glyphs.minX - 0.65) * scale) / scale
+        let right = ceil((origin.x + glyphs.maxX + 0.65) * scale) / scale
+        return CGRect(x: left, y: origin.y + glyphs.minY, width: right - left, height: glyphs.height)
     }
 }
