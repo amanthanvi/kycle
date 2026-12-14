@@ -85,7 +85,7 @@ def build(name):
     os.makedirs(BENCH_DIR, exist_ok=True)
     log = os.path.join(BENCH_DIR, f"build-{name}.log")
     cmd = ["xcodebuild", "-project", "alt-tab-macos.xcodeproj", "-scheme", "Debug", "-configuration", "Debug",
-           "-derivedDataPath", DERIVED_DATA, f"PRODUCT_BUNDLE_IDENTIFIER={BUNDLE_ID}"] + OPTIMIZED
+           "-derivedDataPath", DERIVED_DATA, f"KYCLE_DEBUG_BUNDLE_IDENTIFIER={BUNDLE_ID}"] + OPTIMIZED
     with open(log, "w") as f:
         if subprocess.call(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT) != 0:
             raise SystemExit(f"build failed, see {log}")

@@ -186,6 +186,7 @@ enum QaSurfaces {
         currentId = nil
         Menubar.menu.cancelTrackingWithoutAnimation()
         if NSApp.modalWindow != nil { NSApp.abortModal() }
+        OnboardingPopover.closeForQa()
         popovers.allObjects.forEach { $0.close() }
         AnchoredPopover.qaPositioningView = nil
         visualPopoverAnchor?.orderOut(nil)
@@ -231,6 +232,10 @@ enum QaSurfaces {
             ControlsTab.qaSelect(gesture: false, segment: 0)
             ControlsInlineGroups.setMoreActionsShown(true)
             return settings("controls")
+        }, Surface(id: "settings.search.empty", inSettings: true) {
+            let target = settings("controls")
+            SettingsWindow.shared?.qaSearch("zzzqxz")
+            return Target(windows: target.windows)
         }, Surface(id: "settings.search.collapsed-action", inSettings: true) {
             // A query that only a collapsed action matches has to open the disclosure to show it.
             _ = settings("controls")
@@ -268,6 +273,10 @@ enum QaSurfaces {
             Surface(id: "feedback", inSettings: false) { feedback(nil) },
             Surface(id: "feedback.bug", inSettings: false) { feedback("selectBug") },
             Surface(id: "feedback.suggestion", inSettings: false) { feedback("selectEnhancement") },
+            Surface(id: "popover.onboarding", inSettings: false) {
+                OnboardingPopover.showForQa()
+                return Target()
+            },
             Surface(id: "permissions", inSettings: false) { permissions(granted: true) },
             Surface(id: "permissions.missing", inSettings: false) { permissions(granted: false) },
         ]

@@ -132,6 +132,8 @@
 "Multiple screens" = "Flera skärmar";
 "Never" = "Aldrig";
 "Next" = "Nästa";
+"No matching settings" = "Inga matchande inställningar";
+"No matching windows" = "Inga matchande fönster";
 "No Window" = "Inget fönster";
 "Non-active apps" = "Icke-aktiva appar";
 "Non-visible Spaces" = "Skrivbord som inte visas";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "Fyll i formuläret";
 "press" = "tryck";
 "Press %@" = "Tryck på %@";
-"Press %@ any time" = "Tryck på %@ när som helst";
 "Preview selected window" = "Förhandsvisa valt fönster";
 "Quit %@" = "Avsluta %@";
 "Quit AltTab" = "Avsluta AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "Senast fokuserade först";
 "Red badge" = "Röd bricka";
 "Red badge with number %@" = "Röd bricka med talet %@";
+"Release to switch windows" = "Släpp tangenten för att byta fönster";
 "Remove" = "Ta bort";
 "Report a bug" = "Rapportera ett fel";
 "Report on current version" = "Rapportera om aktuell version";
@@ -165,6 +167,7 @@
 "Screen Recording" = "Skärminspelning";
 "Screen showing Kycle" = "Skärm som visar Kycle";
 "Search" = "Sök";
+"Search windows or apps" = "Sök efter fönster eller appar";
 "Select next window" = "Välj nästa fönster";
 "Select previous window" = "Välj föregående fönster";
 "Select windows on mouse hover" = "Välj fönster när muspekaren är över";
@@ -210,7 +213,6 @@
 "Sync with global value" = "Synkronisera med globalt värde";
 "System" = "System";
 "System Default" = "Systemstandard";
-"That's it" = "Klart";
 "The application needs to restart to apply the imported settings." = "Programmet måste startas om för att tillämpa de importerade inställningarna.";
 "The application needs to restart to apply the language change." = "Programmet måste startas om för att tillämpa språkändringen.";
 "Theme" = "Tema";
@@ -225,8 +227,8 @@
 "Trigger" = "Utlösare";
 "Trip checklist" = "Reselista";
 "Trip list" = "Reselista";
+"Try a different search or clear the search field." = "Prova en annan sökning eller rensa sökfältet.";
 "Try again" = "Försök igen";
-"Try it right now" = "Testa nu direkt";
 "Unassign existing shortcut and continue" = "Ta bort befintligt kortkommando och fortsätt";
 "Update now" = "Uppdatera nu";
 "Updates policy" = "Policy för uppdateringar";

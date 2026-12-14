@@ -1,19 +1,13 @@
 import XCTest
 
-/// Pins the switcher's grid arithmetic: where each tile goes, when a row wraps, the two totals the panel is
-/// sized from, how a short row is centered, and which appearance size **auto** settles on. Pure numbers in,
-/// numbers out — no AppKit, no screen, no `Appearance`.
-///
-/// Groups: A one row · B wrapping · C right-to-left · D tile size (the shape of #6010) · E centering ·
-/// F the auto size.
 final class TileGridLayoutTests: XCTestCase {
     private let padding = CGFloat(5)
     private let tileHeight = CGFloat(100)
 
     private func layout(_ widths: [CGFloat], widthMax: CGFloat, tileHeight: CGFloat? = nil,
-                        isLeftToRight: Bool = true) -> TileGridLayout.Result {
-        TileGridLayout.compute(TileGridLayout.Input(widths: widths, tileHeight: tileHeight ?? self.tileHeight,
-            widthMax: widthMax, padding: padding, isLeftToRight: isLeftToRight))
+                        isLeftToRight: Bool = true, minimumWidth: CGFloat = 0) -> TileGridLayout.Result {
+        TileGridLayout(tileHeight: tileHeight ?? self.tileHeight,
+            widthMax: widthMax, padding: padding, isLeftToRight: isLeftToRight).arrange(widths, minimumWidth: minimumWidth)
     }
 
     // MARK: - A. One row
@@ -21,80 +15,86 @@ final class TileGridLayoutTests: XCTestCase {
     func testTilesAdvanceByTheirOwnWidthPlusPadding() {
         let result = layout([40, 40], widthMax: 100)
         XCTAssertEqual(result.origins, [CGPoint(x: 5, y: 5), CGPoint(x: 50, y: 5)])
-        XCTAssertEqual(result.rows, [[0, 1]])
-        XCTAssertEqual(result.maxX, 95)
-        XCTAssertEqual(result.maxY, 110)
+        XCTAssertEqual(result.rows, [0..<2])
+        XCTAssertEqual(result.width, 95)
+        XCTAssertEqual(result.height, 110)
     }
 
     func testEmptyGridStillReservesOneRow() {
         let result = layout([], widthMax: 100)
         XCTAssertEqual(result.origins, [])
-        XCTAssertEqual(result.rows, [[]])
-        XCTAssertEqual(result.maxX, 0)
-        XCTAssertEqual(result.maxY, 110)
+        XCTAssertEqual(result.rows, [0..<0])
+        XCTAssertEqual(result.width, 0)
+        XCTAssertEqual(result.height, 110)
     }
 
     func testSingleTileFillsTheGridExactly() {
         let result = layout([90], widthMax: 100)
-        XCTAssertEqual(result.rows, [[0]])
-        XCTAssertEqual(result.maxX, 100)
+        XCTAssertEqual(result.rows, [0..<1])
+        XCTAssertEqual(result.width, 100)
     }
 
     // MARK: - B. Wrapping
 
     func testATileThatWouldCrossTheEdgeStartsANewRow() {
         let result = layout([40, 40, 40], widthMax: 100)
-        XCTAssertEqual(result.origins, [CGPoint(x: 5, y: 5), CGPoint(x: 50, y: 5), CGPoint(x: 5, y: 110)])
-        XCTAssertEqual(result.rows, [[0, 1], [2]])
-        XCTAssertEqual(result.maxX, 95)
-        XCTAssertEqual(result.maxY, 215)
+        XCTAssertEqual(result.origins, [CGPoint(x: 5, y: 5), CGPoint(x: 50, y: 5), CGPoint(x: 28, y: 110)])
+        XCTAssertEqual(result.rows, [0..<2, 2..<3])
+        XCTAssertEqual(result.width, 95)
+        XCTAssertEqual(result.height, 215)
     }
 
     func testEachRowIsOneTileHeightPlusPaddingBelowTheLast() {
         let result = layout([90, 90, 90, 90], widthMax: 100)
         XCTAssertEqual(result.origins.map { $0.y }, [5, 110, 215, 320])
-        XCTAssertEqual(result.rows, [[0], [1], [2], [3]])
-        XCTAssertEqual(result.maxY, 425)
+        XCTAssertEqual(result.rows, [0..<1, 1..<2, 2..<3, 3..<4])
+        XCTAssertEqual(result.height, 425)
     }
 
-    func testSingleTileWiderThanTheGrid() {
+    func testSingleTileWiderThanTheGridDoesNotCreateABlankRow() {
         let result = layout([200], widthMax: 100)
-        XCTAssertEqual(result.rows, [[], [0]])
-        XCTAssertEqual(result.origins, [CGPoint(x: 5, y: 110)])
-        XCTAssertEqual(result.maxX, 0)
+        XCTAssertEqual(result.rows, [0..<1])
+        XCTAssertEqual(result.origins, [CGPoint(x: 5, y: 5)])
+        XCTAssertEqual(result.width, 100)
+    }
+
+    func testAWrappedTileCanSetTheWidestRow() {
+        for ltr in [true, false] {
+            let result = layout([20, 85], widthMax: 100, isLeftToRight: ltr)
+            XCTAssertEqual(result.rows, [0..<1, 1..<2])
+            XCTAssertEqual(result.width, 95)
+            XCTAssertEqual(result.origins.last, CGPoint(x: 5, y: 110))
+        }
     }
 
     // MARK: - C. Right to left
 
     func testRtlPlacesTilesFromTheRightEdge() {
         let result = layout([40, 40, 40], widthMax: 100, isLeftToRight: false)
-        XCTAssertEqual(result.origins, [CGPoint(x: 55, y: 5), CGPoint(x: 10, y: 5), CGPoint(x: 55, y: 110)])
-        XCTAssertEqual(result.rows, [[0, 1], [2]])
-        XCTAssertEqual(result.maxX, 95)
-        XCTAssertEqual(result.maxY, 215)
+        XCTAssertEqual(result.origins, [CGPoint(x: 50, y: 5), CGPoint(x: 5, y: 5), CGPoint(x: 27, y: 110)])
+        XCTAssertEqual(result.rows, [0..<2, 2..<3])
+        XCTAssertEqual(result.width, 95)
+        XCTAssertEqual(result.height, 215)
     }
 
     func testRtlWrapsWhenTheLeadingEdgeWouldPassZero() {
         let result = layout([90], widthMax: 100, isLeftToRight: false)
-        XCTAssertEqual(result.rows, [[0]])
+        XCTAssertEqual(result.rows, [0..<1])
         XCTAssertEqual(result.origins, [CGPoint(x: 5, y: 5)])
     }
 
     func testShortRtlRowRemainsInsideTheShrunkenViewport() {
         let widths: [CGFloat] = [200, 200, 200]
         let result = layout(widths, widthMax: 1280, isLeftToRight: false)
-        let crop = TileGridLayout.rightToLeftCropOffset(layoutWidth: 1280, viewportWidth: result.maxX)
-        let frames = zip(result.origins, widths).map { CGRect(x: $0.x - crop, y: $0.y, width: $1, height: tileHeight) }
+        let frames = zip(result.origins, widths).map { CGRect(origin: $0, size: CGSize(width: $1, height: tileHeight)) }
         XCTAssertEqual(frames.map(\.minX), [415, 210, 5])
-        XCTAssertTrue(frames.allSatisfy { $0.minX >= 0 && $0.maxX <= result.maxX })
+        XCTAssertTrue(frames.allSatisfy { $0.minX >= 0 && $0.maxX <= result.width })
     }
 
     func testRtlSearchMinimumWidthKeepsTheShortRowCenteredAndVisible() {
-        let result = layout([40, 40], widthMax: 1280, isLeftToRight: false)
         let viewportWidth = CGFloat(320)
-        let crop = TileGridLayout.rightToLeftCropOffset(layoutWidth: 1280, viewportWidth: viewportWidth)
-        let centering = TileGridLayout.centeringOffsets(rowWidths: [[40, 40]], padding: padding, within: viewportWidth)[0]
-        let frames = result.origins.map { CGRect(x: $0.x - crop - centering, y: $0.y, width: 40, height: tileHeight) }
+        let result = layout([40, 40], widthMax: 1280, isLeftToRight: false, minimumWidth: viewportWidth)
+        let frames = result.origins.map { CGRect(origin: $0, size: CGSize(width: 40, height: tileHeight)) }
         XCTAssertEqual(frames.map(\.minX), [162, 117])
         XCTAssertTrue(frames.allSatisfy { $0.minX >= 0 && $0.maxX <= viewportWidth })
         XCTAssertEqual(frames[0].maxX, viewportWidth - frames[1].minX, accuracy: 1)
@@ -109,7 +109,7 @@ final class TileGridLayoutTests: XCTestCase {
         let normal = layout([40, 40, 40], widthMax: 100)
         let inflated = layout([40, 40, 40], widthMax: 100, tileHeight: tileHeight + 38)
         XCTAssertEqual(inflated.origins[2].y - normal.origins[2].y, 38)
-        XCTAssertEqual(inflated.maxY - normal.maxY, 76)
+        XCTAssertEqual(inflated.height - normal.height, 76)
         XCTAssertEqual(inflated.rows, normal.rows)
     }
 
@@ -121,30 +121,62 @@ final class TileGridLayoutTests: XCTestCase {
     }
 
     func testWiderTilesFitFewerPerRow() {
-        XCTAssertEqual(layout([20, 20, 20, 20], widthMax: 120).rows, [[0, 1, 2, 3]])
-        XCTAssertEqual(layout([45, 45, 45, 45], widthMax: 120).rows, [[0, 1], [2, 3]])
+        XCTAssertEqual(layout([20, 20, 20, 20], widthMax: 120).rows, [0..<4])
+        XCTAssertEqual(layout([45, 45, 45, 45], widthMax: 120).rows, [0..<2, 2..<4])
     }
 
     // MARK: - E. Centering
 
-    func testAFullRowIsNotMoved() {
-        let offsets = TileGridLayout.centeringOffsets(rowWidths: [[40, 40]], padding: padding, within: 95)
-        XCTAssertEqual(offsets, [0])
+    func testCenteringMovesOnlyShortRowsInTheWritingDirection() {
+        for ltr in [true, false] {
+            let grid = layout([40, 40, 40], widthMax: 95, isLeftToRight: ltr)
+            XCTAssertEqual(grid.origins.map(\.x), ltr ? [5, 50, 28] : [50, 5, 27])
+        }
     }
 
-    func testAShortRowIsCentered() {
-        let offsets = TileGridLayout.centeringOffsets(rowWidths: [[40, 40], [40]], padding: padding, within: 95)
-        XCTAssertEqual(offsets, [0, 23])
+    func testEmptySearchWidthIsLimitedByTheScreen() {
+        XCTAssertEqual(layout([], widthMax: 800, minimumWidth: 320).width, 320)
+        XCTAssertEqual(layout([], widthMax: 220, minimumWidth: 320).width, 220)
     }
 
-    func testAnEmptyRowGetsNoOffset() {
-        let offsets = TileGridLayout.centeringOffsets(rowWidths: [[], [40]], padding: padding, within: 95)
-        XCTAssertEqual(offsets, [0, 23])
+    func testAppIconTitlesGrowInwardAtPhysicalEdgesInEitherDirection() {
+        for ltr in [true, false] {
+            let left = TileGridLayout.RowEdges(column: ltr ? 0 : 2, columns: 3, isLeftToRight: ltr)
+            let right = TileGridLayout.RowEdges(column: ltr ? 2 : 0, columns: 3, isLeftToRight: ltr)
+            let center = TileGridLayout.RowEdges(column: 1, columns: 3, isLeftToRight: ltr)
+            for (edges, expectedX) in [(left, 10), (right, -90), (center, -45)] {
+                let frame = edges.labelBounds(tileWidth: 100, titleWidth: 240, viewportWidth: 320, padding: 5, inset: 10)
+                XCTAssertEqual(frame.x, CGFloat(expectedX))
+                XCTAssertEqual(frame.width, edges == center ? 190 : 180)
+                let short = edges.labelBounds(tileWidth: 100, titleWidth: 34, viewportWidth: 320, padding: 5, inset: 10)
+                XCTAssertEqual(short.x + short.width / 2, 50)
+            }
+        }
     }
 
-    func testARowWiderThanTheSpaceIsNotPulledBack() {
-        let offsets = TileGridLayout.centeringOffsets(rowWidths: [[400]], padding: padding, within: 95)
-        XCTAssertEqual(offsets, [0])
+    func testSingleIconTitleCanUseTheSearchFieldsWidthAfterReflow() {
+        let only = TileGridLayout.RowEdges(column: 0, columns: 1, isLeftToRight: false)
+        let frame = only.labelBounds(tileWidth: 100, titleWidth: 300, viewportWidth: 320, padding: 5, inset: 10)
+        XCTAssertEqual(frame.x, -100)
+        XCTAssertEqual(frame.width, 300)
+        let narrow = only.labelBounds(tileWidth: 100, titleWidth: 300, viewportWidth: 100, padding: 5, inset: 10)
+        XCTAssertEqual(narrow.x, 10)
+        XCTAssertEqual(narrow.width, 80)
+    }
+
+    func testDryRunAgreesWithPlacementAndStopsMeasuringAfterOverflow() {
+        for ltr in [true, false] {
+            let widths: [CGFloat] = [40, 40, 50, 30, 60, 70, 25, 20, 90]
+            let grid = TileGridLayout(tileHeight: tileHeight, widthMax: 100, padding: padding, isLeftToRight: ltr)
+            XCTAssertEqual(grid.height(of: widths, stoppingAbove: .infinity), grid.arrange(widths).height)
+            var measured = 0
+            let lazyWidths = widths.lazy.map { width -> CGFloat in
+                measured += 1
+                return width
+            }
+            XCTAssertEqual(grid.height(of: lazyWidths, stoppingAbove: 110), 215)
+            XCTAssertEqual(measured, 3)
+        }
     }
 
     // MARK: - F. The auto size

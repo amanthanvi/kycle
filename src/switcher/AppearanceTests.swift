@@ -96,19 +96,35 @@ final class AppearanceTests: XCTestCase {
         }
     }
 
+    func testThumbnailFitsInsideBothDimensions() {
+        let layout = ThumbnailLayout(bounds: CGSize(width: 200, height: 120))
+        XCTAssertEqual(layout.fit(CGSize(width: 1200, height: 600)), CGSize(width: 200, height: 100))
+        XCTAssertEqual(layout.fit(CGSize(width: 600, height: 1200)), CGSize(width: 60, height: 120))
+        XCTAssertEqual(layout.fit(CGSize(width: 200, height: 50)), CGSize(width: 200, height: 50))
+        XCTAssertEqual(layout.fit(CGSize(width: 24, height: 18)), CGSize(width: 24, height: 18))
+        XCTAssertEqual(layout.fit(nil), .zero)
+        XCTAssertEqual(layout.fit(.zero), .zero)
+    }
+
+    func testIconPlaceholderCanEnlargeWithoutOverflowingANarrowTile() {
+        let layout = ThumbnailLayout(bounds: CGSize(width: 90, height: 120))
+        let icon = CGSize(width: 32, height: 32)
+        XCTAssertEqual(layout.fit(icon, allowUpscaling: true), CGSize(width: 90, height: 90))
+    }
+
     func testThumbnailPlaceholderReservesKnownWindowGeometryWhileCaptureIsAvailable() {
-        XCTAssertTrue(ThumbnailPlaceholderLayout.reservesWindowGeometry(
+        XCTAssertTrue(ThumbnailLayout.reservesWindowGeometry(
             CGSize(width: 1200, height: 800), screenRecordingGranted: true))
     }
 
     func testThumbnailPlaceholderUsesIconGeometryWithoutScreenRecording() {
-        XCTAssertFalse(ThumbnailPlaceholderLayout.reservesWindowGeometry(
+        XCTAssertFalse(ThumbnailLayout.reservesWindowGeometry(
             CGSize(width: 1200, height: 800), screenRecordingGranted: false))
     }
 
     func testThumbnailPlaceholderUsesIconGeometryWithoutValidWindowSize() {
-        XCTAssertFalse(ThumbnailPlaceholderLayout.reservesWindowGeometry(nil, screenRecordingGranted: true))
-        XCTAssertFalse(ThumbnailPlaceholderLayout.reservesWindowGeometry(.zero, screenRecordingGranted: true))
+        XCTAssertFalse(ThumbnailLayout.reservesWindowGeometry(nil, screenRecordingGranted: true))
+        XCTAssertFalse(ThumbnailLayout.reservesWindowGeometry(.zero, screenRecordingGranted: true))
     }
 
     private let screens: [(String, (CGFloat, CGFloat), (CGFloat, CGFloat), (CGFloat, CGFloat), [(Int, CGFloat, CGFloat)])] = [

@@ -27,6 +27,9 @@ the Edit menu, call `App.cycleSelection`).
   exits search back to the normal switcher (a second Escape then closes it). If the session *started
   in search*, Escape closes the whole switcher immediately — there's no "normal switcher" to fall back to.
 - **Entering editing refreshes the UI** (`enterEditing` is only reached from `.off`).
+  The field makes the viewport shorter. Scroll just enough to keep the selection
+  visible, including the last row at the bottom. Repeat this after editing or
+  clearing the query. Background updates preserve the user's scroll position.
 - **Key routing precedence** (while editing): IME-composing or an open context menu wins first (never
   steal composing keystrokes) → arrows drive selection → Tab is swallowed → a matched when-active
   shortcut passes to the shortcut pipeline → everything else (typed text, **cmd+A/C/V/X**) goes to the

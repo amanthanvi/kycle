@@ -1,17 +1,7 @@
 import Cocoa
 
-/// A Settings section's searchable content, split into a fixed **base** captured during the
-/// section's build-time `SettingsSearchIndex.indexed { }` scope and a replaceable **dynamic** part
-/// for content that is rebuilt while the section is already live.
-///
-/// Why the split exists: most controls are built once, so the push-based index harvested at build
-/// time stays valid for the session. But ControlsTab's shortcut sidebar rows ("Shortcut 1",
-/// "Shortcut 2", …) are torn down and recreated by `refreshShortcutRows` — which runs *outside* the
-/// build scope (via `preferenceChanged`, the +/- buttons, input-source changes, …). Their inline `registerSearchContent` no-ops there (no active builder), and the
-/// section's base targets keep pointing at the now-removed labels, so a query like "sho" stopped
-/// lighting up the rebuilt rows. Sections that manage such rows skip them in the build-time walk
-/// (so they never land in `base`) and re-publish them here via `setDynamic` after every rebuild —
-/// a wholesale swap that leaves no stale targets behind and makes freshly-added rows searchable.
+/// A section keeps the controls built with it. Controls and Exceptions rebuild their sidebar rows
+/// independently, so those rows must be replaced together after every rebuild.
 final class SettingsSectionSearchContent {
     private let baseStrings: [String]
     private let baseTargets: [SettingsSearchHighlightTarget]
@@ -20,13 +10,15 @@ final class SettingsSectionSearchContent {
 
     init(strings: [String] = [], targets: [SettingsSearchHighlightTarget] = []) {
         baseStrings = strings
-        baseTargets = targets
+        // A factory and the walk of the finished section can register the same view. Keep the walk's
+        // entry first because it sees the final segment labels. Disclosure actions have no view.
+        var seen = Set<ObjectIdentifier>()
+        baseTargets = targets.filter { target in
+            guard let view = target.view else { return true }
+            return seen.insert(ObjectIdentifier(view)).inserted
+        }
     }
 
-    /// Replace the dynamic part wholesale. Called after a section rebuilds its sidebar rows, with
-    /// the strings + highlight targets freshly registered from the *current* rows. Replacing (not
-    /// appending) is the whole point: targets for removed rows are dropped, so no stale highlight
-    /// targets accumulate and `searchableStrings` never reports rows that no longer exist.
     func setDynamic(strings: [String], targets: [SettingsSearchHighlightTarget]) {
         dynamicStrings = strings
         dynamicTargets = targets
@@ -37,9 +29,9 @@ final class SettingsSectionSearchContent {
 
     /// True when the query is empty (everything matches) or any base/dynamic string or highlight
     /// target matches it. Drives whether the section stays visible in filtered search results.
-    func matches(_ query: String) -> Bool {
-        if SettingsSearch.isQueryEmpty(query) { return true }
-        if searchableStrings.contains(where: { SettingsSearch.match(query, in: $0) != nil }) { return true }
+    func matches(_ query: SettingsSearch) -> Bool {
+        if query.isEmpty { return true }
+        if searchableStrings.contains(where: query.matches) { return true }
         return highlightTargets.contains { $0.hasMatch(query) }
     }
 
@@ -48,7 +40,7 @@ final class SettingsSectionSearchContent {
     /// `highlightMatches`, which shows the rows behind a disclosure it opens; nor do views no longer in `section`, which a
     /// target outlives when the rows it highlighted are rebuilt. A shown control matched without a highlight of its own (a
     /// plain button) counts through its place (`SettingsSearchHighlight.targetOrPlace`).
-    func firstMatch(_ query: String, in section: NSView, rightToLeft: Bool) -> NSView? {
+    func firstMatch(_ query: SettingsSearch, in section: NSView, rightToLeft: Bool) -> NSView? {
         let views = highlightTargets.filter { $0.hasMatch(query) }.compactMap(\.view)
             .filter { $0.isDescendant(of: section) && !$0.isHiddenOrHasHiddenAncestor }
         let positions = views.map { Self.readingPosition(of: $0, in: section) }
@@ -115,11 +107,11 @@ final class SettingsSectionSearchContent {
     /// `SettingsWindow`, which then scrolls as for a pick in the filtered sidebar; a click that selected another row
     /// has scrolled there already, and scrolls to the same place again. Only while a query is active; with none,
     /// such a click does nothing, as on main.
-    static func clickScrollsToFirstMatch(clickedRow: Int, clickedColumn: Int, selectedRow: Int, query: String) -> Bool {
-        clickedRow >= 0 && clickedColumn >= 0 && clickedRow == selectedRow && !SettingsSearch.isQueryEmpty(query)
+    static func clickScrollsToFirstMatch(clickedRow: Int, clickedColumn: Int, selectedRow: Int, query: SettingsSearch) -> Bool {
+        clickedRow >= 0 && clickedColumn >= 0 && clickedRow == selectedRow && !query.isEmpty
     }
 
-    func highlightMatches(_ query: String) {
+    func highlightMatches(_ query: SettingsSearch) {
         highlightTargets.forEach { $0.updateHighlight(query) }
     }
 

@@ -132,6 +132,8 @@
 "Multiple screens" = "Birden çok ekran";
 "Never" = "Asla";
 "Next" = "Sıradaki";
+"No matching settings" = "Eşleşen ayar yok";
+"No matching windows" = "Eşleşen pencere yok";
 "No Window" = "Pencere Yok";
 "Non-active apps" = "Etkin olmayan uygulamalar";
 "Non-visible Spaces" = "Görünmeyen Alanlar";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "Lütfen formu doldurun";
 "press" = "bas";
 "Press %@" = "%@ tuşuna basın";
-"Press %@ any time" = "İstediğiniz zaman %@ tuşlarına basın";
 "Preview selected window" = "Seçili pencereyi önizle";
 "Quit %@" = "%@ uygulamasından çık";
 "Quit AltTab" = "AltTab’den çık";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "Önce Son Odaklananlar";
 "Red badge" = "Kırmızı işaret";
 "Red badge with number %@" = "%@ sayılı kırmızı işaret";
+"Release to switch windows" = "Pencereyi değiştirmek için tuşu bırakın";
 "Remove" = "Kaldır";
 "Report a bug" = "Hata bildir";
 "Report on current version" = "Mevcut sürümde bildir";
@@ -165,6 +167,7 @@
 "Screen Recording" = "Ekran Kaydı";
 "Screen showing Kycle" = "Kycle’ı gösteren ekran";
 "Search" = "Ara";
+"Search windows or apps" = "Pencere veya uygulama ara";
 "Select next window" = "Sonraki pencereyi seç";
 "Select previous window" = "Önceki pencereyi seç";
 "Select windows on mouse hover" = "Fare üzerine geldiğinde pencereleri seç";
@@ -210,7 +213,6 @@
 "Sync with global value" = "Genel değerle eşitle";
 "System" = "Sistem";
 "System Default" = "Sistem Varsayılanı";
-"That's it" = "İşte bu kadar";
 "The application needs to restart to apply the imported settings." = "İçe aktarılan ayarları uygulamak için uygulamanın yeniden başlatılması gerekiyor.";
 "The application needs to restart to apply the language change." = "Dil değişikliğini uygulamak için uygulamanın yeniden başlatılması gerekiyor.";
 "Theme" = "Tema";
@@ -225,8 +227,8 @@
 "Trigger" = "Tetikleyici";
 "Trip checklist" = "Gezi listesi";
 "Trip list" = "Gezi listesi";
+"Try a different search or clear the search field." = "Başka bir arama yapın veya arama alanını temizleyin.";
 "Try again" = "Yeniden dene";
-"Try it right now" = "Hemen deneyin";
 "Unassign existing shortcut and continue" = "Mevcut kısayolun atamasını kaldır ve devam et";
 "Update now" = "Şimdi güncelle";
 "Updates policy" = "Güncelleme ilkesi";

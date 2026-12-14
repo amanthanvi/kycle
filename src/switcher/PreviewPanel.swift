@@ -28,9 +28,8 @@ class PreviewPanel: NSPanel {
     }
     #endif
 
-    /// `.titled` would make it eligible, and the preview outlives the switcher after a focus (`beginHideUi`'s
-    /// `keepPreview`): ordering out the key `TilesPanel` once the target is front made AppKit hand key to this
-    /// panel, so AltTab took the keyboard back from the window just focused (#6113, QA S-21).
+    /// A titled Preview can outlive the switcher. When TilesPanel orders out, AppKit
+    /// must not give Preview the keyboard and steal focus from the chosen window (#6113).
     override var canBecomeKey: Bool { false }
 
     /// this allows the window to be above the menubar when its origin.y is set to 0
@@ -65,11 +64,8 @@ class PreviewPanel: NSPanel {
             }
             currentId = id
             Self.shared.order(.below, relativeTo: TilesPanel.shared.windowNumber)
-            // Despite using `previewPanel.order(.below)`, a z-ordering issue can occur in the following scenario:
-            // 1. Show a preview of a window that is on a different monitor than the thumbnails panel
-            // 2. Select a window in the switcher that is on the same monitor as the thumbnails panel, and whose position overlaps with the thumbnails panel
-            // 3. For a single frame, the preview of the newly selected window can appear above the thumbnails panel before going back underneath it
-            // Simply using order(.below) is not sufficient to prevent this brief flicker. We explicitly set the preview panel's window level to be one below the thumbnails panel
+            // When Preview returns from another display and overlaps the switcher,
+            // order(.below) alone can put it above the switcher for one frame.
             Self.shared.level = NSWindow.Level(rawValue: TilesPanel.shared.level.rawValue - 1)
         }
     }
@@ -81,19 +77,17 @@ class PreviewPanel: NSPanel {
         }
     }
 
-    /// Order out AND release the displayed frame: the layer would otherwise pin a full-resolution
-    /// frame in this static view for the rest of the app's lifetime, defeating the session-scoped
-    /// Preview-frame cache's release-on-hide (#5861).
+    /// The shared layer can retain a full-resolution frame after the session cache expires (#5861).
     static func hide() {
+        // Ordering out an empty, hidden panel can still contact WindowServer on each
+        // keystroke. clearIfShowing can leave a visible panel without a frame.
+        guard currentId != nil || shared.isVisible else { return }
         Self.shared.orderOut(nil)
         previewView.releaseImage()
         currentId = nil
     }
 
-    /// Called when a window is removed from `Windows.list`: if our preview was showing that
-    /// window, drop the cached IOSurface in `previewView.contents` so it can deallocate.
-    /// Without this, closing the previewed window in the background leaves its full-resolution
-    /// screenshot pinned in the static `previewView` for the rest of the app's lifetime.
+    /// The previewed window can close while the switcher stays open.
     static func clearIfShowing(_ wid: CGWindowID) {
         if currentId == wid {
             previewView.releaseImage()
@@ -103,8 +97,8 @@ class PreviewPanel: NSPanel {
 
     private static func repositionAndResize(_ area: CGRect) {
         var frame = area
-        // Flip Y coordinate from Quartz (0,0 at bottom-left) to Cocoa coordinates (0,0 at top-left)
-        // Always use the primary screen as reference since all coordinates are relative to it
+        // Quartz measures down from the primary display's top edge. AppKit measures up
+        // from its bottom edge, even when the target window is on another display.
         frame.origin.y = NSScreen.screens.first!.frame.maxY - frame.maxY
         Self.shared.setFrame(frame, display: false)
         SearchDiscoveryHint.shared.refreshAfterVisibleWork()

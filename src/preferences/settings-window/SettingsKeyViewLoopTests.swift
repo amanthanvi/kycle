@@ -51,6 +51,31 @@ final class SettingsKeyViewLoopTests: XCTestCase {
         XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: searchField, in: loop, forward: false), sidebar)
     }
 
+    func testFindSelectsTheSearchTextFromAnotherFieldAndWhileSearching() throws {
+        _ = NSApplication.shared
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 120), styleMask: [], backing: .buffered, defer: true)
+        let field = SettingsTextField(string: "Pattern")
+        window.contentView?.addSubview(field)
+        window.contentView?.addSubview(searchField)
+        searchField.stringValue = "Windows"
+        XCTAssertTrue(window.makeFirstResponder(field))
+        func find(_ modifiers: NSEvent.ModifierFlags = .command, recording: Bool = false) throws -> Bool {
+            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: "f", charactersIgnoringModifiers: "f", isARepeat: false, keyCode: 3))
+            return SettingsKeyViewLoop.focusSearch(for: event, in: searchField, recordingShortcut: recording)
+        }
+        XCTAssertFalse(try find([], recording: false))
+        XCTAssertFalse(try find([.command, .option]))
+        XCTAssertFalse(try find(recording: true))
+        XCTAssertNotNil(field.currentEditor())
+        XCTAssertTrue(try find())
+        let editor = try XCTUnwrap(searchField.currentEditor() as? NSTextView)
+        XCTAssertEqual(editor.selectedRange(), NSRange(location: 0, length: 7))
+        editor.setSelectedRange(NSRange(location: 2, length: 0))
+        XCTAssertTrue(try find())
+        XCTAssertEqual(editor.selectedRange(), NSRange(location: 0, length: 7))
+    }
+
     /// A control is one stop: a view inside it, such as the field editor of a text field, is not another one, and
     /// counts as the control when Tab is pressed there.
     func testAControlIsOneStopAndWhatIsInsideItCountsAsIt() {

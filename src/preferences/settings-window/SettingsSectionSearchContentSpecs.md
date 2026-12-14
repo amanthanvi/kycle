@@ -11,10 +11,17 @@ Holds a Settings section's searchable content as two parts:
   (ControlsTab's "Shortcut 1" / "Shortcut 2" rows). Those rows are deliberately skipped by the
   build-time walk so they live *only* here, and every rebuild swaps the dynamic part out completely.
 
-This is the fix for the regression where typing "sho" stopped highlighting rebuilt shortcut rows:
-the recreated rows' inline registration no-ops outside the build scope, and the base targets kept
-pointing at the removed labels. Re-publishing the current rows into the dynamic part — replacing,
-not appending — keeps highlight targets in sync with the live rows.
+## Matching
+
+Filtering, highlighting and first-match navigation share one `SettingsSearch` per query. Each distinct
+label text is matched once, including misses. Changing the query drops its results. Editing a label
+or rebuilding a row uses its current text. A target registered both by a factory and by the view-tree
+walk highlights once. The walk takes priority because it sees the completed control. Every action
+that opens a disclosure still runs.
+
+Terms match independently. Whitespace, punctuation and symbols separate terms. With multiple terms,
+the highlight spans intervening separators. Offsets refer to characters in the displayed label, even
+when matching folds an accent, a full-width letter or a character like ß into several letters.
 
 ## Behavior & edge cases
 
@@ -30,6 +37,9 @@ not appending — keeps highlight targets in sync with the live rows.
 Mirrors `SettingsSectionSearchContentTests.swift` 1:1.
 
 - **testEmptyQueryAlwaysMatches** — an empty/whitespace query matches regardless of content.
+- `testRepeatedQueriesUseTheCurrentLabelText` checks a hit, a miss and a hit at a new position on one live label.
+- `testEachViewHighlightsOnceAndDisclosureActionsStillRun` checks overlapping registrations and two disclosure actions.
+- `testSearchKeepsTheOriginalCharacterRanges` checks Unicode folding, separators, exact and fuzzy matches, missing terms and a long paste.
 - **testBaseStringIsSearchable** — a base string drives a match.
 - **testDynamicStringIsSearchable** — a string published via `setDynamic` drives a match.
 - **testDynamicTargetReportsAndHighlightsMatch** — a dynamic highlight target both reports a match and gets highlighted by `highlightMatches`.

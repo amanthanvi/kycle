@@ -53,6 +53,13 @@ final class BenchmarkSuite {
             + ["focusWindowShortcut", "closeWindowShortcut", "minDeminWindowShortcut", "toggleFullscreenWindowShortcut",
                "quitAppShortcut", "hideShowAppShortcut"]
         disabled.forEach { overrides[$0] = Preferences.shortcutStorage(nil, "") }
+        // A held synthetic fixture can also exercise first launch. Display the real shortcut
+        // in the lesson without registering its global hotkey on the owner's Mac.
+        if options.hold && options.isSynthetic && QaLifecycle.enabled {
+            for key in ["menubarIconShown", "settingsWindowShownOnFirstLaunch", "nextWindowShortcut"] {
+                overrides.removeValue(forKey: key)
+            }
+        }
         let domain = UserDefaults.argumentDomain
         let pinned = UserDefaults.standard.volatileDomain(forName: domain)
         UserDefaults.standard.removeVolatileDomain(forName: domain)
@@ -231,7 +238,7 @@ final class BenchmarkSuite {
         guard let scrollView = TilesView.scrollView else { return [] }
         let visible = scrollView.documentVisibleRect
         let count = min(TilesView.recycledViews.count, Windows.list.count)
-        return TilesView.recycledViews.prefix(count).filter { $0.frame != .zero && $0.window_ != nil && visible.intersects($0.frame) }
+        return TilesView.recycledViews.prefix(count).filter { $0.frame != .zero && $0.destination != nil && visible.intersects($0.frame) }
     }
 
     /// Every tile in the viewport has its title, its icon and, in the Thumbnails style, the window's
@@ -243,7 +250,7 @@ final class BenchmarkSuite {
     }
 
     private func tileIsComplete(_ tile: TileView, _ fresh: Bool) -> Bool {
-        guard let window = tile.window_ else { return false }
+        guard let window = tile.destination else { return false }
         if !tile.label.isHidden && tile.label.stringValue.isEmpty { return false }
         if !tile.appIcon.isHidden && tile.appIcon.contents == nil && window.icon != nil { return false }
         guard !tile.thumbnail.isHidden, Self.canBeCaptured(window) else { return true }
@@ -294,12 +301,12 @@ final class BenchmarkSuite {
         let visible = TilesView.scrollView.documentVisibleRect
         var text = "panel:\(TilesPanel.shared.frame.size) doc:\(TilesView.scrollView.documentView?.frame.size ?? .zero) "
             + "visible:\(visible) sel:\(SwitcherSession.current?.selectedIndex ?? -1) scroll:\(TilesView.currentScrollOrigin())\n"
-        for (i, tile) in TilesView.recycledViews.prefix(Windows.list.count).enumerated() where tile.frame != .zero {
+        for (i, tile) in TilesView.recycledViews.prefix(Windows.list.count).enumerated() where tile.destination != nil {
             let title = !visible.intersects(tile.frame) ? "out of view"
                 : (tile.label.isHidden ? "-" : "\(tile.label.frame)") + tile.label.attributedStringValue.string
-            text += "\(i) \(tile.window_?.cgWindowId ?? 0) \(tile.frame) t:\(tile.thumbnail.isHidden ? "-" : "\(tile.thumbnail.frame)") "
+            text += "\(i) \(tile.destination?.cgWindowId ?? 0) \(tile.frame) t:\(tile.thumbnail.isHidden ? "-" : "\(tile.thumbnail.frame)") "
                 + "i:\(tile.appIcon.frame) l:\(title) "
-                + "s:\(tile.statusIcons.frame) d:\(tile.dockLabelIcon.isHidden ? "-" : "\(tile.dockLabelIcon.frame)") "
+                + "s:\(tile.statusIcons.frame) d:\(tile.visibleBadge.map { "\($0.frame)" } ?? "-") "
                 + "h:\(tile.appIconHighlight.isHidden ? "-" : "\(tile.appIconHighlight.frame)")\n"
         }
         values[key] = Self.fnv1a(text)

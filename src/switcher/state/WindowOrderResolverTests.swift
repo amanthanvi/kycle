@@ -1,46 +1,33 @@
 import XCTest
 
-/// Pins the switcher's window display order: `WindowOrderResolver.isOrderedBefore`. Each test builds
-/// two `OrderWindow`s (a `WindowState` snapshot + `ApplicationState` + the query-derived search
-/// rank) differing in one fact and asserts the comparator's answer under the right knobs. Pure data
-/// in, `Bool` out.
-///
-/// Groups: A search ranking · B show-at-the-end buckets · C recentlyFocused · D recentlyCreated ·
-/// E alphabetical · F space · G tiebreak/symmetry.
 final class WindowOrderResolverTests: XCTestCase {
 
-    private func w(searchMatches: Bool = false, searchRelevance: Double = 0,
-                   isWindowlessApp: Bool = false, isHidden: Bool = false, isMinimized: Bool = false,
+    private func w(isWindowlessApp: Bool = false, isHidden: Bool = false, isMinimized: Bool = false,
                    isOnAllSpaces: Bool = false, spaceIndexes: [Int] = [],
                    lastFocusOrder: Int = 0, creationOrder: Int = 0,
                    appName: String = "App", windowTitle: String = "Title") -> OrderWindow {
-        let state = WindowState(id: "w", isPhantom: false, isWindowlessApp: isWindowlessApp,
-                                isFullscreen: false, isMinimized: isMinimized, isTabbed: false,
-                                isOnAllSpaces: isOnAllSpaces, spaceIds: [], spaceIndexes: spaceIndexes,
-                                lastFocusOrder: lastFocusOrder, creationOrder: creationOrder, title: windowTitle)
-        let app = ApplicationState(pid: 0, bundleIdentifier: nil, localizedName: appName, isHidden: isHidden)
-        return OrderWindow(state: state, app: app, searchMatches: searchMatches, searchRelevance: searchRelevance)
+        OrderWindow(isWindowlessApp: isWindowlessApp, isHidden: isHidden, isMinimized: isMinimized,
+            isOnAllSpaces: isOnAllSpaces, firstSpace: spaceIndexes.first, lastFocusOrder: lastFocusOrder,
+            creationOrder: creationOrder, appName: appName, title: windowTitle)
     }
 
     // MARK: - A. Search ranking
 
     func testSearchMatchedSortsBeforeUnmatched() {
-        XCTAssertTrue(WindowOrderResolver.isOrderedBefore(w(searchMatches: true), w(searchMatches: false),
-                                                          searchActive: true))
-        XCTAssertFalse(WindowOrderResolver.isOrderedBefore(w(searchMatches: false), w(searchMatches: true),
-                                                           searchActive: true))
+        let matched = SearchRank(relevance: 1, lastFocusOrder: 8)
+        let unmatched = SearchRank(relevance: 0, lastFocusOrder: 0)
+        XCTAssertLessThan(matched, unmatched)
+        XCTAssertFalse(unmatched < matched)
     }
 
     func testSearchHigherRelevanceSortsFirst() {
-        XCTAssertTrue(WindowOrderResolver.isOrderedBefore(w(searchMatches: true, searchRelevance: 2),
-                                                          w(searchMatches: true, searchRelevance: 1),
-                                                          searchActive: true))
+        XCTAssertLessThan(SearchRank(relevance: 2, lastFocusOrder: 1), SearchRank(relevance: 1, lastFocusOrder: 0))
     }
 
     func testSearchEqualRelevanceTiebreaksByLastFocusOrder() {
-        XCTAssertTrue(WindowOrderResolver.isOrderedBefore(w(searchMatches: true, searchRelevance: 1, lastFocusOrder: 0),
-                                                          w(searchMatches: true, searchRelevance: 1, lastFocusOrder: 1),
-                                                          searchActive: true))
+        let first = SearchRank(relevance: 1, lastFocusOrder: 0)
+        XCTAssertLessThan(first, SearchRank(relevance: 1, lastFocusOrder: 1))
+        XCTAssertFalse(first < first)
     }
 
     // MARK: - B. Show-at-the-end buckets

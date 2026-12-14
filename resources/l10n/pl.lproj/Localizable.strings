@@ -132,6 +132,8 @@
 "Multiple screens" = "Wiele ekranów";
 "Never" = "Nigdy";
 "Next" = "Następny";
+"No matching settings" = "Brak pasujących ustawień";
+"No matching windows" = "Brak pasujących okien";
 "No Window" = "Brak okna";
 "Non-active apps" = "Nieaktywne aplikacje";
 "Non-visible Spaces" = "Niewidoczne Przestrzenie";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "Wypełnij formularz";
 "press" = "naciśnij";
 "Press %@" = "Naciśnij %@";
-"Press %@ any time" = "Naciśnij %@ w dowolnej chwili";
 "Preview selected window" = "Podgląd zaznaczonego okna";
 "Quit %@" = "Zakończ %@";
 "Quit AltTab" = "Zakończ AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "Najpierw ostatnio aktywne";
 "Red badge" = "Czerwona plakietka";
 "Red badge with number %@" = "Czerwona plakietka z liczbą %@";
+"Release to switch windows" = "Puść klawisz, aby przełączyć okno";
 "Remove" = "Usuń";
 "Report a bug" = "Zgłoś błąd";
 "Report on current version" = "Zgłaszaj na bieżącej wersji";
@@ -165,6 +167,7 @@
 "Screen Recording" = "Nagrywanie ekranu";
 "Screen showing Kycle" = "Ekran z Kycle";
 "Search" = "Wyszukiwanie";
+"Search windows or apps" = "Szukaj okien lub aplikacji";
 "Select next window" = "Zaznacz następne okno";
 "Select previous window" = "Zaznacz poprzednie okno";
 "Select windows on mouse hover" = "Zaznaczaj okna po najechaniu kursorem";
@@ -210,7 +213,6 @@
 "Sync with global value" = "Synchronizuj z wartością globalną";
 "System" = "Systemowy";
 "System Default" = "Domyślne systemowe";
-"That's it" = "To wszystko";
 "The application needs to restart to apply the imported settings." = "Aplikacja musi zostać uruchomiona ponownie, aby zastosować zaimportowane ustawienia.";
 "The application needs to restart to apply the language change." = "Aplikacja musi zostać uruchomiona ponownie, aby zastosować zmianę języka.";
 "Theme" = "Motyw";
@@ -225,8 +227,8 @@
 "Trigger" = "Wyzwalacz";
 "Trip checklist" = "Lista na wyjazd";
 "Trip list" = "Bagaż";
+"Try a different search or clear the search field." = "Wpisz inne hasło lub wyczyść pole wyszukiwania.";
 "Try again" = "Spróbuj ponownie";
-"Try it right now" = "Wypróbuj teraz";
 "Unassign existing shortcut and continue" = "Usuń przypisanie istniejącego skrótu i kontynuuj";
 "Update now" = "Uaktualnij teraz";
 "Updates policy" = "Zasady uaktualnień";

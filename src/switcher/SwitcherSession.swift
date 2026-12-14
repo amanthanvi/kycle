@@ -37,6 +37,8 @@ final class SwitcherSession {
     var selectedIndex: Int = 0
     var hoveredIndex: Int?
     var selectedTarget: String?
+    var accessibilityFocusPending = false
+    var mousePresses = MousePresses()
     /// The window `hoveredIndex` MEANS, so the highlight can be re-anchored when the list changes under it.
     /// An index alone survives a structural change as a valid number pointing at a different window: insert
     /// or remove a tile before the hovered one and the hover silently moves to its neighbour, which the
@@ -77,9 +79,7 @@ final class SwitcherSession {
     var visibleWindowCountAtSummon: Int?
     /// Keeps one-per-app tiles from changing identity while discovery, grouping and search settle.
     var representativeByPid = [pid_t: String]()
-    var searchQuery: String = ""
-    /// Released with the session, so it never outlives the switcher.
-    let searchNormalizations = SearchTestable.NormalizationMemo()
+    let search = Search()
     /// Where the pointer was at the press, in Quartz coordinates. The cursor scopes filter against it for the
     /// whole session: read again at a repaint, it would follow the pointer onto the switcher's own tiles.
     let cursorAtSummon = CGEvent(source: nil)?.location

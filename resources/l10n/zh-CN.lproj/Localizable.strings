@@ -132,6 +132,8 @@
 "Multiple screens" = "多个屏幕";
 "Never" = "从不";
 "Next" = "下一步";
+"No matching settings" = "没有匹配的设置";
+"No matching windows" = "没有匹配的窗口";
 "No Window" = "无窗口";
 "Non-active apps" = "非活跃应用";
 "Non-visible Spaces" = "不可见的桌面";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "请填写表单";
 "press" = "按下";
 "Press %@" = "按 %@";
-"Press %@ any time" = "随时按 %@";
 "Preview selected window" = "预览所选窗口";
 "Quit %@" = "退出 %@";
 "Quit AltTab" = "退出 AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "最近聚焦优先";
 "Red badge" = "红色标记";
 "Red badge with number %@" = "带有数字 %@ 的红色标记";
+"Release to switch windows" = "松开按键以切换窗口";
 "Remove" = "移除";
 "Report a bug" = "报告错误";
 "Report on current version" = "在当前版本上报告";
@@ -165,6 +167,7 @@
 "Screen Recording" = "屏幕录制";
 "Screen showing Kycle" = "显示 Kycle 的屏幕";
 "Search" = "搜索";
+"Search windows or apps" = "搜索窗口或应用";
 "Select next window" = "选择下一个窗口";
 "Select previous window" = "选择上一个窗口";
 "Select windows on mouse hover" = "鼠标悬停时选择窗口";
@@ -210,7 +213,6 @@
 "Sync with global value" = "与全局值同步";
 "System" = "系统";
 "System Default" = "系统默认";
-"That's it" = "就是这样";
 "The application needs to restart to apply the imported settings." = "应用需要重启以应用导入的设置。";
 "The application needs to restart to apply the language change." = "应用需要重启以应用语言更改。";
 "Theme" = "主题";
@@ -225,8 +227,8 @@
 "Trigger" = "触发";
 "Trip checklist" = "旅行清单";
 "Trip list" = "旅行清单";
+"Try a different search or clear the search field." = "请尝试其他搜索词或清空搜索栏。";
 "Try again" = "重试";
-"Try it right now" = "立即试试";
 "Unassign existing shortcut and continue" = "取消现有快捷键分配并继续";
 "Update now" = "立即更新";
 "Updates policy" = "更新策略";

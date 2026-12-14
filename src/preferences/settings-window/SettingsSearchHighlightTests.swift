@@ -26,9 +26,9 @@ final class SettingsSearchHighlightTests: XCTestCase {
         guard let target = SettingsSearchHighlight.highlightTarget(tf) else {
             return XCTFail("a non-empty label must produce a highlight target — sidebar rows rely on this to be searchable")
         }
-        XCTAssertTrue(target.hasMatch("Sho"),
+        XCTAssertTrue(target.hasMatch(SettingsSearch("Sho")),
             "regression: a prefix query must match the label text — this is exactly the 'typing sho doesn't highlight Shortcut N' bug")
-        XCTAssertFalse(target.hasMatch("zzz"),
+        XCTAssertFalse(target.hasMatch(SettingsSearch("zzz")),
             "a non-matching query must not report a match")
     }
 
@@ -41,7 +41,7 @@ final class SettingsSearchHighlightTests: XCTestCase {
     func testTextFieldHighlightAppliesSearchColorToMatchedRange() {
         let tf = NSTextField(labelWithString: "Shortcut 1")
         let target = SettingsSearchHighlight.highlightTarget(tf)!
-        target.updateHighlight("Sho")
+        target.updateHighlight(SettingsSearch("Sho"))
         // The matched prefix [0..<3] must carry the search-match foreground color; the rest of the
         // string must NOT (it falls through to the textField's own textColor — that's what keeps
         // selection-driven color changes working, per the highlightTarget contract).
@@ -63,8 +63,8 @@ final class SettingsSearchHighlightTests: XCTestCase {
     func testTextFieldHighlightClearsBackToPlain() {
         let tf = NSTextField(labelWithString: "Shortcut 1")
         let target = SettingsSearchHighlight.highlightTarget(tf)!
-        target.updateHighlight("Sho")   // apply
-        target.updateHighlight("zzz")   // no match → clears
+        target.updateHighlight(SettingsSearch("Sho"))   // apply
+        target.updateHighlight(SettingsSearch("zzz"))   // no match → clears
         let attr = tf.attributedStringValue
         var anyColor = false
         attr.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: attr.length)) { value, _, _ in
@@ -81,11 +81,11 @@ final class SettingsSearchHighlightTests: XCTestCase {
         guard let target = SettingsSearchHighlight.highlightTarget(label) else {
             return XCTFail("a non-empty LightLabel must produce a highlight target")
         }
-        XCTAssertTrue(target.hasMatch("Group"))
-        target.updateHighlight("Group")
+        XCTAssertTrue(target.hasMatch(SettingsSearch("Group")))
+        target.updateHighlight(SettingsSearch("Group"))
         XCTAssertEqual(label.highlightRanges, [NSRange(location: 0, length: 5)],
             "regression: LightLabel must receive the matched range so it can draw the yellow background inline on its next draw")
-        target.updateHighlight("zzz")
+        target.updateHighlight(SettingsSearch("zzz"))
         XCTAssertTrue(label.highlightRanges.isEmpty,
             "a non-matching query must clear the LightLabel's highlight ranges")
     }
@@ -106,7 +106,7 @@ final class SettingsSearchHighlightTests: XCTestCase {
             "regression: makeText must register its label string into the active search index")
         XCTAssertEqual(builder.targets.count, 1,
             "regression: makeText must register exactly one highlight target — without it the label is searchable-by-string but never lights up")
-        XCTAssertTrue(builder.targets.first?.hasMatch("Order") ?? false,
+        XCTAssertTrue(builder.targets.first?.hasMatch(SettingsSearch("Order")) ?? false,
             "the registered target must actually match the label's text")
     }
 

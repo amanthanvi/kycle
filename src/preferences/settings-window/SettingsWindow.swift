@@ -53,22 +53,6 @@ private final class SettingsSection {
         self.bottomSpacingConstraint = bottomSpacingConstraint
         self.titleTopConstraint = titleTopConstraint
     }
-
-    func setDynamicSearchContent(_ strings: [String], _ targets: [SettingsSearchHighlightTarget]) {
-        search.setDynamic(strings: strings, targets: targets)
-    }
-
-    func matches(_ query: String) -> Bool {
-        search.matches(query)
-    }
-
-    func highlightMatches(_ query: String) {
-        search.highlightMatches(query)
-    }
-
-    func clearHighlights() {
-        search.clearHighlights()
-    }
 }
 
 private final class SettingsSidebarCellView: NSTableCellView {
@@ -203,6 +187,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     private let sidebarScrollView = NSScrollView()
     private let sidebarTableView = SidebarTableView()
     private let rightScrollView = NSScrollView()
+    private var noResultsView: NSStackView?
     private let sectionsDocumentView = SettingsFlippedView(frame: .zero)
     private let sectionsStack = NSStackView()
     private let quitButton = SettingsWindow.makeQuitButton()
@@ -215,7 +200,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     private var sectionSelectionTriggerRatio = SettingsWindow.sectionSelectionTriggerRatioWhenScrollingDown
     private var lastContentScrollY: CGFloat?
     private var isProgrammaticScrollInProgress = false
-    private var searchQuery = ""
+    private var searchQuery = SettingsSearch("")
 
     convenience init() {
         // Leading pad is the title-to-divider gap; trailing pad is the card-outer-edge-to-window
@@ -273,7 +258,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         // that the section objects exist. Uses `self` directly — `SettingsWindow.shared` isn't
         // assigned until `init` finishes, so ControlsTab's own refresh calls no-op until then.
         sections.forEach { refreshSectionSearchContent($0.id) }
-        applySearch("")
+        applySearch(searchQuery)
     }
 
     private func setupSplitView() {
@@ -344,6 +329,35 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         rightScrollView.contentView.postsBoundsChangedNotifications = true
         lastContentScrollY = rightScrollView.contentView.bounds.minY
         NotificationCenter.default.addObserver(self, selector: #selector(contentViewBoundsDidChange), name: NSView.boundsDidChangeNotification, object: rightScrollView.contentView)
+    }
+
+    private func showNoResults() {
+        guard noResultsView == nil else { return }
+        let symbol = NSImageView(image: Symbols.magnifyingglass.image(pointSize: 32))
+        symbol.contentTintColor = .secondaryLabelColor
+        symbol.setAccessibilityElement(false)
+        let title = NSTextField(wrappingLabelWithString: NSLocalizedString("No matching settings", comment: ""))
+        title.font = Self.sectionTitleFont
+        title.alignment = .center
+        let hint = NSTextField(wrappingLabelWithString: NSLocalizedString("Try a different search or clear the search field.", comment: ""))
+        hint.textColor = .secondaryLabelColor
+        hint.alignment = .center
+        let message = NSStackView(views: [symbol, title, hint])
+        message.orientation = .vertical
+        message.alignment = .centerX
+        message.spacing = 4
+        message.setCustomSpacing(12, after: symbol)
+        message.translatesAutoresizingMaskIntoConstraints = false
+        contentContainer.addSubview(message)
+        NSLayoutConstraint.activate([
+            message.centerXAnchor.constraint(equalTo: rightScrollView.centerXAnchor),
+            message.centerYAnchor.constraint(equalTo: rightScrollView.centerYAnchor),
+            message.widthAnchor.constraint(lessThanOrEqualTo: rightScrollView.widthAnchor, constant: -40),
+        ])
+        noResultsView = message
+        NSAccessibility.post(element: self, notification: .announcementRequested, userInfo: [
+            .announcement: title.stringValue, .priority: NSAccessibilityPriorityLevel.low.rawValue,
+        ])
     }
 
     /// The app icon, name and version atop the sidebar, so the window reads as Kycle's at a glance and
@@ -452,12 +466,6 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     }
 
     private func addSection(_ definition: SettingsSectionDefinition) {
-        // Wrap the tab's view construction in an `indexed { ... }` scope so that every factory
-        // call inside (`LabelAndControl.makeDropdown`, `TableGroupView.makeText`, etc.) pushes its searchable strings and highlight targets into a per-section `Builder`.
-        // The harvested results become the section's `searchableStrings` / `highlightTargets`
-        // directly — no second-pass walk over the view tree. The section title is also produced
-        // here so its label registration is captured by the same indexed scope.
-        let sectionTitleBox: (title: LightLabel, view: NSView)
         let (built, builder) = SettingsSearchIndex.indexed { () -> (title: LightLabel, view: NSView) in
             let sectionTitle = TableGroupView.makeText(definition.title, bold: true)
             sectionTitle.font = Self.sectionTitleFont
@@ -469,9 +477,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             let view = definition.builder()
             return (sectionTitle, view)
         }
-        sectionTitleBox = built
-        let sectionTitle = sectionTitleBox.title
-        let sectionView = sectionTitleBox.view
+        let sectionTitle = built.title
+        let sectionView = built.view
         let container = NSView()
         let spacer = NSView()
         let tile = NSImageView(image: SectionTile.image(definition.symbol, size: Self.sectionTileSize))
@@ -512,12 +519,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         ])
         sectionsStack.addArrangedSubview(container)
         container.widthAnchor.constraint(equalTo: sectionsStack.widthAnchor).isActive = true
-        // Inline-registered strings/targets are the source of truth; `collectSearchContent` still
-        // runs as a safety net to catch direct widget creation in tabs (NSTextField, NSButton
-        // etc. created outside the LabelAndControl/TableGroupView factories) that hasn't been
-        // migrated to inline registration yet. The walk's results get unioned in via `Set` below.
-        // Sections that manage rebuilt-after-build sidebar rows (`registerDynamicSearchContent`)
-        // skip those rows here and publish them as dynamic content instead — see that hook.
+        // Walk first for controls built outside the factories. The section keeps the first target per
+        // view, and replaces separately indexed sidebar rows as a group when the tab rebuilds them.
         let skipSidebarRows = definition.registerDynamicSearchContent != nil
         var (searchableStrings, highlightTargets) = collectSearchContent(sectionTitle, sectionView, skipSidebarRows: skipSidebarRows)
         searchableStrings.append(contentsOf: builder.strings)
@@ -548,10 +551,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         guard let section = sections.first(where: { $0.id == id }),
               let register = section.registerDynamicSearchContent else { return }
         let (_, builder) = SettingsSearchIndex.indexed { register() }
-        section.setDynamicSearchContent(builder.strings, builder.targets)
-        if !SettingsSearch.isQueryEmpty(searchField.stringValue) {
-            applySearch(searchField.stringValue)
-        }
+        section.search.setDynamic(strings: builder.strings, targets: builder.targets)
+        if !searchQuery.isEmpty { applySearch(searchQuery) }
     }
 
     private func updateVisibleSectionsSpacing() {
@@ -572,7 +573,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             highlightTargets.append(target)
         }
         collectSearchContent(root, &textValues, &highlightTargets, skipSidebarRows: skipSidebarRows)
-        return (Array(Set(textValues)), highlightTargets)
+        return (textValues, highlightTargets)
     }
 
     private func collectSearchContent(_ root: NSView,
@@ -692,12 +693,12 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         return SettingsSearchHighlightTarget({ query in
             matchingSegmentIndexes = []
             segmentLabels.enumerated().forEach { index, label in
-                if !label.isEmpty, SettingsSearch.match(query, in: label) != nil {
+                if !label.isEmpty, query.matches(label) {
                     matchingSegmentIndexes.append(index)
                     return
                 }
                 if let perSegmentStrings, index < perSegmentStrings.count,
-                   perSegmentStrings[index].contains(where: { SettingsSearch.match(query, in: $0) != nil }) {
+                   perSegmentStrings[index].contains(where: query.matches) {
                     matchingSegmentIndexes.append(index)
                 }
             }
@@ -719,9 +720,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     static func controlHighlightTarget(_ control: NSView, _ searchableStrings: @escaping () -> [String]) -> SettingsSearchHighlightTarget? {
         if searchableStrings().isEmpty { return nil }
         return SettingsSearchHighlightTarget({ query in
-            searchableStrings().contains {
-                SettingsSearch.match(query, in: $0) != nil
-            }
+            searchableStrings().contains(where: query.matches)
         }, {
             SettingsWindow.applyControlHighlight(to: control)
         }, {
@@ -874,18 +873,18 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         beginSheet(sheet) { [weak self] _ in
             self?.clearSheetHighlights(sheet)
         }
-        applySearchToSheet(sheet, searchField.stringValue)
+        applySearchToSheet(sheet, searchQuery)
     }
 
-    private func applySearchToVisibleSheets(_ query: String) {
+    private func applySearchToVisibleSheets(_ query: SettingsSearch) {
         sheets.compactMap { $0 as? SheetWindow }.forEach {
             applySearchToSheet($0, query)
         }
     }
 
-    private func applySearchToSheet(_ sheet: SheetWindow, _ query: String) {
+    private func applySearchToSheet(_ sheet: SheetWindow, _ query: SettingsSearch) {
         let targets = highlightTargets(for: sheet)
-        if SettingsSearch.isQueryEmpty(query) {
+        if query.isEmpty {
             targets.forEach { $0.clear() }
             return
         }
@@ -974,9 +973,15 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         guard let section = sections.first(where: { $0.id == sectionId }) else { return }
         if !visibleSections.contains(where: { $0.id == sectionId }) {
             searchField.stringValue = ""
-            applySearch("", scroll: false)
+            applySearch(SettingsSearch(""), scroll: false)
         }
         selectSection(section, scroll: true)
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let recording = (firstResponder as? CustomRecorderControl)?.isRecording == true
+        if isKeyWindow, SettingsKeyViewLoop.focusSearch(for: event, in: searchField, recordingShortcut: recording) { return true }
+        return super.performKeyEquivalent(with: event)
     }
 
     // Tab and Shift-Tab follow `SettingsKeyViewLoop` rather than AppKit's loop for the window.
@@ -1021,19 +1026,22 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     /// sidebar keeps the section.
     private func scrollToFirstMatch(in section: SettingsSection) {
         let rightToLeft = App.shared.userInterfaceLayoutDirection == .rightToLeft
-        guard isVisible, !SettingsSearch.isQueryEmpty(searchQuery),
+        guard isVisible, !searchQuery.isEmpty,
               let match = section.search.firstMatch(searchQuery, in: section.container, rightToLeft: rightToLeft) else { return }
         isProgrammaticScrollInProgress = true
         defer { isProgrammaticScrollInProgress = false }
-        scrollFullyIntoView(match)
+        scrollFullyIntoView(match, verticalMargin: Self.sectionScrollTopPadding)
     }
 
     /// Scrolls `view` fully into view by the least distance, which is none when it already is. Twice: a view in a list with
     /// its own scroll view (the Exceptions list) is first scrolled into view in that list, which `scrollToVisible` alone
     /// stops at, then the list within the sections.
-    private func scrollFullyIntoView(_ view: NSView) {
+    private func scrollFullyIntoView(_ view: NSView, verticalMargin: CGFloat = 0) {
         view.scrollToVisible(view.bounds)
-        sectionsDocumentView.scrollToVisible(view.convert(view.bounds, to: sectionsDocumentView))
+        let frame = view.convert(view.bounds, to: sectionsDocumentView)
+        let available = max(0, (rightScrollView.contentView.bounds.height - frame.height) / 2)
+        let target = frame.insetBy(dx: 0, dy: -min(verticalMargin, available))
+        sectionsDocumentView.scrollToVisible(target.intersection(sectionsDocumentView.bounds))
     }
 
     /// Run `changes` while preserving the user's scroll position. If the change in document height
@@ -1077,32 +1085,34 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     }
 
     /// `scroll: false` when the caller selects and scrolls to a section of its own right after (`navigateToSection`).
-    private func applySearch(_ query: String, scroll: Bool = true) {
+    private func applySearch(_ query: SettingsSearch, scroll: Bool = true) {
         searchQuery = query
-        Popover.shared.updateSearchContext(query) { query, text in
-            SettingsSearch.match(query, in: text)?.ranges ?? []
-        }
-        let hasQuery = !SettingsSearch.isQueryEmpty(query)
-        let matchingSections = sections.filter { !hasQuery || $0.matches(query) }
-        visibleSections = matchingSections
-        let visibleSectionIds = Set(visibleSections.map(\.id))
-        sections.forEach {
-            let isVisible = visibleSectionIds.contains($0.id)
-            $0.container.isHidden = !isVisible
-            if isVisible && hasQuery {
-                $0.highlightMatches(query)
+        Popover.shared.updateSearchContext(query)
+        let matches = sections.filter { $0.search.matches(query) }
+        let sectionsChanged = !visibleSections.elementsEqual(matches, by: { $0 === $1 })
+        visibleSections = matches
+        for section in sections {
+            let visible = matches.contains { $0 === section }
+            if sectionsChanged { section.container.isHidden = !visible }
+            if visible && !query.isEmpty {
+                section.search.highlightMatches(query)
             } else {
-                $0.clearHighlights()
+                section.search.clearHighlights()
             }
         }
         applySearchToVisibleSheets(query)
-        updateVisibleSectionsSpacing()
-        sidebarTableView.reloadData()
+        if sectionsChanged {
+            updateVisibleSectionsSpacing()
+            sidebarTableView.reloadData()
+        }
         guard !visibleSections.isEmpty else {
-            selectedSectionId = nil
+            // Keep the last section so correcting a typo returns to it when it still matches.
             sidebarTableView.deselectAll(nil)
+            showNoResults()
             return
         }
+        noResultsView?.removeFromSuperview()
+        noResultsView = nil
         selectSection(visibleSections.first { $0.id == selectedSectionId } ?? visibleSections[0], scroll: scroll)
     }
 
@@ -1150,7 +1160,7 @@ extension SettingsWindow: NSWindowDelegate {
 
 extension SettingsWindow: NSSearchFieldDelegate {
     func controlTextDidChange(_ notification: Notification) {
-        applySearch(searchField.stringValue)
+        applySearch(SettingsSearch(searchField.stringValue))
     }
 }
 
@@ -1209,7 +1219,7 @@ extension SettingsWindow {
     func qaShow(_ id: String) {
         if !searchField.stringValue.isEmpty {
             searchField.stringValue = ""
-            applySearch("")
+            applySearch(SettingsSearch(""))
         }
         setContentSize(NSSize(width: contentRect(forFrameRect: frame).width, height: Self.defaultWindowHeight))
         navigateToSection(id)
@@ -1219,7 +1229,7 @@ extension SettingsWindow {
     /// The search field holding `query`, as if typed.
     func qaSearch(_ query: String) {
         searchField.stringValue = query
-        applySearch(query)
+        applySearch(SettingsSearch(query))
     }
 
     func qaHideScrollers() {

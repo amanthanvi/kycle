@@ -148,7 +148,7 @@
 /* Menubar option. Title case, as macOS menu items are in English */
 "Check Permissions…" = "Check Permissions…";
 
-/* Onboarding popover; opens Settings on Appearance */
+/* Onboarding popover, opens Appearance in Settings */
 "Choose a style" = "Choose a style";
 
 /* Permissions window button */
@@ -308,7 +308,7 @@
 /* Alert when AltTab runs alongside Kycle; leaves AltTab running and never asks again */
 "Keep Both" = "Keep Both";
 
-/* No comment provided by engineer. */
+/* Window switcher shortcut, hold key followed by press key */
 "Keep holding %@ then press %@" = "Keep holding %1$@ then press %2$@";
 
 /* About window, under the copyright line */
@@ -402,6 +402,12 @@
 "Next" = "Next";
 
 /* No comment provided by engineer. */
+"No matching settings" = "No matching settings";
+
+/* Switcher search */
+"No matching windows" = "No matching windows";
+
+/* No comment provided by engineer. */
 "No Window" = "No Window";
 
 /* No comment provided by engineer. */
@@ -440,9 +446,6 @@
 /* Window search hint; placeholder is the configured keyboard shortcut */
 "Press %@" = "Press %@";
 
-/* Onboarding popover, once the shortcut was used; %@ is the keyboard shortcut */
-"Press %@ any time" = "Press %@ any time";
-
 /* No comment provided by engineer. */
 "Preview selected window" = "Preview selected window";
 
@@ -466,6 +469,9 @@
 
 /* VoiceOver description of an app notification badge */
 "Red badge with number %@" = "Red badge with number %@";
+
+/* Onboarding popover, release the held key */
+"Release to switch windows" = "Release to switch windows";
 
 /* Name of the − button under a list (VoiceOver, tooltip) */
 "Remove" = "Remove";
@@ -499,6 +505,9 @@
 
 /* No comment provided by engineer. */
 "Search" = "Search";
+
+/* Switcher search field */
+"Search windows or apps" = "Search windows or apps";
 
 /* No comment provided by engineer. */
 "Select next window" = "Select next window";
@@ -635,9 +644,6 @@
 /* No comment provided by engineer. */
 "System Default" = "System Default";
 
-/* Onboarding popover, once the shortcut was used */
-"That's it" = "That's it";
-
 /* No comment provided by engineer. */
 "The application needs to restart to apply the imported settings." = "The application needs to restart to apply the imported settings.";
 
@@ -681,10 +687,10 @@
 "Trip list" = "Trip list";
 
 /* No comment provided by engineer. */
-"Try again" = "Try again";
+"Try a different search or clear the search field." = "Try a different search or clear the search field.";
 
-/* Onboarding popover */
-"Try it right now" = "Try it right now";
+/* No comment provided by engineer. */
+"Try again" = "Try again";
 
 /* No comment provided by engineer. */
 "Unassign existing shortcut and continue" = "Unassign existing shortcut and continue";

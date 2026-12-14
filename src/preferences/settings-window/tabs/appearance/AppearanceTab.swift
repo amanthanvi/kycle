@@ -281,8 +281,7 @@ class ShowHideIllustratedView {
 class Popover: NSPopover {
     static let shared = Popover()
     private var hidingInitiated = true
-    private var searchQuery = ""
-    private var searchMatchRanges: ((String, String) -> [Range<Int>])?
+    private weak var searchQuery: SettingsSearch?
     private var currentMessage = ""
     private weak var currentMessageLabel: NSTextField?
     private var appearanceObservation: NSKeyValueObservation?
@@ -302,9 +301,8 @@ class Popover: NSPopover {
         performClose(nil)
     }
 
-    func updateSearchContext(_ query: String, _ searchMatchRanges: @escaping (String, String) -> [Range<Int>]) {
+    func updateSearchContext(_ query: SettingsSearch) {
         searchQuery = query
-        self.searchMatchRanges = searchMatchRanges
         applySearchHighlightToCurrentMessage()
     }
 
@@ -346,16 +344,9 @@ class Popover: NSPopover {
             .foregroundColor: label.textColor ?? NSColor.labelColor
         ]
         let attributed = NSMutableAttributedString(string: currentMessage, attributes: attributes)
-        guard let searchMatchRanges, !currentMessage.isEmpty else {
-            label.attributedStringValue = attributed
-            return
+        if let ranges = searchQuery?.ranges(in: currentMessage), !ranges.isEmpty {
+            SettingsSearchHighlight.applyInlineHighlight(to: attributed, ranges: ranges, in: currentMessage)
         }
-        let ranges = searchMatchRanges(searchQuery, currentMessage)
-        guard !ranges.isEmpty else {
-            label.attributedStringValue = attributed
-            return
-        }
-        SettingsSearchHighlight.applyInlineHighlight(to: attributed, ranges: ranges, in: currentMessage)
         label.attributedStringValue = attributed
     }
 }

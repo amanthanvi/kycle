@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 class AppearanceTestable {
@@ -34,7 +35,23 @@ class AppearanceTestable {
     }
 }
 
-enum ThumbnailPlaceholderLayout {
+struct ThumbnailLayout {
+    let bounds: CGSize
+
+    /// Keep a small window at actual size. An icon standing in for a window
+    /// with no known size can expand to fill the available space.
+    func fit(_ image: CGSize?, allowUpscaling: Bool = false) -> CGSize {
+        guard let image, image.width > 0, image.height > 0,
+              bounds.width > 0, bounds.height > 0 else { return .zero }
+        if !allowUpscaling && image.width <= bounds.width && image.height <= bounds.height { return image }
+        if image.width * bounds.height > image.height * bounds.width {
+            let height = image.height * bounds.width / image.width
+            return CGSize(width: bounds.width.rounded(), height: height.rounded())
+        }
+        let width = image.width * bounds.height / image.height
+        return CGSize(width: width.rounded(), height: bounds.height.rounded())
+    }
+
     static func reservesWindowGeometry(_ windowSize: CGSize?, screenRecordingGranted: Bool) -> Bool {
         guard screenRecordingGranted, let windowSize else { return false }
         return windowSize.width > 0 && windowSize.height > 0

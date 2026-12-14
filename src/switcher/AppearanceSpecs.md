@@ -31,8 +31,14 @@ Mirrors `AppearanceTests.swift` 1:1.
 - **testComfortableWidthFallsBackToDefaultWhenPhysicalWidthIsNil** — when the screen's physical dimensions aren't reported, fall back to the 0.9 default rather than the 0.45 floor.
 - **testGoodValuesForThumbnailsWidthMinMaxPortrait** — for aspectRatio < 1 (portrait usage), the (min, max) uses the portrait formula and stays within the [0.09, 0.30] clamps.
 
-## Thumbnail placeholders
+## Thumbnails and placeholders
 
+The trial grid, final layout and new captures use the same aspect fit. A real window
+can shrink to fit either dimension. Only an icon without known window geometry can
+grow. Each layout reuses the same bounds for all its tiles.
+
+- `testThumbnailFitsInsideBothDimensions` covers wide, tall, exact-width, small and missing images.
+- `testIconPlaceholderCanEnlargeWithoutOverflowingANarrowTile` fits a square icon in a portrait tile.
 - **testThumbnailPlaceholderReservesKnownWindowGeometryWhileCaptureIsAvailable** — a newly discovered window reserves its final aspect ratio while its first capture is in flight, so replacing the app-icon placeholder does not resize the switcher.
 - **testThumbnailPlaceholderUsesIconGeometryWithoutScreenRecording** — an icon-only tile stays square when no window capture can arrive.
 - **testThumbnailPlaceholderUsesIconGeometryWithoutValidWindowSize** — unknown or invalid window geometry falls back to the app icon.
@@ -46,10 +52,10 @@ resolved once per summon against the panel's appearance (`Appearance.updateHighl
 that nearly matches the light panel, so the ring and the Titles fill then take `labelColor` instead, the ring
 at 60%.
 
-On the clear glass App Icons uses on macOS 26 and later, `Appearance.titleHaloColor` is the colour opposite
-to the theme's text (white for the light theme, black for the dark one), and `TileView` draws the title with
-a halo in it: that glass is as bright as whatever is behind the panel, whatever the theme. Elsewhere it is
-`nil` and the title has no halo. Not unit-tested: it needs the live glass.
+On macOS 26 and later, App Icons can use clear glass. The desktop behind it determines
+its brightness. The selected title and empty message use a local white or black
+background at 76% opacity. Increase Contrast makes it opaque. Match backgrounds use
+the panel's system yellow at 84% opacity, or 100% with Increase Contrast.
 
 | | Thumbnails, App Icons | Titles |
 |---|---|---|

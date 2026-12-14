@@ -12,6 +12,53 @@ import XCTest
 ///   - SearchMode (D): search filter / clear interactions
 ///   - EdgeCases (E): corruption, single-window flips, multi-step sequences
 final class SelectionResolverTests: XCTestCase {
+    func testCyclingStopsAtFirstVisibleWindow() {
+        var inspected = [Int]()
+        let windows = Array(0..<6)
+        let move = SelectionResolver.cycle(in: windows, from: 4, target: "4", forward: true, id: String.init) {
+            inspected.append($0)
+            return $0 == 1
+        }
+        XCTAssertEqual(move?.to, 1)
+        XCTAssertEqual(inspected, [5, 0, 1])
+        XCTAssertEqual(SelectionResolver.cycle(in: windows, from: 0, target: "0", forward: false, id: String.init) { $0 != 5 }?.to, 4)
+    }
+
+    func testCyclingFollowsTheDisplayedWindowWhileItsIndexIsStale() {
+        let remaining = ["b", "c", "d", "e"]
+        let next = SelectionResolver.cycle(in: remaining, from: 2, target: "c", forward: true, id: { $0 }) { _ in true }
+        XCTAssertEqual(next?.from, 1)
+        XCTAssertEqual(next?.to, 2)
+        let previous = SelectionResolver.cycle(in: remaining, from: 2, target: "c", forward: false, id: { $0 }) { _ in true }
+        XCTAssertEqual(previous?.to, 0)
+        XCTAssertEqual(SelectionResolver.resolvedIndex(in: remaining, at: 3, target: "d", id: { $0 }), 2)
+        XCTAssertNil(SelectionResolver.resolvedIndex(in: remaining, at: 0, target: "a", id: { $0 }))
+    }
+
+    func testCyclingChecksWrapAfterTheTargetMoves() {
+        let move = SelectionResolver.cycle(in: ["c", "d", "a", "b"], from: 1, target: "b", forward: true, id: { $0 }) { $0 != "c" }
+        XCTAssertEqual(move?.from, 3)
+        XCTAssertEqual(move?.to, 1)
+    }
+
+    func testCyclingAfterClosingWindowsStartsAtLastRemainingSlot() {
+        func next(_ count: Int, forward: Bool) -> Int? {
+            SelectionResolver.cycle(in: Array(0..<count), from: 18, target: "18", forward: forward, id: String.init) { _ in true }?.to
+        }
+        XCTAssertEqual(next(4, forward: false), 2)
+        XCTAssertEqual(next(4, forward: true), 0)
+        XCTAssertEqual(next(1, forward: true), 0)
+    }
+
+    func testCyclingWithNoMatchesStopsAfterOneLap() {
+        var inspected = [Int]()
+        XCTAssertNil(SelectionResolver.cycle(in: [0, 1, 2], from: 1, target: "1", forward: false, id: String.init) {
+            inspected.append($0)
+            return false
+        })
+        XCTAssertEqual(inspected, [0, 2, 1])
+        XCTAssertNil(SelectionResolver.cycle(in: [Int](), from: 0, target: nil, forward: true, id: String.init) { _ in XCTFail(); return true })
+    }
 
     // MARK: - Builders
 
@@ -33,8 +80,7 @@ final class SelectionResolverTests: XCTestCase {
                        // defaults to true so the existing target-preservation cases read as what they model:
                        // a target the USER picked. The default-selection cases pass false explicitly.
                        userPickedSelection: Bool = true,
-                       restoreDefaultOnSearchClear: Bool = false,
-                       bestMatchOnSearchChange: Bool = false,
+                       searchActive: Bool = false,
                        // defaults to "the list is the length it was at the summon", i.e. nothing arrived —
                        // the cases about a window appearing behind the switcher pass the shorter count.
                        visibleCountAtSummon: Int? = nil,
@@ -47,8 +93,7 @@ final class SelectionResolverTests: XCTestCase {
                         useLastFocusedRule: useLastFocusedRule,
                         visibleCountAtSummon: visibleCountAtSummon ?? list.filter { $0.visible }.count,
                         userPickedSelection: userPickedSelection,
-                        restoreDefaultOnSearchClear: restoreDefaultOnSearchClear,
-                        bestMatchOnSearchChange: bestMatchOnSearchChange,
+                        searchActive: searchActive,
                         currentWindowIsDrawn: currentWindowIsDrawn)
     }
 
@@ -349,25 +394,51 @@ final class SelectionResolverTests: XCTestCase {
     func testSearchBestMatchOnSearchChange() {
         let list = [w("a", visible: false), w("b"), w("c")]
         let i = inputs(list: list, selectedIndex: 0, selectedTarget: "a",
-                       bestMatchOnSearchChange: true)
+                       userPickedSelection: false, searchActive: true)
         XCTAssertEqual(SelectionResolver.decide(i), .selectAt(1))
     }
 
     /// D2. User cleared a non-empty search query — restore the default initial pick.
     func testSearchRestoreDefaultOnClear() {
         let list = [w("a"), w("b"), w("c")]
+        let search = Search()
+        search.update("a")
         let i = inputs(list: list, selectedIndex: 0, selectedTarget: "a",
-                       restoreDefaultOnSearchClear: true)
-        // Same flow as A3 — default rules, picks index 1.
+                       userPickedSelection: search.update("") == .preserve, searchActive: search.isActive)
         XCTAssertEqual(SelectionResolver.decide(i), .resetThenSelect(1))
     }
 
-    /// D3. Target preservation works the same whether or not search is active — the resolver has no
-    /// search-empty branch, and this pins that it never grows one.
+    func testCyclingBeforeTheFirstFrameSupersedesAClearedSearch() {
+        let search = Search()
+        search.update("launch")
+        XCTAssertEqual(search.update(""), .reset)
+        let list = [w("a"), w("b"), w("c")]
+        let initial = inputs(list: list, userPickedSelection: false, searchActive: search.isActive)
+        XCTAssertEqual(SelectionResolver.decide(initial), .resetThenSelect(1))
+        let next = SelectionResolver.cycle(in: list, from: 1, target: "b", forward: true, id: { $0.id }, isVisible: { $0.visible })
+        XCTAssertEqual(next?.to, 2)
+        XCTAssertEqual(search.update(""), .preserve)
+        let moved = inputs(list: list, selectedIndex: 2, selectedTarget: "c", searchActive: search.isActive)
+        XCTAssertEqual(SelectionResolver.decide(moved), .selectAt(2))
+    }
+
+    /// D3. Re-ranking follows a window the user explicitly picked.
     func testTargetPreservedInSearchMode() {
         let list = [w("p", focusOrder: 0), w("a", focusOrder: 1), w("b", focusOrder: 2)]
-        let i = inputs(list: list, selectedIndex: 2, selectedTarget: "b")
+        let i = inputs(list: list, selectedIndex: 1, selectedTarget: "b", searchActive: true)
         XCTAssertEqual(SelectionResolver.decide(i), .selectAt(2))
+    }
+
+    func testBackgroundRetitleKeepsTheBestSearchResult() {
+        let list = [w("best"), w("other"), w("renamed")]
+        let i = inputs(list: list, selectedTarget: "best", userPickedSelection: false, searchActive: true)
+        XCTAssertEqual(SelectionResolver.decide(i), .selectAt(0))
+    }
+
+    func testFirstMatchAfterAnEmptySearchIsSelected() {
+        let list = [w("best"), w("other")]
+        let i = inputs(list: list, selectedTarget: nil, searchActive: true)
+        XCTAssertEqual(SelectionResolver.decide(i), .selectAt(0))
     }
 
     // MARK: - E. Edge cases
@@ -476,8 +547,11 @@ final class SelectionResolverTests: XCTestCase {
     /// F10. Clearing a search query restores the default pick, and the restored default is the #5941 one.
     func testSearchRestoreDefaultOnClearHonorsTheFilteredOutCurrentWindow() {
         let list = [w("C1"), w("C2"), w("C3")]
+        let search = Search()
+        search.update("C3")
         let i = inputs(list: list, selectedIndex: 2, selectedTarget: "C3",
-                       restoreDefaultOnSearchClear: true, currentWindowIsDrawn: false)
+                       userPickedSelection: search.update("") == .preserve, searchActive: search.isActive,
+                       currentWindowIsDrawn: false)
         XCTAssertEqual(SelectionResolver.decide(i), .resetThenSelect(0))
     }
 

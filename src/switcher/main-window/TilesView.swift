@@ -15,10 +15,10 @@ class TilesView {
     static var currentEffectViewKind: EffectViewKind?
     private static var cachedEffectViews: [EffectViewKind: EffectView] = [:]
     static var searchField = NSSearchField(frame: NSRect(x: 0, y: 0, width: 320, height: 30))
-    static var noWindowLabel = NSTextField(labelWithString: NSLocalizedString("No Window", comment: ""))
+    static let noWindowLabel = NSTextField(labelWithString: "")
     private(set) static var searchMode: SearchMode = .off
     static var rows = [[TileView]]()
-    private static var lastRowSignature = [Int]()
+    private static weak var visibleIconTitle: TileView?
     static var recycledViews = [TileView]()
     static var thumbnailsWidth = CGFloat(0.0)
     static var thumbnailsHeight = CGFloat(0.0)
@@ -40,22 +40,23 @@ class TilesView {
 
     static func growPoolToCoverWindows() {
         let count = TilePool.tilesToAdd(poolSize: recycledViews.count, windowCount: Windows.list.count, uiIsBuilt: initialized)
-        (0..<count).forEach { _ in recycledViews.append(TileView()) }
+        (0..<count).forEach { _ in recycledViews.append(TileView(index: recycledViews.count)) }
     }
 
     static var isSearchModeOn: Bool { searchMode != .off }
     static var isSearchEditing: Bool { searchMode == .editing }
 
     static func startSearchSession(_ startInSearchMode: Bool) {
-        searchField.stringValue = ""
-        Windows.updateSearchQuery("")
+        if !searchField.stringValue.isEmpty { searchField.stringValue = "" }
+        // `updatesBeforeShowing` sorts once the new shortcut's filters are in place.
+        SwitcherSession.current?.search.update("")
         searchMode = SearchModeResolver.startMode(startInSearch: startInSearchMode)
         updateSearchFieldEditability()
     }
 
     static func endSearchSession() {
         MainThreadStall.step()
-        Windows.updateSearchQuery("")
+        Windows.sort()
         TilesPanel.shared.resetFrozenPosition()
         searchMode = .off
         takeTheCaretFromTheField()
@@ -73,8 +74,8 @@ class TilesView {
     private static func takeTheCaretFromTheField(focusingSelectedTile: Bool = false) {
         DispatchQueue.main.async {
             guard searchMode == .off else { return } // search restarted meanwhile and owns the field now
-            if focusingSelectedTile && SwitcherSession.current != nil { focusSelectedTileIfPossible() }
-            searchField.stringValue = ""
+            if focusingSelectedTile, let session = SwitcherSession.current { focusHighlightedTile(in: session) }
+            if !searchField.stringValue.isEmpty { searchField.stringValue = "" }
             updateSearchFieldEditability()
         }
     }
@@ -93,7 +94,7 @@ class TilesView {
         searchMode = .off
         clearHover()
         Windows.updateSearchQuery("")
-        App.refreshUi(true)
+        App.refreshUi()
         takeTheCaretFromTheField(focusingSelectedTile: true)
     }
 
@@ -109,7 +110,7 @@ class TilesView {
                 SwitcherSession.current?.forceDoNothingOnRelease = true
                 clearHover()
                 stopKeyRepeatTimers()
-                App.refreshUi(true)
+                App.refreshUi()
                 giveTheFieldTheCaret()
             default:
                 return
@@ -184,14 +185,16 @@ class TilesView {
     }
 
     private static func configureNoWindowLabel() {
-        noWindowLabel.textColor = .secondaryLabelColor
+        noWindowLabel.wantsLayer = true
+        noWindowLabel.layer?.cornerRadius = 5
         noWindowLabel.font = .systemFont(ofSize: 13)
         noWindowLabel.alignment = .center
         noWindowLabel.isHidden = true
     }
 
     private static func configureSearchField() {
-        searchField.applySearchStyle()
+        let prompt = NSLocalizedString("Search windows or apps", comment: "Switcher search field")
+        searchField.applySearchStyle(prompt: prompt)
         searchField.usesSingleLineMode = true
         searchField.target = Self.self
         searchField.action = #selector(Self.searchFieldChanged(_:))
@@ -206,32 +209,24 @@ class TilesView {
     }
 
     private static func updateSearchQuery(_ query: String) {
-        if (SwitcherSession.current?.searchQuery ?? "") == query { return }
+        guard let search = SwitcherSession.current?.search, ExactText(search.query) != ExactText(query) else { return }
         if !query.isEmpty { UsageStats.recordSearchIfFirst() }
         clearHover()
         Windows.updateSearchQuery(query)
         stopKeyRepeatTimers()
-        App.refreshUi(true)
+        App.refreshUi()
+        if isSearchEditing { displayVisibleTitles() }
     }
 
     private static func clearHover() {
-        guard let session = SwitcherSession.current, session.hoveredIndex != nil else { return }
-        thumbnailOverView.resetHoveredWindow()
-        TilesView.highlight(session.selectedIndex)
+        guard SwitcherSession.current?.hoveredIndex != nil else { return }
+        thumbnailOverView.resetHoveredWindow(redraw: false)
     }
 
     private static func stopKeyRepeatTimers() {
         let shortcutIndex = SwitcherSession.current?.shortcutIndex ?? 0
         KeyRepeatTimer.stopTimerForRepeatingKey(Preferences.indexToName("nextWindowShortcut", shortcutIndex))
         KeyRepeatTimer.stopTimerForRepeatingKey("previousWindowShortcut")
-    }
-
-    private static func focusSelectedTileIfPossible() {
-        let index = SwitcherSession.current?.selectedIndex ?? 0
-        guard index >= 0, index < TilesView.recycledViews.count else { return }
-        let tile = TilesView.recycledViews[index]
-        guard tile.window_ != nil, tile.window != nil else { return }
-        TilesPanel.shared.makeFirstResponder(tile)
     }
 
     /// AppKit selects the whole content when a text field becomes first responder, so the keystroke that
@@ -283,31 +278,21 @@ class TilesView {
 
     private static func updateSearchFieldEditability() {
         let editable = SearchModeResolver.isFieldEditable(searchMode)
-        searchField.isEditable = editable
-        searchField.isSelectable = editable
+        if searchField.isEditable != editable { searchField.isEditable = editable }
+        if searchField.isSelectable != editable { searchField.isSelectable = editable }
         if SwitcherSession.isActive {
             MainMenu.toggleEditMenu(editable)
         }
     }
 
-    /// A title label is always drawn on one line, so its height is a property of the FONT and of nothing
-    /// else. Measuring it off a tile's own label made it a property of that window's title instead:
-    /// `NSCell.cellSize.height` grows by one line height per line break in the string, so a single window
-    /// titled with a multi-line string made every tile in the grid that much taller and pushed the
-    /// thumbnails down inside them (#6010). `WindowTitle` keeps such a string out of the model; this keeps
-    /// the metric out of reach of whatever does get in.
-    private static let labelHeightProbe = TileTitleView(font: Appearance.font)
-
+    /// A multi-line window title must never change the height of every row (#6010).
     static func labelLineHeight() -> CGFloat {
-        labelHeightProbe.font = Appearance.font
-        labelHeightProbe.stringValue = "Ag"
-        return labelHeightProbe.cell!.cellSize.height
+        TileTitleView.size(of: "Ag").height
     }
 
     static func updateCachedSizes() {
-        guard let firstView = TilesView.recycledViews.first else { return }
         layoutCache.labelHeight = labelLineHeight()
-        let iconCellSize = firstView.statusIcons.iconCellSize
+        let iconCellSize = InlineSymbolLayout.cached(fontHeight: Appearance.fontHeight).cellSize
         layoutCache.iconWidth = iconCellSize.width
         layoutCache.iconHeight = iconCellSize.height
         layoutCache.comfortableReadabilityWidth = TileView.widthOfComfortableReadability()
@@ -363,14 +348,9 @@ class TilesView {
     }
 
     static func reset() {
-        // held-back titles are set as their fills would have set them, under the appearance before the reset: a
-        // selection moved before the next layout frames an App Icons title from the width measured then. A tile that a
-        // later layout under another appearance did not display (another shortcut's summon, or a keystroke that resized
-        // the switcher) gets its title under the current one: it is not on screen, and the next fill to display it sets
-        // the title again
+        // A scroll can arrive between this reset and the next layout. Finish visible-style
+        // titles with the font and colors of the layout that measured them.
         recycledViews.forEach { $0.showPendingTitle() }
-        // it would be nicer to remove this whole "reset" logic, and instead update each component to check Appearance properties before showing
-        // Maybe in some Appkit willDraw() function that triggers before drawing it
         NSScreen.updatePreferred()
         Appearance.update()
         // thumbnails are captured continuously. They will pick up the new size on the next cycle
@@ -392,115 +372,163 @@ class TilesView {
         thumbnailUnderLayer = TileUnderLayer()
         thumbnailOverView = TileOverView()
         thumbnailOverView.scrollView = scrollView
-        lastRowSignature.removeAll()
+        visibleIconTitle = nil
         cachedSearchBarHeight = nil
         Self.updateCachedSizes()
         warmStatusIcons()
     }
 
-    static func highlight(_ indexInRecycledViews: Int) {
-        guard indexInRecycledViews >= 0, indexInRecycledViews < recycledViews.count else { return }
-        let view = recycledViews[indexInRecycledViews]
-        view.indexInRecycledViews = indexInRecycledViews
-        guard view.frame != .zero else { return }
-        view.drawHighlight()
-        let underLayer = TilesView.thumbnailUnderLayer
-        let selectedIndex = SwitcherSession.current?.selectedIndex ?? 0
-        guard selectedIndex >= 0, selectedIndex < recycledViews.count else { return }
-        let focusedView = recycledViews[selectedIndex]
-        let hoveredView = SwitcherSession.current?.hoveredIndex.flatMap { $0 >= 0 && $0 < recycledViews.count ? recycledViews[$0] : nil }
-        underLayer.updateHighlight(
-            focusedView: focusedView.frame != .zero ? focusedView : nil,
-            hoveredView: hoveredView != focusedView && hoveredView?.frame != .zero ? hoveredView : nil
-        )
+    private static func displayedTile(_ index: Int?, target: String?) -> TileView? {
+        guard let index, let target else { return nil }
+        return SelectionResolver.selectedWindow(in: Windows.list, at: index, target: target, id: { $0.id })?.tile
     }
 
-    static func nextRow(_ direction: Direction, allowWrap: Bool = true) -> [TileView]? {
-        let step = direction == .down ? 1 : -1
-        if let currentRow = Windows.selectedWindow()?.rowIndex {
-            var nextRow = currentRow + step
-            if nextRow >= rows.count {
-                if allowWrap {
-                    nextRow = nextRow % rows.count
-                } else {
-                    return nil
-                }
-            } else if nextRow < 0 {
-                if allowWrap {
-                    nextRow = rows.count + nextRow
-                } else {
-                    return nil
-                }
+    /// A removal can precede the next layout by several frames. The controls include
+    /// Quit App, which would still work after the window they belonged to closed.
+    static func windowWasRemoved(_ window: Window) {
+        guard let tile = window.tile else { return }
+        tile.releaseWindow()
+        let session = SwitcherSession.current
+        let hovered = session?.hoveredTarget == window.id
+        if hovered || thumbnailOverView.closeButton.destination === window {
+            thumbnailOverView.resetHoveredWindow(redraw: false)
+        }
+        guard let session else { return }
+        if hovered || session.selectedTarget == window.id { updateHighlights() }
+    }
+
+    static func updateHighlights() {
+        guard let session = SwitcherSession.current else { return }
+        let focus = displayedTile(session.selectedIndex, target: session.selectedTarget)
+        let hover = displayedTile(session.hoveredIndex, target: session.hoveredTarget)
+        thumbnailUnderLayer.updateHighlight(focusedView: focus, hoveredView: hover === focus ? nil : hover)
+        scheduleAccessibilityFocus()
+        guard Preferences.effectiveAppearanceStyle(session.shortcutIndex) == .appIcons else {
+            visibleIconTitle = nil
+            return
+        }
+        let title = hover ?? focus
+        if visibleIconTitle !== title { visibleIconTitle?.label.isHidden = true }
+        visibleIconTitle = title
+        title?.showAppIconsLabel()
+    }
+
+    static func revealSelection() {
+        guard let session = SwitcherSession.current,
+              let tile = displayedTile(session.selectedIndex, target: session.selectedTarget) else { return }
+        scrollView.contentView.scrollToVisible(tile.frame)
+    }
+
+    /// AppKit picks the first key view when the panel opens, even when the second tile
+    /// is selected. Changing the responder during presentation delays the first frame.
+    /// Resolve the current target when the delay expires, since repeats can reuse a slot.
+    static func scheduleAccessibilityFocus() {
+        guard let session = SwitcherSession.current, !session.accessibilityFocusPending,
+              !isSearchEditing, TilesPanel.shared.isKeyWindow else { return }
+        session.accessibilityFocusPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(10)) { [weak session] in
+            guard let session, SwitcherSession.current === session else { return }
+            session.accessibilityFocusPending = false
+            focusHighlightedTile(in: session)
+        }
+    }
+
+    private static func focusHighlightedTile(in session: SwitcherSession) {
+        guard !isSearchEditing, let panel = TilesPanel.shared, panel.isKeyWindow else { return }
+        let hover = displayedTile(session.hoveredIndex, target: session.hoveredTarget)
+        guard let tile = hover ?? displayedTile(session.selectedIndex, target: session.selectedTarget),
+              tile.window === panel, panel.firstResponder !== tile else { return }
+        panel.makeFirstResponder(tile)
+    }
+
+    private static func nextRow(from current: Int, _ direction: Direction, allowWrap: Bool) -> [TileView]? {
+        guard rows.indices.contains(current) else { return nil }
+        var next = current
+        for _ in rows.indices {
+            next += direction == .down ? 1 : -1
+            if !rows.indices.contains(next) {
+                guard allowWrap, !ATShortcut.lastEventIsARepeat, KeyRepeatTimer.timerIsSuspended else { return nil }
+                next = direction == .down ? 0 : rows.count - 1
             }
-            if ((step > 0 && nextRow < currentRow) || (step < 0 && nextRow > currentRow)) &&
-                   (ATShortcut.lastEventIsARepeat || !KeyRepeatTimer.timerIsSuspended) {
-                return nil
-            }
-            return rows[nextRow]
+            if rows[next].contains(where: { $0.destination != nil }) { return rows[next] }
         }
         return nil
     }
 
     static func navigateUpOrDown(_ direction: Direction, allowWrap: Bool = true) {
-        let selectedIndex = SwitcherSession.current?.selectedIndex ?? 0
-        guard selectedIndex < TilesView.recycledViews.count else { return }
-        let focusedViewFrame = TilesView.recycledViews[selectedIndex].frame
-        let originCenter = NSMidX(focusedViewFrame)
-        guard let targetRow = nextRow(direction, allowWrap: allowWrap), !targetRow.isEmpty else { return }
+        guard let selected = Windows.selectedWindow(), let row = selected.rowIndex, let tile = selected.tile,
+              let targetRow = nextRow(from: row, direction, allowWrap: allowWrap) else { return }
+        let originCenter = NSMidX(tile.frame)
         let leftSide = originCenter < NSMidX(contentView.frame)
         let leadingSide = App.shared.userInterfaceLayoutDirection == .leftToRight ? leftSide : !leftSide
-        let iterable = leadingSide ? targetRow : targetRow.reversed()
+        let iterable = (leadingSide ? targetRow : targetRow.reversed()).lazy.filter { $0.destination != nil }
         guard let targetView = iterable.first(where: {
             if App.shared.userInterfaceLayoutDirection == .leftToRight {
                 return leadingSide ? NSMaxX($0.frame) > originCenter : NSMinX($0.frame) < originCenter
             }
             return leadingSide ? NSMinX($0.frame) < originCenter : NSMaxX($0.frame) > originCenter
-        }) ?? iterable.last else { return }
-        guard let targetIndex = TilesView.recycledViews.firstIndex(of: targetView) else { return }
+        }) ?? iterable.last, let index = targetView.modelIndex else { return }
         SwitcherSession.current?.performUserSelection {
-            Windows.updateSelectedAndHoveredWindowIndex(targetIndex)
+            Windows.select(index, from: .keyboard)
         }
     }
 
     static func updateItemsAndLayout(_ preservedScrollOrigin: CGPoint?) {
-        var widthMax = TilesPanel.maxThumbnailsWidth().rounded()
+        let tiles = displayedTiles()
         if Preferences.effectiveAppearanceSize(SwitcherSession.activeShortcutIndex) == .auto {
-            resolveAutoSize(widthMax)
-            Self.updateCachedSizes()
-            widthMax = TilesPanel.maxThumbnailsWidth().rounded()
+            resolveAutoSize(tiles)
         }
-        if let (maxX, maxY, labelHeight, rowSignature) = layoutTileViews(widthMax) {
-            layoutParentViews(maxX, widthMax, maxY, labelHeight)
-            centerRows(TilesView.thumbnailsWidth)
-            if rowSignature != lastRowSignature {
-                for row in rows {
-                    for (j, view) in row.enumerated() {
-                        view.numberOfViewsInRow = row.count
-                        view.isFirstInRow = j == 0
-                        view.isLastInRow = j == row.count - 1
-                        view.indexInRow = j
-                    }
-                }
-                lastRowSignature = rowSignature
-            }
-            highlightStartView()
-            if let preservedScrollOrigin {
-                restoreScrollOrigin(preservedScrollOrigin)
-            }
-            showTitlesNearViewport()
+        let layout = TileView.Layout()
+        for tile in tiles {
+            guard SwitcherSession.isActive, Windows.list.indices.contains(tile.index) else { return }
+            tile.fill(Windows.list[tile.index], layout: layout)
         }
+        let minimum: CGFloat = isSearchModeOn || tiles.isEmpty ? 320 : 0
+        let grid = gridLayout(layout.height).arrange(tiles.map { $0.frame.width }, minimumWidth: minimum)
+        thumbnailsWidth = grid.width
+        placeTiles(tiles, grid, layout.isLeftToRight)
+        layoutParentViews(grid.height, tiles.isEmpty)
+        highlightStartView()
+        if let preservedScrollOrigin {
+            restoreScrollOrigin(preservedScrollOrigin)
+        } else {
+            revealSelection()
+        }
+        showTitlesNearViewport()
     }
 
-    /// Sets the titles the fills held back (`TileView.holdTitle`) on the tiles now near the viewport.
-    static func showTitlesNearViewport() {
-        guard let scrollView else { return }
-        let visible = scrollView.documentVisibleRect
-        showTitles { TileViewport.isNear($0, visible: visible) }
-    }
-
-    static func showTitles(where isShown: (CGRect) -> Bool) {
+    /// The model can reorder before an asynchronous Dock read returns. Read each
+    /// badge from the tile's actual window, independent of the model's current order.
+    static func refreshBadges() {
         for row in rows {
-            for tile in row where tile.hasPendingTitle && isShown(tile.frame) { tile.showPendingTitle() }
+            for tile in row { tile.refreshBadge() }
+        }
+    }
+
+    /// Prepare the next few titles before a wheel or keyboard scroll exposes them.
+    static func showTitlesNearViewport() {
+        guard let scrollView, Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) != .appIcons else { return }
+        showTitles(in: TileViewport(scrollView.documentVisibleRect, includingMargin: true))
+    }
+
+    static func showTitles(in viewport: TileViewport) {
+        forEachTile(in: viewport) { $0.showPendingTitle() }
+    }
+
+    /// AppKit can defer a changed label to the next refresh. On macOS 27, displaying
+    /// the visible labels individually avoids that wait. Displaying the document does not.
+    private static func displayVisibleTitles() {
+        guard SwitcherSession.isActive else { return }
+        forEachTile(in: TileViewport(scrollView.documentVisibleRect)) { tile in
+            if !tile.label.isHidden { tile.label.displayIfNeeded() }
+        }
+    }
+
+    private static func forEachTile(in viewport: TileViewport, _ body: (TileView) -> Void) {
+        guard let first = rows.first?.first else { return }
+        let range = viewport.candidateRows(firstTile: first.frame, spacing: Appearance.interCellPadding, count: rows.count)
+        for row in rows[range] {
+            for tile in row where viewport.intersects(tile.frame) { body(tile) }
         }
     }
 
@@ -519,153 +547,118 @@ class TilesView {
         scrollView.reflectScrolledClipView(scrollView.contentView)
     }
 
-    private static func resolveAutoSize(_ widthMax: CGFloat) {
-        let searchReservedHeight: CGFloat = searchMode == .off ? 0 : searchBarHeight() + 10
+    private static var searchReservedHeight: CGFloat { isSearchModeOn ? searchBarHeight() + 10 : 0 }
+
+    private static func resolveAutoSize(_ tiles: [TileView]) {
         let heightMax = max(0, TilesPanel.maxThumbnailsHeight() - searchReservedHeight)
         _ = TileGridLayout.firstSizeThatFits([AppearanceSizePreference.large, .medium, .small], heightMax: heightMax) { size in
             Appearance.applySize(size)
             Self.updateCachedSizes()
-            return dryRunLayoutTileViews(widthMax)
+            guard size != .small else { return 0 }
+            let layout = TileView.Layout()
+            let grid = gridLayout(layout.height)
+            let widths = tiles.lazy.map { tile in
+                layout.width(thumbnailWidth: layout.thumbnailSize(for: Windows.list[tile.index]).width)
+            }
+            return grid.height(of: widths, stoppingAbove: heightMax)
         }
     }
 
-    private static func dryRunLayoutTileViews(_ widthMax: CGFloat) -> CGFloat {
-        let height = TileView.height(Self.layoutCache.labelHeight)
-        return TileGridLayout.compute(gridInput(measuredTileWidths(), height, widthMax)).maxY
-    }
-
-    /// The widths `fillTiles` would give the displayed tiles at the current size, in the same order, without
-    /// filling them.
-    private static func measuredTileWidths() -> [CGFloat] {
-        var widths = [CGFloat]()
-        for index in 0..<min(recycledViews.count, Windows.list.count) {
-            let window = Windows.list[index]
-            guard Windows.shouldDisplay(window) else { continue }
-            widths.append(recycledViews[index].measuredWidth(window))
-        }
-        return widths
-    }
-
-    /// Puts this render's window on every recycled tile that has one, and releases the images the rest are
-    /// still holding. Returns the tiles that will be placed, in model order, and whether the session ended
-    /// half way — a caller that is about to commit a layout has nothing to commit in that case.
-    private static func fillTiles(_ height: CGFloat) -> (tiles: [(index: Int, view: TileView)], aborted: Bool) {
-        var tiles = [(index: Int, view: TileView)]()
-        for index in 0..<TilesView.recycledViews.count {
-            guard SwitcherSession.isActive else { return (tiles, true) }
-            let view = TilesView.recycledViews[index]
-            guard index < Windows.list.count else {
-                // release images and stale window references from unused recycledViews; they take lots of RAM
-                view.thumbnail.releaseImage()
-                view.appIcon.releaseImage()
-                view.window_ = nil
+    /// Choose the tiles once. Auto sizing and placement must use the same filtered order.
+    private static func displayedTiles() -> [TileView] {
+        var tiles = [TileView]()
+        tiles.reserveCapacity(Windows.list.count)
+        for view in recycledViews {
+            guard Windows.list.indices.contains(view.index), Windows.shouldDisplay(Windows.list[view.index]) else {
+                view.releaseWindow()
                 continue
             }
-            let window = Windows.list[index]
-            guard Windows.shouldDisplay(window) else {
-                view.frame = .zero
-                continue
+            tiles.append(view)
+        }
+        return tiles
+    }
+
+    private static func gridLayout(_ height: CGFloat) -> TileGridLayout {
+        TileGridLayout(tileHeight: height, widthMax: TilesPanel.maxThumbnailsWidth().rounded(),
+            padding: Appearance.interCellPadding, isLeftToRight: App.shared.userInterfaceLayoutDirection == .leftToRight)
+    }
+
+    private static func placeTiles(_ tiles: [TileView], _ layout: TileGridLayout.Result, _ isLeftToRight: Bool) {
+        rows = layout.rows.enumerated().map { rowIndex, positions in
+            positions.enumerated().map { column, position in
+                let tile = tiles[position]
+                let origin = layout.origins[position]
+                if tile.frame.origin != origin { tile.frame.origin = origin }
+                tile.rowEdges = TileGridLayout.RowEdges(column: column, columns: positions.count, isLeftToRight: isLeftToRight)
+                tile.destination?.rowIndex = rowIndex
+                return tile
             }
-            view.updateRecycledCellWithNewContent(window, index, height)
-            tiles.append((index, view))
         }
-        return (tiles, false)
-    }
-
-    private static func gridInput(_ widths: [CGFloat], _ height: CGFloat, _ widthMax: CGFloat) -> TileGridLayout.Input {
-        TileGridLayout.Input(widths: widths, tileHeight: height, widthMax: widthMax,
-            padding: Appearance.interCellPadding,
-            isLeftToRight: App.shared.userInterfaceLayoutDirection == .leftToRight)
-    }
-
-    private static func layoutTileViews(_ widthMax: CGFloat) -> (CGFloat, CGFloat, CGFloat, [Int])? {
-        let labelHeight = Self.layoutCache.labelHeight
-        let height = TileView.height(labelHeight)
-        let filled = fillTiles(height)
-        guard !filled.aborted else { return nil }
-        let tiles = filled.tiles
-        let layout = TileGridLayout.compute(gridInput(tiles.map { $0.view.frame.size.width }, height, widthMax))
-        for (position, tile) in tiles.enumerated() {
-            tile.view.frame.origin = layout.origins[position]
-        }
-        rows = layout.rows.map { $0.map { tiles[$0].view } }
-        for (rowIndex, row) in layout.rows.enumerated() {
-            for position in row { Windows.list[tiles[position].index].rowIndex = rowIndex }
-        }
-        let newViews = tiles.map { $0.view }
-        let rowSignature = tiles.map { $0.index }
-        let maxX = layout.maxX
-        let maxY = layout.maxY
-        // Only when the tiles changed: AppKit walks the whole subview list on every assignment, and re-adding the
-        // overlay removes and re-inserts it: measured at a third of the main-thread time of a 200-tile layout.
-        if scrollView.documentView!.subviews != newViews + [thumbnailOverView] {
-            scrollView.documentView!.subviews = newViews
-            scrollView.documentView!.addSubview(thumbnailOverView)
-        }
+        let document = scrollView.documentView!
+        TilePool.install(recycledViews, in: document, below: thumbnailOverView)
         thumbnailOverView.scrollView = scrollView
-        let docLayer = scrollView.documentView!.layer!
+        let docLayer = document.layer!
         if thumbnailUnderLayer.superlayer !== docLayer {
             docLayer.insertSublayer(thumbnailUnderLayer, at: 0)
         }
-        return (maxX, maxY, labelHeight, rowSignature)
     }
 
-    private static func layoutParentViews(_ maxX: CGFloat, _ widthMax: CGFloat, _ maxY: CGFloat, _ labelHeight: CGFloat) {
-        let searchBarHeight = searchBarHeight()
-        let searchBottomPadding = CGFloat(10)
-        let searchReservedHeight = searchMode == .off ? 0 : searchBarHeight + searchBottomPadding
+    private static func layoutParentViews(_ gridHeight: CGFloat, _ isEmpty: Bool) {
+        let labelHeight = layoutCache.labelHeight
         let heightMax = max(0, TilesPanel.maxThumbnailsHeight() - searchReservedHeight)
-        let minSearchWidth = min(widthMax, 320)
-        let minWidth = min(widthMax, 320)
-        TilesView.thumbnailsWidth = max(min(maxX, widthMax), searchMode == .off ? (maxX == 0 ? minWidth : 0) : minWidth)
-        TilesView.thumbnailsHeight = min(maxY, heightMax)
-        let appIconsBottomViewportPadding = appIconsBottomViewportPadding(maxY, heightMax, labelHeight)
+        let maxY = isEmpty ? max(40, labelHeight * 2) : gridHeight
+        thumbnailsHeight = min(maxY, heightMax)
+        let appIconsBottomViewportPadding = isEmpty ? 0 : appIconsBottomViewportPadding(maxY, heightMax, labelHeight)
         let frameWidth = TilesView.thumbnailsWidth + Appearance.windowPadding * 2
         var frameHeight = TilesView.thumbnailsHeight + Appearance.windowPadding * 2 + searchReservedHeight
         let originX = Appearance.windowPadding
         var originY = Appearance.windowPadding
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .appIcons {
+        if !isEmpty && Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .appIcons {
             // If there is title under the icon on the last line, the height of the title needs to be subtracted.
             frameHeight = frameHeight - Appearance.intraCellPadding - labelHeight
             originY = originY - Appearance.intraCellPadding - labelHeight
         }
-        contentView.frame.size = NSSize(width: frameWidth, height: frameHeight)
+        let panelSize = NSSize(width: frameWidth, height: frameHeight)
+        if contentView.frame.size != panelSize { contentView.frame.size = panelSize }
         let host = contentView.hostView
-        if host !== contentView {
-            host.frame = CGRect(origin: .zero, size: NSSize(width: frameWidth, height: frameHeight))
+        if host !== contentView && host.frame.size != panelSize {
+            host.frame = CGRect(origin: .zero, size: panelSize)
         }
         let scrollHeight = max(0, min(maxY, heightMax) - appIconsBottomViewportPadding * 2)
-        scrollView.frame.size = NSSize(width: TilesView.thumbnailsWidth, height: scrollHeight)
-        scrollView.frame.origin = CGPoint(x: originX, y: originY + appIconsBottomViewportPadding * 2)
-        scrollView.contentView.frame.size = scrollView.frame.size
+        let viewport = CGRect(x: originX, y: originY + appIconsBottomViewportPadding * 2, width: thumbnailsWidth, height: scrollHeight)
+        if scrollView.frame != viewport { scrollView.frame = viewport }
+        if scrollView.contentView.frame.size != viewport.size { scrollView.contentView.frame.size = viewport.size }
         if searchMode != .off {
             if searchField.superview !== host {
                 host.addSubview(searchField)
             }
-            let searchWidth = minSearchWidth
-            searchField.frame.size = NSSize(width: searchWidth, height: searchBarHeight)
+            let searchWidth = min(thumbnailsWidth, 320)
+            let searchBarHeight = searchBarHeight()
             let searchX = originX + (TilesView.thumbnailsWidth - searchWidth) * 0.5
-            searchField.frame.origin = CGPoint(x: searchX, y: frameHeight - Appearance.windowPadding - searchBarHeight)
-            searchField.layoutSubtreeIfNeeded()
+            let rect = CGRect(x: searchX, y: frameHeight - Appearance.windowPadding - searchBarHeight, width: searchWidth, height: searchBarHeight)
+            if searchField.frame != rect { searchField.frame = rect }
+            if searchField.needsLayout { searchField.layoutSubtreeIfNeeded() }
         } else if searchField.superview != nil {
             searchField.removeFromSuperview()
         }
-        if App.shared.userInterfaceLayoutDirection == .rightToLeft {
-            let croppedWidth = TileGridLayout.rightToLeftCropOffset(layoutWidth: widthMax, viewportWidth: TilesView.thumbnailsWidth)
-            scrollView.documentView!.subviews.forEach { $0.frame.origin.x -= croppedWidth }
-        }
-        scrollView.documentView!.frame.size = NSSize(width: max(maxX, TilesView.thumbnailsWidth), height: maxY)
-        let docSize = scrollView.documentView!.frame.size
-        thumbnailOverView.frame = CGRect(origin: .zero, size: docSize)
-        thumbnailUnderLayer.frame = CGRect(origin: .zero, size: docSize)
-        let isEmpty = maxX == 0
-        noWindowLabel.isHidden = !isEmpty
-        if isEmpty {
-            noWindowLabel.sizeToFit()
-            let labelX = originX + (TilesView.thumbnailsWidth - noWindowLabel.frame.width) * 0.5
-            let labelY = scrollView.frame.origin.y + (scrollView.frame.height - noWindowLabel.frame.height) * 0.5
-            noWindowLabel.frame.origin = CGPoint(x: labelX, y: labelY)
-        }
+        let document = CGRect(x: 0, y: 0, width: thumbnailsWidth, height: maxY)
+        if scrollView.documentView!.frame.size != document.size { scrollView.documentView!.frame.size = document.size }
+        if thumbnailOverView.frame != document { thumbnailOverView.frame = document }
+        if thumbnailUnderLayer.frame != document { thumbnailUnderLayer.frame = document }
+        updateEmptyLabel(isEmpty, in: viewport)
+    }
+
+    private static func updateEmptyLabel(_ isEmpty: Bool, in viewport: CGRect) {
+        if noWindowLabel.isHidden == isEmpty { noWindowLabel.isHidden = !isEmpty }
+        guard isEmpty else { return }
+        let filtered = SwitcherSession.current?.search.isActive == true
+        noWindowLabel.stringValue = filtered ? NSLocalizedString("No matching windows", comment: "Switcher search") : NSLocalizedString("No Window", comment: "")
+        noWindowLabel.textColor = Appearance.fontColor
+        noWindowLabel.layer?.backgroundColor = Appearance.glassTitleBackground?.cgColor
+        noWindowLabel.sizeToFit()
+        let width = min(viewport.width, noWindowLabel.frame.width + 12)
+        let height = noWindowLabel.frame.height
+        noWindowLabel.frame = CGRect(x: viewport.midX - width / 2, y: viewport.midY - height / 2, width: width, height: height)
     }
 
     private static var cachedSearchBarHeight: CGFloat?
@@ -683,49 +676,22 @@ class TilesView {
         return max(0, Appearance.windowPadding - labelHeight)
     }
 
-    static func centerRows(_ maxX: CGFloat) {
-        let offsets = TileGridLayout.centeringOffsets(rowWidths: rows.map { $0.map { $0.frame.size.width } },
-            padding: Appearance.interCellPadding, within: maxX)
-        let sign: CGFloat = App.shared.userInterfaceLayoutDirection == .leftToRight ? 1 : -1
-        for (rowIndex, row) in rows.enumerated() {
-            guard SwitcherSession.isActive else { return }
-            guard offsets[rowIndex] > 0 else { continue }
-            for view in row { view.frame.origin.x += sign * offsets[rowIndex] }
-        }
-    }
-
     private static func highlightStartView() {
-        let session = SwitcherSession.current
-        if Windows.selectedWindow() != nil {
-            TilesView.highlight(session?.selectedIndex ?? 0)
-        } else {
-            thumbnailUnderLayer.updateHighlight(focusedView: nil, hoveredView: nil)
+        updateHighlights()
+        guard thumbnailOverView.isShowingWindowControls,
+              let session = SwitcherSession.current,
+              let hovered = displayedTile(session.hoveredIndex, target: session.hoveredTarget) else {
             thumbnailOverView.hideWindowControls()
+            return
         }
-        if let hoveredWindowIndex = session?.hoveredIndex,
-           hoveredWindowIndex >= 0,
-           hoveredWindowIndex < Windows.list.count,
-           Windows.shouldDisplay(Windows.list[hoveredWindowIndex]) {
-            TilesView.highlight(hoveredWindowIndex)
-            if thumbnailOverView.isShowingWindowControls {
-                thumbnailOverView.showWindowControls(for: TilesView.recycledViews[hoveredWindowIndex])
-            }
-        } else {
-            thumbnailOverView.hideWindowControls()
-        }
+        thumbnailOverView.showWindowControls(for: hovered)
     }
 
     static func windowIdsInViewport() -> Set<CGWindowID> {
         guard let scrollView else { return [] }
-        let visibleBounds = scrollView.documentVisibleRect
         var ids = Set<CGWindowID>()
-        let count = min(recycledViews.count, Windows.list.count)
-        for index in 0..<count {
-            let frame = recycledViews[index].frame
-            if frame == .zero { continue } // filtered-out window, not "off-screen"
-            if visibleBounds.intersects(frame), let wid = Windows.list[index].cgWindowId {
-                ids.insert(wid)
-            }
+        forEachTile(in: TileViewport(scrollView.documentVisibleRect)) { tile in
+            if let wid = tile.destination?.cgWindowId { ids.insert(wid) }
         }
         return ids
     }
@@ -753,7 +719,6 @@ class TilesView {
         var comfortableReadabilityWidth: CGFloat?
     }
 
-    
 }
 
 class ScrollView: NSScrollView {
@@ -811,7 +776,7 @@ class TilesDocumentView: FlippedView {
     private static let dragAndDropTimerDelay = TimeInterval(2)
     private static let dragAndDropTimerResetDistance = CGFloat(5)
 
-    private weak var dragTarget: TileView?
+    private weak var dragTarget: Window?
     private var lastDragLocation: NSPoint?
     private var timerResetLocation: NSPoint?
     private var dragAndDropTimer: Timer?
@@ -825,7 +790,7 @@ class TilesDocumentView: FlippedView {
 
     /// AppKit's overdraw for responsive scrolling: what it may scroll into view before the main thread catches up.
     override func prepareContent(in rect: NSRect) {
-        if self === TilesView.scrollView?.documentView { TilesView.showTitles { rect.intersects($0) } }
+        if self === TilesView.scrollView?.documentView { TilesView.showTitles(in: TileViewport(rect)) }
         super.prepareContent(in: rect)
     }
 
@@ -857,10 +822,10 @@ class TilesDocumentView: FlippedView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         defer { resetDraggingState(false) }
-        let target = targetView(sender.draggingLocation) ?? dragTarget
-        let appUrl = target?.window_?.application.bundleURL
+        let target = targetView(sender.draggingLocation)
+        let appUrl = target?.destination?.application.bundleURL
         let urls = (sender.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL]) ?? []
-        guard DragAndDropResolver.canDrop(hasTarget: target != nil, hasWindow: target?.window_ != nil, hasAppBundleURL: appUrl != nil, urlCount: urls.count),
+        guard DragAndDropResolver.canDrop(hasTarget: target != nil, hasWindow: target?.destination != nil, hasAppBundleURL: appUrl != nil, urlCount: urls.count),
               let appUrl else { return false }
         // `openApplication` reports the launch outcome on a background queue, long after AppKit
         // needs this return value. So the drop is accepted on the guard above, and a failed launch
@@ -880,9 +845,9 @@ class TilesDocumentView: FlippedView {
         let target = targetView(location)
         let pastDeadzone = target != nil && (window.map { CursorEvents.isAllowedToReactToPointerMovement($0.convertPoint(toScreen: location)) } ?? false)
         let decision = DragAndDropResolver.dragOver(
-            hasTarget: target != nil,
+            hasTarget: target?.destination != nil,
             pastDeadzone: pastDeadzone,
-            targetChanged: dragTarget !== target,
+            targetChanged: dragTarget !== target?.destination,
             movedBeyondResetRadius: DragAndDropResolver.movedBeyondResetRadius(from: timerResetLocation, to: location, resetRadius: Self.dragAndDropTimerResetDistance))
         switch decision {
         case .noTarget:
@@ -892,9 +857,9 @@ class TilesDocumentView: FlippedView {
             return .link
         case .track(let restartTimer):
             if let target {
-                dragTarget = target
+                dragTarget = target.destination
                 if restartTimer { restartDraggingTimer(location) }
-                target.mouseMovedCallback()
+                target.selectFromMouse()
             }
             return .link
         }
@@ -904,8 +869,9 @@ class TilesDocumentView: FlippedView {
         timerResetLocation = location
         dragAndDropTimer?.invalidate()
         dragAndDropTimer = Timer(timeInterval: Self.dragAndDropTimerDelay, repeats: false, block: { [weak self] _ in
-            guard let self, let dragTarget = self.dragTarget else { return }
-            dragTarget.mouseUpCallback()
+            guard let self, let dragTarget, let lastDragLocation,
+                  let tile = targetView(lastDragLocation), tile.destination === dragTarget else { return }
+            tile.activate()
         })
         dragAndDropTimer?.tolerance = 0.2
         if let dragAndDropTimer { RunLoop.main.add(dragAndDropTimer, forMode: .common) }

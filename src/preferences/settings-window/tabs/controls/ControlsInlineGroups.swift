@@ -78,7 +78,7 @@ enum ControlsInlineGroups {
     private static func registerSearchExpansion() {
         let labels = moreActions.compactMap { ControlsTab.staticShortcutLabels[$0] }
         SettingsSearchIndex.registerTarget(SettingsSearchHighlightTarget({ query in
-            labels.contains { SettingsSearch.match(query, in: $0) != nil }
+            labels.contains(where: query.matches)
         }, {
             setMoreActionsShown(true)
         }, {}))

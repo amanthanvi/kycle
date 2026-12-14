@@ -45,50 +45,16 @@ class Windows {
         let wasFocusedWindow: Bool
     }
     private static var surfaceRetirements = [SurfaceRetirement]()
-    private static var lastWindowActivityType = WindowActivityType.none
-    private static var shouldSelectBestMatchOnSearchChange = false
-    private static var shouldRestoreDefaultSelectionOnSearchClear = false
-
     static func shouldDisplay(_ window: Window) -> Bool {
-        window.shouldShowTheUser && Search.matches(window, query: (SwitcherSession.current?.searchQuery ?? ""))
+        guard window.shouldShowTheUser else { return false }
+        guard let result = window.searchResult else { return true }
+        return result.relevance > 0
     }
 
     static func updateSearchQuery(_ query: String) {
-        let previousTrimmedQuery = Search.normalizedQuery(SwitcherSession.current?.searchQuery ?? "")
-        let newTrimmedQuery = Search.normalizedQuery(query)
-        SwitcherSession.current?.searchQuery = query
-        guard let session = SwitcherSession.current else {
-            shouldSelectBestMatchOnSearchChange = false
-            shouldRestoreDefaultSelectionOnSearchClear = false
-            sort()
-            return
-        }
-        if previousTrimmedQuery != newTrimmedQuery {
-            if newTrimmedQuery.isEmpty {
-                shouldRestoreDefaultSelectionOnSearchClear = !previousTrimmedQuery.isEmpty
-                shouldSelectBestMatchOnSearchChange = false
-            } else {
-                shouldSelectBestMatchOnSearchChange = true
-                shouldRestoreDefaultSelectionOnSearchClear = false
-                session.hoveredIndex = nil
-                session.hoveredTarget = nil
-            }
-        }
+        guard let session = SwitcherSession.current else { return }
+        if session.search.update(query) == .reset { resetForInitialPick(session) }
         sort()
-    }
-
-    static func voiceOverWindow(_ windowIndex: Int = (SwitcherSession.current?.selectedIndex ?? 0)) {
-        guard SwitcherSession.isActive && TilesPanel.shared.isKeyWindow else { return }
-        if TilesView.isSearchEditing { return }
-        // it seems that sometimes makeFirstResponder is called before the view is visible
-        // and it creates a delay in showing the main window; calling it with some delay seems to work around this
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(10)) {
-            if TilesView.isSearchEditing { return }
-            let window = TilesView.recycledViews[windowIndex]
-            if window.window_ != nil && window.window != nil {
-                TilesPanel.shared.makeFirstResponder(window)
-            }
-        }
     }
 
     static func updatesBeforeShowing() -> Bool {
@@ -243,7 +209,7 @@ class Windows {
         Logger.debug { "select initialPick=\(pickIndex.map(String.init) ?? "nil") useLastFocusedRule=\(inputs.useLastFocusedRule) visible=\(inputs.list.indices.filter { inputs.list[$0].visible }) newcomers=\(inputs.list.indices.filter { inputs.list[$0].appearedAfterSummon }) visibleAtSummon=\(inputs.visibleCountAtSummon)" }
         resetForInitialPick(session)
         if let idx = pickIndex {
-            updateSelectedAndHoveredWindowIndex(idx)
+            select(idx, from: .refresh)
         }
     }
 
@@ -252,8 +218,6 @@ class Windows {
         let inputs = selectionInputs(session)
         let decision = SelectionResolver.decide(inputs)
         Logger.debug { "select decide=\(decision) fromTarget=\(session.selectedTarget ?? "nil") sel=\(session.selectedIndex)" }
-        shouldRestoreDefaultSelectionOnSearchClear = false
-        shouldSelectBestMatchOnSearchChange = false
         applySelectionDecision(decision, session: session)
         reanchorHover(session)
     }
@@ -283,8 +247,7 @@ class Windows {
                 && Preferences.windowOrder[session.shortcutIndex] != .recentlyFocused,
             visibleCountAtSummon: visibleCountAtSummon,
             userPickedSelection: session.userPickedSelection,
-            restoreDefaultOnSearchClear: shouldRestoreDefaultSelectionOnSearchClear,
-            bestMatchOnSearchChange: shouldSelectBestMatchOnSearchChange,
+            searchActive: session.search.isActive,
             currentWindowIsDrawn: currentWindowIsDrawn(),
             removalFallback: session.removalFallback)
     }
@@ -331,8 +294,7 @@ class Windows {
     }
 
     /// Re-derive the hover highlight from the window it meant, after every refresh that may have reordered
-    /// the list. Repaints both the tile that is losing it and the one taking it, so no stale highlight is left
-    /// drawn on a tile that is no longer hovered.
+    /// the list. The layout that follows paints both rings together.
     private static func reanchorHover(_ session: SwitcherSession) {
         guard let target = session.hoveredTarget else { return }
         let previous = session.hoveredIndex
@@ -343,7 +305,6 @@ class Windows {
         TilesView.thumbnailOverView.previousTarget = nil
         session.hoveredIndex = current
         if current == nil { session.hoveredTarget = nil }
-        [previous, current].compactMap { $0 }.forEach { TilesView.highlight($0) }
     }
 
     private static func applySelectionDecision(_ decision: SelectionDecision, session: SwitcherSession) {
@@ -354,97 +315,65 @@ class Windows {
             session.hoveredTarget = nil
         case .resetThenSelect(let idx):
             resetForInitialPick(session)
-            updateSelectedAndHoveredWindowIndex(idx)
+            select(idx, from: .refresh)
         case .resetWithoutSelection:
             resetForInitialPick(session)
         case .selectAt(let idx):
-            updateSelectedAndHoveredWindowIndex(idx, fromRefresh: true)
+            select(idx, from: .refresh)
         }
     }
 
-    /// Wrapper-side reset that mirrors the first half of the old `setInitialSelectedAndHoveredWindowIndex`:
-    /// clear `selectedTarget`, reset `selectedIndex` to 0, redraw the old highlight, drop hover.
     private static func resetForInitialPick(_ session: SwitcherSession) {
-        let oldIndex = session.selectedIndex
         session.selectedIndex = 0
         session.selectedTarget = nil
         session.userPickedSelection = false
-        TilesView.highlight(oldIndex)
-        if let oldHovered = session.hoveredIndex {
-            session.hoveredIndex = nil
-            session.hoveredTarget = nil
-            TilesView.highlight(oldHovered)
-        }
+        session.hoveredIndex = nil
+        session.hoveredTarget = nil
+        session.removalFallback = nil
+        TilesView.thumbnailOverView.previousTarget = nil
     }
 
-    /// `fromRefresh`: the list changed under the switcher, the user did nothing. The hover stays where the
-    /// pointer put it (`reanchorHover` moves it with its window), and a pending `removalFallback` survives.
-    static func updateSelectedAndHoveredWindowIndex(_ newIndex: Int, _ fromMouse: Bool = false, fromRefresh: Bool = false) {
-        guard let session = SwitcherSession.current else { return }
-        guard newIndex >= 0 && newIndex < list.count else { return }
-        let newWindow = list[newIndex]
-        guard shouldDisplay(newWindow) else { return }
-        var index: Int?
-        if fromMouse {
+    enum SelectionSource { case keyboard, mouse, refresh }
+
+    /// A refresh decides the selection before laying out its tiles. Only direct input can
+    /// paint and scroll immediately against the frames already on screen.
+    static func select(_ index: Int, from source: SelectionSource) {
+        guard let session = SwitcherSession.current, list.indices.contains(index) else { return }
+        let window = list[index]
+        guard shouldDisplay(window) else { return }
+        if source == .mouse {
             session.userPickedSelection = true
             session.searchDiscovery.lastNavigationAt = ProcessInfo.processInfo.systemUptime
+            session.hoveredIndex = index
+            session.hoveredTarget = window.id
+        } else if source == .keyboard {
+            TilesView.thumbnailOverView.resetHoveredWindow(redraw: false)
         }
-        if fromMouse && (newIndex != session.hoveredIndex || lastWindowActivityType == .focus) {
-            let oldIndex = session.hoveredIndex
-            session.hoveredIndex = newIndex
-            session.hoveredTarget = list[newIndex].id
-            if let oldIndex {
-                TilesView.highlight(oldIndex)
-            }
-            index = session.hoveredIndex
-            lastWindowActivityType = .hover
+        let movesFocus = source != .mouse || Preferences.mouseHoverEnabled
+        let changed = movesFocus && (session.selectedIndex != index || session.selectedTarget != window.id)
+        if changed {
+            if source != .refresh { session.removalFallback = nil }
+            session.selectedIndex = index
+            session.selectedTarget = window.id
         }
-        if !fromMouse && !fromRefresh {
-            TilesView.thumbnailOverView.resetHoveredWindow()
+        if source != .refresh {
+            TilesView.updateHighlights()
+            if source == .keyboard { TilesView.revealSelection() }
         }
-        // Search can replace the best match at the same index. Its identity must still move so the
-        // Preview fetches the new filtered neighborhood instead of treating the previous match as selected.
-        if (!fromMouse || Preferences.mouseHoverEnabled)
-               && (newIndex != session.selectedIndex || session.selectedTarget != newWindow.id || lastWindowActivityType == .hover) {
-            let oldIndex = session.selectedIndex
-            if !fromRefresh { session.removalFallback = nil }
-            session.selectedIndex = newIndex
-            session.selectedTarget = newWindow.id
-            TilesView.highlight(oldIndex)
-            WindowThumbnails.previewSelectedIfNeeded()
-            WindowThumbnails.fetchPreviewFrames()
-            index = session.selectedIndex
-            lastWindowActivityType = .focus
-        }
-        guard let index else { return }
-        TilesView.highlight(index)
-        // keyboard/programmatic selection scrolls the target into view; mouse hover must NOT, or hovering a
-        // partially-clipped edge tile yanks the whole list — the accidental "edge scroll". Mouse users scroll
-        // with the wheel/trackpad instead.
-        if !fromMouse {
-            let focusedView = TilesView.recycledViews[index]
-            TilesView.scrollView.contentView.scrollToVisible(focusedView.frame)
-        }
-        voiceOverWindow(index)
+        guard changed else { return }
+        WindowThumbnails.previewSelectedIfNeeded()
+        WindowThumbnails.fetchPreviewFrames()
     }
 
     static func cycleSelectedWindowIndex(_ step: Int, allowWrap: Bool = true) {
-        guard let session = SwitcherSession.current else { return }
-        guard list.contains(where: { shouldDisplay($0) }) else { return }
-        // `list` can shrink while the panel is open (a window closed), and the selection fix-up runs behind
-        // `switcherUiRepaintCoalescer`, so a dispatched trackpad/key-repeat step can land here with
-        // `selectedIndex` past the end. Clamp like `SelectionResolver` will, instead of trapping.
-        let selectedIndex = min(session.selectedIndex, list.count - 1)
-        session.userPickedSelection = true  // from here the selection is the USER's pick, not the default
-        let nextIndex = selectedWindowIndexAfterCycling(step)
-        // don't wrap-around at the end, if key-repeat
-        if (((step > 0 && nextIndex < selectedIndex) || (step < 0 && nextIndex > selectedIndex)) &&
-            (!allowWrap || ATShortcut.lastEventIsARepeat || !KeyRepeatTimer.timerIsSuspended))
-               // don't cycle to another row, if !allowWrap
-               || (!allowWrap && list[nextIndex].rowIndex != list[selectedIndex].rowIndex) {
-            return
-        }
-        updateSelectedAndHoveredWindowIndex(nextIndex)
+        guard let session = SwitcherSession.current,
+              let move = SelectionResolver.cycle(in: list, from: session.selectedIndex, target: session.selectedTarget,
+                  forward: step > 0, id: { $0.id }, isVisible: shouldDisplay) else { return }
+        session.userPickedSelection = true
+        let wraps = step > 0 ? move.to < move.from : move.to > move.from
+        if wraps && (!allowWrap || ATShortcut.lastEventIsARepeat || !KeyRepeatTimer.timerIsSuspended) { return }
+        if !allowWrap && list[move.to].rowIndex != list[move.from].rowIndex { return }
+        select(move.to, from: .keyboard)
     }
 
     /// The selected window plus up to `radius` displayed windows on each side in cycling order (wrapping
@@ -468,19 +397,6 @@ class Windows {
             }
         }
         return ids
-    }
-
-    static func selectedWindowIndexAfterCycling(_ step: Int) -> Int {
-        let currentIndex = SwitcherSession.current?.selectedIndex ?? 0
-        if list.count == 0 || !list.contains(where: { shouldDisplay($0) }) { return currentIndex }
-        var iterations = 0
-        var targetIndex = currentIndex
-        repeat {
-            let next = (targetIndex + step) % list.count
-            targetIndex = next < 0 ? list.count + next : next
-            iterations += 1
-        } while !shouldDisplay(list[targetIndex]) && iterations <= list.count
-        return targetIndex
     }
 
     /// lastFocusOrder methods
@@ -535,37 +451,35 @@ class Windows {
         }
     }
 
-    private static func sort() {
-        // Raw, as `shouldDisplay` passes it: smart-case reads its uppercase letters, and `Search` caches per raw query.
-        let query = SwitcherSession.current?.searchQuery ?? ""
-        let normalizedQuery = Search.normalizedQuery(query)
-        let shortcutIndex = (SwitcherSession.current?.shortcutIndex ?? 0)
-        // Hoisted once per sort: locals are captured by the comparator closure so each of the
-        // O(n log n) comparisons reads them directly.
-        let searchActive = !normalizedQuery.isEmpty
+    static func sort() {
+        if let search = SwitcherSession.current?.search, search.isActive {
+            var ranked = list.map { window in
+                let result = search.result(appName: window.application.localizedName, title: window.title)
+                return (window, SearchRank(relevance: result.relevance, lastFocusOrder: window.lastFocusOrder))
+            }
+            ranked.sort { $0.1 < $1.1 }
+            list = ranked.map { $0.0 }
+            return
+        }
+        let shortcutIndex = SwitcherSession.activeShortcutIndex
         let windowlessAtEnd = Preferences.showWindowlessApps(shortcutIndex) == .showAtTheEnd
         let hiddenAtEnd = Preferences.showHiddenWindows(shortcutIndex) == .showAtTheEnd
         let minimizedAtEnd = Preferences.showMinimizedWindows(shortcutIndex) == .showAtTheEnd
         let sortType = orderSortType(Preferences.windowOrder(shortcutIndex))
-        // Precompute each window's ordering facts once (O(n) Search calls), then sort on the snapshots.
-        let facts = Dictionary(uniqueKeysWithValues: list.map { (ObjectIdentifier($0), orderWindow($0, query, searchActive)) })
-        list.sort {
-            WindowOrderResolver.isOrderedBefore(
-                facts[ObjectIdentifier($0)]!, facts[ObjectIdentifier($1)]!,
-                searchActive: searchActive,
+        let facts = list.map { window in
+            OrderWindow(isWindowlessApp: window.isWindowlessApp, isHidden: window.isHidden,
+                isMinimized: window.isMinimized, isOnAllSpaces: window.isOnAllSpaces, firstSpace: window.spaceIndexes.first,
+                lastFocusOrder: window.lastFocusOrder, creationOrder: window.creationOrder,
+                appName: window.application.localizedName ?? "", title: window.title)
+        }
+        let order = list.indices.sorted {
+            WindowOrderResolver.isOrderedBefore(facts[$0], facts[$1],
                 windowlessAtEnd: windowlessAtEnd,
                 hiddenAtEnd: hiddenAtEnd,
                 minimizedAtEnd: minimizedAtEnd,
                 sortType: sortType)
         }
-    }
-
-    private static func orderWindow(_ window: Window, _ query: String, _ searchActive: Bool) -> OrderWindow {
-        OrderWindow(
-            state: window.state,
-            app: window.application.state,
-            searchMatches: searchActive ? Search.matches(window, query: query) : false,
-            searchRelevance: searchActive ? Search.relevance(for: window, query: query) : 0)
+        list = order.map { list[$0] }
     }
 
     private static func orderSortType(_ p: WindowOrderPreference) -> OrderSortType {
@@ -841,29 +755,13 @@ class Windows {
 
     static func removeWindows(_ windows: [Window], _ addWindowlessWindowIfNeeded: Bool) {
         let removed = windows.map { $0.tracked }
-        // Release any pooled TileView pinned to a window we're removing so its thumbnail
-        // IOSurface can deallocate now. Otherwise the layer.contents reference keeps the
-        // IOSurface alive until the next switcher show — which may be much later, and
-        // never if the user has already closed many windows in the background.
-        // Match by Window identity (not cgWindowId) so windowless-app tiles aren't hit.
-        for view in TilesView.recycledViews {
-            if let win = view.window_, windows.contains(where: { $0 === win }) {
-                view.thumbnail.releaseImage()
-                view.appIcon.releaseImage()
-                view.window_ = nil
-            }
-        }
-        // Same for PreviewPanel: if the previewed window is being removed, drop its IOSurface.
         for w in windows {
-            if let wid = w.cgWindowId {
-                PreviewPanel.clearIfShowing(wid)
-            }
-        }
-        for w in windows {
+            TilesView.windowWasRemoved(w)
             if w.application.focusedWindow?.cgWindowId == w.cgWindowId {
                 w.application.focusedWindow = nil
             }
             if let wid = w.cgWindowId {
+                PreviewPanel.clearIfShowing(wid)
                 Applications.invalidateWindowStateReads([wid])
                 AxObserverRegistry.noteTrackedElement(pid: w.application.pid, wid: wid, element: nil)
                 byWindowId.removeValue(forKey: wid)
@@ -917,12 +815,6 @@ class Windows {
         }
         App.refreshOpenUiAfterExternalEvent([], windowRemoved: true)
     }
-}
-
-enum WindowActivityType: Int {
-    case none = 0
-    case hover = 1
-    case focus = 2
 }
 
 /// Snapshot of per-shortcut preferences used by `Windows.shouldShowTheUser`. The

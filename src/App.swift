@@ -105,7 +105,7 @@ class App: NSApplication {
         UsageStats.resetSession()
         ContextMenuEvents.toggle(false)
         TrackpadEvents.reset()
-        OnboardingPopover.switcherWasDismissed()
+        OnboardingPopover.switcherDidShowOrDismiss()
         AltTabRunningNotice.obstacleCleared()
         TilesPanel.shared.whenOrderedOut(finishHideUi)
     }
@@ -223,8 +223,6 @@ class App: NSApplication {
         if PermissionsWindow.shared == nil { _ = PermissionsWindow() }
     }
 
-    /// A new user's unfinished first launch resumes the onboarding popover. The popover leads
-    /// into Settings once the shortcut was used; regranting permissions alone does not replay it.
     #if DEBUG
     static func replayFirstLaunchForQa() {
         endFirstLaunchWithPopoverOrSettings()
@@ -232,18 +230,11 @@ class App: NSApplication {
     #endif
 
     private static func endFirstLaunchWithPopoverOrSettings() {
-        let isNewUsersFirstLaunch = !Preferences.settingsWindowShownOnFirstLaunch && PreferencesMigrations.isFreshInstall
-        if isNewUsersFirstLaunch && OnboardingPopover.show() { return }
-        showSettingsWindowOnFirstLaunchIfNeeded()
-    }
-
-    private static func showSettingsWindowOnFirstLaunchIfNeeded() {
         guard !Preferences.settingsWindowShownOnFirstLaunch else { return }
-        showAndCenterSettingsWindowOnFirstLaunch()
-    }
-
-    private static func showAndCenterSettingsWindowOnFirstLaunch() {
-        showAndCenterSettingsWindow()
+        let launch = OnboardingFlow.launch(fresh: PreferencesMigrations.isFreshInstall,
+            shortcutUsed: UserDefaults.standard.bool(forKey: "onboardingShortcutUsed"))
+        if launch == .shortcut && OnboardingPopover.show() { return }
+        if launch != .complete { showAndCenterSettingsWindow() }
         Preferences.markSettingsWindowShownOnFirstLaunch()
     }
 
@@ -290,6 +281,11 @@ class App: NSApplication {
 
     static func focusSelectedWindow(_ selectedWindow: Window?) {
         MainThreadStall.step()
+        #if DEBUG
+        // A held fixture can include windowless apps. Activating one bypasses the focus
+        // queue and opens its real bundle, so stop before either kind of focus request.
+        if BenchmarkFixture.isHeld { return hideUi() }
+        #endif
         let missionControl = MissionControl.state()
         let window = missionControl == .inactive || missionControl == .showDesktop ? selectedWindow : nil
         guard beginHideUi(window != nil, focusing: window) else { return } // already hidden
@@ -313,7 +309,7 @@ class App: NSApplication {
         let repaint = {
             guard SwitcherSession.isActive else { return }
             if !Windows.updatesBeforeShowing() { hideUi(); return }
-            refreshUi(true)
+            refreshUi(preservingScrollAt: TilesView.currentScrollOrigin())
         }
         if immediately { switcherUiRepaintCoalescer.requestImmediately(repaint) }
         else { switcherUiRepaintCoalescer.request(repaint) }
@@ -325,16 +321,13 @@ class App: NSApplication {
     }
     #endif
 
-    static func refreshUi(_ preserveScrollPosition: Bool = false) {
+    static func refreshUi(preservingScrollAt origin: CGPoint? = nil) {
         MainThreadStall.step()
         guard SwitcherSession.isActive else { return }
-        let preservedScrollOrigin = preserveScrollPosition ? TilesView.currentScrollOrigin() : nil
         Windows.updateSelectedWindow()
         Windows.logTileDump("refreshUi")
         guard SwitcherSession.isActive else { return }
-        TilesPanel.shared.updateContents(preservedScrollOrigin)
-        guard SwitcherSession.isActive else { return }
-        Windows.voiceOverWindow() // at this point TileViews are assigned to the window, and ready
+        TilesPanel.shared.updateContents(origin)
         guard SwitcherSession.isActive else { return }
         WindowThumbnails.previewSelectedIfNeeded()
         guard SwitcherSession.isActive else { return }
@@ -345,9 +338,9 @@ class App: NSApplication {
         guard !StartupRecovery.isRecovering else { return }
         MainThreadStall.step()
         if !SwitcherSession.isActive { DismissalInput.cancel() }
-        OnboardingPopover.switcherWasSummoned()
         let session = SwitcherSession.current ?? {
             let new = SwitcherSession()
+            OnboardingPopover.switcherWasSummoned(new.searchDiscovery)
             // The window set as it stood at the press. Only something ABSENT from it can be a newcomer that
             // the default pick steps over — see `SwitcherSession.windowIdsAtSummon`.
             new.windowIdsAtSummon = Set(Windows.list.map { $0.id })
@@ -427,6 +420,7 @@ class App: NSApplication {
         refreshUi()
         guard SwitcherSession.isActive else { return }
         TilesPanel.shared.show()
+        OnboardingPopover.switcherDidShowOrDismiss()
         WindowThumbnails.previewSelectedIfNeeded()
         // enqueue the full-res Preview fetches BEFORE the thumbnail pass below, so the Preview sharpens first
         WindowThumbnails.fetchPreviewFrames()

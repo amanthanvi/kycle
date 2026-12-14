@@ -6,6 +6,7 @@ The order Tab and Shift-Tab follow in the Settings window. `SettingsWindow` over
 
 ## Behavior & edge cases
 
+- Command-F focuses the search field from another control and selects the current text. Pressing it again selects the text again. The active shortcut recorder, sheets and other windows keep their own shortcuts.
 - **The loop** is the search field, the sidebar, then the stops of one section in view-tree order, then back to the search field. Shift-Tab walks it backwards: from the search field to the section's last stop, from the section's first stop to the sidebar.
 - **Which section.** The one holding the focused view; otherwise the one selected in the sidebar. Switching sections in the sidebar (click, arrow keys, or scrolling) changes where the next Tab from the sidebar goes. A search that matched nothing leaves the search field and the sidebar alone in the loop.
 - **Stops** are the views AppKit's `canBecomeKeyView` accepts. That already refuses hidden views and disabled controls, and follows macOS's "Keyboard navigation" setting (below). Hidden subtrees are skipped, so the rows behind a closed "More actions" disclosure are not stops, and become stops as soon as it opens. A control that is a stop is not entered (the field editor of a text field is part of it); a stop that is not a control, like the Exceptions list that takes the arrow keys, is entered. `TableGroupSetView` accepts first responder but shows no focus, so it is never a stop.
@@ -24,6 +25,7 @@ Mirrors `SettingsKeyViewLoopTests.swift` 1:1.
 - **testTabLeavesTheSidebarForTheSectionAndComesBackToTheSearchField** — search field → sidebar → the section's controls in order → search field; Shift-Tab from the search field reaches the last control, and from the first control the sidebar.
 - **testHiddenRowsAreSkippedUntilShown** — rows hidden with `setRows(_:hidden:)` are not stops; shown again, they are.
 - **testWithoutASectionTabStaysInTheSidebar** — with no section, Tab and Shift-Tab move between the search field and the sidebar.
+- `testFindSelectsTheSearchTextFromAnotherFieldAndWhileSearching` checks Command-F, other modifiers and shortcut recording in an offscreen window.
 - **testAControlIsOneStopAndWhatIsInsideItCountsAsIt** — a view inside a text field is not a stop, and Tab from it goes to the stop after the text field.
 - **testAContainerStopIsEnteredAndTheInnermostStopCounts** — a non-control stop is followed by the controls inside it; Shift-Tab from an inner control goes to the container.
 - **testFocusOnASectionsBackgroundSitsBeforeItsFirstStop** — from the section's `TableGroupSetView`, Tab goes to its first control and Shift-Tab to the sidebar; with no stops in the section, Tab goes to the search field.

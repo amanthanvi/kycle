@@ -1,37 +1,40 @@
-# Search (ranking algorithm) — Specs
+# Window search
 
-> **Line coverage:** `SearchTestable.swift` 98% · _refreshed 2026-05-27 by `/coverage-explore`_
+Each switcher session owns a `Search`. It prepares the query once per edit and reuses
+`SearchText` for repeated app names and titles. A cache entry stores both the prepared text
+and the result, including a miss, for the last edit that used it. The key is the exact UTF-8
+spelling. A rename takes effect on the next lookup. The session discards the cache when it
+ends, and caps it at 4,096 spellings while it is open.
 
-## Summary
+## Ranking
 
-When the user types in the switcher's search box, `SearchTestable` scores each window so the best match
-floats to the top. It's a **6-tier** matcher (best tier wins; ties broken by score), scoring a query
-against both the **app name** and the **window title** and keeping the higher (app name weighted slightly
-above title). It also produces **highlight spans** so the UI can bold the matched characters.
+`SearchMatcher` tries these matches in order, separately for the app name and the window title.
 
-The tiers, best to worst:
-1. **Exact** (case-insensitive, whitespace-agnostic)
-2. **Text prefix** (query starts the app/title)
-3. **Word prefix** (query starts any word — incl. camelCase / punctuation boundaries)
-4. **Contiguous substring**
-5. **Acronym** (first letters of words)
-6. **Fuzzy** (typo-tolerant via Damerau-Levenshtein; substitution/transposition/insertion/deletion), plus
-   a partial-prefix-with-typo rescue for incremental typing.
+1. The entire text matches.
+2. The text starts with the query.
+3. A word starts with the query. A lowercase letter followed by an uppercase letter also starts a new word.
+4. The query appears elsewhere in the text.
+5. Word initials spell the query in order. They can skip intervening words.
+6. A whole word or its prefix differs by a few edits. Insertion, deletion, substitution and an adjacent
+   transposition each cost one edit. Queries of 3 to 9 characters allow one edit, longer ones allow two.
+   Shorter queries never use this rule. Typo correction treats a camelCase name as a single word.
 
-This suite is large and example-driven — it pins tier ordering, scoring relativities, Unicode handling,
-and several regressions from real user screenshots — because the ranking is easy to subtly break.
+Spaces and case do not affect eligibility. The matcher folds diacritics and keeps character
+offsets in the original spelling, even when one character folds to several. Earlier positions,
+word boundaries and greater coverage score higher. An uppercase query enables a case bonus
+outside typo correction. The window's rank uses the higher of the title score and 1.02 times
+the app score. Recent focus breaks ties.
 
-## Behavior & edge cases
+An empty or whitespace-only query leaves the switcher unfiltered. A change to the folded
+query selects the best result. Clearing it restores the default selection. An unrelated
+title change keeps the best result selected until the user picks another window. A
+case-only edit can rescore the same candidates without losing that explicit choice.
 
-- **Diacritics** fold both ways; highlight spans map back to the original (un-folded) string offsets.
-- **Word boundaries**: spaces, camelCase, `_`, `.`, `/`, `:`, emoji, and digit/letter transitions all
-  start new words for prefix/acronym matching.
-- **Case bonus**: an uppercase query character that matches case adds a small bonus, but never enough to
-  cross a tier gap; applies across tiers (T3/T4/T5).
-- **Fuzzy is bounded**: short queries allow fewer edits than long ones; a transposition is one edit;
-  scattered characters and random noise are rejected (the ky/Kyoto/Slack regressions).
-- **Single/two-char queries** don't use fuzzy. **Empty/whitespace** queries match nothing.
-- App-name matches surface even when the title doesn't, and rank above title matches at the same tier.
+Apply the reset at the edit. Changing shortcuts within an open session also clears the
+query. The new shortcut picks its own initial window, and any further Tab press before
+the panel opens must survive the first repaint.
+
+See [title layout](main-window/TileTitleLayoutSpecs.md) for how the label shows a match.
 
 ## Test scenarios
 
@@ -114,11 +117,11 @@ Mirrors `SearchTests.swift` 1:1.
 differently (precomposed vs combining accents) never share an entry.
 - **testExactTextKeepsEncodingsApart**
 
-### damerauLevenshtein primitive
-- **testDLEdits**
+### Bounded edit distance
 
-### Normalization memo
-A switcher session remembers each string's normalization (`NormalizationMemo`), keyed by its exact code units
-(`ExactText`) and emptied when full. What it hands back must score, tier and highlight exactly as a fresh
-normalization, also for two strings that read alike but are encoded differently.
-- **testNormalizationMemoScoresAsFreshNormalize**
+`WordDistanceTests` covers whole words and prefixes. The switcher's
+`testLongPastedQueryWithTransposition` exercises a long search with a two-edit limit.
+
+### Session lifetime
+- `testReusingPreparedTextMatchesFreshScoring`, `testSessionChangesCaseWithoutLosingTheSelection`
+  and `testRetitledWindowAndRenamedAppUseCurrentNames` cover reuse, invalidation and selection.

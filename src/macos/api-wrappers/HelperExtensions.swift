@@ -236,8 +236,11 @@ extension NSSearchField {
     /// The switcher's search field and the settings sidebar's look the same and both want every
     /// keystroke rather than a debounced one. `controlSize` tracks the OS: macOS 26 draws search
     /// fields as a taller pill, and 13 through 15 as the `.large` bezel.
-    func applySearchStyle() {
-        placeholderString = NSLocalizedString("Search", comment: "")
+    func applySearchStyle(prompt: String = NSLocalizedString("Search", comment: "")) {
+        placeholderString = prompt
+        // With a field editor active, AppKit exposes the cell in the unignored AX tree.
+        setAccessibilityLabel(prompt)
+        cell?.setAccessibilityLabel(prompt)
         sendsSearchStringImmediately = true
         sendsWholeSearchString = true
         bezelStyle = .roundedBezel

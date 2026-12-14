@@ -1,15 +1,19 @@
-import Foundation
+import Cocoa
 
-/// How many tiles `TilesView.recycledViews` must hold. A tile bakes the switcher's appearance (title font,
-/// image shadows) in when it is built, and `Appearance` holds placeholder values (a 3pt font, red shadows)
-/// until launch applies the real ones right before building the switcher UI. Windows start arriving earlier:
-/// the WindowServer tap is installed ahead of the permission gate, which resumes launch asynchronously. So
-/// no tile is built before the UI, and the UI's first pool covers every window already known.
+/// The WindowServer tap can discover windows before launch has applied the user's appearance.
+/// Wait for it before building tiles so they never pick up the placeholder image shadows.
 enum TilePool {
     static let minimumSize = 20
 
     static func tilesToAdd(poolSize: Int, windowCount: Int, uiIsBuilt: Bool) -> Int {
         guard uiIsBuilt else { return 0 }
         return max(0, max(minimumSize, windowCount) - poolSize)
+    }
+
+    /// The pool only grows at the end. Filtering hides slots in place, so AppKit only
+    /// needs to rebuild the view hierarchy on growth or when the document changes.
+    static func install(_ tiles: [NSView], in document: NSView, below overlay: NSView) {
+        guard overlay.superview !== document || tiles.last?.superview !== document else { return }
+        document.subviews = tiles + [overlay]
     }
 }

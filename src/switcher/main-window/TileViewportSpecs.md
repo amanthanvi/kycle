@@ -1,34 +1,43 @@
-# TileViewport — Specs
+# Titles near the viewport
 
-## Summary
+Thumbnails and Titles prepare each label when it enters the visible area or its margin.
+A tile keeps the full title and search spans from its last layout until then. App Icons
+prepares only the title that selection or hover reveals. Every tile supplies the full
+accessibility label at layout time regardless of its visibility.
 
-`TileViewport.isNear` says whether a tile is near the scroll view's viewport. While a search is typed, a fill holds
-back the title of a tile that is not near, and the tile gets it once it comes near (`TileView.holdTitle`).
+When the panel becomes key, accessibility focus follows the selected window. Hover
+temporarily takes focus, and clearing hover returns it to the selection. Resolve the
+window again after a burst of changes so a recycled tile cannot take focus for a
+different window. While editing, the search field keeps the caret.
 
-The unit tests below check only that geometry. That a held-back title is set in time, so that every step shows and
-announces to VoiceOver what a build that holds nothing back does, is checked by the walk (`ai/bench.sh walk`,
-docs/benchmark.md): summoned, navigated, scrolled, searched, changed under, reset, left with titles held back, and
-summoned again with another shortcut's settings. That titles are held back at all shows on no step; the timings measure
-it.
+Hover, click and drag can reach only the part of a tile inside the scroll view. In
+particular, a row scrolled behind the search field cannot receive a click through
+the field. The uniform row height locates the target row directly. The gap below a
+tile belongs to that tile, as does the gap after it in the writing direction.
 
-## Behavior & edge cases
+The title margin expands the visible rectangle by one quarter of its height above
+and below. The width stays fixed. An empty viewport or a tile with no frame cannot
+intersect it. AppKit can also ask for an area ahead of a responsive scroll through
+`prepareContent(in:)`.
 
-- **Near** means intersecting the visible rect grown by `margin` (a quarter) of its height above and below; the
-  width is never grown, rows span the viewport.
-- **A tile partly in view is near.**
-- **A tile with no frame is never near**: a filtered-out window's tile is zero-sized and not displayed.
-- **An empty visible rect has nothing near it**: the scroll view is not laid out yet.
+The uniform row height bounds the work for title preparation, drawing search results
+and prioritizing thumbnail captures. Start at the row containing the top edge and stop
+after the row containing the bottom edge. Check the frames in those rows against the
+requested area. Only titles that are on screen need to draw in the same turn as an edit.
 
 ## Test scenarios
 
-`TileViewportTests.swift`
+- **testTileInViewIsNear** includes a fully visible tile.
+- **testTilePartlyInViewIsNear** includes either clipped edge.
+- **testTileWithinTheMarginIsNear** prepares titles up to a quarter of a viewport above and below.
+- **testTilePastTheMarginIsNotNear** excludes tiles just touching the outer margin.
+- **testWidthIsNotGrown** keeps the margin vertical.
+- **testZeroFrameIsNeverNear** excludes an unassigned tile even at the origin.
+- **testNothingIsNearAnEmptyViewport** skips drawing before layout.
+- `testDeepScrollVisitsOnlyRowsThatCanBeVisible` selects three rows near the end of 1,000 and covers a shrinking document.
+- `testVisibleRowsAgreeWithCheckingEveryFrame` compares full and bounded scans with and without a margin.
+- **testScrolledOffTilesUnderSearchOrOutsidePanelCannotBeHit** rejects points outside the visible document.
+- **testHitRowIncludesOnlyVisiblePartAndAssignsGapToPrecedingTile** checks row boundaries, top padding and an empty frame.
 
-| Scenario | Spec |
-|---|---|
-| In view | A tile inside the visible rect is near |
-| Partly in view | A tile overlapping an edge of the visible rect is near |
-| Within the margin | A tile below the viewport by less than a quarter of its height is near; above, likewise |
-| Past the margin | A tile further than a quarter of the viewport's height above or below is not near |
-| Width not grown | A tile beside the visible rect, at the same height, is not near |
-| Zero frame | A tile with a zero frame is not near, wherever the viewport is |
-| Empty viewport | Nothing is near an empty visible rect |
+The benchmark walk checks visible tiles, selection, hover, accessibility and scrolling
+through search, model changes, style changes and dismissal.

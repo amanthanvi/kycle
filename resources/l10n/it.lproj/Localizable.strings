@@ -132,6 +132,8 @@
 "Multiple screens" = "Più schermi";
 "Never" = "Mai";
 "Next" = "Prossimo";
+"No matching settings" = "Nessuna impostazione corrispondente";
+"No matching windows" = "Nessuna finestra corrispondente";
 "No Window" = "Nessuna finestra";
 "Non-active apps" = "App non attive";
 "Non-visible Spaces" = "Spazi non visibili";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "Compila il modulo";
 "press" = "premi";
 "Press %@" = "Premi %@";
-"Press %@ any time" = "Premi %@ in qualsiasi momento";
 "Preview selected window" = "Anteprima della finestra selezionata";
 "Quit %@" = "Esci da %@";
 "Quit AltTab" = "Esci da AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "Prima i recentemente in focus";
 "Red badge" = "Badge rosso";
 "Red badge with number %@" = "Badge rosso con il numero %@";
+"Release to switch windows" = "Rilascia il tasto per cambiare finestra";
 "Remove" = "Rimuovi";
 "Report a bug" = "Segnala un bug";
 "Report on current version" = "Segnala sulla versione attuale";
@@ -165,6 +167,7 @@
 "Screen Recording" = "Registrazione schermo";
 "Screen showing Kycle" = "Schermo che mostra Kycle";
 "Search" = "Cerca";
+"Search windows or apps" = "Cerca finestre o app";
 "Select next window" = "Seleziona la finestra successiva";
 "Select previous window" = "Seleziona la finestra precedente";
 "Select windows on mouse hover" = "Seleziona la finestra al passaggio del mouse";
@@ -210,7 +213,6 @@
 "Sync with global value" = "Sincronizza con il valore globale";
 "System" = "Sistema";
 "System Default" = "Predefinito di sistema";
-"That's it" = "Fatto";
 "The application needs to restart to apply the imported settings." = "L'applicazione deve essere riavviata per applicare le impostazioni importate.";
 "The application needs to restart to apply the language change." = "L'applicazione deve essere riavviata per applicare il cambio di lingua.";
 "Theme" = "Tema";
@@ -225,8 +227,8 @@
 "Trigger" = "Attivatore";
 "Trip checklist" = "Lista di viaggio";
 "Trip list" = "In valigia";
+"Try a different search or clear the search field." = "Prova un’altra ricerca o svuota il campo di ricerca.";
 "Try again" = "Riprova";
-"Try it right now" = "Provalo subito";
 "Unassign existing shortcut and continue" = "Rimuovi la scorciatoia esistente e continua";
 "Update now" = "Aggiorna ora";
 "Updates policy" = "Politica degli aggiornamenti";

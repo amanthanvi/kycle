@@ -1,10 +1,6 @@
+import Cocoa
 import XCTest
 
-/// Pins when the switcher builds tiles. A tile built before launch applies the real appearance keeps the
-/// placeholder one (red shadows, a title clipped to the height of a 3pt line), so the rule under test is:
-/// nothing is built before the switcher UI, and the UI's first pool covers every window discovered before it.
-///
-/// Groups: A before the UI · B the first pool · C growth · D a replayed launch.
 final class TilePoolTests: XCTestCase {
     // MARK: - A. Before the UI
 
@@ -57,5 +53,40 @@ final class TilePoolTests: XCTestCase {
         (1...25).forEach { _ in windowCount += 1; grow() }
         XCTAssertFalse(tilesBuiltWithUi.contains(false))
         XCTAssertEqual(tilesBuiltWithUi.count, 27)
+    }
+
+    private final class Document: NSView {
+        var installations = 0
+        override var subviews: [NSView] {
+            didSet { installations += 1 }
+        }
+    }
+
+    func testFilteringDoesNotRebuildTheDocument() {
+        let document = Document()
+        let tiles = [NSView(), NSView()]
+        let overlay = NSView()
+        TilePool.install(tiles, in: document, below: overlay)
+        for hidden in [true, false] {
+            tiles[0].isHidden = hidden
+            TilePool.install(tiles, in: document, below: overlay)
+            XCTAssertEqual(document.subviews, tiles + [overlay])
+            XCTAssertEqual(document.installations, 1)
+        }
+    }
+
+    func testGrowthAndAppearanceResetKeepControlsAboveTiles() {
+        let document = Document()
+        let tiles = [NSView(), NSView()]
+        let overlay = NSView()
+        TilePool.install([tiles[0]], in: document, below: overlay)
+        TilePool.install(tiles, in: document, below: overlay)
+        XCTAssertEqual(document.subviews, tiles + [overlay])
+        XCTAssertEqual(document.installations, 2)
+        let replacement = Document()
+        let newOverlay = NSView()
+        TilePool.install(tiles, in: replacement, below: newOverlay)
+        XCTAssertEqual(replacement.subviews, tiles + [newOverlay])
+        XCTAssertEqual(document.subviews, [overlay])
     }
 }

@@ -5,9 +5,10 @@ final class DemoSceneTests: XCTestCase {
     private let launchTitles: Set = ["#launch — Harbor team", "Launch checklist – Team wiki", "Launch budget 2027", "Launch day"]
 
     private func matches(_ query: String) -> [DemoScene.Window] {
-        DemoScene.windows.filter {
-            SearchTestable.tierMatch(query: query, text: $0.title) != nil
-                || SearchTestable.tierMatch(query: query, text: DemoScene.apps[$0.app].name) != nil
+        let search = Search()
+        search.update(query)
+        return DemoScene.windows.filter {
+            search.result(appName: DemoScene.apps[$0.app].name, title: $0.title).relevance > 0
         }
     }
 
@@ -37,7 +38,6 @@ final class DemoSceneTests: XCTestCase {
         XCTAssertTrue(DemoScene.windows.contains { $0.width / $0.height >= 1.6 })
     }
 
-    /// Under `SearchTestable.tierMatch`, the matcher `Search.matches` runs on titles and app names.
     func testSearchNarrows() {
         XCTAssertEqual(Set(matches(DemoScene.searchWord).map(\.title)), launchTitles)
     }

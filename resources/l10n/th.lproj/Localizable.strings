@@ -132,6 +132,8 @@
 "Multiple screens" = "หลายหน้าจอ";
 "Never" = "ไม่เคย";
 "Next" = "ถัดไป";
+"No matching settings" = "ไม่พบการตั้งค่าที่ตรงกัน";
+"No matching windows" = "ไม่พบหน้าต่างที่ตรงกัน";
 "No Window" = "ไม่มีหน้าต่าง";
 "Non-active apps" = "แอปที่ไม่ได้ทำงานอยู่";
 "Non-visible Spaces" = "พื้นที่ทำงานที่ไม่ได้แสดง";
@@ -145,7 +147,6 @@
 "Please fill in the form" = "โปรดกรอกแบบฟอร์ม";
 "press" = "กด";
 "Press %@" = "กด %@";
-"Press %@ any time" = "กด %@ ได้ทุกเมื่อ";
 "Preview selected window" = "แสดงตัวอย่างหน้าต่างที่เลือก";
 "Quit %@" = "ออกจาก %@";
 "Quit AltTab" = "ออกจาก AltTab";
@@ -154,6 +155,7 @@
 "Recently Focused First" = "โฟกัสล่าสุดก่อน";
 "Red badge" = "ป้ายกำกับสีแดง";
 "Red badge with number %@" = "ป้ายกำกับสีแดงที่มีหมายเลข %@";
+"Release to switch windows" = "ปล่อยปุ่มเพื่อสลับหน้าต่าง";
 "Remove" = "เอาออก";
 "Report a bug" = "รายงานข้อบกพร่อง";
 "Report on current version" = "รายงานเกี่ยวกับเวอร์ชันปัจจุบัน";
@@ -165,6 +167,7 @@
 "Screen Recording" = "การบันทึกหน้าจอ";
 "Screen showing Kycle" = "หน้าจอที่แสดง Kycle";
 "Search" = "ค้นหา";
+"Search windows or apps" = "ค้นหาหน้าต่างหรือแอป";
 "Select next window" = "เลือกหน้าต่างถัดไป";
 "Select previous window" = "เลือกหน้าต่างก่อนหน้า";
 "Select windows on mouse hover" = "เลือกหน้าต่างเมื่อชี้เมาส์";
@@ -210,7 +213,6 @@
 "Sync with global value" = "ซิงค์กับค่าส่วนกลาง";
 "System" = "ระบบ";
 "System Default" = "ค่าเริ่มต้นของระบบ";
-"That's it" = "เท่านี้เอง";
 "The application needs to restart to apply the imported settings." = "แอปพลิเคชันต้องรีสตาร์ทเพื่อนำการตั้งค่าที่นำเข้ามาใช้";
 "The application needs to restart to apply the language change." = "แอปพลิเคชันต้องรีสตาร์ทเพื่อนำการเปลี่ยนแปลงภาษามาใช้";
 "Theme" = "ธีม";
@@ -225,8 +227,8 @@
 "Trigger" = "ทริกเกอร์";
 "Trip checklist" = "รายการเดินทาง";
 "Trip list" = "ของใช้";
+"Try a different search or clear the search field." = "ลองใช้คำค้นหาอื่นหรือล้างช่องค้นหา";
 "Try again" = "ลองอีกครั้ง";
-"Try it right now" = "ลองเลยตอนนี้";
 "Unassign existing shortcut and continue" = "ยกเลิกการกำหนดทางลัดที่มีอยู่และดำเนินการต่อ";
 "Update now" = "อัปเดตทันที";
 "Updates policy" = "นโยบายการอัปเดต";
