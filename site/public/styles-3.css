@@ -420,7 +420,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 }
 /* On phones the windows overlap too much for any title but the front one to read. */
 @media (max-width: 600px) { .dwin:not(.is-front) .wt { visibility: hidden; } }
-/* Wider, a title stays only where nothing covers or cuts it (demo-2.js marks the rest). */
+/* Wider, a title stays only where nothing covers or cuts it (the demo script marks the rest). */
 .dwin .wt.is-covered { visibility: hidden; }
 
 /* Covers the desktop and the status line while the switcher is closed: a click anywhere on them opens the
@@ -482,7 +482,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 .tiles:focus { outline: 2px solid var(--spot-ink); outline-offset: 0.4em; }
 /* A click draws no ring. Browsers without :focus-visible (Safari 15.0-15.3) drop this rule and keep the ring. */
 .tiles:focus:not(:focus-visible) { outline: none; }
-/* Opened with a click or a tap, the list has focus but no ring until a key is pressed (demo-2.js marks it). */
+/* Opened with a click or a tap, the list has focus but no ring until a key is pressed (the demo script marks it). */
 .tiles.is-pointer:focus { outline: none; }
 .tile { position: relative; border-radius: 0.85em; }
 /* Only the live demo answers a pointer; the still picture (no script, or not yet) takes no hand and no hover ring. */

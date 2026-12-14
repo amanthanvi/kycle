@@ -2,8 +2,8 @@
 
 The marketing site for Kycle: one static page, with no build step and no server code.
 
-- `public/` is everything that gets deployed: `index.html`, `styles-2.css`, `demo-2.js` (optional
-  enhancement; the page reads and downloads without it), `nojs-2.css` (loaded only when JavaScript is
+- `public/` is everything that gets deployed: `index.html`, `styles-3.css`, `demo-3.js` (optional
+  enhancement; the page reads and downloads without it), `nojs-3.css` (loaded only when JavaScript is
   off, so the still can use the space for the controls), the self-hosted Archivo font with its SIL Open Font
   License, images, `404.html`, `_headers` (Cloudflare Pages headers: a strict Content-Security-Policy
   that allows only same-origin files, HSTS, and cache rules) and `_redirects` (the `/download` link).
@@ -26,7 +26,7 @@ Any static file server pointed at `public/` works, for example from the reposito
 python3 -m http.server 8000 --directory site/public
 ```
 
-Then open http://localhost:8000. Paths are root-relative (`/styles-2.css`), so open it through a server
+Then open http://localhost:8000. Paths are root-relative (`/styles-3.css`), so open it through a server
 rather than as a file.
 
 ### Check the demo
@@ -86,11 +86,11 @@ release archive on GitHub. When a release ships, in the same change:
    size).
 3. Deploy.
 
-`styles-2.css`, `nojs-2.css` and `demo-2.js` are served with `max-age=0, must-revalidate`, so a deploy
-reaches returning visitors at once, and ordinary edits keep their names. They were renamed once (from
-`styles.css`, `nojs.css` and `demo.js`) because the first deploys served those with a four-hour lifetime, and
-a returning visitor could get new HTML with the old script. A name has to change again only if a version of
-the file was ever served with a lifetime (any `max-age` above 0, or `immutable`), for example after a change
-to these cache rules; then change it in `index.html` and `404.html` and in `_headers` together. Images are
-cached for a week and the font for a year, so a changed image gets a new file name (`og-2.jpg` becomes
-`og-3.jpg`), or returning visitors and link previews can keep the old picture for a week or more.
+Check `Cache-Control` on **kycle.app** after deploying. The custom domain has served the script and
+stylesheets with a four-hour lifetime even when Pages returned `max-age=0`. The `no-cache` directive
+requires browsers to check for changes before reusing these files.
+
+If a changed file was served with a positive lifetime and no revalidation requirement, give it a fresh
+name. Update its references in `index.html`, `404.html`, `_headers` and the social card source together.
+Otherwise returning visitors can get the new HTML with an old script or stylesheet. Give changed images
+and fonts fresh names too. Images are cached for a week and the font for a year.
