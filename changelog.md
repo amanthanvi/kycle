@@ -2,6 +2,12 @@
 
 Kycle releases are listed first. The older entries are the history of [AltTab](https://github.com/lwouis/alt-tab-macos), the project Kycle is forked from, through AltTab 11.10.2.
 
+## [Kycle 1.0.3](https://github.com/amanthanvi/kycle/releases/tag/v1.0.3) (2026-12-14)
+
+Searching and cycling are faster with many windows open. Typing after scrolling brings the best match into view, and searches by initials highlight the letters that matched. Kycle keeps your selection when you press Tab quickly and prevents a middle click from closing the wrong window if the list changes.
+
+Clearing a search in Settings returns you to your previous section. On first launch, trying the shortcut finishes the introduction.
+
 ## [Kycle 1.0.2](https://github.com/amanthanvi/kycle/releases/tag/v1.0.2) (2026-12-07)
 
 Searching in the switcher is faster with many windows, because only the window titles in view are set and drawn while you type. Searching also no longer highlights the wrong character or crashes when two window titles differ only in how an accent is encoded.
