@@ -263,9 +263,8 @@
       return !touch.matches && !plainTabSeen && !search.value && a !== search && (!a || a === document.body || hero.contains(a)) && (lineSeen() || seenShare() >= 0.4);
     };
 
-    // The closed desktop offers the chord on a keyboard and a tap on touch.
-    // It shows the chord's keycaps exactly when the page answers the chord (never on a touch screen). Their room is
-    // kept when they go (styles-2.css), so the capsule keeps its size and place.
+    // Show the shortcut only while the demo handles it. CSS reserves the keycaps’
+    // space when hidden so the button stays in place.
     const pillKeys = pill.querySelector(".pill-keys");
     const pillText = pill.querySelector(".pill-text");
     const applyPill = () => {
