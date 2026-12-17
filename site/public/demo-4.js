@@ -16,6 +16,53 @@
   if (typeof ResizeObserver === "function") new ResizeObserver(clearOfHeader).observe(header);
   addEventListener("resize", clearOfHeader); // a change of height can start or stop it sticking
 
+  const openLinkedAnswer = (hash) => {
+    const target = document.getElementById(hash.slice(1));
+    if (target?.matches(".about details")) target.open = true;
+  };
+  openLinkedAnswer(location.hash);
+  addEventListener("hashchange", () => openLinkedAnswer(location.hash));
+  // A second visit to the same fragment won't fire hashchange.
+  header.querySelector('a[href="#privacy"]').addEventListener("click", (event) => {
+    openLinkedAnswer(event.currentTarget.hash);
+  });
+
+  const watch = document.querySelector(".watch");
+  const film = document.querySelector(".film");
+  if (watch && film && typeof film.showModal === "function") {
+    const player = film.querySelector("video");
+    const message = film.querySelector(".film-error");
+    watch.setAttribute("aria-haspopup", "dialog");
+    film.hidden = false;
+    watch.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      // A pointer click in Safari can leave focus in the demo when the dialog records its return target.
+      watch.focus({ preventScroll: true });
+      film.showModal();
+      message.hidden = true;
+      player.poster = "/img/film-3.webp";
+      player.src = watch.href;
+      player.play().catch((error) => {
+        // Playback restrictions leave the native play button available.
+        if (film.open && error.name !== "NotAllowedError" && error.name !== "AbortError") message.hidden = false;
+      });
+    });
+    player.addEventListener("error", () => { message.hidden = !film.open; });
+    film.addEventListener("click", (event) => {
+      if (event.target !== film) return;
+      const box = film.getBoundingClientRect();
+      const { clientX: x, clientY: y } = event;
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) film.close();
+    });
+    film.addEventListener("close", () => {
+      if (film.open) return;
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+    });
+  }
+
   // A keycap for the status line, built the way the page writes them.
   const cap = (symbol, name) => {
     const k = document.createElement("kbd");
@@ -44,16 +91,13 @@
   const RET = () => cap("return", "Return");
   const ESC = () => cap(null, "esc");
 
-  // On a phone or tablet the download goes nowhere useful, so offer to send the page to a Mac first: through
-  // the share sheet where there is one, or else by copying the link, and the button says which.
+  // Keep the Mac link available on phones even without a native share sheet.
   const shareUrl = "https://kycle.app/";
   const hasSheet = typeof navigator.share === "function";
   const canShare = hasSheet || !!(navigator.clipboard && navigator.clipboard.writeText);
   const gets = [...document.querySelectorAll("[data-get]")];
   // Each button holds both labels with their icons, so it is as wide as the longer one whichever it shows.
   if (!hasSheet) gets.forEach((g) => g.querySelector("[data-share]").classList.add("is-copy"));
-  // The stylesheet makes every Download quiet on a touch screen; what the browser can do decides only whether the
-  // button is there, in the place the sentence held.
   const applyTouch = () => {
     const on = touch.matches && canShare;
     gets.forEach((g) => {
@@ -199,15 +243,15 @@
       placeIconsTitle();
     };
 
-    // A window's title is hidden where a window above it, the open panel, the capsule or the edge of the desktop
-    // covers any of it, so the desktop never shows a title cut mid-word. Nothing is above the front window.
+    // When the switcher closes, hide any desktop title that would be clipped or covered.
     const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     const within = (a, b) => b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5;
     const stage = plate.querySelector(".stage");
     // Read frames front to back before changing any title visibility.
     const markCovered = () => {
+      if (state === "open") return;
       const edge = stage.getBoundingClientRect();
-      const above = [state === "open" ? panel.getBoundingClientRect() : pill.getBoundingClientRect()];
+      const above = [pill.getBoundingClientRect()];
       const titles = [];
       for (const tile of list.children) {
         const win = desk.get(tile.dataset.win);
@@ -239,7 +283,7 @@
       }
       if (document.activeElement === list && !list.classList.contains("is-pointer")) return ["Use the arrow keys. ", RET, " switches, ", S, " searches, ", ESC, " closes."];
       if (touch.matches) return ["Tap a window."];
-      return ['Click a window or search for "launch".'];
+      return ['Choose a window or search for "launch".'];
     };
 
     // The real chord: ⌥ held and ⇥ pressed, only while the demo is on screen and focus is not somewhere
@@ -288,7 +332,6 @@
       plate.dataset.state = state;
       hit.hidden = true;
       placeIconsTitle();
-      markCovered();
       say(openLine(), false);
     };
     const hide = () => {
@@ -447,7 +490,7 @@
     };
 
     addEventListener("keydown", (e) => {
-      if (e.isComposing || e.metaKey || e.ctrlKey) return;
+      if (film?.open || e.isComposing || e.metaKey || e.ctrlKey) return;
       if (e.key === "Tab") {
         // With ⇧ held as well, ⇥ does nothing, as in the app: ⌥⇧⇥ is not the "next window" shortcut, and
         // stepping back is ⇧ on its own (below).
@@ -477,6 +520,7 @@
     });
     addEventListener("keyup", (e) => {
       if (e.key !== "Alt" || !holding) return;
+      if (film?.open) { cancel(); return; }
       holding = false;
       clearTimeout(showTimer);
       switchTo(selected);
@@ -533,9 +577,35 @@
         set(next);
         next.focus();
       });
+      return set;
     };
-    radio(bar.querySelector(".seg"), "style", (v) => { panel.dataset.style = v; });
+    const chooseStyle = radio(bar.querySelector(".seg"), "style", (v) => { panel.dataset.style = v; });
     radio(bar.querySelector(".swatches"), "accent", (v) => { panel.dataset.accent = v; });
+
+    header.querySelector('a[href="#demo"]').addEventListener("click", () => {
+      if (state === "closed") { selectDefault(); show(); }
+    });
+
+    for (const button of document.querySelectorAll("[data-example]")) {
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        if (film?.open) film.close();
+        const example = button.dataset.example;
+        const typing = example === "launch";
+        const style = typing ? "thumbnails" : example;
+        const choice = bar.querySelector(`button[data-style="${style}"]`);
+        chooseStyle(choice);
+        search.value = typing ? example : "";
+        filter();
+        demo.scrollIntoView({ block: "start" });
+        if (typing) {
+          search.focus({ preventScroll: true });
+          search.select();
+        } else {
+          choice.focus({ preventScroll: true });
+        }
+      });
+    }
 
     touch.addEventListener("change", refreshLine);
     list.addEventListener("focus", refreshLine);
@@ -560,7 +630,7 @@
 
   // Text typed in search is not a shortcut.
   const rows = [...document.querySelectorAll(".krow")];
-  const heroCaps = [...document.querySelectorAll(".hero-title [data-key]")];
+  const heroCaps = [...document.querySelectorAll(".hero-lead [data-key]")];
   // Each lit row has its own entry and timer: a new press replaces the entry, and a timer clears its row only
   // if its entry is still the current one, so a row always goes out and a newer press is never cut short.
   const lit = new Map();
@@ -591,7 +661,7 @@
   // Escape cancels the switch. Search also keeps the panel open on release of Option.
   let switching = false;
   addEventListener("keydown", (e) => {
-    if (e.isComposing || e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement) return;
+    if (film?.open || e.isComposing || e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement) return;
     heroCaps.forEach((k) => { if (k.dataset.key === e.key) k.classList.add("is-down"); });
     if (e.repeat) return;
     const code = codeFor(e);

@@ -1,38 +1,34 @@
 ---
 name: Kycle site
-description: The kycle.app page, set as a keyboard quick-reference card for one chord
+description: Kycle for Mac with a working switcher, launch film and keyboard reference
 colors:
   paper: "#fcfbfe"
   paper-2: "#f4f1f9"
-  ink: "#16121d"
-  ink-2: "#574f66"
+  ink: "#16141c"
+  ink-2: "#595663"
   rule: "#e6e1ee"
   rule-2: "#cfc7dc"
-  spot: "#7339e0"
+  spot: "#6834cf"
   spot-ink: "#6328d0"
-  paper-dark: "#110d17"
-  paper-2-dark: "#18131f"
-  ink-dark: "#efebf5"
-  ink-2-dark: "#aaa2b9"
-  rule-dark: "#2a2433"
-  rule-2-dark: "#3d3549"
+  paper-dark: "#100f14"
+  paper-2-dark: "#1b1921"
+  ink-dark: "#f7f6fb"
+  ink-2-dark: "#b0aebc"
+  rule-dark: "#2b2932"
+  rule-2-dark: "#433e50"
   spot-dark: "#b591ff"
   spot-ink-dark: "#c4a6ff"
-  dusk-top: "#21114a"
-  dusk-mid: "#40287f"
-  dusk-low: "#6c4dac"
-  glass-light: "rgb(230 208 255 / 0.86)"
-  glass-dark: "rgb(58 35 110 / 0.8)"
-  search-field: "rgb(20 11 40 / 0.62)"
+  glass-light: "rgb(245 241 255 / 0.76)"
+  glass-dark: "rgb(31 24 58 / 0.74)"
+  search-field: "rgb(20 11 40 / 0.48)"
   search-prompt: "#e5d9ff"
 typography:
   display:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "min(clamp(2.25rem, 1.4rem + 3.1vw, 3.75rem), 15vw)"
-    fontWeight: 680
-    lineHeight: 1.14
-    letterSpacing: "-0.026em"
-    fontVariation: "'wdth' 108"
+    fontSize: "min(clamp(3.3rem, 5.9vw, 5rem), 12.65vw)"
+    fontWeight: 630
+    lineHeight: 1.045
+    letterSpacing: "-0.04em"
   headline:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem)"
@@ -48,9 +44,9 @@ typography:
     fontVariation: "'wdth' 104"
   hero-lead:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem)"
+    fontSize: "clamp(1.0625rem, 1.46vw, 1.25rem)"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.75
   demo-status:
     fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.9375rem"
@@ -71,19 +67,12 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
-  figure:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.5rem, 1.9rem + 2.2vw, 3.5rem)"
-    fontWeight: 640
-    lineHeight: 1
-    letterSpacing: "-0.03em"
-    fontVariation: "'wdth' 104"
 rounded:
   key: "0.32em"
   control: "0.6rem"
   card: "14px"
   frame: "16px"
-  plate: "18px"
+  plate: "clamp(16px, 2vw, 24px)"
 spacing:
   s1: "0.25rem"
   s2: "0.5rem"
@@ -100,14 +89,14 @@ components:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
     rounded: "{rounded.control}"
-    height: "2.875rem"
-    padding: "0 1.25rem"
+    height: "3rem"
+    padding: "0.55rem 1.3rem"
   button-quiet:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
-    height: "2.875rem"
-    padding: "0 1.25rem"
+    height: "3rem"
+    padding: "0.55rem 1.3rem"
   keycap:
     backgroundColor: "#ffffff"
     textColor: "{colors.ink}"
@@ -117,194 +106,53 @@ components:
   ruled-card:
     backgroundColor: "{colors.paper}"
     rounded: "{rounded.card}"
-  capture-frame:
-    backgroundColor: "{colors.paper-2}"
-    rounded: "{rounded.frame}"
 ---
 
-# Design System: Kycle site
+# Kycle for Mac
 
-## Overview
+## First screen
 
-The page is a printed keyboard quick-reference card for one chord, hold Option and press Tab. Card
-stock, ink, hairline rules and keycaps set inline as legends carry every section; one spot ink, the
-app icon's violet, marks what is selected or focused. The one region painted in colour is the violet
-dusk plate in the hero: a small desktop of made-up windows with a working copy of the switcher over it.
+Center one question the product answers, which window to choose. Show the Option and Tab keys
+at reading size in the instruction. A visitor can download, watch the film or use Kycle’s switcher
+right there. Keep the demo open on arrival. The first interaction belongs to the visitor.
 
-Built from `public/styles-3.css`. The page refuses the dark hero with a floating screenshot and a row of
-feature cards; it also refuses glow backdrops, glass cards, scroll-triggered reveals and invented proof.
+Use self-hosted Archivo for the page and the Mac system face inside the simulated desktop. Keep
+the main column at 70rem with shared edges for the navigation, desktop, shortcut reference and
+install instructions. Balance the title across two lines on phones. Use thin rules for the rows
+of keys and permissions. Let the operating system choose light or dark mode.
 
-## Words
+## Artwork and motion
 
-The owner's rule: a sentence stays on the page only if a visitor deciding whether to download Kycle needs it
-and the page's pictures, demo and controls cannot say it. Everything else goes to the README or the docs behind
-one link, or away. A section is a heading, at most one short sentence, and the thing itself.
+The violet of Kycle’s icon appears in the twilight lake, the keycap render and the focus indicator.
+The switcher itself has a translucent panel and the app’s four selection colours. Keep background
+windows hidden when the switcher is open so its titles are readable. Reveal the desktop in its
+current stacking order when a visitor picks a window. Never delay the selection ring for animation.
 
-The budget: 600 words or fewer for the whole page, not counting the demo's window titles and control labels or
-the footer's licence notice (about 450 since round 11, from about 1,250 by the same count); no block over 25
-words; headings of six words or fewer; at most one sentence under a heading before the picture, card or list it
-introduces (two only in Free and open source). No caption that says what its picture shows, and no sentence
-that tells the visitor the page can do something. No facts strung with dots, no colon as a connector, no arrows
-or icons on buttons and links, whole plain sentences. Each claim keeps what makes it true in few words: the speed
-figures their condition and what was compared, macOS 12 or later and tested on macOS 27, the update check once a
-week and scheduled checks able to be turned off. The README and the docs hold the rest: the per-style benchmark figures and
-the terms of the runs (`docs/benchmark.md`), the filter options, the update check's details and the local usage
-history.
+The poster, web film and social image use the Blender composition. The window contents are fictional.
+The film serves locally on demand with native controls, optional captions and a visible credit.
+“Try the search” takes the viewer straight to the demo with the film’s query selected for editing.
+The film link also works without scripting. Respect reduced motion for in-page scrolling.
 
-## Colors
+## Reading order
 
-Restrained: tinted neutrals plus one spot ink, and a single committed field (the plate).
+1. Open with the shortcut and interactive demo. Offer to send the link to a Mac on touch screens.
+2. Show the S key and the App Icons and Titles captures. The buttons return to the demo, select
+   the view and put focus on the chosen control. Search preselects "launch" for replacement.
+3. Keep the printable keyboard reference and filters together. Show installation steps beside
+   the permissions, including the difference between required and optional access.
+4. Group licence, privacy, AltTab migration and performance details under About Kycle. Preserve
+   fragment URLs. State what was measured, which code was compared and the delay setting.
+5. End with the icon, download, current version and licence notice.
 
-### Primary
-- **Icon Violet** (#7339e0, dark #b591ff): focus rings, the lit row of the shortcut card, step numbers, the
-  GET label. Never a button fill.
-- **Violet Dusk** (#21114a to #40287f to #6c4dac, with a #b892f2 glow and four ridges from the app's
-  illustrations in `resources/svg-illustrations`): the hero plate and the social card, nowhere else.
+## Writing
 
-### Neutral
-- **Card Stock** (#fcfbfe, dark #110d17): the page. Faintly violet, never cream.
-- **Panel Stock** (#f4f1f9, dark #18131f): capture frames, the side note, the request line, segmented
-  controls.
-- **Ink** (#16121d, dark #efebf5): text, leads and the primary button.
-- **Second Ink** (#574f66, dark #aaa2b9): secondary paragraphs, captions, table values; 7.5:1 and 7.8:1.
-- **Rule** (#e6e1ee / #2a2433) and **Strong Rule** (#cfc7dc / #3d3549): hairlines and card edges.
-- Link underlines are the text colour at 50%, full strength on hover.
+Use sentence case and the same setting names as the app. Keep explanations short. Keep the
+page under 600 words, excluding legal notices, window contents and controls. Avoid claims about
+all windows, unqualified speed comparisons, analytics or support for untested macOS releases.
+Use a consistent label for each action. The interface must still explain Kycle and provide the
+download when JavaScript is unavailable.
 
-### The switcher's own colours
-- **Glass**: lavender in light (rgb(230 208 255 / 0.86)), violet in dark (rgb(58 35 110 / 0.8)), over a
-  28px blur with 1.8 saturation, matched by eyedropper to the press-kit captures over the dusk. App Icons
-  is clear glass (about 20% tint), as in the app.
-- **Ring**: the macOS accent (blue #007aff light, #0a84ff dark, purple, orange, Graphite as a grey), as
-  the app draws it, plus a 1px companion edge (dark on light glass, light on dark glass, both on clear
-  glass) so the selection reads at 3:1 or more on any backdrop. On clear glass the dark edge is at 90%, so
-  over the artwork one of the two edges holds 3:1 at every point sampled.
-
-### Named Rules
-**One spot ink.** Violet appears only where something is chosen, focused or lit, and in the plate.
-**The demo keeps the app's colours.** Inside the switcher, everything comes from the app.
-
-## Typography
-
-Archivo (SIL OFL), one variable family used at several widths: 108% for display, 106% for headlines,
-104% for titles and figures, 100% for body. The subset font covers ASCII plus a few marks; it has no en
-dash or em dash, so the benchmark's range dash is drawn in CSS.
-Keycap legends are drawn SVG glyphs for modifier keys, Archivo for letters, and "esc" as a word, as
-Apple keyboards print it. The switcher itself uses the system font, like the app. The file name and the
-update request's address are set in the system monospace (ui-monospace, SF Mono, Menlo).
-The font is preloaded and set to `font-display: optional`, so it is drawn only if it is there when the page
-is first laid out. It arrives with the stylesheet on any ordinary load, slow ones too; when it alone is held
-up, that visit stays in the system font and nothing moves when it lands (a swap at 200% text pushed the hero's
-actions below the fold), and the next page draws it from the cache.
-
-### Hierarchy
-- **Display** (680, 1.14, wdth 108). The two lines of the headline pair the keys with their action.
-  "Hold ⌥" and "press ⇥" stay together. Above 600px, each key carries the symbol in its upper right
-  corner and its name in the lower left. Phones keep the symbols and give the names to screen readers.
-  Desktop type scales up to 60px. Below 900px tall it follows the available height, down to 40px.
-  Phones use 8.25vw within the limits in the stylesheet.
-- **Headline** (660, 28 to 40px, 1.12, wdth 106): section titles, at most 34ch, capped at 12vw (which only
-  matters with enlarged text on a phone, where it keeps whole words on a line).
-- **Title** (640, 1.125rem, wdth 104): sub-blocks and table captions.
-- The hero lead scales from 17 to 19px. Section leads use 1.125rem in Ink and body
-  text uses 1.0625rem in Second Ink. The demo uses 15px for hints and 16px for input
-  so focusing the field on a phone keeps the page at the visitor's chosen zoom.
-- **Label** (0.875rem): meta lines, captions.
-- **Figures** (640, 40 to 56px, tabular lining numerals): the benchmark's two ranges, with the × in
-  Second Ink. Under each, what it measures with its condition, in Ink at 580; under the first, at label size in
-  Second Ink, the range at the default delay. The section's lead says what was compared; under both figures,
-  at label size, only the link to how it was measured.
-
-### Named Rules
-**Keys are typography.** A key is named by a keycap, inline in the sentence, at the size of the text.
-**No eyebrows, no all-caps labels, no section numbers.** Headings stand alone.
-
-## Layout
-
-A 72rem column with a fluid gutter (1.25 to 2.5rem), left-aligned. Paragraphs keep to about 80
-characters a line (leads 37rem, body 35rem). Sections are separated by a full-width hairline and padded 3.5
-to 6rem, so short sections have room around them; the styles section follows search without one. At 1440 × 900 and 1280 × 800 with default text,
-the first screen includes the headline, the one-sentence lead, the download and its details, the open
-switcher and the controls for style and accent. The details sit beside the download wherever 22rem
-remains for them. On shorter screens the headline and the plate share the available height, down
-to what twelve Titles rows of at least 24px need. At 390 × 844 all four thumbnails fit below the
-two touch actions, the file details and the demo's search field.
-
-Each section is a heading with its sentence under it, then the thing itself: a wide capture
-(search), App Icons and Titles side by side at 7:5 and the same height (styles; equal columns would cut the
-selected App Icons title off), a side note beside the text whose top lines up with the heading (free), steps
-beside a table (install, the two tables' first hairlines level, side by side from 60em, which is 960px at the
-default text size), a ruled card with one sentence on the filters under it (shortcuts), what was measured as the
-lead, then two figures with their conditions under them and the link (speed), the request line (privacy), and the closing chord beside the download.
-The header lists Styles, Install, Shortcuts, Privacy and Source in page order; below 861px it keeps Install
-and Source, and the demo's caption carries a link to the shortcuts instead, at its end or under its words. From
-601 to 899px the two style captures stack at 34rem, so their edges line up, and the App Icons crop (1.845:1,
-its inset 2.95% of the frame's width) starts in the gap between two columns of icons at every width and text size.
-
-Phones get full-width actions. The header keeps Install and Source. The demo shows four windows
-at 12px or larger, two by two in Thumbnails. A single search result keeps room for the selected
-title even where its picture is narrower. On a touch screen the 404 page offers only the way home (no download on a phone), and the three captures are cropped from the press kit so their
-text stays readable.
-
-No word splits and nothing scrolls sideways with Chromium's own text size at 16, 24 or 32px (100, 150 and
-200%) from 320 to 1920px wide, with the script on or off: the header and controls wrap, headings are capped at
-12vw and the two big headlines at 15vw, compounds (open-source, double-click, full-screen, made-up), the file
-name and a link that ends a line move to the next line whole, Install's step numbers go above their steps below
-14.5em, and only the file name, where no line can hold it (a phone under about 405px at 200%), breaks, at its hyphen. The second line of the headline can wrap. A header that
-enlarged text wraps gets room above, between and below its rows, and a section reached from a link lands clear
-of it at whatever height it has: with the script, by its measured height; without, by em media queries for
-where the header takes two rows (6.75rem) or three (9.5rem). Where the header would take more than about a third
-of the window's height (a short window with enlarged text: three times one row, two rows or three rows, again in em
-media queries, so it holds without the script), it scrolls away with the page instead of sticking, and a section
-reached from a link lands 1rem from the top.
-Clicks on the page's own section links scroll smoothly (motion allowed); arriving at an address that names
-a section jumps straight there.
-
-On paper the shortcut card prints on one sheet of US Letter or A4, in two columns, under the address alone,
-with the filters' sentence (its link left off, since it goes nowhere on paper) and the attribution; the
-letter keys get an 8.5mm track, wide enough for each key beside its description. Its outer rule is half a
-pixel heavier on paper (a shadow beside the border, since printed borders round to whole pixels), so every edge
-prints as a firm line on both paper sizes.
-
-## Elevation & Depth
-
-Flat paper. Depth exists only where the app has it: the switcher panel and the desktop windows carry
-macOS-like shadows (the front window a deeper one), and the whole Search capture carries the panel's
-shadow inside its hairline frame; crops cut by their frames carry none. Keycaps have a 2px bottom edge and a 1px soft shadow.
-
-## Shapes
-
-Keycaps 0.32em, controls 0.6rem, ruled cards 14px, capture frames 16px, the plate 18px. The one capsule is the
-demo's invitation in its status line, drawn like a macOS HUD; nothing else on the page is a pill.
-
-## Components
-
-### Buttons
-- **Primary:** ink fill, paper text, 2.875rem high (3rem and full width on phones), 0.6rem radius,
-  600 weight at wdth 104. Hover lifts the fill one step and adds a soft shadow; press scales to 0.97. The
-  colours ease (150ms) only where hover exists, so a button is never seen part-way between two looks.
-- **Quiet:** transparent with a Strong Rule border; hover fills with Panel Stock.
-- Buttons are words only, with no icons (Download, Send to your Mac, Copy link for your Mac).
-- On touch screens the primary action is "Send to your Mac" (or "Copy link for your Mac"
-  where the browser has a clipboard but no share sheet; the button holds both labels, so its width is the same
-  either way), and every Download is the quiet button after it (in that order in the markup too), the
-  header's as well (44px tall there). It opens the share sheet; if sharing fails for any reason but the
-  visitor closing it, it copies the link. For eight seconds the button's own label says how it went ("Link copied",
-  "Link copied instead", "Couldn't copy the link", "Couldn't send the link"), a third label in the same place, never
-  wider than "Copy link for your Mac", so the button keeps its size; screen readers hear the whole sentence from a
-  status line ("Link copied. Send it to your Mac."). The notes under the buttons, with Release notes, stay in
-  place, except when nothing was copied: then the line shows "On your Mac, go to kycle.app." over them for
-  those eight seconds, one line in the same place, so nothing on the page moves. Before each
-  Download (the hero's, Install's and the closing one) that action has a place of its own, first and as wide
-  as the button's longer label (full width on phones), kept in every state, so nothing on the page moves as
-  it loads: the button once the script has run and the browser can share or copy; before that, without the
-  script, and where the browser can do neither, the sentence the page uses when sharing fails, "On your Mac,
-  go to kycle.app." (from the first paint without JavaScript; 0.1s after the page is styled while the script
-  is awaited, so a script that is on time puts its button there without the sentence ever showing).
-  Download is quiet on touch screens in every state, by the stylesheet, whatever the browser can do.
-
-### Keycaps
-- White face (dark #1f1928), 1px edge with a 2px bottom, legend at 0.8em. Pressed: down 1px, bottom
-  edge to 1px, legend and edge in the spot ink, at once (no transition on the way down, 80ms back up).
+## Interaction details
 
 ### Ruled cards
 - Strong Rule border, 14px radius, rows split by hairlines: the shortcut card, whose rows are six words or
@@ -330,7 +178,7 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   lights on the left only. On phones only the front window's title shows, because the windows overlap
   too much for the rest to read; wider, a title is hidden while anything covers or cuts part of it: a window
   above, the open switcher, the capsule (where it sits on the desktop, as on narrow plates) or the edge of the
-  desktop. Without JavaScript the switcher is always open, so the windows behind it show no titles.
+  desktop. With JavaScript disabled the switcher stays open as a still.
   Narrow screens show four windows and defer loading the other eight images. If the screen narrows
   after a switch, the chosen window stays in front. When it falls outside the shorter list, reopening
   selects the first available window. Windows are drawn
@@ -387,31 +235,3 @@ demo's invitation in its status line, drawn like a macOS HUD; nothing else on th
   of the header. Keyboard navigation keeps the selection visible. Closing from the list returns
   focus to the button that opened it or the current choice in the style or accent controls.
   Changing style or accent shows the result immediately in the page's light or dark scheme.
-
-### Captures
-- Real screenshots of Kycle 1.0.0 sit on Panel Stock in a hairline frame, light or dark to match the page.
-  Search is shown whole from 1000px; App Icons and Titles are crops at a size where their titles read, in frames of
-  the same height that mirror each other: App Icons sits on the paper with the panel's real rounded right
-  end in view and runs off the left, Titles runs off the right and bottom. Phones get tighter crops in
-  14px frames: Search and Titles start at the panel's real top-left corner, 14px in, and run off the right
-  and bottom; App Icons starts at the panel's real top edge, 14px down, and runs off both sides and the
-  bottom (a corner would shrink the selected title past reading). The phone Search crop moves the search
-  field to the middle on its own outline, so no seam shows, and carries on up to 899px at 34rem, the style
-  captures' width there. From 900 to 999px, above the full-width Styles grid, the Search frame fills the column with
-  a crop of the whole-panel picture whose right edge always falls in the gap between the third and fourth windows,
-  so the field and three titles are whole (their text 12.5px or more); the frame keeps one height and the picture
-  runs off its bottom, through the panel's empty foot, near 999px. From 1000 to 1099px the whole panel shows 1rem
-  from the frame's sides and 1.5rem from its top and bottom (910px wide at 1024px). The section's height moves by
-  58px at most across 600 to 1200px at the default text size. A changed image gets a new file name, because
-  images are cached for a week.
-
-## Do's and Don'ts
-
-- Do keep each sentence to what a visitor deciding to download needs and the pictures can't say (Words, above).
-- Do state every number with its condition, next to it, in few words.
-- Do say once that the demo's windows are made up.
-- Don't put icons or arrows on buttons and links, string facts with dots, or use a colon as a connector.
-- Don't load anything from another server; `_headers` blocks it.
-- Don't draw a real app's icon or use its name, and don't use AltTab's logo.
-- Don't animate selection changes, the panel or the windows.
-- Don't intercept plain Tab, or ⌥⇥ once the visitor has used Tab to move around the page.

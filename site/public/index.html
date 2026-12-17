@@ -7,7 +7,7 @@
 <meta name="description" content="Kycle is an open-source window switcher for macOS. Hold Option and press Tab to see your open windows, then let go on the one you want. Every feature is free, with no account and no telemetry.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fcfbfe" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#110d17" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#100f14" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://kycle.app/">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -15,15 +15,15 @@
 <meta property="og:url" content="https://kycle.app/">
 <meta property="og:title" content="Kycle, a free window switcher for macOS">
 <meta property="og:description" content="Hold Option and press Tab to see your open windows. Kycle is a free, open-source window switcher for macOS, with no telemetry.">
-<meta property="og:image" content="https://kycle.app/img/og-2.jpg">
+<meta property="og:image" content="https://kycle.app/img/og-4.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Kycle's switcher showing open windows as thumbnails, beside the words Hold Option and press Tab to see your open windows.">
+<meta property="og:image:alt" content="Kycle, window switching for Mac. The Option and Tab keys sit below a grid of open windows.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles-3.css">
+<link rel="stylesheet" href="/styles-4.css">
 <noscript><link rel="stylesheet" href="/nojs-3.css"></noscript>
-<script src="/demo-3.js" defer></script>
+<script src="/demo-4.js" defer></script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -68,43 +68,41 @@
       <span>Kycle</span>
     </a>
     <nav class="top-nav" aria-label="Sections">
-      <a class="nav-wide" href="#styles">Styles</a>
+      <a href="#demo" class="nav-wide">Demo</a>
+      <a href="#shortcuts" class="nav-wide">Shortcuts</a>
       <a href="#install">Install</a>
-      <a class="nav-wide" href="#shortcuts">Shortcuts</a>
-      <a class="nav-wide" href="#privacy">Privacy</a>
-      <a href="https://github.com/amanthanvi/kycle">Source</a>
+      <a href="#privacy" class="nav-wide">Privacy</a>
+      <a class="source" href="https://github.com/amanthanvi/kycle">GitHub<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
     </nav>
-    <a class="btn btn-small top-download" href="/download">Download</a>
   </div>
 </header>
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="wrap">
-      <h1 id="hero-title" class="hero-title"><span class="nw">Hold <kbd class="key key-xl" data-key="Alt"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only key-name">Option</span></kbd></span> and <span class="nw">press <kbd class="key key-xl" data-key="Tab"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only key-name">Tab</span></kbd></span> <span class="h1-tail">to choose a window.</span></h1>
-      <p class="hero-lead">Kycle is a free, <span class="cw">open-source</span> window switcher for&nbsp;macOS.</p>
+    <div class="wrap intro">
+      <h1 id="hero-title" class="hero-title">Find the <span class="nw">right window.</span></h1>
+      <p class="hero-lead">Hold <kbd class="key" data-key="Alt"><svg aria-hidden="true"><use href="#k-option"/></svg>Option</kbd> and tap <kbd class="key" data-key="Tab"><svg aria-hidden="true"><use href="#k-tab"/></svg>Tab</kbd> to switch windows on your Mac.</p>
       <div class="get" data-get>
         <div class="actions">
           <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
-          <a class="btn btn-primary" href="/download" data-download>Download for macOS</a>
+          <a class="btn btn-primary" href="/download" data-download><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></svg>Download for Mac</a>
+          <a class="btn btn-quiet watch" href="/film/kycle-3.mp4"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.35C3 1.32 4.08.71 5 1.23l9.17 5.64c.87.54.87 1.72 0 2.26L5 14.77C4.08 15.29 3 14.68 3 13.65Z"/></svg>Watch film <span>0:30</span></a>
         </div>
         <div class="get-notes">
           <p class="share-status" role="status" data-share-status></p>
-          <div class="meta-list">
-            <p><span class="nw"><span class="file">Kycle-1.0.3.tar.xz</span>,</span> 2.5&nbsp;MB, signed and&nbsp;notarized.</p>
-            <p>For macOS 12 or later, on Apple silicon and&nbsp;Intel. <a class="nw" href="https://github.com/amanthanvi/kycle/releases/latest">Release notes</a></p>
-          </div>
+          <p class="meta-list">Free and open source for macOS 12 or later.</p>
         </div>
       </div>
     </div>
 
     <div class="wrap">
-      <figure class="demo">
+      <figure class="demo" id="demo">
         <div class="plate" data-state="open">
           <div class="demo-head">
             <p class="demo-status" id="demo-status" aria-live="polite"></p>
             <div class="demo-search">
-              <input type="search" placeholder="Search" aria-label="Search demo windows by title or app" role="combobox" aria-controls="demo-tiles" aria-expanded="true" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+              <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+              <input type="search" placeholder="Search windows" aria-label="Search demo windows by title or app" role="combobox" aria-controls="demo-tiles" aria-expanded="true" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
               <button type="button" hidden>Clear</button>
             </div>
           </div>
@@ -160,98 +158,56 @@
             </div>
           </div>
         </div>
-        <figcaption class="caption" id="demo-caption"><span class="caption-text"><span class="js-only">The windows are made up.</span><span class="nojs-only">A still picture of <span class="cw">made-up</span> windows.</span></span> <span class="caption-keys"><a href="#shortcuts">All the shortcuts</a></span></figcaption>
+        <figcaption class="caption" id="demo-caption"><span class="caption-text"><span class="js-only">Interactive demo with sample windows.</span><span class="nojs-only">Kycle with sample windows.</span></span> <span class="caption-keys"><a href="#shortcuts">Keyboard shortcuts</a></span></figcaption>
       </figure>
     </div>
   </section>
 
   <section class="section" id="search" aria-labelledby="search-title">
-    <div class="wrap">
-      <h2 id="search-title" class="h2">Type to find a window</h2>
-      <p class="lead">With the switcher open, press <kbd class="key">S</kbd>, <span class="nw">let go of <kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd>,</span> and&nbsp;type.</p>
-      <figure class="shot shot-search shot-bleed">
+    <div class="wrap feature">
+      <div class="feature-copy">
+        <h2 id="search-title" class="h2">Search by title or app.</h2>
+        <p class="lead">Press <kbd class="key">S</kbd> in the switcher, release Option and type part of a window title or app name.</p>
+        <button class="example" type="button" data-example="launch" hidden>Search for "launch"</button>
+      </div>
+      <picture class="keys-art">
+        <img src="/img/search-keys.webp" alt="" width="1452" height="968" loading="lazy">
+      </picture>
+      <noscript>
         <picture>
           <source media="(max-width: 899px) and (prefers-color-scheme: dark)" srcset="/img/shots/search-phone-dark-2.webp" width="960" height="720">
           <source media="(max-width: 899px)" srcset="/img/shots/search-phone-light-2.webp" width="960" height="720">
           <source media="(prefers-color-scheme: dark)" srcset="/img/shots/search-dark.webp">
-          <img class="capture" src="/img/shots/search-light.webp" width="2304" height="642" alt="The switcher with “launch” typed in its search field. Four of the twelve windows remain, among them Launch day and Launch budget 2027, with the matching letters highlighted." loading="lazy" decoding="async">
+          <img src="/img/shots/search-light.webp" width="2304" height="642" alt="Searching for launch filters the windows by title." loading="lazy">
         </picture>
-      </figure>
+      </noscript>
     </div>
   </section>
 
   <section class="section section-follow" id="styles" aria-labelledby="styles-title">
-    <div class="wrap">
-      <h2 id="styles-title" class="h2">Pictures, icons or just titles</h2>
-      <p class="lead">Each style comes in four&nbsp;sizes.</p>
-      <figure class="styles-pair">
-        <div class="styles-grid">
-          <div class="shot shot-obj">
-            <picture>
-              <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="/img/shots/app-icons-phone-dark-2.webp" width="1000" height="660">
-              <source media="(max-width: 600px)" srcset="/img/shots/app-icons-phone-light-2.webp" width="1000" height="660">
-              <source media="(prefers-color-scheme: dark)" srcset="/img/shots/app-icons-dark-2.webp">
-              <img class="capture" src="/img/shots/app-icons-light-2.webp" width="1480" height="609" alt="Part of the switcher in the App Icons style. The selected icon is ringed in blue, with its window’s title, harbor — zsh — 100×30, under it." loading="lazy" decoding="async">
-            </picture>
-          </div>
-          <div class="shot shot-titles shot-bleed">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="/img/shots/titles-detail-dark.webp">
-              <img class="capture" src="/img/shots/titles-detail-light.webp" width="900" height="680" alt="Part of the switcher in the Titles style. Window titles sit beside their app icons, and harbor — zsh — 100×30 is ringed in blue." loading="lazy" decoding="async">
-            </picture>
-          </div>
-        </div>
-      </figure>
-    </div>
-  </section>
-
-  <section class="section" id="free" aria-labelledby="free-title">
-    <div class="wrap two">
-      <div>
-        <h2 id="free-title" class="h2">Free and open source</h2>
-        <p class="lead">Kycle has no paid tier, trial or account, and its licence is <span class="nw">GPL-3.0</span>. It is a fork of AltTab 11.10.2 with its paid <span class="cw">features included.</span></p>
+    <div class="wrap feature">
+      <div class="feature-copy">
+        <h2 id="styles-title" class="h2">Choose your view.</h2>
+        <p class="lead">See window thumbnails, app icons or a list of titles. Each style comes in four&nbsp;sizes.</p>
+        <button class="example" type="button" data-example="app-icons" hidden>Try App Icons</button>
+        <button class="example" type="button" data-example="titles" hidden>Try Titles</button>
       </div>
-      <aside class="note" aria-labelledby="altab-title">
-        <h3 class="h3" id="altab-title">Coming from AltTab</h3>
-        <p>On first launch, Kycle imports the AltTab settings it supports. It never changes AltTab’s. <a class="cw" href="https://github.com/amanthanvi/kycle#where-kycle-comes-from">Where Kycle comes from</a></p>
-      </aside>
-    </div>
-  </section>
-
-  <section class="section" id="install" aria-labelledby="install-title">
-    <div class="wrap install">
-      <div class="install-main">
-        <h2 id="install-title" class="h2">Install</h2>
-        <ol class="steps" role="list">
-          <li><p>Download <span class="file">Kycle-1.0.3.tar.xz</span> and <span class="cw">double-click</span> to unpack&nbsp;it.</p></li>
-          <li><p>Move Kycle to Applications and open&nbsp;it.</p></li>
-          <li><p>Allow Accessibility when Kycle&nbsp;asks.</p></li>
-        </ol>
-        <div class="install-get" data-get>
-          <div class="actions">
-            <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
-            <a class="btn btn-primary" href="/download" data-download>Download for macOS</a>
-            <a class="btn-source" href="https://github.com/amanthanvi/kycle#build-from-source">Build it from source</a>
-          </div>
-          <div class="get-notes">
-            <p class="share-status" role="status" data-share-status></p>
-            <p class="meta">Built for macOS 12 or later, tested on macOS&nbsp;27.</p>
-          </div>
-        </div>
+      <div class="styles-art">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="/img/shots/app-icons-dark-2.webp">
+          <img src="/img/shots/app-icons-light-2.webp" width="1480" height="609" alt="A row of app icons with the Shell icon selected." loading="lazy">
+        </picture>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="/img/shots/titles-detail-dark.webp">
+          <img src="/img/shots/titles-detail-light.webp" width="900" height="680" alt="The same Shell window selected in a list of titles." loading="lazy">
+        </picture>
       </div>
-      <table class="spec perms">
-        <caption class="h3">Permissions</caption>
-        <tbody>
-          <tr><th scope="row">Accessibility</th><td>Required. Kycle uses it to list, switch and close your&nbsp;windows. <span class="perm-alt">Device Control and Data Access on macOS&nbsp;27.</span></td></tr>
-          <tr><th scope="row">Screen Recording</th><td>Optional, only for pictures of&nbsp;windows.</td></tr>
-        </tbody>
-      </table>
     </div>
   </section>
 
   <section class="section" id="shortcuts" aria-labelledby="keys-title">
     <div class="wrap" id="keys">
-      <h2 id="keys-title" class="h2">Default shortcuts</h2>
+      <h2 id="keys-title" class="h2">Keyboard shortcuts</h2>
       <p class="lead"><span class="nw">Hold <kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></span> to use these keys, and let go to switch. You can change them in&nbsp;Settings.</p>
       <div class="card" role="group" aria-labelledby="keys-title">
         <dl class="keys-col">
@@ -281,34 +237,73 @@
     </div>
   </section>
 
-  <section class="section" id="speed" aria-labelledby="speed-title">
-    <div class="wrap speed">
-      <h2 id="speed-title" class="h2">Faster with many windows open</h2>
-      <p class="lead">Measured on repeat opens against Kycle’s own earlier code, with 200 <span class="cw">synthetic windows.</span></p>
-      <div class="bench">
-        <p class="bench-row"><span class="bench-figure" aria-hidden="true">5<i class="en"></i>7<span class="x">×</span></span><span class="sr-only">5 to 7 times</span> <span class="bench-what">faster to appear, with the delay set to&nbsp;zero.</span> <span class="bench-default">1.3 to 1.5 times at the default 100&nbsp;ms&nbsp;delay.</span></p>
-        <p class="bench-row"><span class="bench-figure" aria-hidden="true">2<i class="en"></i>6<span class="x">×</span></span><span class="sr-only">2 to 6 times</span> <span class="bench-what">faster to filter as you&nbsp;type.</span></p>
+  <section class="section" id="install" aria-labelledby="install-title">
+    <div class="wrap install">
+      <div class="install-main">
+        <h2 id="install-title" class="h2">Install Kycle</h2>
+        <ol class="steps" role="list">
+          <li><p>Download <span class="file">Kycle-1.0.3.tar.xz</span> and <span class="cw">double-click</span> to unpack&nbsp;it.</p></li>
+          <li><p>Move Kycle to Applications and open&nbsp;it.</p></li>
+          <li><p>Allow Accessibility when Kycle&nbsp;asks.</p></li>
+        </ol>
+        <div class="install-get" data-get>
+          <div class="actions">
+            <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
+            <a class="btn btn-primary" href="/download" data-download>Download for Mac</a>
+            <a class="btn-source" href="https://github.com/amanthanvi/kycle#build-from-source">Build it from source</a>
+          </div>
+          <div class="get-notes">
+            <p class="share-status" role="status" data-share-status></p>
+            <p class="meta">Signed and notarized for Apple silicon and Intel. The download is 2.5&nbsp;MB. Requires macOS 12 or later. Tested on macOS&nbsp;27.</p>
+          </div>
+        </div>
       </div>
-      <p class="bench-terms"><a class="cw" href="https://github.com/amanthanvi/kycle/blob/main/docs/benchmark.md#results">How it was measured</a></p>
+      <table class="spec perms">
+        <caption class="h3">Permissions</caption>
+        <tbody>
+          <tr><th scope="row">Accessibility</th><td>Required. Kycle uses it to list, switch and close your&nbsp;windows. <span class="perm-alt">Device Control and Data Access on macOS&nbsp;27.</span></td></tr>
+          <tr><th scope="row">Screen Recording</th><td>Optional, only for pictures of&nbsp;windows.</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
-  <section class="section" id="privacy" aria-labelledby="privacy-title">
-    <div class="wrap privacy">
-      <h2 id="privacy-title" class="h2">No telemetry</h2>
-      <p class="lead">Kycle checks GitHub for updates once a week. You can turn off <span class="cw">scheduled checks.</span></p>
-      <p class="req-url"><span class="req-verb">GET</span> <code>github.com/<wbr>amanthanvi/<wbr>kycle/<wbr>releases/<wbr>latest/<wbr>download/<wbr>appcast.xml</code></p>
-      <p class="body-2">This site has no analytics either. <a class="cw" href="https://github.com/amanthanvi/kycle#privacy">Privacy in detail</a></p>
+  <section class="section" aria-labelledby="about-heading">
+    <div class="wrap about">
+      <h2 class="h2" id="about-heading">About Kycle</h2>
+      <div>
+        <details id="free" open>
+          <summary>Is every feature free?</summary>
+          <p>Yes. Kycle is open source under the <a href="https://github.com/amanthanvi/kycle/blob/main/LICENCE.md">GPL-3.0 licence</a>. There’s no paid tier, trial or account.</p>
+        </details>
+        <details id="privacy">
+          <summary>What data does Kycle collect?</summary>
+          <p>Kycle has no telemetry. It checks <a href="https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml">GitHub for updates</a> once a week. You can turn off scheduled checks.</p>
+          <p>This site has no analytics. <a href="https://github.com/amanthanvi/kycle#privacy">Privacy in detail</a></p>
+        </details>
+        <details id="altab">
+          <summary>Can I keep my AltTab settings?</summary>
+          <p>On first launch, Kycle imports the AltTab settings it supports. Your settings in AltTab stay as they are.</p>
+          <p>Kycle is a fork of AltTab 11.10.2 with its paid features included. <a href="https://github.com/amanthanvi/kycle#where-kycle-comes-from">Project history</a></p>
+        </details>
+        <details id="speed">
+          <summary>How does Kycle handle lots of windows?</summary>
+          <p>With 200 synthetic windows, Kycle filtered searches 2 to 6 times faster than its earlier code on repeat opens.</p>
+          <p>The switcher appeared 1.3 to 1.5 times faster at the default 100&nbsp;ms delay and 5 to 7 times faster with the delay off.</p>
+          <p><a href="https://github.com/amanthanvi/kycle/blob/main/docs/benchmark.md#results">How we measured performance</a></p>
+        </details>
+      </div>
     </div>
   </section>
 
   <section class="coda" aria-labelledby="coda-title">
     <div class="wrap coda-row">
-      <h2 id="coda-title" class="coda-title"><span class="nw">Hold <kbd class="key key-xl"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd></span> and <span class="nw">press <kbd class="key key-xl"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd>.</span></h2>
+      <img src="/img/emblem.webp" alt="" width="464" height="464" loading="lazy">
+      <h2 id="coda-title" class="coda-title">Kycle for Mac</h2>
       <div class="coda-get" data-get>
         <div class="actions">
           <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
-          <a class="btn btn-primary" href="/download" data-download>Download for macOS</a>
+          <a class="btn btn-primary" href="/download" data-download>Download for Mac</a>
         </div>
         <div class="get-notes">
           <p class="share-status" role="status" data-share-status></p>
@@ -318,6 +313,19 @@
     </div>
   </section>
 </main>
+
+<dialog class="film" aria-label="Kycle launch film" hidden>
+  <form method="dialog"><span>Kycle for Mac</span><button type="submit" aria-label="Close film" autofocus><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4"/></svg></button></form>
+  <video controls playsinline preload="none" aria-label="Kycle in 30 seconds" aria-describedby="film-description">
+    <track kind="captions" srclang="en" label="English" src="/film/kycle-3.vtt">
+  </video>
+  <p id="film-description" class="sr-only">Hold Option and tap Tab to cycle through twelve windows. Release Option on the picture of a lake. The sun rises over the mountains. In the switcher, press S and type “launch” to find four windows. The thumbnails turn into app icons, then a list of titles. Kycle is free and open source for Mac. Music and sound effects only.</p>
+  <p class="film-error" role="status" hidden>Playback failed. <a href="/film/kycle-3.mp4" download>Download the film</a> to watch it on your device.</p>
+  <div class="film-footer">
+    <p class="credit">Music from “Dynasty” by EnV, edited for Kycle. Music and film licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+    <button class="example" type="button" data-example="launch" hidden>Try the search</button>
+  </div>
+</dialog>
 
 <footer class="foot">
   <div class="wrap foot-grid">
