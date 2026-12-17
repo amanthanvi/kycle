@@ -57,9 +57,10 @@ granted. Some kinds of window are left out of the switcher, so the site says "yo
 open windows", not "every window". Signed and notarized, Apple silicon and Intel, macOS 12 or later,
 tested on macOS 27 only.
 
-Updates and privacy. The site says only this: no telemetry; Kycle checks GitHub for updates once a
-week (the interval is fixed, `SUScheduledCheckInterval` 604800 in `Info.plist`), and scheduled checks can be turned off; the request itself; and this site has no
-analytics either, with a link to the README's Privacy section, which holds the rest. As the README states it:
+Updates and privacy. The site links to the update feed and the README’s Privacy section.
+It states that Kycle has no telemetry and the site has no analytics. Visitors can turn off
+scheduled update checks. The weekly interval comes from `SUScheduledCheckInterval` in
+`Info.plist` (604800 seconds). The README explains the rest. As it states,
 nothing about use leaves the Mac. By default Sparkle checks GitHub once a week and asks before installing; an optional mode downloads and
 installs updates on its own; with scheduled checks off, manual checks remain, and starting a bug report
 checks unless a check is running or has finished since Kycle launched (`src/secondary-windows/FeedbackWindow.swift`). Updates

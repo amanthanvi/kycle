@@ -2,7 +2,7 @@
 
 The marketing site for Kycle: one static page, with no build step and no server code.
 
-- `public/` is everything that gets deployed: `index.html`, `styles-3.css`, `demo-3.js` (optional
+- `public/` is everything that gets deployed: `index.html`, `styles-4.css`, `demo-4.js` (optional
   enhancement; the page reads and downloads without it), `nojs-3.css` (loaded only when JavaScript is
   off, so the still can use the space for the controls), the self-hosted Archivo font with its SIL Open Font
   License, images, `404.html`, `_headers` (Cloudflare Pages headers: a strict Content-Security-Policy
@@ -11,7 +11,15 @@ The marketing site for Kycle: one static page, with no build step and no server 
   All of them are cut from the press kit's stills of Kycle 1.0.0 (the fictional demo scene of
   `src/debug/DemoScene.swift`); no other screen captures are used. The demo's app icons are drawn in
   `index.html` from the same geometry as `src/debug/DemoSceneArt.swift`.
-- `og/og.html` is the source of the social card, `public/img/og-2.jpg` (1200 × 630).
+- `public/img/twilight.webp` is an original digital illustration of an alpine lake. The desktop
+  and the view comparison share it. The S keys and the closing icon are transparent Blender renders.
+- `public/film/kycle-3.mp4` is the 1080p60 web encode of the third Blender cut. The poster
+  (`public/img/film-3.webp`) and the 1200 × 630 social card (`public/img/og-4.jpg`) come from
+  the same 4K cover. The original social card and its source in `og/og.html` remain available.
+  The optional English captions in `public/film/kycle-3.vtt` describe the music and sound effects.
+- Music is an edited excerpt of "Dynasty" by EnV. The film and music are licensed under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Keep the attribution and licence
+  with the film. The software has its own GPL-3.0 licence.
 - `PRODUCT.md`, `DESIGN.md` and `.impeccable/` record the product facts and design decisions the page
   is held to. They are not deployed.
 
@@ -26,8 +34,17 @@ Any static file server pointed at `public/` works, for example from the reposito
 python3 -m http.server 8000 --directory site/public
 ```
 
-Then open http://localhost:8000. Paths are root-relative (`/styles-3.css`), so open it through a server
+Then open http://localhost:8000. Paths are root-relative (`/styles-4.css`), so open it through a server
 rather than as a file.
+
+### Check the film
+
+Check that no media is requested on page load. Select **Watch film** and verify playback, sound,
+seeking, English captions and the credit. **Try the search** should stop playback, open the demo
+in Thumbnails and select `launch` in the search field for editing. Escape, the close button and
+a click outside the film should stop playback and return focus to **Watch film**.
+Reopening should start at the beginning. With JavaScript disabled, the same link opens the MP4
+directly. Keep video files under the Pages asset limit of 25 MiB and serve them locally.
 
 ### Check the demo
 
@@ -43,6 +60,9 @@ fictional scene. Kycle itself also ranks fuzzy matches. Search runs entirely in 
   Escape from search returns to the list, and another Escape closes it.
 - Try each style with a single match and with no matches. Rotate a phone or resize the window.
   The count, selected tile and full title should follow the visible results.
+- Select **Search for "launch"** and check that the query is selected for editing. Choose
+  **Try App Icons** or **Try Titles** and check that all windows return in the requested view.
+- Close the Privacy answer and follow its header link a second time. The answer should reopen.
 - With JavaScript off, check that the still, caption and download links work without controls.
 
 ## Deploy
@@ -53,8 +73,7 @@ It is deployed by uploading `public/` from a checkout; pushing to the repository
 
 Cloudflare's Web Analytics (automatic setup) is off for the kycle.app zone; keep it off, and after a deploy
 check that the live HTML has no `cloudflareinsights` script tag. When it is on, Cloudflare injects that
-script into every page. The page's CSP blocks it, but the privacy section says "This site has no analytics
-either", and the injected tag would make that false. It is a dashboard setting, not something in this
+script into every page. The page's CSP blocks it, but the privacy section says "This site has no analytics", and the injected tag would make that false. It is a dashboard setting, not something in this
 repository.
 
 ```sh
@@ -81,9 +100,8 @@ Every Download button on the site points at `/download`, which `public/_redirect
 release archive on GitHub. When a release ships, in the same change:
 
 1. Update the `/download` line in `public/_redirects` to the new tag and file name.
-2. Update the version, file name and size where the page states them in `public/index.html`: the hero's
-   download details (file name and size), the first install step (file name) and the closing line (version and
-   size).
+2. Update the version, file name and size where the page states them in `public/index.html`: the first
+   install step (file name), the install notes (size) and the closing line (version and size).
 3. Deploy.
 
 Check `Cache-Control` on **kycle.app** after deploying. The custom domain has served the script and
@@ -92,5 +110,5 @@ requires browsers to check for changes before reusing these files.
 
 If a changed file was served with a positive lifetime and no revalidation requirement, give it a fresh
 name. Update its references in `index.html`, `404.html`, `_headers` and the social card source together.
-Otherwise returning visitors can get the new HTML with an old script or stylesheet. Give changed images
-and fonts fresh names too. Images are cached for a week and the font for a year.
+Otherwise returning visitors can get the new HTML with an old script or stylesheet. Give changed media, images
+and fonts fresh names too. Media and images are cached for a week and the font for a year.
