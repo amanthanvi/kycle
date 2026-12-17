@@ -69,7 +69,7 @@ download from GitHub, which redirects the appcast request to its file host
 report's title and text as fits in the address (`src/secondary-windows/FeedbackIssueUrl.swift` clips both), so GitHub receives it before the visitor submits.
 The app keeps timestamps of switcher and search use for the counts in its About window and its shortcut
 hints, and removes entries older than a year when it starts (`src/util/UsageStats.swift`). The site says it
-has no analytics either; that holds only with Cloudflare's injected Web Analytics turned off before a deploy
+has no analytics either. Check the live domain for Cloudflare's injected script after each deploy
 (`site/README.md`).
 
 ## Brand Commitments

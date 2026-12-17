@@ -1,4 +1,6 @@
+# Block Cloudflare's Web Analytics injection on the home page and 404 responses.
 /*
+  Cache-Control: public, no-transform
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
@@ -6,21 +8,27 @@
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
 
-# Require revalidation even if the custom domain raises the browser cache lifetime.
+/
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+# Pages combines matching rules. Replace the default so CSS and JS can be compressed.
 /styles-4.css
+  ! Cache-Control
   Cache-Control: public, no-cache, max-age=0, must-revalidate
 
 /nojs-3.css
+  ! Cache-Control
   Cache-Control: public, no-cache, max-age=0, must-revalidate
 
 /demo-4.js
+  ! Cache-Control
   Cache-Control: public, no-cache, max-age=0, must-revalidate
 
 /fonts/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: max-age=31536000, immutable
 
 /img/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: max-age=604800
 
 /film/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: max-age=604800
