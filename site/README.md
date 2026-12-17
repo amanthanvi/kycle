@@ -71,10 +71,10 @@ The site is a Cloudflare Pages project named `kycle`, served at https://kycle.ap
 there (set up outside this repository).
 It is deployed by uploading `public/` from a checkout; pushing to the repository does not deploy it.
 
-Cloudflare's Web Analytics (automatic setup) is off for the kycle.app zone; keep it off, and after a deploy
-check that the live HTML has no `cloudflareinsights` script tag. When it is on, Cloudflare injects that
-script into every page. The page's CSP blocks it, but the privacy section says "This site has no analytics", and the injected tag would make that false. It is a dashboard setting, not something in this
-repository.
+Keep automatic Web Analytics off for the kycle.app zone. The custom domain can inject a
+`cloudflareinsights` script even when the Pages preview is clean. The [`no-transform` directive](https://developers.cloudflare.com/web-analytics/get-started/)
+in `public/_headers` tells Cloudflare to leave the HTML alone. The CSP also blocks external scripts.
+After deploying, check the live home page and a missing URL for the injected tag.
 
 ```sh
 CLOUDFLARE_API_TOKEN=<token> npx wrangler@4.169.1 pages deploy site/public --project-name kycle --branch main
