@@ -49,12 +49,15 @@
       });
     });
     player.addEventListener("error", () => { message.hidden = !film.open; });
-    film.addEventListener("click", (event) => {
-      if (event.target !== film) return;
+    const isOutside = ({ target, clientX: x, clientY: y }) => {
+      if (target !== film) return false;
       const box = film.getBoundingClientRect();
-      const { clientX: x, clientY: y } = event;
-      if (x < box.left || x > box.right || y < box.top || y > box.bottom) film.close();
-    });
+      return x < box.left || x > box.right || y < box.top || y > box.bottom;
+    };
+    // Selecting the credit can end outside the film, so a click there counts only if it also began there.
+    let pressedOutside = false;
+    film.addEventListener("pointerdown", (event) => { pressedOutside = isOutside(event); });
+    film.addEventListener("click", (event) => { if (pressedOutside && isOutside(event)) film.close(); });
     film.addEventListener("close", () => {
       if (film.open) return;
       player.pause();

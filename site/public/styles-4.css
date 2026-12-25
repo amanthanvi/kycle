@@ -291,7 +291,8 @@ html:has(.film[open]) { overflow: hidden; }
   height: 3rem;
 }
 .film form button:hover { background: #34313c; }
-.film button:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+.film:focus-visible, .film :focus-visible { outline-color: #fff; }
+.film button:focus-visible { outline-offset: -5px; }
 .film video { display: block; width: 100%; aspect-ratio: 16/9; }
 .film p:not(.sr-only) { margin: 0; padding: 0.875rem 1rem; font-size: 0.875rem; color: #d2cedb; }
 .film-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
