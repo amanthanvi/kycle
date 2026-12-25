@@ -55,6 +55,7 @@ final class LightLabel: NSView {
             setAccessibilityLabel(string)
         }
         setAccessibilityRole(.staticText)
+        setAccessibilityElement(true)
     }
 
     required init?(coder: NSCoder) {
@@ -63,7 +64,6 @@ final class LightLabel: NSView {
 
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
-    override func isAccessibilityElement() -> Bool { true }
 
     /// Mark the given character ranges to render with `highlightForegroundColor` (typically the
     /// search-match color), over yellow rounded boxes. Triggers a redraw.

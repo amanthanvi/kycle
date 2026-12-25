@@ -928,6 +928,10 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             if let target = SettingsSearchHighlight.highlightTarget(textField) {
                 targets.append(target)
             }
+        } else if let label = root as? LightLabel {
+            if let target = SettingsSearchHighlight.highlightTarget(label) {
+                targets.append(target)
+            }
         } else if let popUpButton = root as? NSPopUpButton {
             if let target = SettingsWindow.highlightTarget(popUpButton) {
                 targets.append(target)
@@ -946,10 +950,10 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         }
     }
 
+    /// The targets go with the highlights: they hold the sheet's controls, and the sheet may be replaced before it is
+    /// opened again (`AppearanceTab.toggleCustomizeStyleButton`).
     private func clearSheetHighlights(_ sheet: SheetWindow) {
-        let key = ObjectIdentifier(sheet)
-        guard let targets = sheetHighlightTargets[key] else { return }
-        targets.forEach { $0.clear() }
+        sheetHighlightTargets.removeValue(forKey: ObjectIdentifier(sheet))?.forEach { $0.clear() }
     }
 
     // periphery:ignore:parameters notification - NotificationCenter selector signature

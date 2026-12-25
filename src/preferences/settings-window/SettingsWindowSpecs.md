@@ -15,6 +15,8 @@ or clear the search. VoiceOver receives the title once when results disappear. T
 centered on resize and leaves focus in the search field. Correcting a typo or clearing the field
 restores the last selected section if it matches.
 
+The Customize and Animations sheets highlight their row titles and menus too, until they close.
+
 ### When the content changes during a search
 
 Recording a shortcut, adding or removing one, choosing another exception, opening a pane or switching the
