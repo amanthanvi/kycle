@@ -3,7 +3,7 @@
 Each illustration is one self-contained SVG, including English text, fonts, positions,
 alignment, clipping, and optional `data-max-width` / `data-min-font-size` fit rules.
 `data-i18n` is a stable text identifier. The build-time compiler preserves it in shared drawing instructions. The app resolves the default English value
-through its string table; tests can supply strings by identifier. No translated asset
+through its string table; tests can supply their own strings. No translated asset
 copies or native text overlays are required. Embedded JPEG window content is allowed;
 frames, icons, switchers, and text remain vector artwork.
 
@@ -32,20 +32,18 @@ Translated strings are literal Core Text content. Fit rules shrink to the source
 font size, then truncate at a Swift Character boundary with an ellipsis. The same font is
 used for measuring and drawing. Font fallback and Unicode shaping remain native. Zero
 kerning and centered offsets based on the floored half-width of the glyph outline bounds
-preserve the approved native SVG placement. A 116-case pixel comparison covers light/dark,
-long text and Arabic.
+preserve the approved native SVG placement. A 116-case pixel comparison covers long text
+and Arabic.
 
 Optional `data-rtl-transform` values move before/after groups and reverse their arrow without
-mirroring window contents. `data-dark-fill` changes only declared text colors. Both are
-compiled from the artwork, not hardcoded per illustration in Swift. Prepared images are
-cached by bundle, resource, locale, appearance, direction and text overrides, bounded at
-48 entries. Shared drawer caches are bounded at four bundles. Drawing an existing image
-does not repeat string substitution or fitting. Illustrations stay outside switcher input.
+mirroring window contents. They are compiled from the artwork, not hardcoded per illustration
+in Swift. Prepared images are cached by bundle, resource, locale and direction, bounded at 48
+entries. Shared drawer caches are bounded at four bundles. Drawing an existing image does not
+repeat string substitution or fitting. Illustrations stay outside switcher input.
 
 All Settings appearance cards, Customize previews and permission scenes use these resources.
 The app and menu icons remain branding; interactive keycaps, success ticks, speech
-bubbles and ordinary controls remain native. An optional ID-to-string override replaces an
-illustration's text by identifier; overrides participate in the image cache key.
+bubbles and ordinary controls remain native.
 
 Every compiled resource is checked for native vector drawing. The compiler rejects unsupported
 features and external resources. Canonical sources retain bounded text metadata. All three
@@ -75,11 +73,3 @@ All example window names and page content have entries in all 21 app
 language tables. Short examples must fit without truncation in every authored text slot.
 Numeric Space labels are language-independent.
 The coverage test reads the shipped language tables and checks every compiled text node.
-
-Highlighted titles are translated as complete phrases, so word order can vary by language.
-`data-highlight-query` and `data-highlight-i18n` identify the localized matching word;
-`data-highlight-fill`, `data-highlight-text-fill` and `data-highlight-layout` own its colors
-and baseline-relative offset, height, horizontal padding and corner radius. Native drawing
-uses shaped glyph bounds to position the highlight, including RTL text and combining marks.
-`data-preview-only` shapes/text preserve the English highlight in a standalone SVG editor;
-the compiler omits them because runtime highlighting follows the localized title instead.
