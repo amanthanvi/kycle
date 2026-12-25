@@ -122,7 +122,9 @@ final class SearchDiscoveryHint {
         let recordsHistory = session.searchDiscovery.recordsHistory
         hint.onDismiss = { [weak self] in
             self?.cancel()
-            if recordsHistory { Preferences.set("showSearchHint", "false") }
+            guard recordsHistory else { return }
+            Preferences.set("showSearchHint", "false")
+            ControlsInlineGroups.searchHintSwitch?.setSilently(.off)
         }
         guard let frame = prepareFrame(hint, shortcut) else { return }
         hint.setFrame(frame, display: false)

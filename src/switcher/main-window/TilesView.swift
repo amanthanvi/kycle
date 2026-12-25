@@ -357,6 +357,8 @@ class TilesView {
         let oldOverView = thumbnailOverView
         NSScreen.updatePreferred()
         Appearance.update()
+        // the largest thumbnail depends on the readable width in Titles
+        Self.updateCachedSizes()
         // thumbnails are captured continuously. They will pick up the new size on the next cycle
         TilesPanel.updateMaxPossibleThumbnailSize()
         // app icons are captured once at launch; we need to manually update them if needed
@@ -378,7 +380,6 @@ class TilesView {
         thumbnailOverView.scrollView = scrollView
         visibleIconTitle = nil
         cachedSearchBarHeight = nil
-        Self.updateCachedSizes()
         warmStatusIcons()
         // A switcher on screen has just lost its tiles with the old scroll view. Refill it before this turn's frame.
         // A hidden one is laid out from the top when it shows.

@@ -303,7 +303,7 @@ class Windows {
     private static func reanchorHover(_ session: SwitcherSession) {
         guard let target = session.hoveredTarget else { return }
         let previous = session.hoveredIndex
-        let current = SelectionResolver.reanchorHover(target: target, in: list.map { $0.id })
+        let current = SelectionResolver.reanchorHover(target: target, in: list.map { $0.id }).flatMap { shouldDisplay(list[$0]) ? $0 : nil }
         guard current != previous else { return }
         // The pointer is still over the tile it was on, which now draws another window. Forget that tile so
         // the next pointer move hovers whatever is under it.

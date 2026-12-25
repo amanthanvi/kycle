@@ -17,9 +17,9 @@ Up and Down use positions on screen. They skip closed tiles and empty rows, then
 resolve the chosen tile's destination in the current list. The highlight, scroll
 position and accessibility focus follow the tile bound to that window.
 
-A hover follows its window through a refresh. Closing that window removes the
-highlight and controls immediately. A keyboard move clears hover. The pointer must
-move to establish a new one.
+A hover follows its window through a refresh and ends when a filter hides that window.
+Closing the window removes the highlight and controls immediately. A keyboard move
+clears hover. The pointer must move to establish a new one.
 
 With "Select windows on mouse hover" off, the default, a hover marks a tile without
 choosing it. The default pick keeps settling underneath, and the hover stays where it is.
