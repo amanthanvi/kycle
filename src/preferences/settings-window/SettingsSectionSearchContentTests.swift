@@ -138,6 +138,33 @@ final class SettingsSectionSearchContentTests: XCTestCase {
             "searchableStrings is base + the latest dynamic strings only")
     }
 
+    /// The replaced targets' views can stay on screen with other text: an exception's row whose summary changed. Once
+    /// they are replaced, nothing else would take their highlight away.
+    func testSetDynamicClearsTheHighlightOfTheTargetsItReplaces() {
+        let summary = NSTextField(labelWithString: "Hide")
+        summary.frame = NSRect(x: 0, y: 0, width: 100, height: 16)
+        let content = SettingsSectionSearchContent()
+        content.setDynamic(strings: ["Hide"], targets: [target(for: summary)])
+        content.highlightMatches(SettingsSearch("hide"))
+        XCTAssertEqual(summary.layer?.sublayers?.count, 1)
+        summary.stringValue = "Ignore shortcuts"
+        content.setDynamic(strings: ["Ignore shortcuts"], targets: [target(for: summary)])
+        XCTAssertEqual(summary.layer?.sublayers?.count ?? 0, 0)
+    }
+
+    /// After a refresh only the replaced part is highlighted: running the base's targets again would reopen a
+    /// disclosure closed by hand since the search.
+    func testHighlightingTheDynamicPartLeavesTheBaseAlone() {
+        var opened = 0
+        let disclosure = SettingsSearchHighlightTarget({ _ in true }, { opened += 1 }, {})
+        let row = NSTextField(labelWithString: "Shortcut 1")
+        let content = SettingsSectionSearchContent(targets: [disclosure])
+        content.setDynamic(strings: [], targets: [target(for: row)])
+        content.highlightDynamicMatches(SettingsSearch("sho"))
+        XCTAssertTrue(hasMatchColor(row))
+        XCTAssertEqual(opened, 0)
+    }
+
     func testClearHighlightsClearsDynamicTargets() {
         let tf = NSTextField(labelWithString: "Shortcut 1")
         let content = SettingsSectionSearchContent()
@@ -189,8 +216,8 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertNil(content.firstMatch(SettingsSearch("zzzzz"), in: section, rightToLeft: false))
     }
 
-    /// A target outlives the row it highlighted when the rows are rebuilt (the Exceptions pattern fields): its view, out
-    /// of the section or out of any window, does not count.
+    /// When rows are rebuilt, the old ones' targets stay until the refresh that follows: a view out of the section, or out
+    /// of any window, does not count.
     func testAMatchNoLongerInTheSectionDoesNotCount() {
         let section = makeSection()
         let rebuilt = place(NSTextField(labelWithString: "Debug window"), top: 0, in: section)

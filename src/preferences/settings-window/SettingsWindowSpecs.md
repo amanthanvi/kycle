@@ -15,6 +15,16 @@ or clear the search. VoiceOver receives the title once when results disappear. T
 centered on resize and leaves focus in the search field. Correcting a typo or clearing the field
 restores the last selected section if it matches.
 
+### When the content changes during a search
+
+Recording a shortcut, adding or removing one, choosing another exception, opening a pane or switching the
+input source changes what Settings shows while a query is active. The highlights then follow the text. The
+pane does not scroll, the focus, the sidebar's selection and a field being edited stay as they are, "More actions" stays closed if it
+was closed by hand, and a section stays shown even if nothing in it matches any more; the next query decides
+again. A hidden section that now matches appears alone. The section at the top of the pane stays in place: if
+the new one goes above it, the pane scrolls by its height. What is below the new one moves down. If there were
+no results, it is selected.
+
 ### Bringing a match into view
 
 A search, a sidebar selection with the mouse or arrow keys, or a link within Settings scrolls to the

@@ -61,8 +61,7 @@ final class ShortcutEditor {
 
         // Populate the active SettingsSearchIndex with every pane's static strings — this is the
         // section-level search registration that lets queries match content in panes that haven't
-        // been lazily built yet. The panes themselves register their highlight targets only once
-        // they're constructed (so live highlights inside a built pane work as usual).
+        // been lazily built yet. A built pane is highlighted through `ControlsTab.dynamicSearchViews`.
         SettingsSearchIndex.registerStrings(FilteringPane.searchableStrings)
         SettingsSearchIndex.registerStrings(AppearancePane.searchableStrings)
         SettingsSearchIndex.registerStrings(OrderingPane.searchableStrings)
@@ -152,6 +151,7 @@ final class ShortcutEditor {
         ShortcutEditor.selectedTabSegment = segment
         tabControl.selectedSegment = segment
         ensurePaneBuilt(forSegment: segment)
+        SettingsWindow.scheduleSearchContentRefresh("controls")
     }
 
     private func ensurePaneBuilt(forSegment segment: Int) {

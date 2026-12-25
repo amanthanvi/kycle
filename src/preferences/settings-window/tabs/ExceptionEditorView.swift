@@ -3,6 +3,8 @@ import Cocoa
 class ExceptionEditorView: NSView {
     private var entry: ExceptionEntry = ExceptionEntry(bundleIdentifier: "", hide: .none, ignore: .none, windowTitleContains: nil)
     private var onChange: ((ExceptionEntry) -> Void)?
+    /// The app's name, resolved off-main, replaced the bundle ID in the header.
+    var onHeaderResolved: (() -> Void)?
     /// Last bundle ID for which the header (icon + name) has been fully resolved. Used to avoid
     /// the placeholder-then-fetch flash when binding to a different entry that happens to share
     /// the same bundle ID, or when refreshing for non-bundle-id edits.
@@ -34,7 +36,10 @@ class ExceptionEditorView: NSView {
         refreshFromEntry()
     }
 
+    /// Shows no entry. The last one's text goes too: hidden views are searched like the others, and its app's name may
+    /// still be on its way.
     func clear() {
+        bind(to: ExceptionEntry(bundleIdentifier: "", hide: .none, ignore: .none)) { _ in }
         outerStack.isHidden = true
     }
 
@@ -310,6 +315,7 @@ class ExceptionEditorView: NSView {
                 self.headerIconView.image = info.icon
                 self.headerNameLabel.stringValue = info.name
                 self.resolvedHeaderBundleId = bundleId
+                self.onHeaderResolved?()
             }
         }
     }

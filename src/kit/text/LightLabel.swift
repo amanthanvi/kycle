@@ -66,8 +66,7 @@ final class LightLabel: NSView {
     override func isAccessibilityElement() -> Bool { true }
 
     /// Mark the given character ranges to render with `highlightForegroundColor` (typically the
-    /// search-match color). Triggers a redraw. The yellow rounded background is applied
-    /// separately via `SettingsWindow.applyRoundedHighlights`.
+    /// search-match color), over yellow rounded boxes. Triggers a redraw.
     func applyHighlight(ranges: [NSRange], foregroundColor: NSColor) {
         highlightRanges = ranges
         highlightForegroundColor = foregroundColor

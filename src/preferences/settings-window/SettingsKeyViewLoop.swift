@@ -67,6 +67,14 @@ protocol SettingsKeyViewLoopWindow: AnyObject {
 /// A plain `NSTextField` answers nil, because the window sets no `nextKeyView`, and keeps the focus; this one answers
 /// with the window's loop (`testTabAndShiftTabLeaveATextFieldBeingEdited`).
 final class SettingsTextField: NSTextField {
+    /// The field editor now draws the text, without the search highlight's colour, and moves it as it is typed: the
+    /// yellow boxes go too. The tab's refresh after the edit brings the highlight back (`SettingsSearchHighlight`).
+    override func becomeFirstResponder() -> Bool {
+        guard super.becomeFirstResponder() else { return false }
+        SettingsSearchHighlight.clearRoundedHighlights(from: self)
+        return true
+    }
+
     override var nextValidKeyView: NSView? {
         (window as? SettingsKeyViewLoopWindow)?.keyViewNeighbour(of: self, forward: true) ?? super.nextValidKeyView
     }
