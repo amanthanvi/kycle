@@ -463,6 +463,103 @@ final class SearchTests: XCTestCase {
         }
     }
 
+    /// A bridged UTF-16 string is the same key as the Swift string it reads as, even when it holds half of a
+    /// surrogate pair, which no Swift string can.
+    func testExactTextOfABridgedTitle() {
+        let units: [[UInt16]] = [Array("окно 窗口切换器 e\u{301}".utf16), Array("👩‍👩‍👧‍👦 🇫🇷".utf16), [0x41, 0xD83D, 0x42], [0xDC69, 0x301]]
+        for units in units {
+            let bridged = bridge(units)
+            let native = String(decoding: units, as: UTF16.self)
+            XCTAssertEqual(ExactText(bridged), ExactText(native))
+            XCTAssertEqual(ExactText(bridged).hashValue, ExactText(native).hashValue)
+            XCTAssertEqual(ExactText(bridged).text, native)
+        }
+        XCTAssertNotEqual(ExactText(bridge(Array("\u{E9}".utf16))), ExactText(bridge(Array("e\u{301}".utf16))))
+    }
+
+    // MARK: - Character traits
+
+    private func bridge(_ units: [UInt16]) -> String {
+        NSString(characters: units, length: units.count) as String
+    }
+
+    private func traits(_ c: Character) -> String {
+        let traits = CharacterTraits(c)
+        return [traits.isAlphaNum ? "alphanumeric" : nil, traits.isUpper ? "upper" : nil, traits.isLower ? "lower" : nil,
+                traits.isWhitespace ? "space" : nil].compactMap { $0 }.joined(separator: " ")
+            + " > " + traits.folded.map { String($0.letter) + ($0.isAlphaNum ? "" : "|") }.joined()
+    }
+
+    func testTraitsAcrossScripts() {
+        XCTAssertEqual(traits("\u{C9}"), "alphanumeric upper > e")
+        XCTAssertEqual(traits("\u{E9}"), "alphanumeric lower > e")
+        XCTAssertEqual(traits("Ж"), "alphanumeric upper > ж")
+        XCTAssertEqual(traits("ß"), "alphanumeric lower > ss")
+        XCTAssertEqual(traits("ﬁ"), "alphanumeric lower > fi")
+        XCTAssertEqual(traits("窗"), "alphanumeric > 窗")
+        XCTAssertEqual(traits("각"), "alphanumeric > 각")
+        XCTAssertEqual(traits("\u{3000}"), "space > \u{3000}|")
+        XCTAssertEqual(traits("—"), " > —|")
+        XCTAssertEqual(traits("🎉"), " > 🎉|")
+    }
+
+    func testCharacterSetsNest() {
+        let alphanumerics = CharacterSet.alphanumerics
+        XCTAssertTrue(CharacterSet.uppercaseLetters.isSubset(of: alphanumerics))
+        XCTAssertTrue(CharacterSet.lowercaseLetters.isSubset(of: alphanumerics))
+        XCTAssertTrue(CharacterSet.uppercaseLetters.isDisjoint(with: .lowercaseLetters))
+        XCTAssertTrue(CharacterSet.whitespacesAndNewlines.isDisjoint(with: alphanumerics))
+    }
+
+    /// A mark is alphanumeric but has no case, so only the precomposed É is an uppercase letter.
+    func testTraitsDependOnTheSpelling() {
+        XCTAssertTrue(CharacterTraits("\u{C9}").isUpper)
+        XCTAssertFalse(CharacterTraits("E\u{301}").isUpper)
+        XCTAssertTrue(CharacterTraits("E\u{301}").isAlphaNum)
+        XCTAssertEqual(tier("eb", "foo\u{C9}bar"), .wordPrefix)
+        XCTAssertEqual(tier("eb", "fooE\u{301}bar"), .substring)
+    }
+
+    /// Whichever spelling a session meets first, the other keeps its own word boundaries.
+    func testSpellingsInOneSessionDoNotShareTraits() {
+        let titles = ["foo\u{C9}bar", "fooE\u{301}bar", "\u{E9}Bar", "e\u{301}Bar"]
+        for order in [titles, titles.reversed()] {
+            let search = Search()
+            for query in ["eb", "bar", "fe", "É"] {
+                search.update(query)
+                for title in order { XCTAssertEqual(search.match(title), match(query, title), "\(query) in \(title)") }
+            }
+        }
+    }
+
+    func testOneCharacterFoldingToSeveralKeepsItsPlace() {
+        XCTAssertEqual(match("strasse", "Die Straße")?.spans, [4..<10])
+        XCTAssertEqual(match("file", "ﬁle")?.spans, [0..<3])
+        XCTAssertEqual(match("s", "ß")?.spans, [0..<1])
+    }
+
+    /// The oracle prepares every title on its own, without a cache to share.
+    func testTraitsCacheNeverChangesAMatch() {
+        var state: UInt32 = 35
+        func random(_ bound: Int) -> Int {
+            state = state &* 1664525 &+ 1013904223
+            return Int(state >> 8) % bound
+        }
+        let letters: [Character] = ["a", "B", "7", " ", "-", "\u{E9}", "e\u{301}", "\u{C9}", "E\u{301}", "a\u{301}\u{323}", "a\u{323}\u{301}",
+            "\u{301}", "й", "И", "Σ", "ς", "窗", "口", "각", "\u{1100}", "ع", "\u{64B}", "ש", "ที่", "İ", "ı", "ß", "ẞ", "ﬃ", "ǅ", "👩‍👩‍👧‍👦", "🇫🇷", "\u{3000}", "—"]
+        func text(_ longest: Int) -> String { String((0...random(longest)).map { _ in letters[random(letters.count)] }) }
+        for capacity in [1, 5, 4096] {
+            var cache = CharacterTraits.Cache(capacity: capacity)
+            for _ in 0..<700 {
+                let title = text(20)
+                let matcher = SearchMatcher(text(4))
+                let shared = SearchText(bridge(Array(title.utf16)), &cache)
+                XCTAssertEqual(matcher.match(shared), matcher.match(SearchText(title)))
+                XCTAssertLessThanOrEqual(cache.count, capacity)
+            }
+        }
+    }
+
     func testLongPastedQueryWithTransposition() {
         let prefix = String(repeating: "a", count: 12_000)
         let match = match(prefix + "cb", prefix + "bc")

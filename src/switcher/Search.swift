@@ -14,7 +14,8 @@ struct ExactText: Hashable {
     }
 
     func hash(into hasher: inout Hasher) {
-        hasher.combine(text)
+        var text = text
+        text.withUTF8 { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
     }
 }
 
@@ -39,6 +40,7 @@ final class Search {
     }
 
     private var entries = [ExactText: Entry]()
+    private var characters = CharacterTraits.Cache()
     private let capacity: Int
     private var revision = 0
     private var matcher: SearchMatcher?
@@ -69,10 +71,13 @@ final class Search {
 
     func match(_ text: String) -> MatchResult? {
         guard let matcher, !text.isEmpty else { return nil }
+        // A bridged non-ASCII title is not contiguous UTF-8, so each read below would transcode it again.
+        var text = text
+        text.makeContiguousUTF8()
         let key = ExactText(text)
         let entry = entries[key]
         if let entry, entry.revision == revision { return entry.match }
-        let prepared = entry?.text ?? SearchText(text)
+        let prepared = entry?.text ?? SearchText(text, &characters)
         let match = matcher.match(prepared)
         if entry == nil && entries.count >= capacity { entries.removeAll(keepingCapacity: true) }
         entries[key] = Entry(text: prepared, revision: revision, match: match)

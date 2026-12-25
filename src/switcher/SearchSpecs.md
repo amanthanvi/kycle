@@ -6,6 +6,12 @@ and the result, including a miss, for the last edit that used it. The key is the
 spelling. A rename takes effect on the next lookup. The session discards the cache when it
 ends, and caps it at 4,096 spellings while it is open.
 
+Classifying and folding a character takes several bridged Foundation calls. ASCII needs none of
+them. For other characters the `Search` keeps the answers in a `CharacterTraits.Cache`, since
+titles repeat a small set of characters. It has the same lifetime as the title cache and keeps the
+first 4,096 characters it meets. Its key is the exact spelling too: a precomposed É is an uppercase
+letter and starts a word in `fooÉbar`, but E followed by a combining accent is not and does not.
+
 ## Ranking
 
 `SearchMatcher` tries these matches in order, separately for the app name and the window title.
@@ -114,8 +120,14 @@ Mirrors `SearchTests.swift` 1:1.
 
 ### Exact text
 `ExactText` keys a cache by a string's exact code units, so two titles that read alike but are encoded
-differently (precomposed vs combining accents) never share an entry.
-- **testExactTextKeepsEncodingsApart**
+differently (precomposed vs combining accents) never share an entry. A title bridged from UTF-16 is the
+same key as the Swift string it reads as.
+- **testExactTextKeepsEncodingsApart** · **testExactTextOfABridgedTitle**
+
+### Character traits
+- **testTraitsAcrossScripts** · **testCharacterSetsNest** · **testTraitsDependOnTheSpelling**
+- **testSpellingsInOneSessionDoNotShareTraits** · **testOneCharacterFoldingToSeveralKeepsItsPlace**
+- **testTraitsCacheNeverChangesAMatch**
 
 ### Bounded edit distance
 
