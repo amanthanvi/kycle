@@ -29,7 +29,7 @@
 - **Window actions.** Press `W` to close, `M` to minimize or restore, `F` to toggle fullscreen, `H` to hide or show the app, or `Q` to quit it.
 - **More shortcuts.** `option` plus the key above `tab` shows only the current app's windows. Add up to nine, each with its own filters.
 - **Any input.** Use `tab`, the arrow keys, or a click. Turn on vim keys or trackpad swipes in Settings.
-- **Fast.** With 200 windows, warm opens reach first frame 5.4 to 6.9 times faster than Kycle's pre-optimization code at 0 ms delay, and 1.3 to 1.5 times faster at the default 100 ms delay with search. See the [benchmark](docs/benchmark.md#results).
+- **Fast.** With 200 synthetic windows and the default 100 ms delay turned off, warm opens reach first frame 5.4 to 6.9 times faster than Kycle's pre-optimization code. See the [benchmark](docs/benchmark.md#results).
 
 <p align="center">
   <picture>
@@ -94,7 +94,7 @@ Kycle sends no usage data, settings, or window details off your Mac. It has no t
 
 ## Where Kycle comes from
 
-Kycle is a GPL-3.0 fork of [AltTab](https://github.com/lwouis/alt-tab-macos) 11.10.2 by Louis Pontoise and contributors. The AltTab project has no affiliation with Kycle and does not endorse it. When AltTab added a paid Pro tier, Kycle forked 11.10.2 and removed the licence checks, trial, and upgrade prompts. It adds its own name, icon, faster switcher, and reorganized Settings. The source keeps "AltTab" in file names, type names, and comments so upstream fixes merge cleanly.
+Kycle is a GPL-3.0 fork of [AltTab](https://github.com/lwouis/alt-tab-macos) 11.10.2 by Louis Pontoise and contributors. The AltTab project has no affiliation with Kycle and does not endorse it. When AltTab added a paid Pro tier, Kycle forked 11.10.2 and removed the licence checks, trial, and upgrade prompts. It adds its own name and icon, a switcher that is faster with many windows, and reorganized Settings. The source keeps "AltTab" in file names, type names, and comments so upstream fixes merge cleanly.
 
 ## Build from source
 
