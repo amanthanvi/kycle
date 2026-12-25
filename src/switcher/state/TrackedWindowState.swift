@@ -518,6 +518,33 @@ struct TrackedWindowState: Equatable {
         windows.firstIndex { $0.wid == wid }
     }
 
+    /// `windowIndex` for a pass that looks up many windows, where one scan of the list per lookup adds up.
+    /// Valid for as long as `windows` keeps the same windows in the same order. The reducer never adds, removes
+    /// or moves one (the shell does, between inputs), so an index built in a pass holds until the pass ends.
+    struct WindowIndexes {
+        private let byWid: [CGWindowID: Int]?
+
+        /// `lookups` is roughly how many the caller will make. Building the index hashes every window, so for a
+        /// small group, the common case, scanning is cheaper.
+        init(_ state: TrackedWindowState, lookups: Int) {
+            guard lookups > 12 else {
+                byWid = nil
+                return
+            }
+            var byWid = [CGWindowID: Int](minimumCapacity: state.windows.count)
+            for i in state.windows.indices {
+                guard let wid = state.windows[i].wid, byWid[wid] == nil else { continue }
+                byWid[wid] = i
+            }
+            self.byWid = byWid
+        }
+
+        func index(of wid: CGWindowID, in state: TrackedWindowState) -> Int? {
+            guard let byWid else { return state.windowIndex(wid) }
+            return byWid[wid]
+        }
+    }
+
     func appState(_ pid: pid_t) -> ApplicationState {
         apps[pid]?.state ?? ApplicationState(pid: pid, bundleIdentifier: nil, localizedName: nil, isHidden: false)
     }
@@ -753,13 +780,12 @@ struct TrackedWindowState: Equatable {
     }
 
     /// Find the active tab (non-isTabbed) sibling in the same tab group (the pure
-    /// `TabGroup.activeTabSibling`).
+    /// `TabGroup.activeTabSibling`). A group's representative is its only member that is not tabbed, so this
+    /// looks for that one wid (`testActiveTabSiblingIsTheFirstUntabbedMemberInTheList`).
     func activeTabSibling(of w: TrackedWindow) -> TrackedWindow? {
-        guard let wid = w.wid, let siblingWids = groups.siblingWids(of: wid) else { return nil }
-        return windows.first { sibling in
-            sibling.id != w.id && !isTabbed(sibling)
-                && sibling.wid != nil && siblingWids.contains(sibling.wid!)
-        }
+        guard let wid = w.wid, let gid = groups.groupId(of: wid),
+              let representative = groups.representativeByGroup[gid] else { return nil }
+        return windows.first { $0.wid == representative && $0.id != w.id }
     }
 
     /// Apply a freshly-queried window→Spaces result for one window (the pure `Window.updateSpaces`):

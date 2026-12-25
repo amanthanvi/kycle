@@ -242,4 +242,130 @@ final class WindowEventReducerSpaceTests: XCTestCase {
         let effects = WindowEventReducer.reduce(&s, discoveryLanded(Self.widA, spaceIds: [1]))
         XCTAssertFalse(effects.contains(.queryWindowServerState(wids: [Self.widA])))
     }
+
+    // MARK: - I. A tabbed window with many tabs
+
+    /// `tabs` native tabs of one window, first tab active, mixed into the list with other apps' windows.
+    private func manyTabs(_ tabs: Int, others: Int) -> TrackedWindowState {
+        var s = state()
+        s.windows = []
+        let wids = (0..<tabs).map { CGWindowID(100 + $0) }
+        for i in 0..<max(tabs, others) {
+            if i < others {
+                var other = window(CGWindowID(9000 + i), spaceId: 1, order: s.windows.count)
+                other.pid = 1
+                other.isOrderedIn = true
+                s.windows.append(other)
+            }
+            if i < tabs {
+                var tab = window(wids[i], spaceId: 1, order: s.windows.count)
+                tab.spaceIsBorrowed = i > 0
+                tab.isOrderedIn = i == 0
+                s.windows.append(tab)
+            }
+        }
+        for i in s.windows.indices { s.windows[i].focusedAt = 1000 - Double(i) }
+        s.now = 2000
+        s.formGroup(wids, representative: wids[0], reason: "test")
+        return s
+    }
+
+    /// The same five events the WindowServer and the app send for one tab switch.
+    private func switchTab(_ s: inout TrackedWindowState, from old: CGWindowID, to new: CGWindowID) -> [ReducerEffect] {
+        [.spaceMembershipChanged(wid: new, spaceId: 1, added: true, now: s.now, inSpaceTransition: false),
+         .windowOrderedIn(wid: new, now: s.now, inSpaceTransition: false),
+         .windowOrderedOut(wid: old, inSpaceTransition: false),
+         .spaceMembershipChanged(wid: old, spaceId: 1, added: false, now: s.now, inSpaceTransition: false),
+         .attentionCommitted(wid: new, observed: new, at: s.now + 1)].flatMap { WindowEventReducer.reduce(&s, $0) }
+    }
+
+    /// Small groups are looked up by scanning the list and large ones through an index, so both sizes are pinned.
+    func testATabSwitchMovesTheTileAndNothingElseAtAnyGroupSize() {
+        for tabs in [2, 5, 12, 13, 80] {
+            var s = manyTabs(tabs, others: 40)
+            let old: CGWindowID = 100, new = CGWindowID(100 + tabs - 1), wids = (0..<tabs).map { CGWindowID(100 + $0) }
+            let order = s.windows.map { $0.id }, others = s.windows.filter { $0.pid == 1 }.map { $0.spaceIds }
+            _ = switchTab(&s, from: old, to: new)
+            XCTAssertEqual(s.groups.membersByGroup.count, 1, "\(tabs) tabs")
+            XCTAssertEqual(s.groups.membersByGroup.values.first.map { Set($0) }, Set(wids), "\(tabs) tabs")
+            XCTAssertEqual(s.windows.filter { $0.pid == Self.pid && !s.isTabbed($0) }.map { $0.wid }, [new], "\(tabs) tabs")
+            XCTAssertEqual(s.window(new)?.spaceIsBorrowed, false, "\(tabs) tabs")
+            for wid in wids where wid != new {
+                XCTAssertEqual(s.window(wid)?.spaceIds, [1], "\(tabs) tabs, #\(wid)")
+                XCTAssertEqual(s.window(wid)?.spaceIsBorrowed, true, "\(tabs) tabs, #\(wid)")
+            }
+            XCTAssertEqual(s.windows.map { $0.id }, order, "the reducer never reorders the list")
+            XCTAssertEqual(s.windows.filter { $0.pid == 1 }.map { $0.spaceIds }, others)
+            let settled = s
+            XCTAssertTrue(WindowEventReducer.reconcile(&s).allSatisfy { if case .log = $0 { return true } else { return false } })
+            XCTAssertEqual(s.groups, settled.groups, "\(tabs) tabs: a second pass changes nothing")
+            XCTAssertEqual(s.windows, settled.windows, "\(tabs) tabs: a second pass changes nothing")
+        }
+    }
+
+    func testEveryTabMirrorsItsOwnActiveTab() {
+        var s = manyTabs(30, others: 5)
+        s.formGroup([9000, 9001, 9002], representative: 9000, reason: "test")
+        s.windows[s.windowIndex(100)!].isMinimized = true
+        s.windows[s.windowIndex(9000)!].isFullscreen = true
+        _ = WindowEventReducer.reconcile(&s)
+        XCTAssertEqual(s.windows.filter { s.isTabbed($0) }.count, 29 + 2)
+        for w in s.windows where s.isTabbed(w) {
+            XCTAssertEqual(w.isMinimized, w.pid == Self.pid, w.id)
+            XCTAssertEqual(w.isFullscreen, w.pid == 1, w.id)
+            XCTAssertEqual(w.isFullscreenMirrored, w.pid == 1, w.id)
+        }
+    }
+
+    /// The oracle is the definition: the first window in list order, other than this one, that is a member of
+    /// its group and is not tabbed. Registries come from random operations, and some members, the
+    /// representative included, are missing from the list or listed twice.
+    func testActiveTabSiblingIsTheFirstUntabbedMemberInTheList() {
+        var rng = SystemRandomNumberGenerator()
+        var found = 0, representativeMissing = 0
+        for _ in 0..<500 {
+            var s = TrackedWindowState()
+            let wids = (1...12).map { CGWindowID($0) }
+            for _ in 0..<Int.random(in: 1...8, using: &rng) {
+                let picked = Array(wids.shuffled(using: &rng).prefix(Int.random(in: 1...7, using: &rng)))
+                switch Int.random(in: 0...3, using: &rng) {
+                case 0: s.removeFromGroup(picked[0], reason: "test")
+                case 1: s.setGroupRepresentative(picked[0], reason: "test")
+                default: s.formGroup(picked, representative: picked.randomElement(using: &rng)!, reason: "test")
+                }
+            }
+            let listed = wids.filter { _ in Int.random(in: 0...3, using: &rng) > 0 }.shuffled(using: &rng)
+            s.windows = listed.enumerated().map { window($1, spaceId: 1, order: $0) }
+            if let twin = listed.randomElement(using: &rng) {
+                var w = window(twin, spaceId: 2, order: listed.count)
+                w.id = "twin"
+                s.windows.insert(w, at: Int.random(in: 0...s.windows.count, using: &rng))
+            }
+            s.windows.append(TrackedWindow(id: "pid-1", wid: nil, pid: 1))
+            for w in s.windows {
+                let members = w.wid.flatMap { s.groups.siblingWids(of: $0) } ?? []
+                let expected = s.windows.first { $0.id != w.id && !s.isTabbed($0) && $0.wid.map { members.contains($0) } ?? false }
+                XCTAssertEqual(s.activeTabSibling(of: w), expected)
+                if expected != nil { found += 1 }
+                if let gid = w.wid.flatMap({ s.groups.groupId(of: $0) }), let rep = s.groups.representativeByGroup[gid],
+                   s.window(rep) == nil { representativeMissing += 1 }
+            }
+        }
+        XCTAssertGreaterThan(found, 200, "the comparison would pass vacuously")
+        XCTAssertGreaterThan(representativeMissing, 200, "the missing representative is never exercised")
+    }
+
+    func testWindowIndexesFindWhatAScanFinds() {
+        var s = manyTabs(20, others: 20)
+        s.windows.insert(TrackedWindow(id: "pid-1", wid: nil, pid: 1), at: 3)
+        var twin = window(105, spaceId: 2, order: 99)
+        twin.id = "twin"
+        s.windows.append(twin)
+        for lookups in [0, 12, 13, 1000] {
+            let indexes = TrackedWindowState.WindowIndexes(s, lookups: lookups)
+            for wid in s.windows.compactMap({ $0.wid }) + [0, 77] {
+                XCTAssertEqual(indexes.index(of: wid, in: s), s.windowIndex(wid), "\(lookups) lookups, #\(wid)")
+            }
+        }
+    }
 }

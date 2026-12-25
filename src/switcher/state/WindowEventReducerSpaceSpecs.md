@@ -143,3 +143,20 @@ capture never matched it (macOS 26, 2026-10-05).
 - **testADiscoveryWithNoFrameAsksTheWindowServerForOne** — a landing with a zero-size frame queries the
   WindowServer for that window.
 - **testADiscoveryWithAFrameAsksNothingMore** — a landing with a real frame adds no query.
+
+### I. A tabbed window with many tabs
+
+A tab switch re-derives the whole group from several events, on the main thread, so its cost must not grow with
+the square or cube of the tab count. Passes that look up many windows build an index of the list
+(`TrackedWindowState.WindowIndexes`), and small groups keep scanning it, which is cheaper for them. These pin
+that the size of a group never changes the answer.
+
+- **testATabSwitchMovesTheTileAndNothingElseAtAnyGroupSize** — 2, 5, 12, 13 and 80 tabs, across the size where
+  lookups change method: the tab switched to is the group's only tile, every other tab is lent its Space, no
+  other window moves, and a second pass changes nothing.
+- **testEveryTabMirrorsItsOwnActiveTab** — with two groups, each tab copies fullscreen and minimized from its own
+  group's active tab.
+- **testActiveTabSiblingIsTheFirstUntabbedMemberInTheList** — 500 random registries against the definition,
+  with members missing from the list (the representative included) or listed twice.
+- **testWindowIndexesFindWhatAScanFinds** — both lookup methods agree with `windowIndex`, including for a wid
+  listed twice, a window with no wid and an unknown wid.

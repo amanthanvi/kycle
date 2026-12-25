@@ -1652,7 +1652,9 @@ enum WindowEventReducer {
         let candidates = state.windows.filter { !$0.isWindowlessApp && !$0.isMinimized && $0.wid != nil && $0.size != nil }
         guard candidates.count > 1 else { return }
         let candidateWids = Set(candidates.compactMap { $0.wid })
-        for group in TabGroupResolver.geometryGroups(candidates.map { state.tabWindow($0) }, newlyDiscovered: newlyDiscovered) {
+        let groups = TabGroupResolver.geometryGroups(candidates.map { state.tabWindow($0) }, newlyDiscovered: newlyDiscovered)
+        let indexes = TrackedWindowState.WindowIndexes(state, lookups: groups.reduce(0) { $0 + $1.backgroundWids.count })
+        for group in groups {
             guard candidateWids.contains(group.visibleWid) else { continue }
             // **Geometry may not take a member away from a group that already has its own visible tab.**
             // Position is the only fact separating two same-size windows, and it is not always that window's
@@ -1670,7 +1672,8 @@ enum WindowEventReducer {
                 guard let existing = state.groups.groupId(of: wid),
                       existing != state.groups.groupId(of: group.visibleWid),
                       let rep = state.groups.representativeByGroup[existing], rep != wid,
-                      let repWindow = state.window(rep), !repWindow.spaceIds.isEmpty else { return true }
+                      let repIndex = indexes.index(of: rep, in: state),
+                      !state.windows[repIndex].spaceIds.isEmpty else { return true }
                 return false
             }
             guard !background.isEmpty else { continue }
@@ -1681,12 +1684,16 @@ enum WindowEventReducer {
             // unseen rest of the group. A link to a window shown at another frame is not followed
             // (`TabGroupResolver.isShownElsewhere`).
             var wids = [group.visibleWid] + background
+            var added = Set(wids)
+            var followedGroups = Set<Int>()
             let visibleTab = state.window(group.visibleWid).map { state.tabWindow($0) }
             for w in wids {
-                for m in state.groups.siblingWids(of: w) ?? [] where !wids.contains(m) {
-                    if let visibleTab, let member = state.window(m),
-                       TabGroupResolver.isShownElsewhere(state.tabWindow(member), than: visibleTab) { continue }
+                guard let gid = state.groups.groupId(of: w), followedGroups.insert(gid).inserted else { continue }
+                for m in state.groups.siblingWids(of: w) ?? [] where !added.contains(m) {
+                    if let visibleTab, let i = indexes.index(of: m, in: state),
+                       TabGroupResolver.isShownElsewhere(state.tabWindow(state.windows[i]), than: visibleTab) { continue }
                     wids.append(m)
+                    added.insert(m)
                 }
             }
             let formed = state.formGroup(wids, representative: group.visibleWid, reason: "geometry")
@@ -1708,7 +1715,7 @@ enum WindowEventReducer {
             }
             guard let visible = state.window(group.visibleWid) else { continue }
             for wid in background {
-                guard let i = state.windowIndex(wid) else { continue }
+                guard let i = indexes.index(of: wid, in: state) else { continue }
                 state.windows[i].spaceIds = visible.spaceIds
                 state.windows[i].spaceIndexes = visible.spaceIndexes
                 state.windows[i].isOnAllSpaces = visible.isOnAllSpaces
@@ -1726,24 +1733,24 @@ enum WindowEventReducer {
     /// Iterates the registry's groups directly — a standalone window (in no group) is never affected.
     /// (Sorted by gid for replay determinism; groups are disjoint, so order carries no semantics.)
     private static func normalizeGroupVisibility(_ state: inout TrackedWindowState, into effects: inout [ReducerEffect]) {
+        let indexes = TrackedWindowState.WindowIndexes(state, lookups: state.groups.groupByWid.count)
         // iterate a snapshot: the registry mutates (shrink/dissolve) as departed members are removed
         for (_, wids) in state.groups.membersByGroup.sorted(by: { $0.key < $1.key }) {
-            let members = wids.compactMap { state.window($0) }
+            let members = wids.compactMap { indexes.index(of: $0, in: state) }.map { state.tabWindow(state.windows[$0]) }
             guard members.count > 1 else { continue }
             // Which member this group shows — the kernel decides. (Members share one registry entry, so the
             // links always agree and the kernel's incoherent-group nil can no longer fire; guard anyway.)
-            guard let repWid = TabGroupResolver.groupRepresentative(members.map { state.tabWindow($0) }),
+            guard let repWid = TabGroupResolver.groupRepresentative(members),
                   let rep = members.first(where: { $0.wid == repWid }) else { continue }
             // Members that LEFT the group (a tab dragged out of a FULLSCREEN window onto its own new
             // fullscreen Space, still carrying the stale membership). Decided by the kernel — see
             // `membersThatLeftGroup` for why this is fullscreen-only. Removing them shows them as the
             // separate windows they are; without this the group hid every extracted window but one.
-            for wid in TabGroupResolver.membersThatLeftGroup(
-                visible: state.tabWindow(rep), members: members.map { state.tabWindow($0) }) {
+            for wid in TabGroupResolver.membersThatLeftGroup(visible: rep, members: members) {
                 effects.append(contentsOf: state.removeFromGroup(wid, reason: "leftFullscreenGroup").map { .log($0) })
             }
             effects.append(contentsOf: state.setGroupRepresentative(repWid, reason: "normalize").logs.map { .log($0) })
-            showAsGroupRepresentative(&state, repWid: repWid, memberWids: wids, into: &effects)
+            showAsGroupRepresentative(&state, repWid: repWid, memberWids: wids, indexes: indexes, into: &effects)
             // Every member of a group is a tab of ONE window, so they share its Space. Geometry backfills the
             // members IT saw, but membership can also come from AX titles or the minted-switch handover, and
             // those members were left Space-less until some later pass happened to re-run geometry over them
@@ -1751,7 +1758,7 @@ enum WindowEventReducer {
             // borrowed because it is our inference and not CGS evidence (generator seed 106).
             if let repSpaces = state.window(repWid)?.spaceIds, !repSpaces.isEmpty {
                 for wid in wids where wid != repWid {
-                    guard let i = state.windowIndex(wid), state.windows[i].spaceIds.isEmpty else { continue }
+                    guard let i = indexes.index(of: wid, in: state), state.windows[i].spaceIds.isEmpty else { continue }
                     state.windows[i].spaceIds = repSpaces
                     state.windows[i].spaceIndexes = repSpaces.compactMap { state.spaceIndexById[$0] }
                     state.windows[i].isOnAllSpaces = repSpaces.count > 1
@@ -1775,8 +1782,11 @@ enum WindowEventReducer {
     /// `memberWids` is the group's PRE-shrink member list — sources are looked up against the CURRENT state,
     /// exactly like the live code's lazy reads over its pre-shrink `members` array.
     private static func showAsGroupRepresentative(_ state: inout TrackedWindowState, repWid: CGWindowID,
-                                                  memberWids: [CGWindowID], into effects: inout [ReducerEffect]) {
+                                                  memberWids: [CGWindowID],
+                                                  indexes: TrackedWindowState.WindowIndexes? = nil,
+                                                  into effects: inout [ReducerEffect]) {
         guard let ri = state.windowIndex(repWid) else { return }
+        let indexes = indexes ?? TrackedWindowState.WindowIndexes(state, lookups: memberWids.count)
         // Never borrow a Space that CONTRADICTS the representative's own history. Requiring a genuine source
         // was tried and is too strict — every tab of a windowed window carries a borrowed Space, and refusing
         // those made the representative vanish mid-swap (generator seed 15). What actually distinguishes the
@@ -1785,20 +1795,19 @@ enum WindowEventReducer {
         // the group on a Space it had just left. `lastLeftSpaceId` says which Space that was, so a source
         // offering a different one is stale by definition (generator seed 8).
         if state.windows[ri].spaceIds.isEmpty,
-           let src = memberWids.compactMap({ state.window($0) }).first(where: { m in
-               !m.spaceIds.isEmpty
-                   && (state.windows[ri].lastLeftSpaceId.map { m.spaceIds.contains($0) } ?? true)
+           let src = memberWids.first(where: { wid in
+               guard let i = indexes.index(of: wid, in: state), !state.windows[i].spaceIds.isEmpty else { return false }
+               return state.windows[ri].lastLeftSpaceId.map { state.windows[i].spaceIds.contains($0) } ?? true
            }),
-           src.wid != repWid {
-            state.windows[ri].spaceIds = src.spaceIds
-            state.windows[ri].spaceIndexes = src.spaceIndexes
-            state.windows[ri].isOnAllSpaces = src.isOnAllSpaces
+           src != repWid, let si = indexes.index(of: src, in: state) {
+            state.windows[ri].spaceIds = state.windows[si].spaceIds
+            state.windows[ri].spaceIndexes = state.windows[si].spaceIndexes
+            state.windows[ri].isOnAllSpaces = state.windows[si].isOnAllSpaces
             state.windows[ri].spaceIsBorrowed = true
         }
         state.windows[ri].cgsPhantomLatch = false
         if !state.windows[ri].hasThumbnail,
-           let src = memberWids.compactMap({ state.window($0) }).first(where: { $0.hasThumbnail }),
-           let srcWid = src.wid {
+           let srcWid = memberWids.first(where: { indexes.index(of: $0, in: state).map { state.windows[$0].hasThumbnail } ?? false }) {
             state.windows[ri].hasThumbnail = true
             effects.append(.copyThumbnail(from: srcWid, to: repWid))
         }
@@ -1810,8 +1819,13 @@ enum WindowEventReducer {
     /// stale (a fullscreened window's inactive tabs kept showing as non-fullscreen). Mirror the active
     /// sibling onto every inactive tab — the same idea as the spaceIds propagation.
     private static func mirrorActiveTabStateToInactiveTabs(_ state: inout TrackedWindowState) {
+        // One lookup per group. The pass writes only to tabbed windows and an active tab is not one, so a copy
+        // taken for the first tab of a group still holds for the rest.
+        var activeTabs = [Int: TrackedWindow]()
         for i in state.windows.indices where state.isTabbed(state.windows[i]) {
-            guard let active = state.activeTabSibling(of: state.windows[i]) else { continue }
+            guard let gid = state.windows[i].wid.flatMap({ state.groups.groupId(of: $0) }),
+                  let active = activeTabs[gid] ?? state.activeTabSibling(of: state.windows[i]) else { continue }
+            activeTabs[gid] = active
             // MARK the mirror: this is a display/filter fact, not OS evidence. A frozen background tab
             // wearing an unmarked mirrored fullscreen flag poisoned the whole windowed size-cluster (rec21).
             if state.windows[i].isFullscreen != active.isFullscreen {
