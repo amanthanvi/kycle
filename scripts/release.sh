@@ -286,8 +286,9 @@ newest_version_tag() {
         | LC_ALL=C sort -Vr | sed -n '1p'
 }
 
-# Reads origin's main and tags: ORIGIN_MAIN, REMOTE_TAG_COMMIT (stopping if the tag is elsewhere), NEWEST_TAG,
-# the highest other version tag here or on origin, and NEWEST_REMOTE_TAG, the highest on origin.
+# Reads origin's main and tags: ORIGIN_MAIN, REMOTE_TAG_COMMIT (stopping if the tag is elsewhere) and NEWEST_TAG, the
+# highest other version tag on origin. Never this clone's tags: a fetch of upstream leaves AltTab's here, which has a
+# v1.0.4 of its own and higher ones.
 read_remote_refs() {
     local refs remote_tags
     refs="$(git ls-remote origin refs/heads/main 'refs/tags/v*')" || die "could not read refs from origin"
@@ -298,8 +299,7 @@ read_remote_refs() {
         die "remote tag $TAG points to $REMOTE_TAG_COMMIT, expected $COMMIT"
     fi
     remote_tags="$(awk '$2 ~ /^refs\/tags\// { sub(/^refs\/tags\//, "", $2); print $2 }' <<< "$refs")"
-    NEWEST_TAG="$( { git tag --list 'v*' && printf '%s\n' "$remote_tags"; } | newest_version_tag)"
-    NEWEST_REMOTE_TAG="$(newest_version_tag <<< "$remote_tags")"
+    NEWEST_TAG="$(newest_version_tag <<< "$remote_tags")"
 }
 
 # 0 if $VERSION is above NEWEST_TAG, as of the last read_remote_refs.
@@ -307,19 +307,13 @@ version_is_highest() { [ -z "$NEWEST_TAG" ] || version_gt "$VERSION" "${NEWEST_T
 
 check_release_source() {
     require_clean_tree
-    local origin local_tag
+    local origin
     # The URL after url.<base>.insteadOf rewrites, which is the one ls-remote and fetch below use.
     origin="$(git remote get-url origin)" || die "origin is not configured"
     case "$origin" in
         "https://github.com/$REPO_SLUG"|"https://github.com/$REPO_SLUG.git"|"git@github.com:$REPO_SLUG"|"git@github.com:$REPO_SLUG.git"|"ssh://git@github.com/$REPO_SLUG"|"ssh://git@github.com/$REPO_SLUG.git") ;;
         *) die "origin must be the GitHub repository $REPO_SLUG" ;;
     esac
-    # One that exists must be the release commit; one that points at a tree or a blob is refused, not taken as absent.
-    if git rev-parse --verify --quiet "refs/tags/$TAG" > /dev/null; then
-        local_tag="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" 2>/dev/null)" \
-            || die "local tag $TAG points to no commit, expected $COMMIT"
-        [ "$local_tag" = "$COMMIT" ] || die "local tag $TAG points to $local_tag, expected $COMMIT"
-    fi
     read_remote_refs
     version_is_highest || die "version must be above the latest release tag $NEWEST_TAG"
     if ! git cat-file -e "$ORIGIN_MAIN^{commit}" 2>/dev/null; then
@@ -588,11 +582,11 @@ publish_release() {
 
     # Something with write access could have changed the draft since it was checked, so check what is public now.
     # The order of versions was checked before the request: a higher tag on origin, which may have a release GitHub
-    # calls the latest, is reported after the checks. Tags only in this clone have no release.
+    # calls the latest, is reported after the checks.
     step "Checking the published release"
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
-    [ -z "$NEWEST_REMOTE_TAG" ] || version_gt "$VERSION" "${NEWEST_REMOTE_TAG#v}" || higher="$NEWEST_REMOTE_TAG"
+    version_is_highest || higher="$NEWEST_TAG"
     download_release_assets "$SCRATCH/published" "the published release $TAG"
     artifact_manifest "$SCRATCH/published" | cmp -s "$SCRATCH/publish.sha256" - || die "the published assets differ from the verified build"
     # Installed copies fetch the feed from this fixed address (src/api/Endpoints.swift) without signing in.

@@ -171,8 +171,7 @@ class ReleaseTests(unittest.TestCase):
         }
         # ls-remote answers from $FIXTURE/remote-refs, only for origin and only with the refs asked for: like git,
         # a pattern matches the end of a ref name, with shell wildcards. From the call number on the first line of
-        # $FIXTURE/later-refs, the refs on its other lines are there too; from the one on the first line of
-        # $FIXTURE/later-local-tag, this clone has the tag on its second line.
+        # $FIXTURE/later-refs, the refs on its other lines are there too.
         # The real git's path is written in: the script runs some git commands under env -i.
         self.write_tool('git', f'''
 [ "$1" = ls-remote ] || exec '{self.env["REAL_GIT"]}' "$@"''' + r'''
@@ -183,9 +182,6 @@ refs="$FIXTURE/remote-refs"
 if [ -f "$FIXTURE/later-refs" ] && [ "$(wc -l < "$FIXTURE/ls-remote-calls")" -ge "$(sed -n 1p "$FIXTURE/later-refs")" ]; then
     sed 1d "$FIXTURE/later-refs" | cat "$refs" - > "$FIXTURE/refs-now"
     refs="$FIXTURE/refs-now"
-fi
-if [ -f "$FIXTURE/later-local-tag" ] && [ "$(wc -l < "$FIXTURE/ls-remote-calls")" -ge "$(sed -n 1p "$FIXTURE/later-local-tag")" ]; then
-    "$REAL_GIT" -C "$FIXTURE/repo" tag -f "$(sed -n 2p "$FIXTURE/later-local-tag")" > /dev/null
 fi
 while IFS=$'\t' read -r sha ref; do
     for pattern in "$@"; do
@@ -1584,9 +1580,14 @@ exec '{fixture}' "$@"
         self.add_remote_refs(f'{self.commit}\trefs/tags/v1.2.0\n{self.commit}\trefs/tags/v1.10.0\n')
         self.assert_refused(self.release(version='1.3.0'), 'version must be above the latest release tag v1.10.0')
 
-    def test_newer_tag_only_in_this_clone(self):
-        self.git('tag', 'v1.2.0')
-        self.assert_refused(self.release('--publish'), 'version must be above the latest release tag v1.2.0')
+    def test_tags_only_in_this_clone_are_ignored(self):
+        # As a fetch of upstream leaves AltTab's here, which also has versions Kycle will reach. Only origin's tags say
+        # what has been released.
+        self.git('commit', '--allow-empty', '-m', "AltTab's release")
+        for tag in (TAG, 'v11.10.2'):
+            self.git('tag', tag)
+        self.git('reset', '--quiet', '--hard', 'HEAD~1')
+        self.assert_published(self.publish())
 
     def test_tag_with_a_part_too_long_to_compare_is_ignored(self):
         # 18446744073709551617 is 2**64 + 1, which bash arithmetic reads as 1: compared, this tag would pass for
@@ -1950,13 +1951,6 @@ exec /usr/bin/shasum "$@"
         self.assertIn(PUBLIC, result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
-    def test_higher_tag_only_in_this_clone_after_publishing(self):
-        # Only origin's tags say which release GitHub may call the latest.
-        result = self.publish(files={'later-local-tag': '4\nv1.2.0\n'})
-        self.assert_published(result)
-        self.assertNotIn('origin now also has', result.stdout + result.stderr)
-        self.assertIn('v1.2.0', self.git('tag', '--list').stdout)
-
     def test_higher_version_tagged_and_the_feed_serves_another_appcast(self):
         result = self.publish(files={'later-refs': f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', 'latest-lag': '3\n'})
         self.assert_refused(result, f'{LATEST_APPCAST} served another appcast.xml; installed copies are offered {TAG} only '
@@ -2000,20 +1994,6 @@ exec /usr/bin/shasum "$@"
         self.assertIn('remove the lock with rm -r build/release/lock', result.stderr)
         self.assertTrue((lock / 'owner').exists())
         self.assertEqual(self.github_calls(), [])
-
-    def test_conflicting_local_tag(self):
-        self.git('commit', '--allow-empty', '-m', 'Later commit')
-        self.git('tag', TAG)
-        self.git('reset', '--quiet', '--hard', 'HEAD~1')
-        self.assert_refused(self.release(), f'local tag {TAG} points to')
-
-    def test_local_tag_that_is_not_a_commit(self):
-        # Refused, not taken for a missing tag: a tag for the version must be the release commit.
-        tree = self.git('rev-parse', 'HEAD^{tree}').stdout.strip()
-        for args in ((TAG, tree), ('--annotate', '--message', 'Tree', TAG, tree)):
-            with self.subTest(args=args):
-                self.git('tag', '--force', *args)
-                self.assert_refused(self.release(), f'local tag {TAG} points to no commit, expected {self.commit}')
 
     def test_verified_draft_is_published_after_tag_creation(self):
         result = self.publish()
