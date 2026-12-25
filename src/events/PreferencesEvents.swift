@@ -57,7 +57,7 @@ class PreferencesEvents {
         guard !Preferences.qaPristine && !QaLifecycle.enabled else { return }
         #endif
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            LoginItem.applyCurrentPreference()
+            LoginItem.applyCurrentPreference(atLaunch: true)
         }
     }
 
@@ -65,7 +65,7 @@ class PreferencesEvents {
         if !initialized {
             if key == "startAtLogin" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    LoginItem.applyCurrentPreference()
+                    LoginItem.applyCurrentPreference(atLaunch: false)
                 }
             }
             return
@@ -75,7 +75,7 @@ class PreferencesEvents {
         switch key {
         case "menubarIcon", "menubarIconShown": applyMenubarPreferencesIfReady()
         case "nextWindowGesture": TrackpadEvents.toggle(Preferences.nextWindowGesture != .disabled)
-        case "startAtLogin": LoginItem.applyCurrentPreference()
+        case "startAtLogin": LoginItem.applyCurrentPreference(atLaunch: false)
         case "updatePolicy": applyUpdatePolicyPreference()
         case let k where preferencesRequiringUiReset.contains(k): App.resetPreferencesDependentComponents()
         case let k where isOverrideKey(k) || isPerShortcutGroupingKey(k): App.resetPreferencesDependentComponents()
