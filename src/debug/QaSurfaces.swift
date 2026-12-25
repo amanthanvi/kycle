@@ -285,7 +285,7 @@ enum QaSurfaces {
     /// Alerts are opened on the next turn of the main loop: some run a modal loop of their own. The launch-time
     /// ones are app-modal, and the harness finds their window among the ones that appeared. The others are sheets
     /// on the Settings section they belong to, or on Feedback. `closeAll` aborts any loop and ends the sheets, and
-    /// every caller here reads that as neither of its buttons, so nothing is reset, activated or sent.
+    /// every caller here reads that as neither of its buttons, so nothing is reset or sent.
     private static func alertSurfaces() -> [Surface] {
         let appModal: [(String, () -> Void)] = [
             ("settings-not-saved.symlink", { PreferencesPersistenceCheck.debugShowDialog(symlinked: true) }),
@@ -374,8 +374,8 @@ enum QaSurfaces {
         return Pager(scrollView: scrollView, top: 0, bottom: document.frame.height)
     }
 
-    /// The two info popovers open on hover. Their button is found rather than named, and hovered through
-    /// the closure the pointer would have run.
+    /// The info popover opens on hover. Its button is found rather than named, and hovered through the closure
+    /// the pointer would have run.
     private static func hoverInfoButton(in window: NSWindow?) {
         guard let root = window?.contentView, let button = firstInfoButton(root) else { return }
         let event = NSEvent.mouseEvent(with: .mouseMoved, location: .zero, modifierFlags: [], timestamp: 0,
@@ -426,11 +426,7 @@ enum QaSurfaces {
         // A minute clear of both ends: a count made a few milliseconds after this pin must not decide
         // differently whether the event exactly one week ago belongs to "the past week".
         let triggers = (0..<4600).map { now - 60 - 300 * $0 }
-        UsageStats.qaPinned = [
-            "triggers": triggers,
-            "triggersExtraShortcuts": triggers.enumerated().filter { $0.offset % 7 == 0 }.map { $0.element },
-            "searches": triggers.enumerated().filter { $0.offset % 10 == 0 }.map { $0.element },
-        ]
+        UsageStats.qaPinned = ["triggers": triggers]
         App.sparkleDelegate?.cachedResult = .upToDate
     }
 

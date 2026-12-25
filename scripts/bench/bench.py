@@ -32,7 +32,7 @@ WALK_TIMEOUT = 960
 
 def scenario_args(name):
     """`thumbnails-50` -> synthetic set of 50; `real-thumbnails` -> this Mac's windows; `launch` -> launch only.
-    A `@MS` suffix sets the "Show after" delay, e.g. `thumbnails-large@0`; `/nosearch` skips the search."""
+    A `@MS` suffix sets the "Delay before the switcher appears", e.g. `thumbnails-large@0`; `/nosearch` skips the search."""
     name, _, variant = name.partition("/")
     if variant == "nosearch":
         return scenario_args(name) + ["--bench-query="]
@@ -61,8 +61,6 @@ DEFAULT_SCENARIOS = [f"{s}-{n}" for s in STYLES for n in SIZES] + ["real-thumbna
 
 def percentile(sorted_values, p):
     """Nearest-rank percentile: the smallest sample with at least p% of samples at or below it."""
-    if not sorted_values:
-        return None
     rank = max(1, -(-len(sorted_values) * p // 100))
     return sorted_values[int(rank) - 1]
 
@@ -119,11 +117,8 @@ def reset_settings():
         subprocess.call(["defaults", "delete", domain], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def stop(proc, executable):
-    """Only the process this driver started, and only once its executable is confirmed to be the build."""
-    comm = subprocess.run(["ps", "-o", "comm=", "-p", str(proc.pid)], capture_output=True, text=True).stdout.strip()
-    if os.path.realpath(comm) != os.path.realpath(executable):
-        return
+def stop(proc):
+    """Ends a run this driver started and has not reaped, so its pid cannot name another process."""
     proc.send_signal(signal.SIGTERM)
     try:
         proc.wait(10)
@@ -158,7 +153,7 @@ def run_once(app, scenario, iterations, extra=(), timeout=RUN_TIMEOUT):
             proc.wait(timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
-            stop(proc, executable)
+            stop(proc)
         finally:
             reset_settings()
     report = {"error": failure(proc.returncode, timed_out)}
@@ -222,8 +217,6 @@ NOT_COMPARED = {"visibleTiles", "windowsInModel", "searchResults", "staleTiles",
 
 def compare(results, apps):
     """Median and p95 ratios of the first app over each other one: >1 means the other one is faster/smaller."""
-    if len(apps) < 2:
-        return {}
     base = apps[0]
     out = {}
     for scenario, by_app in results.items():
@@ -259,8 +252,7 @@ def run(options):
     started = time.time()
     for round_index in range(options.rounds):
         for scenario in scenarios:
-            iterations = options.launch_runs if scenario.startswith("launch") else options.iterations
-            repeats = iterations if scenario.startswith("launch") else 1
+            repeats = options.launch_runs if scenario.startswith("launch") else 1
             order = apps if round_index % 2 == 0 else list(reversed(apps))
             for _ in range(repeats):
                 for app in order:
@@ -329,11 +321,10 @@ def walk(options):
             note = reports[app].get("error") or f"{reports[app].get('values', {}).get('walkSteps')} steps"
             print(f"[{time.time() - started:6.0f}s] walk {scenario} {app}: {note}", file=sys.stderr)
         base = read_steps(dirs[apps[0]])
-        summary[scenario] = {a: {"report": {k: v for k, v in reports[a].items() if k not in ("samples", "cold")},
-                                 "vsFirst": compare_steps(base, read_steps(dirs[a]),
-                                                          panel_not_key(reports[apps[0]]) | panel_not_key(reports[a]))}
-                             for a in apps[1:]}
-        summary[scenario][apps[0]] = {"report": {k: v for k, v in reports[apps[0]].items() if k not in ("samples", "cold")}}
+        summary[scenario] = {a: {"report": {k: v for k, v in reports[a].items() if k not in ("samples", "cold")}} for a in apps}
+        for a in apps[1:]:
+            summary[scenario][a]["vsFirst"] = compare_steps(base, read_steps(dirs[a]),
+                                                            panel_not_key(reports[apps[0]]) | panel_not_key(reports[a]))
     json.dump({"out": out, "apps": apps, "results": summary}, sys.stdout, indent=1, sort_keys=True)
     print()
 

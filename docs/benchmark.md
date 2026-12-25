@@ -283,7 +283,7 @@ With the switcher open in that fixture, send these commands through its QA port.
   `--qa-state`, both `windowControlsWid` and `hoveredIndex` should be absent.
 - `--qa-ax-press=<index>` presses the tile's accessibility button. Use the index
   from `--qa-state`. A held synthetic panel dismisses without asking macOS to
-  switch apps. A filtered tile, windowless app or hidden panel must reject the press.
+  switch apps. A filtered tile or hidden panel must reject the press.
 
 To check a shortcut change during search, set `--bench-display-delay=500` on a held
 demo fixture. Send `--show=1`, wait for the panel and send `--qa-search` followed by

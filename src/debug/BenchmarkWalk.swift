@@ -105,7 +105,6 @@ final class BenchmarkWalk {
         return deltas.enumerated().map { i, dy in Step(name: "wheel\(i)\(dy)") { Self.wheel(dy) } }
     }
 
-    /// Hovers and drags over tiles that have just scrolled in, and a drag that autoscrolls.
     private func pointerPhase() -> [Step] {
         guard let document = TilesView.scrollView?.documentView else { return [] }
         let middle = max(0, (document.frame.height - TilesView.scrollView.contentView.bounds.height) / 2).rounded()
@@ -142,7 +141,6 @@ final class BenchmarkWalk {
         return steps
     }
 
-    /// A window retitled, captured and closed, one in the viewport and one out of it, and a window opened.
     private func windowChangePhase() -> [Step] {
         let displayed = displayedIndexes()
         let visible = viewportIndexes()
@@ -169,13 +167,9 @@ final class BenchmarkWalk {
          Step(name: "hide-again", delay: 0.4) { App.hideUi() }, summonPhase("summon-third")()[0]]
     }
 
-    /// The switcher left by each way out with `broadQuery` typed and nothing scrolled, so the titles out of view are
-    /// still held back where a build holds them back, then summoned on each shortcut without a query and with
-    /// `broadQuery`, each scrolled through. The second shortcut has its own style, size, theme and search on release
-    /// (`secondShortcutSettings`): it is left by a click on a tile and by Escape, the first by Return. Right after
-    /// Escape, a reset, as a screen or appearance change makes, with the second shortcut's titles held back under its
-    /// appearance. After Return, the searches on each shortcut are also walked down the rows, wheeled, hovered and
-    /// dragged through and changed under. Last, a reset while the switcher is up (`openReset`).
+    /// `broadQuery` is typed and nothing scrolled before each exit, so titles out of view are still held back where a
+    /// build holds them back. The reset right after Escape, as a screen or appearance change makes, finds them held
+    /// back under the second shortcut's appearance.
     private func exitPhase() -> [Step] {
         guard !options.query.isEmpty else { return [] }
         let afterwards: (String, [Int], Bool) -> [() -> [Step]] = { exit, shortcuts, walked in
@@ -199,13 +193,10 @@ final class BenchmarkWalk {
     /// Matches more windows than fit in the viewport in every style, `appIcons-large` included.
     private static let broadQuery = "e"
 
-    /// `searched`, then a scroll through; `walked`, also down the rows, wheeled, hovered, dragged and changed under
-    /// first.
     private func session(_ name: String, _ shortcut: Int, _ query: String, _ walked: Bool = false) -> [() -> [Step]] {
         [searched(name, shortcut, query)] + (walked ? [rowsPhase, wheelPhase, pointerPhase, windowChangePhase] : []) + [scrollPhase]
     }
 
-    /// A summon with the shortcut, then `query` typed.
     private func searched(_ name: String, _ shortcut: Int, _ query: String) -> () -> [Step] {
         let summon = summonPhase("\(name)-summon", shortcut)
         let search = query.isEmpty ? [] : [Step(name: "\(name)-search-on", delay: 0.1) { TilesView.enableSearchEditing() }]
@@ -273,10 +264,7 @@ final class BenchmarkWalk {
                 Preferences.indexToName("appearanceThemeOverride", 1): theme.indexAsString]
     }
 
-    /// Settings changed between summons, as the Settings window changes them (`setPreferences`): another style, then
-    /// the other title truncations and title contents, each summoned, scrolled, searched for `broadQuery`, a window
-    /// retitled under the search (`retitleBeforeRepaint`), scrolled, cleared, and searched again, so the next change
-    /// comes with titles held back.
+    /// Settings changed between summons. Each variant ends on a search, so the next change comes with titles held back.
     private func preferencesPhase() -> [Step] {
         let styles = AppearanceStylePreference.allCases
         let style = Preferences.appearanceStyle
@@ -552,10 +540,7 @@ final class BenchmarkWalk {
     }
 
     private func titlesDrawn() -> Bool {
-        viewportIndexes().allSatisfy { i in
-            let label = TilesView.recycledViews[i].label
-            return label.isHiddenOrHasHiddenAncestor || BenchmarkProbe.isDrawn(label)
-        }
+        viewportIndexes().allSatisfy { BenchmarkProbe.isDrawn(TilesView.recycledViews[$0].label) }
     }
 
     /// The panel is up and, in the Thumbnails style, every window that can be captured has a capture from this summon.
@@ -686,27 +671,18 @@ final class BenchmarkWalk {
     private static func walk(_ element: Any, _ depth: Int, _ lines: inout [String]) {
         guard let node = element as? NSAccessibilityProtocol else { return lines.append("\(depth) \(type(of: element))") }
         lines.append(String(repeating: " ", count: depth) + describe(node))
-        let getChildren: (() -> [Any]?)? = node.accessibilityChildren
-        let children: [Any] = getChildren?() ?? []
-        for child in NSAccessibility.unignoredChildren(from: children) { walk(child, depth + 1, &lines) }
+        for child in NSAccessibility.unignoredChildren(from: node.accessibilityChildren() ?? []) { walk(child, depth + 1, &lines) }
     }
 
     private static func describe(_ node: NSAccessibilityProtocol) -> String {
         let frame: NSRect = node.accessibilityFrame()
-        let getRole: (() -> NSAccessibility.Role?)? = node.accessibilityRole
-        let getSubrole: (() -> NSAccessibility.Subrole?)? = node.accessibilitySubrole
-        let getLabel: (() -> String?)? = node.accessibilityLabel
-        let getTitle: (() -> String?)? = node.accessibilityTitle
-        let getHelp: (() -> String?)? = node.accessibilityHelp
-        let getValue: (() -> Any?)? = node.accessibilityValue
-        let getFocused: (() -> Bool)? = node.isAccessibilityFocused
-        let role: String = getRole?()?.rawValue ?? "-"
-        let subrole: String = getSubrole?()?.rawValue ?? "-"
-        let label: String = getLabel?() ?? "-"
-        let title: String = getTitle?() ?? "-"
-        let help: String = getHelp?() ?? "-"
-        let value: String = getValue?().map { "\($0)" } ?? "-"
-        let focused: Bool = getFocused?() ?? false
+        let role: String = node.accessibilityRole()?.rawValue ?? "-"
+        let subrole: String = node.accessibilitySubrole()?.rawValue ?? "-"
+        let label: String = node.accessibilityLabel() ?? "-"
+        let title: String = node.accessibilityTitle() ?? "-"
+        let help: String = node.accessibilityHelp() ?? "-"
+        let value: String = node.accessibilityValue().map { "\($0)" } ?? "-"
+        let focused: Bool = node.isAccessibilityFocused()
         let place = "\(Int(frame.minX)),\(Int(frame.minY)),\(Int(frame.width)),\(Int(frame.height))"
         return "\(type(of: node)) role:\(role) sub:\(subrole) label:\(label) title:\(title) value:\(value) help:\(help) focused:\(focused) frame:\(place)"
     }

@@ -18,7 +18,6 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(bench.percentile(values, 95), 19)
         self.assertEqual(bench.percentile(values, 50), 10)
         self.assertEqual(bench.percentile([7], 95), 7)
-        self.assertIsNone(bench.percentile([], 95))
 
     def test_summary(self):
         s = bench.summarize([4, 1, 3, 2, None])
@@ -98,8 +97,6 @@ class BenchTests(unittest.TestCase):
 
     def test_a_crash_is_not_reported_as_a_timeout(self):
         class App:
-            pid = 1
-
             def __init__(self, returncode, hangs):
                 self.returncode, self.hangs = returncode, hangs
 
@@ -108,7 +105,7 @@ class BenchTests(unittest.TestCase):
                     raise subprocess.TimeoutExpired("app", timeout)
 
         def error_of(returncode, hangs):
-            def stop(proc, executable):
+            def stop(proc):
                 proc.returncode = -signal.SIGTERM
             with tempfile.TemporaryDirectory() as bench_dir, mock.patch.object(bench, "BENCH_DIR", bench_dir), \
                     mock.patch.object(bench, "reset_settings"), mock.patch.object(bench, "stop", stop), \

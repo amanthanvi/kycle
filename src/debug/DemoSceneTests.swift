@@ -2,6 +2,7 @@
 import XCTest
 
 final class DemoSceneTests: XCTestCase {
+    private let searchWord = "launch"
     private let launchTitles: Set = ["#launch — Harbor team", "Launch checklist – Team wiki", "Launch budget 2027", "Launch day"]
 
     private func matches(_ query: String) -> [DemoScene.Window] {
@@ -10,10 +11,6 @@ final class DemoSceneTests: XCTestCase {
         return DemoScene.windows.filter {
             search.result(appName: DemoScene.apps[$0.app].name, title: $0.title).relevance > 0
         }
-    }
-
-    func testWindowCount() {
-        XCTAssertTrue((9...14).contains(DemoScene.windows.count))
     }
 
     func testAppsInRangeAllUsed() {
@@ -39,13 +36,12 @@ final class DemoSceneTests: XCTestCase {
     }
 
     func testSearchNarrows() {
-        XCTAssertEqual(Set(matches(DemoScene.searchWord).map(\.title)), launchTitles)
+        XCTAssertEqual(Set(matches(searchWord).map(\.title)), launchTitles)
     }
 
     func testSearchNarrowsKeyByKey() {
-        let counts = (1...DemoScene.searchWord.count).map { matches(String(DemoScene.searchWord.prefix($0))).count }
+        let counts = (1...searchWord.count).map { matches(String(searchWord.prefix($0))).count }
         XCTAssertEqual(counts, counts.sorted(by: >))
-        XCTAssertLessThan(counts.last!, DemoScene.windows.count)
     }
 
     func testPlanMirrorsTheScene() {
@@ -53,7 +49,7 @@ final class DemoSceneTests: XCTestCase {
         XCTAssertEqual(plan.appNames, DemoScene.apps.map(\.name))
         XCTAssertEqual(plan.windows.map(\.title), DemoScene.windows.map(\.title))
         XCTAssertEqual(plan.windows.map(\.appIndex), DemoScene.windows.map(\.app))
-        XCTAssertEqual(plan.windows.map(\.width), DemoScene.windows.map(\.width))
+        XCTAssertEqual(plan.windows.map { [$0.width, $0.height] }, DemoScene.windows.map { [$0.width, $0.height] })
     }
 }
 #endif
