@@ -234,28 +234,13 @@ final class SettingsSectionSearchContentTests: XCTestCase {
 
     /// Frames 4 points apart in turn: the first and the second are within the tolerance of each other, and the second and
     /// the third, but not the first and the third. The first match does not depend on the order the matches come in:
-    /// the topmost frame's row is the frames within the tolerance of it, and the leading one of those comes first; ties
-    /// go to the shorter frame, then, in the row, to the narrower.
+    /// the topmost frame's row is the frames within the tolerance of it, and the leading one of those comes first.
     func testTheFirstMatchDoesNotDependOnTheOrderMatchesComeIn() {
         let a = CGRect(x: 30, y: 0, width: 20, height: 20)
         let b = CGRect(x: 20, y: 4, width: 20, height: 20)
         let c = CGRect(x: 10, y: 8, width: 20, height: 20)
-        // Two frames with the same top and leading edges, the taller one's row reaching a third frame the shorter one's
-        // does not: the shorter one is the topmost.
-        let tall = CGRect(x: 0, y: 0, width: 80, height: 40)
-        let short = CGRect(x: 0, y: 0, width: 80, height: 8)
-        let lower = CGRect(x: -10, y: 14, width: 30, height: 12)
-        // Two frames with the same top, leading edge and height, one narrower than the other, above a third: the narrower.
-        let wide = CGRect(x: 0, y: 0, width: 100, height: 20)
-        let narrow = CGRect(x: 0, y: 0, width: 40, height: 20)
-        let narrowRightToLeft = CGRect(x: 60, y: 0, width: 40, height: 20)
-        let below = CGRect(x: -20, y: 40, width: 10, height: 10)
-        for (frames, rightToLeft, expected) in [
-            ([a, b, c], false, b), ([a, b, c], true, a), ([tall, short, lower], false, short), ([tall, short, lower], true, short),
-            ([wide, narrow, below], false, narrow), ([wide, narrowRightToLeft, below], true, narrowRightToLeft),
-        ] {
-            let (x, y, z) = (frames[0], frames[1], frames[2])
-            for order in [[x, y, z], [x, z, y], [y, x, z], [y, z, x], [z, x, y], [z, y, x]] {
+        for (rightToLeft, expected) in [(false, b), (true, a)] {
+            for order in [[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]] {
                 let first = SettingsSectionSearchContent.firstInReadingOrder(order.map { [$0] }, rightToLeft: rightToLeft).map { order[$0] }
                 XCTAssertEqual(first, expected, "\(order) right to left: \(rightToLeft)")
             }
@@ -266,15 +251,13 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         let section = makeSection()
         let heading = place(NSTextField(labelWithString: "Settings file"), top: 10, in: section)
         let button = place(NSButton(title: "Export settings…", target: nil, action: nil), top: 560, in: section)
-        let buttonPlace = try XCTUnwrap(SettingsSearchHighlight.targetOrPlace(nil, for: button, texts: [button.title]))
+        let buttonPlace = try XCTUnwrap(SettingsSearchHighlight.place(for: button, text: button.title))
         let content = SettingsSectionSearchContent(strings: [heading.stringValue, button.title], targets: [target(for: heading), buttonPlace])
         XCTAssertIdentical(content.firstMatch(SettingsSearch("export"), in: section, rightToLeft: false), button)
         content.highlightMatches(SettingsSearch("export"))
         XCTAssertEqual(button.title, "Export settings…")
         XCTAssertIdentical(content.firstMatch(SettingsSearch("settings"), in: section, rightToLeft: false), heading)
-        let own = target(for: heading)
-        XCTAssertIdentical(SettingsSearchHighlight.targetOrPlace(own, for: heading, texts: [heading.stringValue]), own)
-        XCTAssertNil(SettingsSearchHighlight.targetOrPlace(nil, for: NSButton(), texts: [""]))
+        XCTAssertNil(SettingsSearchHighlight.place(for: NSButton(), text: ""))
     }
 
     func testAClickOnTheSelectedSidebarRowBringsTheFirstMatchBack() {

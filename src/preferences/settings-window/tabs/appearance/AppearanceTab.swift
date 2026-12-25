@@ -306,7 +306,7 @@ class Popover: NSPopover {
         applySearchHighlightToCurrentMessage()
     }
 
-    func show(positioningView: NSView, message: String, extraView: NSView? = nil) {
+    func show(positioningView: NSView, message: String) {
         if !hidingInitiated { return }
         hidingInitiated = false
         let view = NSView()
@@ -317,14 +317,13 @@ class Popover: NSPopover {
         label.isEditable = false
         label.isSelectable = true
         label.font = NSFont.systemFont(ofSize: 12)
-        let actualView: NSView = extraView == nil ? label : StackView([label, extraView!], .vertical)
-        view.addSubview(actualView)
+        view.addSubview(label)
         NSLayoutConstraint.activate([
             view.widthAnchor.constraint(lessThanOrEqualToConstant: 400),
-            actualView.topAnchor.constraint(equalTo: view.topAnchor, constant: 10),
-            actualView.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -10),
-            actualView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
-            actualView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            label.topAnchor.constraint(equalTo: view.topAnchor, constant: 10),
+            label.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -10),
+            label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            label.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
         ])
         currentMessage = message
         currentMessageLabel = label

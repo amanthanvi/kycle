@@ -112,7 +112,6 @@ class SidebarListRow: ClickHoverStackView {
     private var iconWidthConstraint: NSLayoutConstraint?
     private var iconHeightConstraint: NSLayoutConstraint?
     private let titleLabel = DynamicColorTextField(labelWithString: "")
-    private let titleRow = NSStackView()
     private let summaryLabel = DynamicColorTextField(labelWithString: "")
     private let chevronLabel = DynamicColorTextField(labelWithString: "›")
     private let textColumn = NSStackView()
@@ -152,12 +151,7 @@ class SidebarListRow: ClickHoverStackView {
         titleLabel.colorProvider = { [weak self] in self?.textColor(for: .title) ?? .labelColor }
         summaryLabel.colorProvider = { [weak self] in self?.textColor(for: .summary) ?? .secondaryLabelColor }
         chevronLabel.colorProvider = { [weak self] in self?.textColor(for: .chevron) ?? .secondaryLabelColor }
-        titleRow.orientation = .horizontal
-        titleRow.alignment = .centerY
-        titleRow.spacing = 6
-        titleRow.translatesAutoresizingMaskIntoConstraints = false
-        titleRow.addArrangedSubview(titleLabel)
-        textColumn.addArrangedSubview(titleRow)
+        textColumn.addArrangedSubview(titleLabel)
         textColumn.addArrangedSubview(summaryLabel)
         addArrangedSubview(iconView)
         addArrangedSubview(textColumn)

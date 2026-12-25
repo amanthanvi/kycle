@@ -15,7 +15,6 @@ class TableGroupSetView: NSStackView {
     var originalViews = [NSView]()
 
     convenience init(originalViews: [NSView],
-                     toolsViews: [NSView]? = nil,
                      spacing: CGFloat = TableGroupSetView.spacing,
                      tableGroupSpacing: CGFloat = TableGroupSetView.tableGroupSpacing,
                      titleTableGroupSpacing: CGFloat = TableGroupSetView.titleTableGroupSpacing,
@@ -23,8 +22,7 @@ class TableGroupSetView: NSStackView {
                      padding: CGFloat = TableGroupSetView.padding,
                      topPadding: CGFloat? = nil,
                      bottomPadding: CGFloat? = nil,
-                     othersAlignment: NSLayoutConstraint.Attribute = .trailing,
-                     toolsAlignment: NSLayoutConstraint.Attribute = .centerX) {
+                     othersAlignment: NSLayoutConstraint.Attribute = .trailing) {
         self.init(frame: .zero)
         let resolvedTopPadding = topPadding ?? padding
         let resolvedBottomPadding = bottomPadding ?? padding
@@ -53,7 +51,7 @@ class TableGroupSetView: NSStackView {
                                           alignment: othersAlignment)
         }
         func addTools(_ views: [NSView]) {
-            addToolsViewToSetViews(views, views: &verticalViews, horizontalPadding: padding, topPadding: resolvedTopPadding, alignment: toolsAlignment)
+            addToolsViewToSetViews(views, views: &verticalViews, horizontalPadding: padding, topPadding: resolvedTopPadding, alignment: .centerX)
         }
         for view in originalViews {
             if view is TableGroupView {
@@ -73,9 +71,6 @@ class TableGroupSetView: NSStackView {
         }
         flushTableGroups()
         flushOthers()
-        if let toolsViews {
-            addTools(toolsViews)
-        }
         if let lastStackView = verticalViews.last {
             lastStackView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -resolvedBottomPadding).isActive = true
         }
@@ -358,7 +353,6 @@ class TableGroupView: ClickHoverStackView {
 
     @discardableResult
     func addRow(leftText: String? = nil, rightViews: [NSView]? = nil, subText: String? = nil,
-                isAddSeparator: Bool = true,
                 onClick: EventClosure? = nil,
                 onMouseEntered: EventClosure? = nil,
                 onMouseExited: EventClosure? = nil) -> RowInfo {
@@ -374,7 +368,7 @@ class TableGroupView: ClickHoverStackView {
         }
         let rowInfo = RowInfo(view: rowView)
         rowInfo.leftViews = leftViews
-        finalizeRow(rowInfo: rowInfo, rowView: rowView, isAddSeparator: isAddSeparator,
+        finalizeRow(rowInfo: rowInfo, rowView: rowView,
             onClick: onClick, onMouseEntered: onMouseEntered, onMouseExited: onMouseExited)
         rowInfoTables[rowInfoTables.count - 1].append(rowInfo)
         updateRowCornerRadius()
@@ -383,7 +377,6 @@ class TableGroupView: ClickHoverStackView {
 
     @discardableResult
     func addRow(leftViews: [NSView]? = nil, rightViews: [NSView]? = nil, secondaryViews: [NSView]? = nil,
-                isAddSeparator: Bool = true,
                 secondaryViewsOrientation: NSUserInterfaceLayoutOrientation = .horizontal,
                 secondaryViewsAlignment: NSLayoutConstraint.Attribute = .leading,
                 secondaryViewsTopGap: CGFloat = 2,
@@ -400,7 +393,7 @@ class TableGroupView: ClickHoverStackView {
         }
         let rowInfo = RowInfo(view: rowView)
         rowInfo.leftViews = leftViews
-        finalizeRow(rowInfo: rowInfo, rowView: rowView, isAddSeparator: isAddSeparator,
+        finalizeRow(rowInfo: rowInfo, rowView: rowView,
             onClick: onClick, onMouseEntered: onMouseEntered, onMouseExited: onMouseExited)
         rowInfoTables[rowInfoTables.count - 1].append(rowInfo)
         updateRowCornerRadius()
@@ -408,10 +401,10 @@ class TableGroupView: ClickHoverStackView {
     }
 
     /// Rows always go to the table opened last: `addNewTable` is what starts a new one.
-    private func finalizeRow(rowInfo: RowInfo, rowView: ClickHoverStackView, isAddSeparator: Bool,
+    private func finalizeRow(rowInfo: RowInfo, rowView: ClickHoverStackView,
                              onClick: EventClosure?, onMouseEntered: EventClosure?, onMouseExited: EventClosure?) {
         TableGroupView.labelControls(in: rowView, from: rowInfo.leftViews)
-        rowInfo.previousSeparator = addSeparatorIfNeeded(isAddSeparator: isAddSeparator)
+        rowInfo.previousSeparator = addSeparatorIfNeeded()
         tableStackViews.last?.addArrangedSubview(rowView)
         setRowViewEvents(rowView, onClick: onClick, onMouseEntered: onMouseEntered, onMouseExited: onMouseExited)
     }
@@ -551,9 +544,9 @@ class TableGroupView: ClickHoverStackView {
         }
     }
 
-    private func addSeparatorIfNeeded(isAddSeparator: Bool = true) -> NSView? {
+    private func addSeparatorIfNeeded() -> NSView? {
         guard !rowInfoTables[rowInfoTables.count - 1].isEmpty else { return nil }
-        guard isAddSeparator, let tableStackView = tableStackViews.last else { return nil }
+        guard let tableStackView = tableStackViews.last else { return nil }
         let line = NSBox()
         line.boxType = .separator
         line.translatesAutoresizingMaskIntoConstraints = false

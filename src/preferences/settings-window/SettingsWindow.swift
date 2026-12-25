@@ -194,7 +194,6 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     private var sections = [SettingsSection]()
     private var visibleSections = [SettingsSection]()
     private var selectedSectionId: String?
-    private var sectionsStackBottomConstraint: NSLayoutConstraint!
     private var sheetHighlightTargets = [ObjectIdentifier: [SettingsSearchHighlightTarget]]()
     private var liveResizeOriginX: CGFloat?
     private var sectionSelectionTriggerRatio = SettingsWindow.sectionSelectionTriggerRatioWhenScrollingDown
@@ -319,10 +318,9 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             sectionsStack.topAnchor.constraint(equalTo: sectionsDocumentView.topAnchor, constant: Self.contentTopPadding),
             sectionsStack.leadingAnchor.constraint(equalTo: sectionsDocumentView.leadingAnchor, constant: Self.contentHorizontalPadding),
             sectionsStack.trailingAnchor.constraint(equalTo: sectionsDocumentView.trailingAnchor, constant: -Self.contentTrailingPadding),
+            sectionsStack.bottomAnchor.constraint(equalTo: sectionsDocumentView.bottomAnchor, constant: -Self.contentBottomPadding),
             sectionsDocumentView.widthAnchor.constraint(equalTo: rightScrollView.contentView.widthAnchor),
         ])
-        sectionsStackBottomConstraint = sectionsStack.bottomAnchor.constraint(equalTo: sectionsDocumentView.bottomAnchor, constant: -Self.contentBottomPadding)
-        sectionsStackBottomConstraint.isActive = true
     }
 
     private func installContentScrollObserver() {
@@ -614,7 +612,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             }
             // A plain button has no highlight of its own; the pop-up, segmented control and info button above and below
             // have one whenever they have text, so only this site and the text view's can use a place.
-            if let target = SettingsSearchHighlight.targetOrPlace(SettingsWindow.highlightTarget(button), for: button, texts: [value]) {
+            if let target = SettingsWindow.highlightTarget(button) ?? SettingsSearchHighlight.place(for: button, text: value) {
                 highlightTargets.append(target)
             }
         } else if let segmentedControl = root as? NSSegmentedControl {
@@ -639,7 +637,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             if !value.isEmpty {
                 textValues.append(value)
             }
-            if let place = SettingsSearchHighlight.targetOrPlace(nil, for: textView, texts: [value]) {
+            if let place = SettingsSearchHighlight.place(for: textView, text: value) {
                 highlightTargets.append(place)
             }
         }

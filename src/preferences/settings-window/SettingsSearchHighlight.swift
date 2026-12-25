@@ -9,7 +9,7 @@ final class SettingsSearchHighlightTarget {
     private let matchRanges: (SettingsSearch) -> [Range<Int>]
     private let applyHighlight: ([Range<Int>]) -> Void
     private let clearHighlight: () -> Void
-    /// What the highlight is drawn on, or for a place (`SettingsSearchHighlight.targetOrPlace`) the control it stands
+    /// What the highlight is drawn on, or for a place (`SettingsSearchHighlight.place`) the control it stands
     /// for, which places the match in the section; nil for a target that stands for no view (the one that opens
     /// Controls' "More actions").
     let view: NSView?
@@ -65,16 +65,12 @@ enum SettingsSearchHighlight {
     private static let roundedHighlightVerticalInset = CGFloat(0.8)
     private static let roundedHighlightLeadingTrim = CGFloat(1.4)
 
-    /// `own`, or for a shown control the index records without a highlight of its own (a plain button, a text view) a place:
-    /// a target that matches the same text and draws nothing, so `SettingsSectionSearchContent.firstMatch` can still
-    /// bring the control into view. Nil when there is no text either.
-    static func targetOrPlace(_ own: SettingsSearchHighlightTarget?, for control: NSView, texts: [String]) -> SettingsSearchHighlightTarget? {
-        if let own { return own }
-        let texts = texts.filter { !$0.isEmpty }
-        guard !texts.isEmpty else { return nil }
-        return SettingsSearchHighlightTarget({ query in
-            texts.contains(where: query.matches)
-        }, {}, {}, view: control)
+    /// For a shown control the index records without a highlight of its own (a plain button, a text view): a target that
+    /// matches its text and draws nothing, so `SettingsSectionSearchContent.firstMatch` can still bring the control into
+    /// view. Nil when there is no text.
+    static func place(for control: NSView, text: String) -> SettingsSearchHighlightTarget? {
+        guard !text.isEmpty else { return nil }
+        return SettingsSearchHighlightTarget({ $0.matches(text) }, {}, {}, view: control)
     }
 
     static func highlightTarget(_ textField: NSTextField) -> SettingsSearchHighlightTarget? {

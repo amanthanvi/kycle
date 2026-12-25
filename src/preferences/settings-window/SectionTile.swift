@@ -25,7 +25,6 @@ enum SectionTile {
             glyph.draw(in: glyphRect)
             return true
         }
-        image.isTemplate = false
         return image
     }
 
