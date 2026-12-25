@@ -1,6 +1,6 @@
 ---
 name: assets-optimization
-description: Audit and optimize every image asset shipped with Kycle. Apply the right format per asset class (PDF for the menubar vectors, SVG compiled to a native scene file plus JPEGs for the illustrations, system symbols drawn at runtime) and the right post-processing (strip Figma cruft from PDFs, svgo for the SVG sources). Use whenever new assets are added, when the bundle size needs shrinking, or whenever you want a full assets audit.
+description: Audit and optimize every image asset shipped with Kycle. Apply the right format per asset class (PDF for the menubar vectors, SVG compiled to a native scene file plus JPEGs for the illustrations, system symbols drawn at runtime) and the right post-processing (svgo for the SVG sources). Use whenever new assets are added, when the bundle size needs shrinking, or whenever you want a full assets audit.
 ---
 
 # /assets-optimization — Kycle asset audit and optimization
@@ -47,30 +47,9 @@ For each asset, decide what category it falls into:
 
 If an asset is in the wrong format, flag it. If it's in the right format but unoptimized, run the matching pipeline below.
 
-## Step 2: Vector PDFs — Figma exports
+## Step 2: Vector PDFs
 
-Figma's "Export → PDF" output is bloated. For each menubar or icon vector PDF that came from Figma, you can strip ~50–75% of the bytes without losing a single rendered pixel. The script then rounds path coordinates to 3 decimals and shrinks sampled gradients to 13x13, which halves the menubar icons again for at most 3/255 of difference at @2x/@3x (see the constants atop the script).
-
-What Figma adds that AppKit doesn't need:
-
-1. **Embedded ICC color profile** (`/ICCBased ...`, ~3.2 KB compressed). Replace every `[/ICCBased N R]` reference with `/DeviceRGB` (or `/DeviceGray` for monochrome). Patches needed in:
-   - the page `Resources/ColorSpace` dict
-   - every Form XObject's `Resources/ColorSpace` dict (these are streams, not plain dicts — pikepdf's `pdf.objects` will only catch them if you accept both `Dictionary` and `Stream`)
-   - every Image XObject's direct `/ColorSpace` key
-   - every Shading dict inside `Pattern` entries (Figma's color icons use 8+ patterns, each with its own `/ColorSpace N R` reference)
-2. **`/Metadata`** XMP packet (~830 B) — Figma's XML manifest.
-3. **`/StructTreeRoot`, `/ParentTree`, `/StructElem`** — accessibility tags ("Document" / "Part" structural roles). AppKit's PDF renderer ignores them.
-4. **`/Info` dict** — `Producer="Figma"`, `Title="Menubar 22x22@1x white"`. In Figma's exports the Info dict sometimes lives **inline inside the Catalog** rather than at the trailer level, so deleting `pdf.docinfo` isn't enough — also `del root[Name('/Info')]`.
-5. **`/Lang`, `/MarkInfo`, `/Annots`, `/StructParents`, `/Tabs`** — empty or trivial page-level entries.
-6. **`/ProcSet [/PDF]`** — deprecated since PDF 1.4.
-
-Use the script:
-
-```sh
-python3 scripts/assets/optimize_figma_pdf.py resources/icons/menubar/*.pdf
-```
-
-It edits in place and prints the savings per file. The script needs `pikepdf` (`pip3 install --user --break-system-packages pikepdf`). For the final 1–2% squeeze, optionally follow with `mutool clean -ggg -z` and `qpdf --object-streams=generate --recompress-flate --compression-level=9` (both from Homebrew: `mupdf-tools`, `qpdf`).
+The menubar PDFs are exported by hand from `assets/menubar-*.svg`. To shrink one a little more, optionally run `qpdf --object-streams=generate --recompress-flate --compression-level=9 in.pdf out.pdf`. Homebrew has both tools this step uses: `qpdf`, and `mutool` in the `mupdf-tools` package.
 
 Verify each file still renders by sips'ing it back to PNG and eyeballing:
 
@@ -88,17 +67,9 @@ Never bundle an Apple font or SF Symbol artwork (no font subset, PDF, PNG or cop
 
 ## Step 4: Illustrations (SVG → native scenes)
 
-The illustrations are authored as SVG in `resources/svg-illustrations/` and compiled; the app never reads the SVGs. `resources/svg-illustrations/README.md` is the authority on the details. The short version:
+The app never reads the SVGs. To change an illustration, follow `resources/svg-illustrations/README.md`: edit the SVG, run svgo, regenerate the embedded pictures if one changed, then compile, in that order. `python3 scripts/assets/compile_illustrations.py --check` verifies the compiled files (`ai/build.sh` and `ai/test.sh` run it too).
 
-```sh
-npx --yes svgo@4.1.0 --config scripts/assets/svgo.config.mjs -f resources/svg-illustrations   # after editing SVGs; never use the default preset
-pip install -r scripts/assets/requirements.txt                                                  # once; output depends on the pinned Pillow
-python3 scripts/assets/generate_illustration_images.py                                          # only to regenerate the embedded pictures
-python3 scripts/assets/compile_illustrations.py                                                 # regenerates resources/native-illustrations/
-python3 scripts/assets/compile_illustrations.py --check                                         # verifies they are current (also run by ai/build.sh and ai/test.sh)
-```
-
-The embedded pictures are drawn in code by `generate_illustration_images.py` and encoded as JPEG quality 82; there are no photographs or third-party images, and none should be added. Keep text as SVG text, and never convert lettering or complete scenes to bitmaps.
+Never add photographs or third-party images: the project must own every picture it ships.
 
 ## Step 5: pbxproj registration
 
