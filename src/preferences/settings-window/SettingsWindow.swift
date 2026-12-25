@@ -741,7 +741,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         control.layoutSubtreeIfNeeded()
         guard !segmentIndexes.isEmpty else { return }
         control.wantsLayer = true
-        let segmentRects = segmentedControlSegmentRects(control)
+        let segmentRects = SettingsSearchHighlight.segmentRects(control)
         segmentIndexes.forEach {
             guard segmentRects.indices.contains($0) else { return }
             // Inset only vertically. A horizontal inset visibly shrinks the highlight rect — for
@@ -756,25 +756,6 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             let cornerRadius = min(max(rect.height * 0.3, 4), 7)
             layer.path = CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
             control.layer?.insertSublayer(layer, at: 0)
-        }
-    }
-
-    private static func segmentedControlSegmentRects(_ control: NSSegmentedControl) -> [CGRect] {
-        let segmentCount = control.segmentCount
-        if segmentCount <= 0 { return [] }
-        let widths = (0..<segmentCount).map { max(control.width(forSegment: $0), 0) }
-        let explicitWidthTotal = widths.reduce(0) {
-            $0 + ($1 > 0 ? $1 : 0)
-        }
-        let autoSegmentCount = widths.filter { $0 == 0 }.count
-        let autoSegmentWidth = autoSegmentCount > 0 ? max(control.bounds.width - explicitWidthTotal, 0) / CGFloat(autoSegmentCount) : 0
-        var currentX = control.bounds.minX
-        return widths.enumerated().map { index, width in
-            let resolvedWidth = width > 0 ? width : autoSegmentWidth
-            let isLastSegment = index == segmentCount - 1
-            let segmentWidth = isLastSegment ? max(control.bounds.maxX - currentX, 0) : resolvedWidth
-            defer { currentX += segmentWidth }
-            return CGRect(x: currentX, y: control.bounds.minY, width: segmentWidth, height: control.bounds.height)
         }
     }
 

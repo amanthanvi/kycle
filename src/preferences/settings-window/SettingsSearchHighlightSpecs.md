@@ -25,6 +25,7 @@ that work and are pinned here:
   builder) it silently no-ops. Content rebuilt after the section's build scope (sidebar rows recreated
   by `refreshShortcutRows`) is therefore re-published through `SettingsWindow.refreshSectionSearchContent`,
   which re-opens an `indexed { ... }` scope — see [[SettingsSectionSearchContent]].
+- A segmented control's segments are numbered from its leading edge: from the right in Arabic and Hebrew.
 
 ## Test scenarios
 
@@ -38,6 +39,9 @@ Mirrors `SettingsSearchHighlightTests.swift` 1:1.
 
 ### Tier A — LightLabel highlight target (rounded-section rows)
 - **testLightLabelTargetAppliesAndClearsRanges** — apply + clear highlight ranges on a `LightLabel`.
+
+### Tier A — what else can stand under a highlight
+- **testSegmentRectsFollowTheLayoutDirection** — three segments, one sized to the rest, from the left and, right to left, from the right.
 
 ### Tier B — factory ⇄ index registration wiring
 - **testMakeTextRegistersStringAndTargetInActiveBuilder** — `makeText` pushes its string + target into the active builder (the regression guard).
