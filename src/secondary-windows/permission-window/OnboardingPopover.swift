@@ -174,13 +174,7 @@ private final class KeycapView: NSView {
     private var center: NSLayoutConstraint!
     private var isPressed = false
 
-    /// ShortcutRecorder's readable string still renders Tab as ⇥.
-    var spokenName: String {
-        let modifiers = LiteralModifierFlagsTransformer.shared.transformedValue(NSNumber(value: shortcut.modifierFlags.rawValue)) ?? ""
-        guard shortcut.keyCode != .none else { return modifiers }
-        let key = shortcut.keyCode == .tab ? "Tab" : LiteralKeyCodeTransformer.shared.transformedValue(NSNumber(value: shortcut.carbonKeyCode)) ?? shortcut.description
-        return modifiers.isEmpty ? key : modifiers + " " + key
-    }
+    var spokenName: String { SearchDiscoveryShortcut.spoken(shortcut) }
 
     init(_ shortcut: Shortcut) {
         self.shortcut = shortcut
