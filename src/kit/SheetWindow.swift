@@ -27,6 +27,8 @@ class SheetWindow: NSWindow {
 
     convenience init() {
         self.init(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        // By default AppKit ignores a quit while a sheet is open, and a restart would leave two Kycles running.
+        preventsApplicationTerminationWhenModal = false
         makeDoneButton()
         setupView()
     }
