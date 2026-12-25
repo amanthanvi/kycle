@@ -62,7 +62,7 @@ A Debug build has its own bundle identifier, `com.amanthanvi.kycle.dev`, so it k
 |------|-------|
 | `config/`    | Xcode build settings (`.xcconfig` files) |
 | `docs/`      | supporting material |
-| `resources/` | files shipped inside the `.app` (icons, localizations) |
+| `resources/` | files shipped inside the `.app` (icons, localizations, illustrations) and the SVG sources of the illustrations |
 | `scripts/`   | scripts for CI and local workflows |
 | `vendor/`    | vendored open-source libraries |
 | `src/`       | Swift source code |

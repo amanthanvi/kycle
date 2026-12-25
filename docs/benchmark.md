@@ -167,41 +167,18 @@ the timings:
 bash ai/bench.sh walk --apps base,cand --scenarios thumbnails-large,titles-large,appIcons-large > walk.json
 ```
 
-`--bench-walk` replaces the timed summons with one session driven through every step a user can take, in the
-synthetic scenarios only (`BenchmarkWalk`): the summon; the selection moved to every tile and past the last one, back
-past the first, and down and up through the rows; the scroll view scrolled directly in steps that never line up with
-a row and in jumps, and by wheel events delivered to it; hovers and a drag over tiles that have just scrolled in, and
-a drag that autoscrolls; a search typed, then walked, scrolled, wheeled, hovered and dragged through, the window
-changes below made and scrolled through, a window retitled out of view, the switcher reset as a screen or appearance
-change resets it, the search deleted, a query that matches nothing, and the search cleared; a window retitled,
-captured and closed in the viewport and out of it, and one opened, then everything scrolled through again; two more
-summons.
+`--bench-walk` replaces the timed summons with one session driven through the steps a user can take, in the synthetic
+scenarios only: selecting, scrolling, wheeling, hovering, dragging and searching, windows retitled, captured, closed
+and opened, each way out of the switcher, a second shortcut with settings of its own, and settings changes.
+`src/debug/BenchmarkWalk.swift` has every step. In step names, `s0` and `s1` are the two shortcuts.
 
-Then the switcher is left by each way out, Return, a click on a tile and Escape, with a search for `e` typed (more
-windows than fit in view, in every style) and nothing scrolled, so the titles out of view are still held back where
-a build holds them back. After each, a summon on each shortcut without a query and one with `e`, each scrolled
-through; after Return, those searches are also walked down the rows, wheeled, hovered, dragged through and changed
-under. A second shortcut with its own style, size, theme and search on release takes part: the click and Escape
-leave it, Return the first. Right after Escape comes a reset, as a screen or appearance change makes, with the
-second shortcut's titles held back under its appearance. Then, on each shortcut, a reset while the switcher is up
-with `e` typed, made by changing that shortcut's size, so the tiles were filled at another font; the selection moved
-down the rows before anything repaints (in App Icons each move frames the selected tile's title), a keystroke, a
-scroll through and the rows again.
+After the first search, the walk searches for `e`, which matches more windows than fit in view in every style. So it
+leaves, resets and changes settings while some titles are held back: a build may set a title out of view only once it
+scrolls in. Fifteen summon and dismiss cycles come last, with the physical footprint after each
+(`walkFootprintsMB`).
 
-Then three settings changes, each followed by a summon, a scroll through, a search for `e`, the last window out of
-view with a match in its title retitled to its app's name and scrolled into view before the switcher repaints for
-it, the repaint, a scroll through, the search cleared and `e` typed again, so the next change comes with titles held
-back: another style; the title truncated in the middle and showing the app name and window title, where the retitle
-moves where the match falls in the title; truncated at the start and showing the app name. The repaint is kept back
-for 1.5s (`App.deferRepaintsForQa`); in use, a repaint's quiet period keeps it back up to 200ms after a costly one.
-Last, fifteen summon and dismiss cycles, with the physical footprint after each (`walkFootprintsMB`).
-
-Settings, the second shortcut's included, are changed as the Settings window changes them, through `Preferences.set`,
-which saves them in the benchmark build's own settings (cleared around every run) and dispatches the change, so a
-setting that resets the switcher in use resets it here and one that does not, does not. Each is also put in the
-argument domain, which the run's pinned settings occupy and reads come from first. Return and the click focus the
-selected window as they do in use, with the focus refused before it reaches the OS
-(`FocusIntents.refuseNextForQa`), so no window is focused; the windows are synthetic in any case.
+Settings are saved in the benchmark build's own settings, which are cleared around every run. No window is focused:
+the focus is refused before it reaches the OS, and the windows are synthetic in any case.
 
 `walkTilesWithUnusedImages` reports the most tiles holding an image after losing their
 window or retaining a thumbnail in a style that hides it. `walkHitsThroughSearchField`
@@ -264,11 +241,7 @@ on the website.
 
 ## Trying changes in a held fixture
 
-A held synthetic run has a separate app identifier. The build overrides
-`KYCLE_DEBUG_BUNDLE_IDENTIFIER` on Kycle alone so Swift package resource bundles keep
-their own identifiers. This matters when opening Settings, which loads ShortcutRecorder.
-
-With the switcher open in that fixture, send these commands through its QA port.
+With the switcher open in a held synthetic run, send these commands through its QA port.
 
 - `--qa-title=<text>` retitles the selected window through the observed-title path.
 - `--qa-badge=42` changes the badge on every window of the selected app. Use
@@ -292,11 +265,11 @@ the selection from index 1 to 2. Verify in `--qa-state` that it stays at 2 when 
 panel reappears.
 
 For a first-launch check, use `--qa-lifecycle-session=<UUID> --qa-permissions=granted`
-with `--benchmark suite --bench-hold --bench-scene=demo`. Omit `--qa-pristine-prefs`
-so the disposable lifecycle suite records completion. The real shortcut appears in
+with `--benchmark suite --bench-hold --bench-scene=demo`. Omit `--qa-pristine-prefs`, which would hide the
+completion the lifecycle actions save in this build's settings. The real shortcut appears in
 the lesson. This combination skips global shortcut registration. The lifecycle actions
 `quick-switch`, `return-onboarding` and `escape-onboarding` exercise dismissal.
 `find-settings` sends Command-F to the key Settings window and `type-settings` inserts
 the request's `text` through its search field editor. The keyboard events stay in Kycle.
-After quitting the fixture, run the same executable with
-`--qa-lifecycle-cleanup=<UUID>` to remove that session's preferences and support files.
+After quitting the fixture, run the same executable with `--qa-lifecycle-cleanup=<UUID>` to remove that
+session's support files and input-failure fixture. Other settings it changed stay in the build's saved settings.
