@@ -1333,9 +1333,11 @@ class Applications {
         return app
     }
 
+    /// Only the apps in the switcher have an icon.
     static func updateAppIcons() {
-        for window in Windows.list where window.thumbnail == nil { window.application.windowLacksThumbnail() }
-        list.forEach { $0.fetchAppIcon() }
+        for window in Windows.list {
+            if window.thumbnail == nil { window.application.windowLacksThumbnail() } else { window.application.fetchAppIcon() }
+        }
     }
 
     static func releaseUnusedPlaceholderIcons() {
