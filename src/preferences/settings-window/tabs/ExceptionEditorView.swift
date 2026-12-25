@@ -227,6 +227,7 @@ class ExceptionEditorView: NSView {
         removeButton.imagePosition = .imageOnly
         removeButton.target = self
         removeButton.action = #selector(removePatternTapped(_:))
+        LabelAndControl.setOverrideSymbolButtonTooltip(removeButton, NSLocalizedString("Remove", comment: "Name of the − button under a list (VoiceOver, tooltip)"))
         removeButton.widthAnchor.constraint(equalToConstant: 18).isActive = true
         removeButton.heightAnchor.constraint(equalToConstant: 18).isActive = true
 
