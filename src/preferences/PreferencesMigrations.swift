@@ -24,9 +24,11 @@ class PreferencesMigrations {
     /// The domain once a settings file is imported. The file's settings replace every stored one, so a setting it lacks
     /// goes back to its default. What is not a setting stays: Kycle's version stamp, Sparkle's and AppKit's state, an
     /// alert the user silenced. The caller then applies the language and the update policy, also stored under other keys.
-    static func domain(importing file: [String: Any]) -> [String: Any] {
-        let kept = (defaults.persistentDomain(forName: domainName) ?? [:]).filter { !Preferences.ownedKeys.contains($0.key) }
+    /// nil for a file that holds no setting: it is not an export, and importing it would only reset everything.
+    static func domain(importing file: [String: Any]) -> [String: Any]? {
         let settings = migrated(file).filter { Preferences.ownedKeys.contains($0.key) }
+        guard !settings.isEmpty else { return nil }
+        let kept = (defaults.persistentDomain(forName: domainName) ?? [:]).filter { !Preferences.ownedKeys.contains($0.key) }
         return kept.merging(settings) { $1 }.merging(afterReplacingTheDomain) { $1 }
     }
 

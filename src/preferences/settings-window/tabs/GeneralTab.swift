@@ -111,14 +111,14 @@ class GeneralTab {
     }
 
     private static func importSettings(from url: URL) {
-        guard let dict = NSDictionary(contentsOf: url) as? [String: Any] else {
+        guard let dict = NSDictionary(contentsOf: url) as? [String: Any], let domain = PreferencesMigrations.domain(importing: dict) else {
             let alert = NSAlert()
             alert.alertStyle = .critical
             alert.messageText = NSLocalizedString("Failed to import settings", comment: "")
             alert.present(attachedTo: SettingsWindow.shared) { _ in }
             return
         }
-        UserDefaults.standard.setPersistentDomain(PreferencesMigrations.domain(importing: dict), forName: App.bundleIdentifier)
+        UserDefaults.standard.setPersistentDomain(domain, forName: App.bundleIdentifier)
         CachedUserDefaults.cache.withLock { $0.removeAll() }
         Preferences.invalidateAllCache()
         // the next launch reads these two back from `AppleLanguages` and from Sparkle's own keys

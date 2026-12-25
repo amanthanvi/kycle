@@ -401,21 +401,29 @@ final class PreferencesMigrationsTests: XCTestCase {
             "moveToApplicationsFolderAlertSuppress": true, "SUSkippedVersion": "12.0.9",
         ], forName: suiteName)
         let imported = PreferencesMigrations.domain(importing: ["appearanceStyle": "1", "SUSkippedVersion": "11.0.0", "NSWindow Frame SettingsWindow": "0 0 1 1"])
-        XCTAssertEqual(imported as NSDictionary, [
+        XCTAssertEqual(imported as NSDictionary?, [
             "appearanceStyle": "1", "preferencesVersion": App.version, "isFreshInstall": false, AltTabSettingsImport.doneKey: true,
             "moveToApplicationsFolderAlertSuppress": true, "SUSkippedVersion": "12.0.9",
         ] as NSDictionary)
     }
 
+    /// Importing one would replace every setting with nothing. An export always holds one: each launch stores the update policy.
+    func testAFileWithoutASettingIsRefused() {
+        for file in [[:], ["CFBundleName": "Unrelated"], ["preferencesVersion": "10.3.0", "crashPolicy": "2"]] {
+            XCTAssertNil(PreferencesMigrations.domain(importing: file), "\(file)")
+        }
+        XCTAssertNotNil(PreferencesMigrations.domain(importing: ["preferencesVersion": "10.1.0", "blacklist": "[]"]), "a setting only once migrated")
+    }
+
     /// The running app reads the imported domain before it restarts, and deletes an index it cannot read.
     func testAnImportedFilesLegacyMenubarIconIsMappedAtOnce() {
-        XCTAssertEqual(PreferencesMigrations.domain(importing: ["menubarIcon": "4"])["menubarIcon"] as? String, "1")
+        XCTAssertEqual(PreferencesMigrations.domain(importing: ["menubarIcon": "4"])?["menubarIcon"] as? String, "1")
     }
 
     /// AltTab stored the checkbox as "true", which `UserDefaults` reads as a true Bool.
     func testAnOldFilesExceptionsKeepOnlyWhenFullscreen() throws {
         let imported = PreferencesMigrations.domain(importing: ["preferencesVersion": "6.43.0", "disableShortcutsBlacklist": "com.a.b", "disableShortcutsBlacklistOnlyFullscreen": "true"])
-        let entries = try JSONDecoder().decode([ExceptionEntry].self, from: Data(XCTUnwrap(imported["exceptions"] as? String).utf8))
+        let entries = try JSONDecoder().decode([ExceptionEntry].self, from: Data(XCTUnwrap(imported?["exceptions"] as? String).utf8))
         XCTAssertEqual(entries, [ExceptionEntry(bundleIdentifier: "com.a.b", hide: .none, ignore: .whenFullscreen)])
     }
 
@@ -431,7 +439,7 @@ final class PreferencesMigrationsTests: XCTestCase {
         UserDefaults.standard.register(defaults: ["menubarIcon": "5", "showAppsOrWindows": "0"])
         let live = ["appearanceStyle": "2"]
         defaults.setPersistentDomain(live, forName: suiteName)
-        let imported = PreferencesMigrations.domain(importing: ["preferencesVersion": "10.3.0", "language": "5", "holdShortcut": "⌘"])
+        let imported = try XCTUnwrap(PreferencesMigrations.domain(importing: ["preferencesVersion": "10.3.0", "language": "5", "holdShortcut": "⌘"]))
         XCTAssertEqual(imported["language"] as? String, "2", "10.12.0 remaps the language index")
         XCTAssertEqual((imported["holdShortcut"] as? [String: Any])?["string"] as? String, "⌘", "10.4.0 turns a key-equivalent string into storage")
         XCTAssertNil(imported["menubarIcon"], "a registered default is not in the file")
