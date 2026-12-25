@@ -98,6 +98,26 @@ own any more — both were bursts of 815s and 808s, and neither event can reach 
   dropped, never fabricated into one.
 - **testAStructuralRepairStillWrites** — the other writer: not a claim about the user, so it is never gated.
 
+### B2. A focus change captures two windows, whatever moved
+
+Moving the window at rank N to the front changes N+1 ranks. An open switcher repaints its whole list, so the
+order needs no captures; the wids on the repaint effect are the ones to capture. Only two windows have new
+pixels: the one gaining focus, and the one losing it, whose thumbnail dates from when the user arrived on it.
+
+- **testAFocusChangeCapturesOnlyTheWindowsGainingAndLosingFocus** — from 2 to 1000 windows and rank 1 to 999,
+  the two are named and every rank still moves.
+- **testRefocusingTheFrontWindowCapturesOnlyIt** — nothing was displaced.
+- **testLeavingAWindowlessAppCapturesTheWindowLeftForIt** — the activation of an app with no window captures
+  nothing while the switcher is closed, so the window left for it is captured at the next focus.
+- **testLateFocusNewsDoesNotCaptureTheFrontWindow** — a report that slots in behind a newer front displaces
+  the window whose rank it took, not the front.
+- **testAStructuralRepairCapturesOnlyTheSuccessorAndTheWindowItReplaced** — the same bound when the front
+  window closes. The closed window is named too; the shell drops it, since it has left the model by then.
+- **testFlippingBetweenTwoWindowsCapturesBothEachTime** — rank 1 is where nothing is saved: both windows are
+  captured on every trade.
+- **testFocusDuringASpaceSwitchLeavesTheSettledCapturesAlone** — the settled pass still captures every window
+  on the Space arrived on.
+
 ### C. A window being born
 
 - **testAWindowBornInTheBackgroundDoesNotTakeTheFront** — an app finishing its launch behind the user
