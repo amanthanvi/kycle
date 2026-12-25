@@ -31,10 +31,9 @@ class BenchTests(unittest.TestCase):
         self.assertIn("--bench-exit-when-ready", bench.scenario_args("launch"))
         self.assertEqual(bench.scenario_args("titles-10@0/nosearch")[-1], "--bench-query=")
         self.assertEqual(bench.scenario_args("titles-10@0"), ["--bench-windows=10", "--bench-style=titles", "--bench-display-delay=0"])
-        with self.assertRaises(SystemExit):
-            bench.scenario_args("grid-10")
-        with self.assertRaises(SystemExit):
-            bench.scenario_args("thumbnails-0")
+        for mistyped in ["grid-10", "real-grid", "thumbnails-lrage", "thumbnails-0", "titles-10@fast"]:
+            with self.subTest(mistyped), self.assertRaises(SystemExit):
+                bench.scenario_args(mistyped)
 
     def test_aggregate_pools_warm_samples_and_per_run_values(self):
         runs = [{"samples": {"firstFrame": [1, 2]}, "cold": {"firstFrame": 9}, "values": {"launchToReadyMs": 5, "digestSearch": "ab"},
@@ -83,17 +82,53 @@ class BenchTests(unittest.TestCase):
     def test_source_note_sits_beside_the_bundle(self):
         self.assertEqual(bench.source_note("/x/build/bench/base.app"), "/x/build/bench/base.source.txt")
 
-    def test_failed_run_keeps_its_log_whatever_the_scenario_name_holds(self):
-        with tempfile.TemporaryDirectory() as bench_dir, mock.patch.object(bench, "BENCH_DIR", bench_dir):
-            for scenario in ["thumbnails-large@0", "thumbnails-large@0/nosearch"]:
-                log = os.path.join(bench_dir, "run.log")
-                open(log, "w").close()
+    def test_every_failed_run_keeps_a_log_of_its_own(self):
+        with tempfile.TemporaryDirectory() as bench_dir, mock.patch.object(bench, "BENCH_DIR", bench_dir), \
+                mock.patch.object(bench.time, "strftime", return_value="20260101-000000"):
+            runs = [("base", "launch"), ("cand", "launch"), ("cand", "launch"), ("cand", "titles-10@0/nosearch")]
+            for i, (app, scenario) in enumerate(runs):
+                log = os.path.join(bench_dir, f"tmp{i}.json.log")
+                with open(log, "w") as f:
+                    f.write(str(i))
                 report = {"error": "timeout"}
-                bench.keep_log(log, scenario, report)
-                self.assertEqual(report["log"], "kept")
-            kept = os.listdir(os.path.join(bench_dir, "logs"))
-            self.assertEqual(len(kept), 2)
-            self.assertEqual(len({name.split("-", 2)[2] for name in kept}), 2)
+                bench.keep_log(log, f"/x/{app}.app", scenario, report)
+                runs[i] = report["log"]
+            for i, kept in enumerate(runs):
+                with open(kept) as f:
+                    self.assertEqual(f.read(), str(i))
+            self.assertIn("-base-launch-", runs[0])
+
+    def session(self, command, run_once, **options):
+        """The results `run` or `walk` reports, over faked runs."""
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(bench, "ROOT", root), \
+                mock.patch.object(bench, "app_path", lambda app: app), mock.patch.object(bench, "run_once", run_once), \
+                mock.patch.object(bench.json, "dump") as dump, mock.patch("builtins.print"):
+            command(bench.argparse.Namespace(rounds=1, iterations=1, launch_runs=1, **options))
+        return dump.call_args[0][0]["results"]
+
+    def test_a_mistyped_scenario_stops_before_the_first_run(self):
+        run_once = mock.Mock()
+        for command in [bench.run, bench.walk]:
+            with self.assertRaises(SystemExit):
+                self.session(command, run_once, apps="a", scenarios="titles-10,title-10", out="/unused")
+        run_once.assert_not_called()
+
+    def test_walk_compares_only_what_this_walk_wrote_under_out(self):
+        crashing = set()
+
+        def run_once(app, scenario, iterations, extra, timeout):
+            if app in crashing:
+                return {"error": "crashed (SIGSEGV)"}
+            with open(os.path.join(extra[1].partition("=")[2], "steps.tsv"), "w") as f:
+                f.write("summon\ta\tb\tc\n")
+            return {"values": {}}
+        with tempfile.TemporaryDirectory() as root:
+            apps = [os.path.join(root, "base.app"), os.path.join(root, "cand.app")]
+            walk = lambda: self.session(bench.walk, run_once, apps=",".join(apps), scenarios="titles-10", out=os.path.join(root, "out"))
+            self.assertTrue(walk()["titles-10"][apps[1]]["vsFirst"]["same"])
+            self.assertEqual(os.listdir(root), ["out"], "nothing is written into a build named by its path")
+            crashing.add(apps[1])
+            self.assertEqual(walk()["titles-10"][apps[1]]["vsFirst"], {"same": False, "missing": True})
 
     def test_a_crash_is_not_reported_as_a_timeout(self):
         class App:

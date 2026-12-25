@@ -31,7 +31,8 @@ enum BenchmarkProbe {
     }
 
     /// `then` gets the time of this observer's first pass, from the end of the current turn on, at which `condition`
-    /// holds.
+    /// holds. A wait that `then` starts is checked in the same pass and gets the same time, so an action to be timed has
+    /// to start in a later turn than `then`.
     static func afterCommit(when condition: @escaping () -> Bool = { true }, _ then: @escaping (Double) -> Void) {
         waiters.append(Waiter(condition: condition, then: then))
     }
@@ -95,11 +96,12 @@ enum BenchmarkProbe {
     private static func fireWaiters() {
         guard !waiters.isEmpty else { return }
         let t = now
-        let pending = waiters
-        waiters.removeAll()
-        for waiter in pending {
-            if waiter.condition() { waiter.then(t) } else { waiters.append(waiter) }
+        var unmet = [Waiter]()
+        while !waiters.isEmpty {
+            let waiter = waiters.removeFirst()
+            if waiter.condition() { waiter.then(t) } else { unmet.append(waiter) }
         }
+        waiters = unmet
     }
 
     /// User + system CPU time of every thread of this process, in seconds.
