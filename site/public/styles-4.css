@@ -150,12 +150,11 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 
 /* Header */
 .top { position: sticky; top: 0; z-index: 10; background: rgb(252 251 254 / 0.92); border-bottom: 1px solid transparent; transition: border-color 200ms ease; }
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .top { background: color-mix(in srgb, var(--paper) 84%, transparent); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); }
-}
 @media (prefers-color-scheme: dark) { .top { background-color: rgb(16 15 20 / 0.92); } }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, red, blue)) {
-  @media (prefers-color-scheme: dark) { .top { background-color: color-mix(in srgb, var(--paper) 84%, transparent); } }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .top { backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); }
+  /* Tested on its own: a browser with blur but without color-mix() would drop the fill above for no fill at all. */
+  @supports (color: color-mix(in srgb, red, blue)) { .top { background-color: color-mix(in srgb, var(--paper) 84%, transparent); } }
 }
 .top.is-stuck { border-bottom-color: var(--rule); }
 /* Let the header scroll away on shallow screens and at high text zoom. */
