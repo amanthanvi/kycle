@@ -279,8 +279,8 @@ final class SearchTests: XCTestCase {
     }
 
     func testTwoEditsAcceptedForLongQuery() throws {
-        // 11-char query with transposition (1 edit) — accepted at len 10+
-        XCTAssertEqual(tier("development", "developmnet"), .fuzzy)
+        // 10 characters with one deletion and one transposition, so both edits are needed
+        XCTAssertEqual(tier("devlopmnet", "development"), .fuzzy)
     }
 
     func testTranspositionIsOneEdit() throws {

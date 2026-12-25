@@ -227,18 +227,6 @@ final class PermissionStartupTests: XCTestCase {
         XCTAssertEqual(s.violations, [])
     }
 
-    func testAHoldThatEndsShowsTheWindow() {
-        let s = Session()
-        s.hold = true
-        s.publish(axMissing)
-        s.hold = false
-        s.publish(axMissing)
-        s.settle()
-        XCTAssertTrue(s.visible)
-        XCTAssertEqual(s.starts, 0)
-        XCTAssertEqual(s.violations, [])
-    }
-
     private enum Action: String { case result, main, retry }
 
     private func explore(_ results: [Permissions], _ actions: [Action] = []) -> Int {

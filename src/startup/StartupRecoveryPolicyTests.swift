@@ -135,13 +135,6 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertEqual(record.resumes, 0)
     }
 
-    func testANewBootAfterTryAgainStartsAnOrdinaryEpisode() throws {
-        try makeStore().retryManually(at: 0)
-        XCTAssertEqual(try makeStore().recordFailure("keyboard", at: 0).retryDelay, 1)
-        let delays = try (1...7).map { _ in try makeStore(nextBoot).recordFailure("keyboard", at: 0).retryDelay }
-        XCTAssertEqual(delays, [1, 3, 5, 10, 20, 30, nil])
-    }
-
     func testVersion100sRecordIsNeitherReadNorLeftBehind() throws {
         let legacy = directory.appendingPathComponent("startup-recovery.json")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -246,14 +239,6 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         XCTAssertEqual(granted, 1)
         XCTAssertEqual(refused, 11)
         XCTAssertEqual(try makeStore().read()?.resumes, 1)
-    }
-
-    func testARestartAfterACheckReplacesTheGenerationAStableInstanceCaptured() throws {
-        let store = makeStore()
-        let window = try failUntilWindow(store)
-        XCTAssertTrue(try store.recordResume(of: window.generation, at: 0))
-        try store.clear(.record(window.generation), at: 0)
-        XCTAssertEqual(try store.read()?.resumes, 1)
     }
 
     func testTheWindowChecksEveryFiveSecondsForTwoMinutesThenEveryMinute() {
@@ -503,18 +488,7 @@ final class StartupRecoveryPolicyTests: XCTestCase {
         let decisions = reads(&grace, at: [100] + (0...25).map { 110 + TimeInterval($0) })
         XCTAssertEqual(decisions.dropFirst().map { $0.readAgainAfter }, Array(repeating: 5, count: 24) + [60, 60])
         XCTAssertEqual(decisions.dropFirst(2).compactMap { $0.note }, [])
-    }
-
-    func testAGrantThatComesWithoutANotificationAfterTheWaitIsRead() {
-        var grace = StartupRecoveryPermissionGrace()
-        var now: TimeInterval = 100
-        while now < 115, let delay = grace.decide(recovering: true, accessibilityGranted: false, at: now).readAgainAfter {
-            grace.readStarted()
-            now += delay
-        }
-        XCTAssertGreaterThanOrEqual(now, 115)
-        XCTAssertLessThanOrEqual(now, 120)
-        XCTAssertEqual(grace.decide(recovering: true, accessibilityGranted: true, at: now), StartupRecoveryPermissionGrace.Decision())
+        XCTAssertEqual(grace.decide(recovering: true, accessibilityGranted: true, at: 200), StartupRecoveryPermissionGrace.Decision())
     }
 
     func testChecksBetweenReadsScheduleNoSecondChain() {

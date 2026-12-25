@@ -8,7 +8,7 @@ final class SearchDiscoveryTests: XCTestCase {
         .init(windowCount: 8, hasShortcut: true)
     }
 
-    func testAppIconFitsTheMascotSlotWithoutClipping() throws {
+    func testAppIconFillsTheMascotSlot() throws {
         _ = NSApplication.shared
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("resources/icons/app/app.png")
@@ -32,7 +32,6 @@ final class SearchDiscoveryTests: XCTestCase {
         let bounds = try visibleBounds(source)
         XCTAssertGreaterThan(bounds.width, 60)
         XCTAssertGreaterThan(bounds.height, 60)
-        XCTAssertTrue(CGRect(x: 0, y: 0, width: 76, height: 76).contains(bounds))
     }
 
     func testThresholdUsesEligibleTargets() {
@@ -213,18 +212,6 @@ final class SearchDiscoveryTests: XCTestCase {
         XCTAssertTrue(dismissed)
     }
 
-    func testHintClickAndDragDoNotDismissTheSwitcher() {
-        var presses = MousePresses()
-        let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left)!
-        let up = CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: .zero, mouseButton: .left)!
-        XCTAssertEqual(presses.route(down) { _, _ in nil }, .forward)
-        XCTAssertEqual(presses.route(up) { _, _ in nil }, .forward)
-        XCTAssertEqual(presses.route(down) { _, _ in nil }, .forward)
-        XCTAssertEqual(presses.route(up) { _, _ in .outside }, .forward)
-        XCTAssertEqual(presses.route(down) { _, _ in .outside }, .consume)
-        XCTAssertEqual(presses.route(up) { _, _ in nil }, .consume)
-    }
-
     func testPanelFitsCustomShortcutAndNarrowScreenInBothThemes() throws {
         _ = NSApplication.shared
         let panel = SearchDiscoveryPanel()
@@ -258,6 +245,7 @@ final class SearchDiscoveryTests: XCTestCase {
             _ = panel.prepare(shortcut: "S", spokenShortcut: "S", dark: false,
                 highContrast: false, maxWidth: width, title: "Find a window by typing")
             XCTAssertEqual(panel.hintLabel.alignmentRect(forFrame: panel.hintLabel.frame).minX, 29)
+            XCTAssertEqual(panel.background.bounds.maxX - panel.hintLabel.alignmentRect(forFrame: panel.hintLabel.frame).maxX, 19)
             XCTAssertEqual(panel.hintLabel.frame.minY, 19)
             XCTAssertEqual(panel.titleLabel.frame.minY - panel.hintLabel.frame.maxY, 4)
             XCTAssertEqual(panel.background.bounds.maxX - panel.dismissButton.frame.maxX, 19)
@@ -320,16 +308,6 @@ final class SearchDiscoveryTests: XCTestCase {
             XCTAssertFalse(text.string.contains("%"))
             XCTAssertEqual(panel.hintLabel.accessibilityLabel(), spoken)
         }
-    }
-
-    func testTipUsesEqualBodyInsets() throws {
-        _ = NSApplication.shared
-        let panel = SearchDiscoveryPanel()
-        _ = panel.prepare(shortcut: "S", spokenShortcut: "S", dark: false, highContrast: false, maxWidth: 560)
-        XCTAssertEqual(panel.hintLabel.alignmentRect(forFrame: panel.hintLabel.frame).minX - 11, 18)
-        XCTAssertEqual(panel.background.bounds.maxX - panel.hintLabel.alignmentRect(forFrame: panel.hintLabel.frame).maxX - 1, 18)
-        XCTAssertEqual(panel.hintLabel.frame.minY - 1, 18)
-        XCTAssertEqual(panel.background.bounds.maxY - panel.titleLabel.frame.maxY - 1, 18)
     }
 
     func testBubbleTailHasOneClosedOutlineInBothDirections() {

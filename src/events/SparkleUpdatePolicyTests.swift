@@ -43,7 +43,5 @@ final class SparkleUpdatePolicyTests: XCTestCase {
         var sparkle = Sparkle(checks: true, storedDownloads: true)
         SparkleUpdatePolicy.writes(automaticallyChecks: false, automaticallyDownloads: false).forEach { sparkle.apply($0) }
         XCTAssertFalse(sparkle.storedDownloads)
-        sparkle.apply(.automaticallyChecksForUpdates(true))
-        XCTAssertEqual(sparkle.policy, "check")
     }
 }

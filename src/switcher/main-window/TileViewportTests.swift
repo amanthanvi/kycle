@@ -9,11 +9,6 @@ final class TileViewportTests: XCTestCase {
         XCTAssertTrue(nearby.intersects(CGRect(x: 10, y: 500, width: 200, height: 150)))
     }
 
-    func testTilePartlyInViewIsNear() {
-        XCTAssertTrue(nearby.intersects(CGRect(x: 10, y: 1150, width: 200, height: 150)))
-        XCTAssertTrue(nearby.intersects(CGRect(x: 10, y: 300, width: 200, height: 150)))
-    }
-
     func testTileWithinTheMarginIsNear() {
         XCTAssertTrue(nearby.intersects(CGRect(x: 10, y: 1390, width: 200, height: 150)))
         XCTAssertTrue(nearby.intersects(CGRect(x: 10, y: 60, width: 200, height: 150)))

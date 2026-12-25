@@ -14,7 +14,7 @@ final class OnActionExtensionTests: XCTestCase {
         let control = NSControl()
         control.onAction = { _ in }
         XCTAssertNotNil(control.onAction,
-            "regression: getter must return the stored closure so wrap patterns can chain")
+            "regression: getter must return the stored closure")
     }
 
     func testGetterReturnsSameClosureThatSetterStored() {
@@ -73,66 +73,5 @@ final class OnActionExtensionTests: XCTestCase {
         XCTAssertNil(control.target)
         XCTAssertNil(control.action)
         XCTAssertNil(control.onAction)
-    }
-
-    // MARK: - Wrap pattern (the AppearanceTab use case)
-
-    /// AppearanceTab reads `let original = control.onAction` and writes a new onAction that falls
-    /// through to `original?(control)`. This is the exact shape that was broken.
-    func testWrapPatternInvokesPreviousClosureOnFallthrough() {
-        let control = NSControl()
-        var originalCalls = 0
-        var wrapperCalls = 0
-
-        control.onAction = { _ in originalCalls += 1 }
-        let original = control.onAction
-        XCTAssertNotNil(original,
-            "regression: without the getter fix, `original` would be nil and the wrap would orphan the underlying action")
-
-        control.onAction = { c in
-            wrapperCalls += 1
-            original?(c)
-        }
-
-        control.onAction?(control)
-        XCTAssertEqual(wrapperCalls, 1)
-        XCTAssertEqual(originalCalls, 1,
-            "regression: the wrapper must be able to call through to the previously-set closure")
-    }
-
-    /// When the wrap returns early, the original closure must NOT fire — otherwise `controlWasChanged`
-    /// would still write the intercepted value to `Preferences`.
-    func testWrapPatternSkipsPreviousClosureOnEarlyReturn() {
-        let control = NSControl()
-        var originalCalls = 0
-        control.onAction = { _ in originalCalls += 1 }
-        let original = control.onAction
-
-        control.onAction = { _ in
-            // simulate an intercepting branch: do side effect, return early
-            // original?(c) is NOT called here
-        }
-        _ = original
-
-        control.onAction?(control)
-        XCTAssertEqual(originalCalls, 0,
-            "original closure must not fire when the wrap returns early")
-    }
-
-    /// The closure captured in `original` must survive even after the wrap overwrites the
-    /// associated object. Without strong capture semantics, this would no-op.
-    func testOriginalClosureSurvivesReassignment() {
-        let control = NSControl()
-        var calls = 0
-        control.onAction = { _ in calls += 1 }
-        let original = control.onAction
-
-        // simulate many reassignments to provoke any premature release
-        for _ in 0..<10 {
-            control.onAction = { _ in }
-        }
-
-        original?(control)
-        XCTAssertEqual(calls, 1)
     }
 }

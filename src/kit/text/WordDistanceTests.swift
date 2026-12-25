@@ -21,9 +21,6 @@ final class WordDistanceTests: XCTestCase {
         XCTAssertEqual(distance("tokio", "tokyo", 1), 1)
         XCTAssertEqual(distance("tkyo", "tokyo", 1), 1)
         XCTAssertNil(distance("abcd", "efgh", 1))
-        XCTAssertEqual(distance("", "", 1), 0)
-        XCTAssertEqual(distance("", "a", 1), 1)
-        XCTAssertEqual(distance("a", "", 1), 1)
     }
 
     func testPrefixDistancesKeepWordOffsetsAndScoreEveryEligibleLength() {

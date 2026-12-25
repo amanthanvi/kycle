@@ -118,8 +118,6 @@ final class SymbolImagesTests: XCTestCase {
 
     private struct Alpha {
         var total = 0.0
-        var left = 0.0
-        var right = 0.0
         var top = 0.0
         var bottom = 0.0
         var centroid = NSPoint.zero
@@ -163,7 +161,6 @@ final class SymbolImagesTests: XCTestCase {
             for x in 0..<width {
                 let a = Double(data[row * bytesPerRow + x * 4 + 3])
                 result.total += a
-                if x < width / 2 { result.left += a } else if x >= width - width / 2 { result.right += a }
                 if row < height / 2 { result.top += a } else if row >= height - height / 2 { result.bottom += a }
                 sumX += a * (Double(x) + 0.5)
                 sumY += a * (Double(height - row) - 0.5)

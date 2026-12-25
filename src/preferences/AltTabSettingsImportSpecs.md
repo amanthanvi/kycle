@@ -29,9 +29,7 @@ Most people installing Kycle are switching from AltTab and have tuned its shortc
 
 Mirrors `AltTabSettingsImportTests.swift` 1:1. Each test runs `PreferencesMigrations.migratePreferences()` end to end.
 
-- **testWithoutAltTabKycleStartsAsAFreshInstall** — no AltTab domain → fresh install, only bookkeeping written.
-- **testCurrentAltTabSettingsAreAdoptedWithoutItsMachineState** — an 11.10.2 domain: owned values and `AppleLanguages` are kept; `SU*`, `NS*`, `MSAppCenter*`, `crashPolicy`, legacy keys, `searchDiscovery.*`, `settingsWindowShownOnFirstLaunch` and AltTab's bookkeeping are dropped; Kycle's version is stamped, `isFreshInstall` is false, the marker is set.
-- **testAltTabsScreenRecordingAnswerIsNotAdopted** — `screenRecordingPermissionSkipped` records AltTab's answer to a per-app macOS permission, so it is left behind and Kycle asks for itself.
+- **testCurrentAltTabSettingsAreAdoptedWithoutItsMachineState** — an 11.10.2 domain: owned values and `AppleLanguages` are kept; `SU*`, `NS*`, `MSAppCenter*`, `crashPolicy`, legacy keys, `searchDiscovery.*`, `settingsWindowShownOnFirstLaunch`, `screenRecordingPermissionSkipped` and AltTab's bookkeeping are dropped; Kycle's version is stamped, `isFreshInstall` is false, the marker is set.
 - **testANewerAltTabStillHasItsDroppedMenubarIconMapped** — an 11.12.0 domain is above every migration threshold, and its legacy menu bar icon 4 still becomes 1.
 - **testAKycleInstallFromBeforeTheIconsWereDroppedHasItsIconMapped** — settings already stamped with Kycle's own version take no versioned migration, and a stored legacy icon 5 still becomes 2 at launch.
 - **testOldAltTabSettingsTakeTheMigrationsAnUpgradeWouldHaveRun** — a 10.3.0 domain: the shortcut string becomes storage (10.4.0), the language index is remapped (10.12.0), grouping becomes per-shortcut (10.13.0), `crashPolicy` is gone.
@@ -40,7 +38,6 @@ Mirrors `AltTabSettingsImportTests.swift` 1:1. Each test runs `PreferencesMigrat
 - **testTheUpdatePolicyIsMirroredToSparkle** — imported `updatePolicy` `0` writes both Sparkle keys `false`, overriding AltTab's own Sparkle key.
 - **testExistingKyclePreferencesAreNeverReplaced** — a Kycle domain with a version stamp is left as is.
 - **testSettingsImportedFromAFileAreNotReplaced** — owned keys without a version stamp block the import.
-- **testResetSettingsDoesNotImportAgain** — the marker alone blocks the import.
 - **testAfterAResetTheNextLaunchIsNotAFirstLaunch** — the bookkeeping written after "Reset settings" or a settings file import (`PreferencesMigrations.afterReplacingTheDomain`) blocks both the import and the onboarding replay.
 - **testTheImportHappensOnce** — a second launch ignores later changes to AltTab's domain.
 - **testALaunchThatDiedMidImportImportsAgain** — a staged domain (`altTabImportDone = false`) is replaced by a complete import.

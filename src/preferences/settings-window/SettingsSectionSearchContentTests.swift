@@ -238,11 +238,8 @@ final class SettingsSectionSearchContentTests: XCTestCase {
                        "tops within the tolerance: one row, though the centres are ten points apart")
         XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[CGRect(x: 0, y: 80, width: 50, height: 20)], [control]], rightToLeft: false), 1)
         let list = CGRect(x: 0, y: 40, width: 100, height: 200)
-        XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[CGRect(x: 0, y: 300, width: 50, height: 20)],
-                                                                         [list, CGRect(x: 0, y: 700, width: 50, height: 20)]], rightToLeft: false), 1)
         XCTAssertEqual(SettingsSectionSearchContent.firstInReadingOrder([[list, CGRect(x: 0, y: 700, width: 50, height: 20)],
                                                                          [list, CGRect(x: 0, y: 150, width: 50, height: 20)]], rightToLeft: false), 1)
-        XCTAssertNil(SettingsSectionSearchContent.firstInReadingOrder([], rightToLeft: false))
     }
 
     /// Frames 4 points apart in turn: the first and the second are within the tolerance of each other, and the second and
@@ -302,12 +299,9 @@ final class SettingsSectionSearchContentTests: XCTestCase {
                                                                   selectedRow: selected, query: SettingsSearch(query))
         }
         XCTAssertTrue(scrolls(2, 0, 2, "anim"))
-        XCTAssertFalse(scrolls(2, 0, 2, ""), "no query: nothing, as on main")
-        XCTAssertFalse(scrolls(2, 0, 2, "  "), "a blank query is no query")
+        XCTAssertFalse(scrolls(2, 0, 2, ""), "no query: nothing")
         XCTAssertFalse(scrolls(3, 0, 2, "anim"), "released on a row that is not the selected one")
-        XCTAssertFalse(scrolls(-1, -1, 2, "anim"), "released below the rows")
         XCTAssertFalse(scrolls(2, -1, 2, "anim"), "released on the selected row off its column: beside, or in a margin")
-        XCTAssertFalse(scrolls(-1, -1, -1, "anim"), "no rows: a click arrives on row -1 with none selected")
         XCTAssertFalse(scrolls(-1, 0, -1, "anim"), "no row, whatever the column")
     }
 

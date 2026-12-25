@@ -53,7 +53,6 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the ch
 ### B. Boots and versions
 
 - **testARecordFromAnotherBootIsNoRecord** — a spent episode of one boot is no record in the next: delay 1 and no restarts spent.
-- **testANewBootAfterTryAgainStartsAnOrdinaryEpisode** — an episode that Try again started in one boot gives the next boot's failures the six timed restarts.
 - **testVersion100sRecordIsNeitherReadNorLeftBehind** — 1.0.0's file is ignored, and removed when this version writes or clears its own.
 - **testAFolderWhere100KeptItsRecordIsLeftAlone** — only a file at 1.0.0's path is removed; a folder there, and what it holds, stays, and the write still succeeds.
 - **testThisBootCanBeRead** — the boot's session id reads as a UUID, and is what a store uses by default.
@@ -67,7 +66,6 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the ch
 - **testACheckBeforeTheWindowIsRefused** — a restart for a failure that got a timed restart is refused.
 - **testConcurrentChecksCannotSpendMoreThanThreeRestarts** — twelve instances failing and checking at once never spend more than three, and the record counts exactly what was granted.
 - **testTwelveChecksForTheSameWindowGrantExactlyOneRestart** — twelve instances spending a restart for the same window at once: exactly one is granted and eleven are refused.
-- **testARestartAfterACheckReplacesTheGenerationAStableInstanceCaptured** — a stable instance holding the failure's generation cannot clear the record after a restart was spent.
 - **testTheWindowChecksEveryFiveSecondsForTwoMinutesThenEveryMinute** — 24 checks 5 seconds apart, then 60 seconds apart.
 - **testAWindowBroughtBackByACheckWaitsAMinutePerRestartSpent** — the first check waits 60 seconds per restart after a check already spent, and the later ones keep the usual cadence.
 
@@ -101,8 +99,7 @@ Mirrors `StartupRecoveryPolicyTests.swift` 1:1, in its order. The window, the ch
 ### G. Permissions before startup
 
 - **testDuringAnEpisodeAccessibilityNotGrantedHoldsThePermissionsWindowForTenSeconds** — reads again once a second up to 10 seconds from the first read, then requests the window, with a line at the start and at the end.
-- **testAfterTheWaitAccessibilityIsReadAgainOnTheRecoveryWindowsCadence** — after the wait, reads every 5 seconds for 24 reads, then every 60 seconds, with no more lines.
-- **testAGrantThatComesWithoutANotificationAfterTheWaitIsRead** — with no notification at all, a grant at 15 seconds is read by 20 seconds, and that read schedules nothing.
+- **testAfterTheWaitAccessibilityIsReadAgainOnTheRecoveryWindowsCadence** — after the wait, reads every 5 seconds for 24 reads, then every 60 seconds, with no more lines; a granted read then schedules nothing.
 - **testChecksBetweenReadsScheduleNoSecondChain** — checks while a read is scheduled, during the wait and after it, schedule none.
 - **testAGrantedReadEndsTheWait** — after a granted read, "not granted" no longer holds the window and writes no line, but is still read on the cadence.
 - **testAGrantedReadThatQueuedTheStartEndsTheWaitToo** — a granted read ends the wait when it completed the permissions and never reached the hold, and when no wait had begun: a later "not granted" is not held and writes no line.

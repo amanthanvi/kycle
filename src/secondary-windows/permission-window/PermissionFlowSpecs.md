@@ -98,8 +98,7 @@ The start action sets the startup latch before closing the window and continuing
 - An old presentation cannot reopen the startup window after startup, including after revocation;
   post-startup recovery remains a separate path.
 - A held window (Accessibility read as not granted during a recovery episode, see
-  `src/startup/StartupRecoverySpecs.md`) is not queued, and a grant still starts; once the hold ends,
-  the window shows.
+  `src/startup/StartupRecoverySpecs.md`) is not queued, and a grant still starts.
 - All 216 sequences of three results from the six supported permission combinations. For each,
   explore every runnable next action: the next result, the oldest main-queue callback, or a
   coalesced permission-check retry. This covers 1,616 complete schedules without timers. Once

@@ -140,6 +140,8 @@ final class DragAndDropResolverTests: XCTestCase {
         XCTAssertEqual(click(.control(NSView(), window)), .consume)
         XCTAssertEqual(click(.outside), .consume)
         XCTAssertEqual(click(nil), .consume)
+        XCTAssertEqual(presses.route(mouse(.leftMouseDown)) { _, _ in .outside }, .consume)
+        XCTAssertEqual(presses.route(mouse(.leftMouseUp)) { _, _ in nil }, .consume)
     }
 
     // MARK: - Drop validity
@@ -172,14 +174,10 @@ final class DragAndDropResolverTests: XCTestCase {
     }
 
     func testUseCaseDropOnTileConcludes() {
-        var presses = MousePresses()
-        XCTAssertEqual(presses.route(mouse(.leftMouseUp)) { _, _ in .background }, .forward)
         XCTAssertTrue(DragAndDropResolver.canDrop(hasTarget: true, hasWindow: true, hasAppBundleURL: true, urlCount: 1))
     }
 
     func testUseCaseReleaseOnPaddingEndsDragWithoutOpening() {
-        var presses = MousePresses()
-        XCTAssertEqual(presses.route(mouse(.leftMouseUp)) { _, _ in .background }, .forward)
         XCTAssertFalse(DragAndDropResolver.canDrop(hasTarget: false, hasWindow: false, hasAppBundleURL: false, urlCount: 1))
     }
 

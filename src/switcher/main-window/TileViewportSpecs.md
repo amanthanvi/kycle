@@ -28,7 +28,6 @@ requested area. Only titles that are on screen need to draw in the same turn as 
 ## Test scenarios
 
 - **testTileInViewIsNear** includes a fully visible tile.
-- **testTilePartlyInViewIsNear** includes either clipped edge.
 - **testTileWithinTheMarginIsNear** prepares titles up to a quarter of a viewport above and below.
 - **testTilePastTheMarginIsNotNear** excludes tiles just touching the outer margin.
 - **testWidthIsNotGrown** keeps the margin vertical.

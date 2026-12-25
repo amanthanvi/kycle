@@ -16,4 +16,4 @@ Settings > General offers three update policies: "Don't check for updates period
 Mirrors `SparkleUpdatePolicyTests.swift` 1:1. The tests apply the writes to a model of Sparkle's rule.
 
 - **testEveryPolicyLandsFromEveryStartingState** — from each combination of Sparkle's checks and stored downloads flag, each policy lands as chosen and reads back the same at launch.
-- **testTurningAutoInstallOffLeavesNoDownloadsFlagBehind** — from auto-install, "off" clears the stored downloads flag, and checks turned on afterwards read back as "check".
+- **testTurningAutoInstallOffLeavesNoDownloadsFlagBehind** — from auto-install, "off" clears the stored downloads flag.

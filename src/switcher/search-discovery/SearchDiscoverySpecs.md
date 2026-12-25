@@ -34,7 +34,7 @@ even if the pointer leaves the tip. Releasing a switcher click over the tip canc
 The tile beneath the bubble cannot receive hover, selection or a middle click through it.
 Changing shortcuts keeps the session and lets only the active shortcut's release commit the selection.
 
-- `testPanelDoesNotTakeFocusAndCloseButtonIsAccessible`, `testHintClickAndDragDoNotDismissTheSwitcher`
+- `testPanelDoesNotTakeFocusAndCloseButtonIsAccessible`
 
 ## Layout
 
@@ -51,8 +51,8 @@ it from the bubble. The tail and body share one outline, mirrored in right-to-le
 switcher's material and transparency behavior. Fit the headline and keyboard instruction on separate
 single lines up to 560 points or the screen limit. Keep the full spoken instruction when text truncates.
 
-- `testAppIconFitsTheMascotSlotWithoutClipping`, `testBubbleTailHasOneClosedOutlineInBothDirections`
+- `testAppIconFillsTheMascotSlot`, `testBubbleTailHasOneClosedOutlineInBothDirections`
 - `testPanelTakesSwitcherBackgroundAndCloseButtonHovers`, `testNativeHintRendering`
-- `testTipUsesEqualBodyInsets`, `testTipInsetsKeepCloseControlInsideBodyAndClearOfText`
+- `testTipInsetsKeepCloseControlInsideBodyAndClearOfText`
 - `testPanelFitsCustomShortcutAndNarrowScreenInBothThemes`, `testBubbleHugsShortContentAndCapsLongContent`
 - `testLongTipKeepsTwoSingleLinesAndFullAccessibleInstructions`

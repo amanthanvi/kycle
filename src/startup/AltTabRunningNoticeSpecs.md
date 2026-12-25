@@ -31,4 +31,4 @@ Mirrors `AltTabRunningNoticePolicyTests.swift` 1:1.
 - **testANoticeOnScreenIsNotStackedWithASecondOne** — the notice is up → stay quiet.
 - **testOnboardingAndTheSwitcherAreNotInterrupted** — onboarding in progress or switcher open → later.
 - **testOnlyAnotherAppCarryingAltTabsIdentifierCounts** — AltTab's identifier counts; another identifier, none, or Kycle itself carrying AltTab's does not.
-- **testTheDeclinedAnswerSurvivesReplacingTheDomain** — `afterReplacingTheDomain` carries a stored decline and nothing otherwise; the key is not an owned preference.
+- **testTheDeclinedAnswerSurvivesReplacingTheDomain** — `afterReplacingTheDomain` carries a stored decline and nothing otherwise.
