@@ -142,8 +142,8 @@ struct InlineSymbolLayout: Equatable {
     }
 }
 
-/// Pre-rendered, tinted bitmaps of inline symbols. The switcher redraws every visible tile's status icons on
-/// each summon: drawing one from the cache took 2.4µs, drawing the symbol image itself 7µs, and rendering a
+/// Pre-rendered, tinted bitmaps of inline symbols. A theme or text size change redraws every tile's status icons
+/// in one frame: drawing one from the cache took 2.4µs, drawing the symbol image itself 7µs, and rendering a
 /// new bitmap 200µs (macOS 27, 2x). The first symbol lookup in a process loads the system's symbol catalog, 35ms,
 /// which `warm` lets launch pay instead of a summon. Entries are never evicted: they are keyed by what can
 /// vary (a few dozen names, three sizes, a light and a dark colour, 1x and 2x), a few hundred small bitmaps

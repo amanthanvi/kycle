@@ -25,6 +25,7 @@ class StatusIconsView: FlippedView {
     var icons: [Icon]
     private var visibleCount = 0
     private var tooltipsDirty = true
+    private var lastDrawing: StatusIconsDrawing?
     private var tooltipStrings: [NSView.ToolTipTag: String] = [:]
     // periphery:ignore - AppKit private overrides, found by the ObjC runtime rather than called
     @objc func _windowChangedKeyState() {}
@@ -40,9 +41,10 @@ class StatusIconsView: FlippedView {
         super.init(frame: frame)
     }
 
-    /// Tooltip rectangles depend on the icon metrics of the current appearance.
+    /// The tooltip rectangles and the pixels both depend on the current appearance.
     func reapplyAppearance() {
         tooltipsDirty = true
+        lastDrawing = nil
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -87,6 +89,11 @@ class StatusIconsView: FlippedView {
         let rect = NSRect(x: x, y: edgeInsets, width: indicatorSpace, height: hHeight)
         if frame != rect { frame = rect }
         tooltipsDirty = true
+        let drawing = StatusIconsDrawing(symbols: icons.filter { $0.visible }.map { $0.symbol }, size: rect.size,
+            cellSize: NSSize(width: TilesView.layoutCache.iconWidth, height: TilesView.layoutCache.iconHeight),
+            fontHeight: Appearance.fontHeight, color: Appearance.fontColor, isLeftToRight: isLTR)
+        guard drawing != lastDrawing else { return }
+        lastDrawing = drawing
         needsDisplay = true
     }
 
