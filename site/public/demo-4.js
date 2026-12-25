@@ -539,6 +539,10 @@
     list.addEventListener("pointerdown", () => list.classList.add("is-pointer"));
     // A swipe that scrolls gives the list no focus, so there is no blur to clear the mark.
     list.addEventListener("pointercancel", () => { if (document.activeElement !== list) list.classList.remove("is-pointer"); });
+    // Selecting the search text can end outside the switcher, so a click there closes it only if it also began there.
+    const isInside = (e) => e.target.closest(".switcher, .demo-search") !== null;
+    let pressedInside = false;
+    plate.addEventListener("pointerdown", (e) => { pressedInside = isInside(e); });
     plate.addEventListener("click", (e) => {
       if (e.target.closest(".desk-hit")) {
         returnFocus = pill;
@@ -552,7 +556,7 @@
       if (state !== "open") return;
       const t = e.target.closest(".tile");
       if (t) { switchTo(t); return; }
-      if (!e.target.closest(".switcher, .demo-search")) cancel();
+      if (!pressedInside && !isInside(e)) cancel();
     });
 
     // The app's own choices: style and accent. Changing one shows the switcher, so the change is visible.
