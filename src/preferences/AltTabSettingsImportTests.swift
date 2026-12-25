@@ -106,6 +106,32 @@ final class AltTabSettingsImportTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "proTransition.rememberedAppearanceStyle"))
     }
 
+    /// main.swift copies the language before the import, so it must do so exactly when the import is sure to follow.
+    func testTheLanguageIsAdoptedAheadOfTheImportOnlyWhenTheImportWillRun() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1", "AppleLanguages": ["fr"]]
+        for (domain, expected) in [
+            ([:], ["fr"]),
+            (["appearanceStyle": "2", AltTabSettingsImport.doneKey: false], ["fr"]),
+            (["appearanceStyle": "2"], nil),
+            ([AltTabSettingsImport.doneKey: true], nil),
+            (["preferencesVersion": App.version], nil),
+        ] as [([String: Any], [String]?)] {
+            defaults.setPersistentDomain(domain, forName: suiteName)
+            AltTabSettingsImport.adoptLanguageBeforeItIsFixed(defaults, suiteName)
+            XCTAssertEqual(kycle["AppleLanguages"] as? [String], expected, "\(domain)")
+            PreferencesMigrations.migratePreferences()
+            XCTAssertEqual(kycle["AppleLanguages"] as? [String], expected, "\(domain), after the launch")
+            XCTAssertEqual(defaults.string(forKey: "appearanceStyle") == "1", expected != nil, "\(domain): imported")
+        }
+    }
+
+    func testALanguageAnInterruptedImportStagedIsNotAdoptedOnceAltTabHasNone() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
+        defaults.setPersistentDomain(["AppleLanguages": ["fr"], AltTabSettingsImport.doneKey: false], forName: suiteName)
+        AltTabSettingsImport.adoptLanguageBeforeItIsFixed(defaults, suiteName)
+        XCTAssertNil(kycle["AppleLanguages"])
+    }
+
     func testAChoiceMadeAfterTheDowngradeIsKept() {
         altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceSize": "2"]
         altTab[AltTabSettingsImport.licenceSuiteName] = ["proTransition.rememberedAppearanceSize": 3]
