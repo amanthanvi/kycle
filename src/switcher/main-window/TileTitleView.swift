@@ -17,7 +17,6 @@ final class TileTitleView: FlippedView {
     var alignment: NSTextAlignment = .natural
     private(set) var lineBreakMode: NSLineBreakMode = .byTruncatingTail
     private(set) var attributedStringValue = NSAttributedString()
-    var stringValue: String { attributedStringValue.string }
 
     override init(frame: NSRect) {
         super.init(frame: frame)

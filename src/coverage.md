@@ -9,7 +9,6 @@ unit-tested (Humble Object pattern), so it doesn't appear here; that's by design
 
 | Line coverage | File |
 |---:|---|
-| 0% (0/6) | `src/kit/text/DynamicColorTextField.swift` |
 | 2% (14/664) | `src/preferences/settings-window/TableGroupView.swift` |
 | 18% (34/191) | `src/kit/text/LightLabel.swift` |
 | 49% (19/39) | `src/macos/api-wrappers/HelperExtensionsTestable.swift` |

@@ -58,13 +58,8 @@ class Appearance {
     static var searchMatchForegroundColor: NSColor = .black
 }
 
-// Minimal stubs so `TableGroupView.swift` / `SidebarList.swift` compile in the test target without
-// dragging in `AppearanceTab` (which `IllustratedImageThemeView` lives in) or the full
-// `SettingsWindow`. Tests never instantiate these — they only need the symbols to resolve.
-class SettingsWindow: NSWindow {
-    static let contentWidth = CGFloat(700)
-}
-
+// `TableGroupView.swift` names this type; the real one lives in `AppearanceTab`, which the test target
+// doesn't compile.
 class IllustratedImageThemeView: NSView {}
 
 // `EventClosure` is declared in `LabelAndControl.swift` (app target only). `TableGroupView`
@@ -76,10 +71,6 @@ typealias EventClosure = (NSEvent, NSView) -> Void
 // needs the symbols to resolve — so these are functional-but-minimal stand-ins.
 func noAnimation<T: CALayer>(_ make: () -> T) -> T {
     return make()
-}
-
-func caTransaction(_ body: () -> Void) {
-    body()
 }
 
 // Stand-ins for the `NSColor` extensions in HelperExtensions.swift, which the test target doesn't
@@ -96,14 +87,6 @@ extension NSView {
             constraint.constant = constant
         } else {
             anchor.constraint(equalToConstant: constant).isActive = true
-        }
-    }
-
-    func observeWindowKeyChanges(replacing previous: [NSObjectProtocol], _ onChange: @escaping () -> Void) -> [NSObjectProtocol] {
-        previous.forEach { NotificationCenter.default.removeObserver($0) }
-        guard let window else { return [] }
-        return [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map { name in
-            NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { _ in onChange() }
         }
     }
 }

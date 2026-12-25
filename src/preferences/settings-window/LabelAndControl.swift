@@ -311,9 +311,6 @@ class LabelAndControl: NSObject {
                                              _ suffixText: String? = nil, labelPosition: LabelPosition = .leftWithSeparator,
                                              extraAction: ActionClosure? = nil) -> [NSView] {
         _ = setupControl(control, rawName, extraAction: extraAction)
-        if labelPosition == .right && control is NSButton {
-            return [control]
-        }
         let label = makeLabel(labelText)
         if labelPosition == .right {
             if let suffixText {

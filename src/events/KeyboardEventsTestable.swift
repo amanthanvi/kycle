@@ -1,5 +1,4 @@
 import ShortcutRecorder
-import Carbon.HIToolbox.Events
 
 class KeyboardEventsTestable {
     static var globalShortcutsIds: [String: Int] {

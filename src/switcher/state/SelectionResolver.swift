@@ -66,7 +66,6 @@ enum SelectionResolver {
     /// boundaries against the same list as the move. Only a missing target falls back to its slot.
     static func cycle<Element>(in windows: [Element], from index: Int, target: String?, forward: Bool,
                                id: (Element) -> String, isVisible: (Element) -> Bool) -> (from: Int, to: Int)? {
-        guard !windows.isEmpty else { return nil }
         let start = resolvedIndex(in: windows, at: index, target: target, id: id) ?? min(max(0, index), windows.count - 1)
         var next = start
         for _ in windows.indices {
