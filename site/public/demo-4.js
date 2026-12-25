@@ -538,6 +538,8 @@
     // Focus can land between pointerdown and click. A longer keyboard hint would move the tile out
     // from under the pointer. Selection still waits for click so a swipe can scroll.
     list.addEventListener("pointerdown", () => list.classList.add("is-pointer"));
+    // A swipe that scrolls gives the list no focus, so there is no blur to clear the mark.
+    list.addEventListener("pointercancel", () => { if (document.activeElement !== list) list.classList.remove("is-pointer"); });
     plate.addEventListener("click", (e) => {
       if (e.target.closest(".desk-hit")) {
         returnFocus = pill;
