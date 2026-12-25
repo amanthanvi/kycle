@@ -89,7 +89,7 @@ Kycle sends no usage data, settings, or window details off your Mac. It has no t
 
 - **Update checks.** The bundled [Sparkle](https://sparkle-project.org) framework checks GitHub releases. Kycle turns off Sparkle's system profile, so GitHub sees only standard request details such as your IP address and a user agent with the Kycle and Sparkle versions.
 - **Bug reports.** "Create GitHub issue" opens a pre-filled issue and copies a debug profile to your clipboard for you to paste or not. It holds Kycle settings, app and window counts, macOS and hardware details, and any startup recovery log.
-- **Usage timestamps.** `~/Library/Preferences/com.amanthanvi.kycle.usage.plist` stores when you opened the switcher or started a search, for About stats and hints. It never stores titles, app names, or queries, and Kycle drops entries older than 365 days.
+- **Usage timestamps.** `com.amanthanvi.kycle.usage.plist` and `com.amanthanvi.kycle.usage.recent.plist` in `~/Library/Preferences/` store when you opened the switcher or started a search, for About stats and hints. They never hold titles, app names, or queries, and Kycle drops entries older than 365 days.
 - **Startup recovery.** If Accessibility or input setup fails, Kycle writes a small state file and a 100-line log to `~/Library/Application Support/com.amanthanvi.kycle/`. Neither records your windows or apps.
 
 ## Where Kycle comes from
