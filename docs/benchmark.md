@@ -9,6 +9,10 @@ bash ai/bench.sh build cand
 bash ai/bench.sh run --apps base,cand --rounds 2 > result.json
 ```
 
+`build` copies the app instead of compiling it when any worktree on this Mac already built the same committed source with
+the same Xcode and `config/local.xcconfig`. A tree with uncommitted or untracked files is always compiled, and so is
+`build --fresh NAME`. The last 10 such builds are kept in `~/Library/Caches/kycle-bench-builds`.
+
 `run` prints a JSON summary on stdout (progress goes to stderr) and keeps the raw per-run reports in
 `ai/output/bench-<time>.json`. For each scenario and build it reports `n`, `min`, `median`, `p95` and `mean`
 per metric, and `comparison` gives `base / cand` ratios of the medians and p95s (above 1: the candidate is
