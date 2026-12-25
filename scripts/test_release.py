@@ -1625,6 +1625,13 @@ exec '{fixture}' "$@"
                 if kind == 'scratch':
                     self.assertFalse((self.repo / 'build/release/lock').exists())
 
+    def test_release_notes_left_as_the_build_wrote_them(self):
+        self.simulate_verified_build()
+        (self.out / 'release-notes.md').write_text("## What's new\n\n- (describe the changes)\n\n## Source\n", encoding='utf-8')
+        self.assert_refused(self.release('--publish'), f"build/release/{TAG}/release-notes.md still says '- (describe the changes)'; "
+                            'say what changed first')
+        self.assertEqual(self.github_calls(), [])
+
     def assert_stopped(self, point, signal, status, note):
         self.simulate_verified_build()
         self.signal_at(point, signal)

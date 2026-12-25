@@ -102,6 +102,8 @@ ARCHIVE="$OUT/$ARCHIVE_NAME"
 APPCAST="$OUT/appcast.xml"
 NOTES="$OUT/release-notes.md"
 PUBLISH_MANIFEST="$OUT/publish.sha256"
+# The line of the release notes to replace by hand between the build and --publish.
+NOTES_PLACEHOLDER="- (describe the changes)"
 BUILD_LOG="$RELEASE_DIR/xcodebuild.log"
 LOCK="$RELEASE_DIR/lock"
 
@@ -416,6 +418,8 @@ publish_release() {
     local created matches printed drafts looks seen latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
+    ! grep -qF -- "$NOTES_PLACEHOLDER" "$snapshot/release-notes.md" \
+        || die "${NOTES#"$ROOT"/} still says '$NOTES_PLACEHOLDER'; say what changed first"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
     cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
     # Immutable releases keep a published release's assets and tag as the checks after publishing found them
@@ -1071,7 +1075,7 @@ esac
 cat > "$NOTES" <<EOF
 ## What's new
 
-- (describe the changes)
+$NOTES_PLACEHOLDER
 
 ## Source
 

@@ -118,7 +118,7 @@ People who download the release by hand can open it with a double-click: Archive
 
 ## Publishing
 
-Edit `build/release/v<version>/release-notes.md` and keep its line identifying the source. From the same clean commit, publish with:
+Edit `build/release/v<version>/release-notes.md`, which the script refuses to publish while its placeholder line is still there, and keep its line identifying the source. From the same clean commit, publish with:
 
 ```sh
 scripts/release.sh 1.0.1 --publish
