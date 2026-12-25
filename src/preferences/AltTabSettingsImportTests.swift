@@ -132,6 +132,16 @@ final class AltTabSettingsImportTests: XCTestCase {
         XCTAssertNil(kycle["AppleLanguages"])
     }
 
+    /// AltTab 10.12.0's Portuguese, which Kycle lacks, becomes "System Default": macOS must not pick Brazilian for it.
+    func testALanguageKycleLacksIsNotAdopted() {
+        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "10.12.0", "language": "24", "AppleLanguages": ["pt"]]
+        AltTabSettingsImport.adoptLanguageBeforeItIsFixed(defaults, suiteName)
+        XCTAssertNil(kycle["AppleLanguages"], "ahead of the import")
+        PreferencesMigrations.migratePreferences()
+        XCTAssertNil(kycle["AppleLanguages"], "after the import")
+        XCTAssertEqual(defaults.string(forKey: "language"), "0")
+    }
+
     func testAChoiceMadeAfterTheDowngradeIsKept() {
         altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceSize": "2"]
         altTab[AltTabSettingsImport.licenceSuiteName] = ["proTransition.rememberedAppearanceSize": 3]

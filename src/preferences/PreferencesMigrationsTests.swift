@@ -12,7 +12,7 @@ import XCTest
 /// Groups: A version gating · B grouping→per-shortcut · C language remap · D/E/F exceptions ·
 /// G/H show-windows dropdowns · I gestures · J cursor · K menubar · L/M sizes · N shortcuts ·
 /// O shortcut strings → archived storage · P dropdowns · Q crash policy · R legacy menubar icons ·
-/// S visible Spaces · T settings file import.
+/// S visible Spaces · T settings file import · W language.
 final class PreferencesMigrationsTests: XCTestCase {
     var defaults: UserDefaults!
     var suiteName: String!
@@ -441,12 +441,30 @@ final class PreferencesMigrationsTests: XCTestCase {
         defaults.setPersistentDomain(live, forName: suiteName)
         let imported = try XCTUnwrap(PreferencesMigrations.domain(importing: ["preferencesVersion": "10.3.0", "language": "5", "holdShortcut": "⌘"]))
         XCTAssertEqual(imported["language"] as? String, "2", "10.12.0 remaps the language index")
+        XCTAssertEqual(PreferencesMigrations.domain(importing: ["preferencesVersion": "10.1.0", "language": "54", "AppleLanguages": ["ko"]])?["language"] as? String, "21", "Korean, from the code")
         XCTAssertEqual((imported["holdShortcut"] as? [String: Any])?["string"] as? String, "⌘", "10.4.0 turns a key-equivalent string into storage")
         XCTAssertNil(imported["menubarIcon"], "a registered default is not in the file")
         XCTAssertNil(imported["showAppsOrWindows2"], "a registered default is not in the file")
         XCTAssertNil(imported["preferencesVersion"], "the file's stamp is not Kycle's")
         XCTAssertEqual(defaults.persistentDomain(forName: suiteName) as? [String: String], live, "the live domain is not touched")
         XCTAssertTrue(PreferencesMigrations.defaults === defaults)
+    }
+
+    // MARK: - W. Language
+
+    /// AltTab added languages in the middle of its list until 10.4.0, so an index means another language in each version.
+    /// The code its dropdown stored next to the index does not move.
+    func testUpgradeFromAnyVersionKeepsTheLanguage() {
+        for (version, index, codes, expected, expectedCodes) in [
+            ("7.1.0", "8", ["fr"], "5", ["fr"]), ("10.1.0", "54", ["ko"], "21", ["ko"]), ("10.3.0", "43", ["ar"], "15", ["ar"]),
+            ("10.12.0", "25", ["pt-BR"], "9", ["pt-BR"]), ("10.12.0", "24", ["pt"], "0", nil), ("7.1.0", "32", ["cs"], "0", nil),
+            ("10.12.0", "0", ["de-DE", "en-US"], "0", ["de-DE", "en-US"]), ("10.12.0", "58", nil, "21", nil), ("11.0.0", "21", ["ko"], "21", ["ko"]),
+        ] as [(String, String, [String]?, String, [String]?)] {
+            defaults.setPersistentDomain(["language": index, "AppleLanguages": codes as Any?].compactMapValues { $0 }, forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            XCTAssertEqual(defaults.string(forKey: "language"), expected, "\(version), \(index) \(codes ?? [])")
+            XCTAssertEqual(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"] as? [String], expectedCodes, "\(version), \(index) \(codes ?? [])")
+        }
     }
 
     // MARK: - Helpers

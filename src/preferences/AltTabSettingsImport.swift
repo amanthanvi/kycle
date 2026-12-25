@@ -74,7 +74,7 @@ enum AltTabSettingsImport {
     static func adoptLanguageBeforeItIsFixed(_ defaults: UserDefaults, _ domainName: String) {
         let existing = defaults.persistentDomain(forName: domainName) ?? [:]
         guard domainName != bundleIdentifier, existing.isEmpty || existing[doneKey] as? Bool == false else { return }
-        defaults.set(readDomain(bundleIdentifier)?["AppleLanguages"], forKey: "AppleLanguages")
+        defaults.set(readDomain(bundleIdentifier).flatMap(PreferencesMigrations.appleLanguages), forKey: "AppleLanguages")
     }
 
     /// A domain marked `doneKey = false` holds only what an interrupted import staged: AltTab's raw values, which the

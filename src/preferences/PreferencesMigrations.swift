@@ -35,12 +35,26 @@ class PreferencesMigrations {
     /// On a copy, because the running app reads the live domain and deletes a value it can't read. AltTab before 11.0.0
     /// stamped the files it exported; later ones and Kycle's need no migration but the menubar icons'.
     private static func migrated(_ file: [String: Any]) -> [String: Any] {
+        onCopy(of: file) {
+            if let version = file["preferencesVersion"] as? String { migrateImported(version) }
+            migrateLegacyMenubarIcons()
+        }
+    }
+
+    /// The `AppleLanguages` an import of AltTab's domain will leave, for main.swift, which needs it before the import.
+    static func appleLanguages(importedFrom altTab: [String: Any]) -> Any? {
+        onCopy(of: altTab) {
+            guard let version = altTab["preferencesVersion"] as? String, shouldRun(version, "10.12.0") else { return }
+            migrateLanguagePreferenceIndex()
+        }["AppleLanguages"]
+    }
+
+    private static func onCopy(of values: [String: Any], _ migrate: () -> Void) -> [String: Any] {
         let live = defaults, copy = SettingsFileDefaults()
-        copy.values = file
+        copy.values = values
         defaults = copy
         defer { defaults = live }
-        if let version = file["preferencesVersion"] as? String { migrateImported(version) }
-        migrateLegacyMenubarIcons()
+        migrate()
         return copy.values
     }
 
@@ -180,15 +194,23 @@ class PreferencesMigrations {
 
     // LanguagePreference enum dropped from 59 to 21 cases; stored indexes need remapping.
     // Removed languages map to systemDefault (0). Map below uses the pre-trim enum order.
+    // That order is 10.4.0's: until then AltTab added languages in the middle of the enum and left stored indexes as they
+    // were. Its dropdown also stored the language's code, alone in `AppleLanguages`, which tells what was chosen in any
+    // version. The dropdown never wrote a list of several, so one of those is left alone.
     static func migrateLanguagePreferenceIndex() {
         let oldToNew: [Int: Int] = [
             0: 0, 1: 1, 5: 2, 7: 3, 8: 4, 9: 5, 13: 6, 19: 7, 23: 8, 25: 9,
             30: 10, 31: 11, 32: 12, 38: 13, 42: 14, 44: 15, 52: 16, 54: 17,
             55: 18, 56: 19, 57: 20, 58: 21,
         ]
-        guard let stored = Self.defaults.string(forKey: "language"), let oldIndex = Int(stored) else { return }
-        let newIndex = oldToNew[oldIndex] ?? 0
+        let codes = ["id", "de", "en", "es", "fr", "it", "nl", "pl", "pt-BR", "sv", "vi", "tr", "ru", "he", "ar", "th", "ja", "zh-CN", "zh-TW", "zh-HK", "ko"]
+        guard let stored = Self.defaults.string(forKey: "language"), let oldIndex = Int(stored), oldIndex != 0 else { return }
+        // from the domain: `stringArray(forKey:)` would answer with the system's languages when it has none
+        let chosen = Self.defaults.persistentDomain(forName: Self.domainName)?["AppleLanguages"] as? [String]
+        guard let chosen, chosen.count == 1 else { return Self.defaults.set(String(oldToNew[oldIndex] ?? 0), forKey: "language") }
+        let newIndex = codes.firstIndex(of: chosen[0]).map { $0 + 1 } ?? 0
         Self.defaults.set(String(newIndex), forKey: "language")
+        if newIndex == 0 { Self.defaults.removeObject(forKey: "AppleLanguages") }
     }
 
     // gesture index moved from 3 (suffix "4") to 9 (suffix "10"); set shortcutCount for users who had a 3rd shortcut
@@ -430,6 +452,7 @@ private final class SettingsFileDefaults: UserDefaults {
     override func object(forKey key: String) -> Any? { values[key] }
     override func set(_ value: Any?, forKey key: String) { values[key] = value }
     override func removeObject(forKey key: String) { values[key] = nil }
+    override func persistentDomain(forName domainName: String) -> [String: Any]? { values }
     override func bool(forKey key: String) -> Bool {
         if let number = values[key] as? NSNumber { return number.boolValue }
         return ["true", "yes", "1"].contains((values[key] as? String)?.lowercased())
