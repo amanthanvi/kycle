@@ -6,9 +6,12 @@ import Cocoa
 /// asks this one instead, from the live view tree on every Tab: the section picked in the sidebar, rows a
 /// disclosure shows or hides, and rows rebuilt since are always current.
 enum SettingsKeyViewLoop {
+    /// Command-F by the letter the key types with Command held, as menus go: many layouts have no "f" without it, and
+    /// "Dvorak – QWERTY ⌘" has it on another key. A few layouts, such as "Russian – PC", ignore Command while Caps Lock is
+    /// on, hence the second reading.
     static func focusSearch(for event: NSEvent, in field: NSSearchField, recordingShortcut: Bool) -> Bool {
         guard event.type == .keyDown, event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command,
-              event.charactersIgnoringModifiers?.lowercased() == "f", !recordingShortcut,
+              [event.characters, event.characters(byApplyingModifiers: .command)].contains(where: { $0?.lowercased() == "f" }), !recordingShortcut,
               let window = field.window, window.attachedSheet == nil, window.makeFirstResponder(field) else { return false }
         field.selectText(nil)
         return true
