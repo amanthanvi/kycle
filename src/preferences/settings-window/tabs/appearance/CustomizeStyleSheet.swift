@@ -56,7 +56,7 @@ class CustomizeStyleSheet: SheetWindow {
     /// Named after the style it customizes, set like the titles of the other Settings sheets.
     private func makeTitle() -> NSView {
         let label = NSTextField(labelWithString: style.localizedString)
-        label.font = NSFont.systemFont(ofSize: 13, weight: .medium)
+        label.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
         label.translatesAutoresizingMaskIntoConstraints = false
         let container = NSView()
         container.translatesAutoresizingMaskIntoConstraints = false
