@@ -38,6 +38,12 @@ class ExceptionsTab {
         refreshCountButtons()
     }
 
+    /// Ends an edit under way here, which saves it. To call before the settings are exported or replaced: the file would
+    /// lack the edit, and one ended later, as the window closes, writes the old exceptions back. Any other focus stays.
+    static func endEditing() {
+        editorView?.endEditing()
+    }
+
     static func cleanup() {
         NotificationCenter.default.removeObserver(&rowsScrollObserver)
         items.removeAll()
