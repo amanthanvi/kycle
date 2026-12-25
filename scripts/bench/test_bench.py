@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Self-test of the benchmark driver's statistics and scenario names. Run by ai/test.sh."""
+import contextlib
 import os
 import signal
 import subprocess
@@ -117,6 +118,20 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(error_of(-signal.SIGSEGV, False), "crashed (SIGSEGV)")
         self.assertEqual(error_of(None, True), "timeout")
         self.assertEqual(error_of(3, False), "no report (exit 3)")
+
+    def test_every_run_takes_the_mac_for_itself(self):
+        events = []
+
+        @contextlib.contextmanager
+        def held(kind):
+            events.append(kind)
+            yield
+            events.append("freed")
+        with mock.patch.object(bench.build_slots, "held", held), \
+                mock.patch.object(bench, "run_once", side_effect=lambda *arguments: events.append(arguments)):
+            bench.run_alone("app", "launch", 1)
+            bench.run_alone("app", "titles-10", 1)
+        self.assertEqual(events, ["measure", ("app", "launch", 1), "freed", "measure", ("app", "titles-10", 1), "freed"])
 
     def test_compare_ratio(self):
         m = lambda med, p95, d: {"metrics": {"firstFrame": {"median": med, "p95": p95}}, "digests": {"digestSearch": [d]}}
