@@ -50,7 +50,7 @@ Thumbnails, shown at the top, previews each window. App Icons and Titles need no
 <summary>What you can customize in Settings</summary>
 
 - Up to nine shortcuts, each with its own keys and filters for apps, Spaces, screens, and windows under the cursor.
-- Show, hide, or move to the end any minimized, hidden, or fullscreen windows and windowless apps.
+- Show, hide, or move to the end minimized windows, hidden windows, and windowless apps. Show or hide fullscreen windows.
 - Sort by recent focus, creation, name, or Space.
 - On release, focus the window, keep the switcher open, or open search.
 - Trackpad swipe, vim keys, haptics, window previews, and cursor-follows-focus.
@@ -115,4 +115,4 @@ Read [docs/contributing.md](docs/contributing.md) before changing code, [docs/re
 
 Kycle uses the [GNU General Public License v3.0](LICENCE.md). [NOTICE.md](NOTICE.md) has the modification notice and attribution.
 
-Kycle builds on the work of Louis Pontoise, the [AltTab contributors and translators](docs/contributors.md), and the libraries in [docs/acknowledgments.md](docs/acknowledgments.md). "AltTab" names the upstream project and appears here only to say where Kycle comes from.
+Kycle builds on the work of Louis Pontoise, the [AltTab contributors and translators](docs/contributors.md), and the libraries in [docs/acknowledgments.md](docs/acknowledgments.md).
