@@ -118,6 +118,35 @@ def default_signals():
         signal.signal(number, signal.SIG_DFL)
 
 
+def real_git():
+    """The git that Apple's /usr/bin/git runs, found once here. /usr/bin/git looks it up again on every call: 15 ms a call against 7 ms."""
+    if shutil.which('git') == '/usr/bin/git' and shutil.which('xcrun'):
+        found = subprocess.run(['xcrun', '--find', 'git'], capture_output=True, text=True).stdout.strip()
+        if os.access(found, os.X_OK):
+            return found
+    return shutil.which('git')
+
+
+class in_parts:
+    """Makes a test that runs many independent cases into `count` tests, name_1 to name_<count>, which parallel_unittest
+    can run side by side. The test is given `share`, which picks its part's cases; between them the parts run every case."""
+
+    def __init__(self, count):
+        self.count = count
+
+    def __call__(self, test):
+        self.test = test
+        return self
+
+    def __set_name__(self, owner, name):
+        delattr(owner, name)
+        for part in range(self.count):
+            setattr(owner, f'{name}_{part + 1}', self.one(part))
+
+    def one(self, part):
+        return lambda case: self.test(case, lambda cases: cases[part::self.count])
+
+
 class ReleaseTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix='kycle-release-test-')
@@ -139,7 +168,7 @@ class ReleaseTests(unittest.TestCase):
             'GIT_CONFIG_NOSYSTEM': '1',
             # Where git looks for attributes when core.attributesFile is unset.
             'XDG_CONFIG_HOME': str(self.root / 'xdg'),
-            'REAL_GIT': shutil.which('git'),
+            'REAL_GIT': real_git(),
             'JQ': JQ,
         }
         # ls-remote answers from $FIXTURE/remote-refs, only for origin and only with the refs asked for: like git,
@@ -1196,10 +1225,11 @@ exec /usr/bin/find "$@"
 """)
         self.write_tool('spctl', 'exit 3\n')
 
-    def test_scans_of_the_built_app_that_fail(self):
+    @in_parts(8)
+    def test_scans_of_the_built_app_that_fail(self, share):
         # {real} is the checkout's resolved path, {app} the built app's; both change with each setUp.
         app = '{real}/build/release/DerivedData/Build/Products/Release/Kycle.app'
-        for case, kwargs, fixture, reason in (
+        for case, kwargs, fixture, reason in share((
                 ('none', {}, None, 'the build left no Kycle.app.dSYM'),
                 ('grep at the checkout', {}, ('grep-fails', '{real}'),
                  f'could not search {app} for {{real}} (grep exited with 2)'),
@@ -1249,7 +1279,7 @@ exec /usr/bin/find "$@"
                 ('unpacked listing', {'dsyms': True}, ('ls-fails', ''), 'could not list what Kycle-1.1.0.tar.xz unpacks to'),
                 ('stray', {'dsyms': True}, ('find-fails', '-name ._*'), 'could not search the unpacked Kycle-1.1.0.tar.xz'),
                 # Nothing fails before the fixture's sign_update.
-                ('packaged', {'dsyms': True}, None, 'sign_update failed with the configured Sparkle key')):
+                ('packaged', {'dsyms': True}, None, 'sign_update failed with the configured Sparkle key'))):
             with self.subTest(case=case):
                 self.setUp()
                 real = os.path.realpath(self.repo)
@@ -1287,7 +1317,8 @@ exec /usr/bin/plutil "$@"
                    'virtual environment, say): xcodebuild runs each script phase with PATH, and the Sparkle helpers phase '
                    'runs rsync, codesign and plutil through it')
 
-    def test_build_log_naming_paths_in_the_checkout(self):
+    @in_parts(8)
+    def test_build_log_naming_paths_in_the_checkout(self, share):
         # Run from a link to the checkout whose name holds a space, so that the checkout's path as cd gives it, with
         # links resolved, and with spaces escaped as Xcode writes some paths, all differ. The fake build runs in the
         # export, four folders below the checkout.
@@ -1299,7 +1330,7 @@ exec /usr/bin/plutil "$@"
         up = '$(cd ../../../.. && pwd{})'
         plain, physical, escape = up.format(''), up.format(' -P'), up.format(" | sed 's/ /\\\\ /g'")
         export_escaped = "$(pwd | sed 's/ /\\\\ /g')"
-        for written, shown in (
+        for written, shown in share((
                 # After paths in the export, on the same line, as in the dry run's log.
                 (f'$(pwd)/src/App.swift $(pwd -P)/src/App.swift {plain}/System/Library/PrivateFrameworks/SkyLight.framework',
                  f'{link}/System/Library/PrivateFrameworks/SkyLight.framework'),
@@ -1391,7 +1422,7 @@ exec /usr/bin/plutil "$@"
                  f'export OTHER="{plain} 2/src/App.swift" -I"{plain} 2/src/App.swift" '
                  f'echo "building in {plain}/build/release/DerivedData" '
                  # In single quotes a backslash is itself, so the quote after it closes them.
-                 f"'a\\'{plain}/build/release/DerivedData x/../y' '{plain}/build/release/DerivedData/a\\' x/../../y", None)):
+                 f"'a\\'{plain}/build/release/DerivedData x/../y' '{plain}/build/release/DerivedData/a\\' x/../../y", None))):
             with self.subTest(written=written):
                 # A here-document keeps the quotes as written; $(...) runs, and a backslash quotes only \, $ and `.
                 self.record_builds(f'cat <<LOG\nscanning {written}\nLOG\n')
