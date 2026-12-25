@@ -198,7 +198,9 @@ def update(svg):
         raise ValueError(f'{svg.name}: cannot match <image> elements')
     for (match, (element, size)) in reversed(list(zip(tags, sizes))):
         uri = 'data:image/jpeg;base64,' + base64.b64encode(encode(render(element.get('data-artwork'), size))).decode()
-        tag = re.sub(r'xlink:href="data:image/jpeg;base64,[^"]*"', f'xlink:href="{uri}"', match.group(0))
+        (tag, links) = re.subn(r'xlink:href="data:image/jpeg;base64,[^"]*"', f'xlink:href="{uri}"', match.group(0))
+        if not links:
+            raise ValueError(f'{svg.name}: the {element.get("data-artwork")} <image> needs xlink:href="data:image/jpeg;base64," to hold its picture')
         text = text[:match.start()] + tag + text[match.end():]
     svg.write_text(text)
     return [(e.get('data-artwork'), s) for (e, s) in sizes]
