@@ -22,15 +22,20 @@ class ExceptionsTab {
     private static var countButtons: NSSegmentedControl?
 
     static func initTab() -> NSView {
-        items = Preferences.exceptions
-        selectedIndex = items.isEmpty ? -1 : 0
         editorView = ExceptionEditorView()
         editorView.onHeaderResolved = scheduleSearchContentRefresh
         let view = makeContainer()
+        showStoredExceptions()
+        return view
+    }
+
+    /// Also for exceptions replaced from outside this tab. An edit here writes the whole list, so it would undo that.
+    static func showStoredExceptions() {
+        items = Preferences.exceptions
+        selectedIndex = items.isEmpty ? -1 : 0
         refreshSidebarRows()
         refreshSelection()
         refreshCountButtons()
-        return view
     }
 
     static func cleanup() {

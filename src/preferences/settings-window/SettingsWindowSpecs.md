@@ -63,6 +63,9 @@ What is typed for an exception is saved when the edit ends. Choosing, adding or 
 the window end it first, so the text goes to the exception it was typed for. So do exporting, importing and
 resetting settings: the file has the text, and imported or default exceptions are not overwritten.
 
+After an import, the tab shows the imported exceptions even if Kycle restarts later. The other tabs keep the old
+values until Settings is opened again; each of their controls writes its own setting only.
+
 ## Keyboard
 
 Tab and Shift-Tab run from the search field to the sidebar, through the controls of the selected section and back: `SettingsKeyViewLoopSpecs.md`.

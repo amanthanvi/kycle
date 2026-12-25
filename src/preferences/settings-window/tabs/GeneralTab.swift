@@ -137,7 +137,7 @@ class GeneralTab {
         let laterButton = alert.addButton(withTitle: NSLocalizedString("Later", comment: ""))
         laterButton.keyEquivalent = "\u{1b}" // Escape
         alert.present(attachedTo: SettingsWindow.shared) {
-            if $0 == .alertFirstButtonReturn { App.restart() }
+            if $0 == .alertFirstButtonReturn { App.restart() } else { ExceptionsTab.showStoredExceptions() }
         }
     }
 
