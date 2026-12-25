@@ -33,6 +33,7 @@ final class BenchmarkWalk {
     /// The most tiles displayed out of the viewport at a step with a query typed: titles a build may hold back.
     private var outOfViewWhileSearching = 0
     private var unusedImages = 0
+    private var upscaledIcons = 0
     private var hitsThroughSearchField = 0
     private var missedVisibleTiles = 0
     private var invalidTileBindings = 0
@@ -449,6 +450,7 @@ final class BenchmarkWalk {
                 (($0.destination == nil || $0.thumbnail.isHidden) && $0.thumbnail.contents != nil)
         }
         unusedImages = max(unusedImages, stale)
+        upscaledIcons = max(upscaledIcons, BenchmarkProbe.upscaledIcons(viewportIndexes().map { TilesView.recycledViews[$0] }))
         let invalid = TilesView.recycledViews.count { tile in
             guard let window = tile.destination else {
                 return !tile.isHidden || tile.canBecomeKeyView || tile.acceptsFirstResponder || tile.isAccessibilityElement()
@@ -491,6 +493,7 @@ final class BenchmarkWalk {
                   "walkOutOfViewWhileSearching": outOfViewWhileSearching, "walkHeldTitles": heldAt, "walkHoldsTitlesBack": holdsTitlesBack,
                   "walkPanelNotKeySteps": panelNotKey.sorted(), "walkPanelKeyTakenBy": takenBy,
                   "walkTilesWithUnusedImages": unusedImages, "walkInvalidTileBindings": invalidTileBindings,
+                  "walkUpscaledIcons": upscaledIcons,
                   "walkHitsThroughSearchField": hitsThroughSearchField, "walkMissedVisibleTiles": missedVisibleTiles])
     }
 
@@ -621,7 +624,7 @@ final class BenchmarkWalk {
     private func tileText(_ index: Int, _ tile: TileView) -> String {
         let window = tile.destination
         let thumbnail = tile.thumbnail.isHidden ? "hidden" : "\(tile.thumbnail.frame) real:\(Self.shows(tile.thumbnail, Self.image(window?.thumbnail))) "
-            + "icon:\(Self.shows(tile.thumbnail, window?.icon)) gravity:\(tile.thumbnail.contentsGravity.rawValue)"
+            + "icon:\(Self.shows(tile.thumbnail, window?.icon) || Self.shows(tile.thumbnail, window?.application.placeholderIcon)) gravity:\(tile.thumbnail.contentsGravity.rawValue)"
         let status = tile.statusIcons.icons.map { $0.visible ? $0.symbol : "-" }.joined(separator: ",")
         let badge = tile.visibleBadge.map { "\($0.frame) \($0.text)" } ?? "-"
         let indicator = tile.visibleWindowlessIndicator.map { "\($0.frame)" } ?? "-"

@@ -147,6 +147,14 @@ final class TileView: FlippedView {
         }
     }
 
+    /// Layout fills every tile with the small icon. An icon as large as a thumbnail costs CoreAnimation a copy on the
+    /// main thread at commit, so only a tile about to be seen gets one.
+    func showPlaceholderIcon() {
+        guard let destination, destination.thumbnail == nil, !thumbnail.isHidden,
+              let icon = destination.application.placeholderIcon else { return }
+        thumbnail.contents = icon
+    }
+
     func showPendingTitle() {
         guard let pendingTitle, !label.isHidden else { return }
         self.pendingTitle = nil
@@ -423,8 +431,8 @@ final class TileView: FlippedView {
         return shadow
     }
 
-    static func maxThumbnailWidth(_ screen: NSScreen = NSScreen.preferred) -> CGFloat {
-        return TilesPanel.maxThumbnailsWidth(screen) * Appearance.windowMaxWidthInRow - Appearance.interCellPadding * 2
+    static func maxThumbnailWidth(_ screen: NSScreen = NSScreen.preferred, _ style: AppearanceStylePreference = Appearance.currentStyle) -> CGFloat {
+        return TilesPanel.maxThumbnailsWidth(screen, style) * Appearance.windowMaxWidthInRow - Appearance.interCellPadding * 2
     }
 
     /// Leave room for roughly 92 lowercase characters in the Titles style.
@@ -432,8 +440,8 @@ final class TileView: FlippedView {
         TileTitleView.size(of: "abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyz-abcdefghijklmnopqrstuvwxyzlmnopqrstuvw").width
     }
 
-    static func minThumbnailWidth(_ screen: NSScreen = NSScreen.preferred) -> CGFloat {
-        return TilesPanel.maxThumbnailsWidth(screen) * Appearance.windowMinWidthInRow - Appearance.interCellPadding * 2
+    static func minThumbnailWidth(_ screen: NSScreen = NSScreen.preferred, _ style: AppearanceStylePreference = Appearance.currentStyle) -> CGFloat {
+        return TilesPanel.maxThumbnailsWidth(screen, style) * Appearance.windowMinWidthInRow - Appearance.interCellPadding * 2
     }
 
     /// The maximum height that a thumbnail can be drawn
@@ -443,15 +451,15 @@ final class TileView: FlippedView {
         return ((TilesPanel.maxThumbnailsHeight(screen) - Appearance.interCellPadding) / Appearance.rowsCount - Appearance.interCellPadding).rounded()
     }
 
-    static func thumbnailLayout() -> ThumbnailLayout {
+    static func thumbnailLayout(_ screen: NSScreen = NSScreen.preferred, _ style: AppearanceStylePreference = Appearance.currentStyle) -> ThumbnailLayout {
         let insets = 2 * Appearance.edgeInsetsSize
-        return ThumbnailLayout(bounds: NSSize(width: maxThumbnailWidth() - insets,
-            height: maxThumbnailHeight() - insets - Appearance.intraCellPadding - Appearance.iconSize))
+        return ThumbnailLayout(bounds: NSSize(width: maxThumbnailWidth(screen, style) - insets,
+            height: maxThumbnailHeight(screen) - insets - Appearance.intraCellPadding - Appearance.iconSize))
     }
 
-    static func iconSize(_ screen: NSScreen = NSScreen.preferred) -> NSSize {
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .appIcons {
-            let widthMin = TileView.minThumbnailWidth(screen)
+    static func iconSize(_ screen: NSScreen = NSScreen.preferred, _ style: AppearanceStylePreference = Appearance.currentStyle) -> NSSize {
+        if style == .appIcons {
+            let widthMin = TileView.minThumbnailWidth(screen, style)
             let contentWidth = Appearance.iconSize
             let frameWidth = contentWidth + Appearance.edgeInsetsSize * 2
             let width = max(frameWidth, widthMin).rounded()
