@@ -21,7 +21,9 @@ enum PreferencesPersistenceCheck {
             let facts = suiteNames().map(gatherFacts)
             guard case let .broken(symlinkedPaths, unwritablePaths) = PreferencesPersistenceProbe.verdict(facts) else { return }
             Logger.warning { "preferences not persisting — symlinked:\(symlinkedPaths) unwritable:\(unwritablePaths)" }
-            DispatchQueue.main.async { showDialog(symlinkedPaths: symlinkedPaths, unwritablePaths: unwritablePaths) }
+            DispatchQueue.main.async {
+                RunLoop.performOutsideMainQueue { showDialog(symlinkedPaths: symlinkedPaths, unwritablePaths: unwritablePaths) }
+            }
         }
     }
 
@@ -53,9 +55,9 @@ enum PreferencesPersistenceCheck {
         // The path goes in a non-wrapping accessory label so it stays on one line; NSAlert widens to fit it.
         alert.accessoryView = pathLabel(paths)
         alert.addButton(withTitle: NSLocalizedString("OK", comment: ""))
-        // The single OK button only responds to Return by default; also dismiss on Escape.
+        // The single OK button only responds to Return by default; also dismiss on Escape, unless the switcher is open.
         let escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            if event.charactersIgnoringModifiers == "\u{1b}" {
+            if !SwitcherSession.isActive && event.charactersIgnoringModifiers == "\u{1b}" {
                 NSApp.stopModal()
                 return nil
             }

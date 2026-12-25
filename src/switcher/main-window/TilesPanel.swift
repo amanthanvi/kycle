@@ -27,6 +27,8 @@ class TilesPanel: NSPanel {
         self.init(contentRect: .zero, styleMask: .nonactivatingPanel, backing: .buffered, defer: false)
         delegate = self
         applyFloatingPanelChrome()
+        // takes clicks and typed searches while one of Kycle's app-modal alerts is open
+        worksWhenModal = true
         TilesView.initialize()
         contentView! = TilesView.contentView
         // 2nd highest level possible; this allows the app to go on top of context menus
