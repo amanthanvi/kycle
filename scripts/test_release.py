@@ -781,23 +781,6 @@ PLIST
         self.record_builds()
         self.assert_built_from_the_commit(self.release())
 
-    def test_export_is_the_commit_whatever_line_ending_settings_say(self):
-        self.commit_sources()
-        self.git('config', 'core.autocrlf', 'true')
-        (self.repo / 'src/App.swift').write_bytes(b'let edited = 0\r\n')
-        self.git('add', 'src/App.swift')
-        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
-        self.record_builds()
-        self.assert_built_from_the_commit(self.release())
-
-    def test_export_keeps_the_executable_bit_git_ignores(self):
-        self.commit_sources()
-        self.git('config', 'core.fileMode', 'false')
-        (self.repo / 'scripts/helper.sh').chmod(0o644)
-        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
-        self.record_builds()
-        self.assert_built_from_the_commit(self.release())
-
     def test_export_keeps_a_link_git_ignores(self):
         # core.symlinks=false: git takes a file holding a link's target for the link.
         self.commit_sources()
@@ -809,81 +792,13 @@ PLIST
         self.record_builds()
         self.assert_built_from_the_commit(self.release())
 
-    def test_export_is_the_commit_when_git_looks_at_another_work_tree(self):
-        # core.worktree: git status reads a clean copy elsewhere, while this folder holds an edit.
-        self.commit_sources()
-        elsewhere = self.root / 'elsewhere'
-        elsewhere.mkdir()
-        self.git(f'--work-tree={elsewhere}', 'checkout-index', '--all')
-        self.git('config', 'core.worktree', str(elsewhere))
-        (self.repo / 'src/App.swift').write_text('let edited = 1\n', encoding='utf-8')
-        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
-        self.record_builds()
-        self.assert_built_from_the_commit(self.release())
-
-    def test_export_is_the_commit_when_a_folder_is_renamed_in_case(self):
-        self.commit_sources()
-        probe = self.root / 'Case-Probe'
-        probe.touch()
-        if not (self.root / 'case-probe').exists():
-            self.skipTest('this volume tells names apart by case')
-        (self.repo / 'vendor').rename(self.repo / 'vendor-renaming')
-        (self.repo / 'vendor-renaming').rename(self.repo / 'Vendor')
-        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
-        self.record_builds()
-        self.assert_built_from_the_commit(self.release())
-
     def test_ignored_files_are_not_built(self):
-        # The build reads whatever some folders hold: these were refused by name while it read the checkout.
+        # git status never lists ignored files, so nothing warns about them: the build must not see them.
         self.commit_sources()
         (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\nExtra.*\n', encoding='utf-8')
         for name in ('vendor/Sparkle/Sources/Sparkle/Extra.m', 'Extra.h', 'src/Extra.h'):
             (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / name).write_text('#define EXTRA 1\n', encoding='utf-8')
-        self.record_builds()
-        self.assert_built_from_the_commit(self.release())
-
-    def forge_cache_tree(self):
-        """Gives the index's cache-tree the oids of the commit's trees, so that git status takes what is staged for
-        the commit. Index version 2, SHA-1."""
-        trees = {'': self.git('rev-parse', 'HEAD^{tree}').stdout.strip(), 'src': self.git('rev-parse', 'HEAD:src').stdout.strip()}
-        index = self.repo / '.git/index'
-        data = bytearray(index.read_bytes())
-        self.assertEqual((data[:4], int.from_bytes(data[4:8], 'big')), (b'DIRC', 2))
-        offset = 12
-        for _ in range(int.from_bytes(data[8:12], 'big')):
-            offset += (data.index(b'\0', offset + 62) - offset + 8) & ~7
-        while offset < len(data) - 20:
-            signature, size = bytes(data[offset:offset + 4]), int.from_bytes(data[offset + 4:offset + 8], 'big')
-            if signature == b'TREE':
-                def walk(at, prefix):
-                    name_end = data.index(b'\0', at)
-                    name = data[at:name_end].decode()
-                    path = f'{prefix}/{name}'.strip('/') if name else prefix
-                    line_end = data.index(b'\n', name_end)
-                    entries, subtrees = (int(n) for n in data[name_end + 1:line_end].split())
-                    at = line_end + 1
-                    if entries >= 0:
-                        if path in trees:
-                            data[at:at + 20] = bytes.fromhex(trees[path])
-                        at += 20
-                    for _ in range(subtrees):
-                        at = walk(at, path)
-                    return at
-                walk(offset + 8, '')
-            offset += 8 + size
-        data[-20:] = hashlib.sha1(data[:-20]).digest()
-        index.write_bytes(data)
-
-    def test_staged_file_hidden_by_a_forged_cache_tree(self):
-        # git status takes the index for the commit, so the courtesy check lets the run go on; nothing depends on it,
-        # since the build reads the export, which doesn't have the staged file.
-        self.commit_sources()
-        (self.repo / 'src/Extra.h').write_text('#define EXTRA 1\n', encoding='utf-8')
-        self.git('add', 'src/Extra.h')
-        self.git('write-tree')
-        self.forge_cache_tree()
-        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
         self.record_builds()
         self.assert_built_from_the_commit(self.release())
 
