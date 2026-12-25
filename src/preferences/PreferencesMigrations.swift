@@ -1,8 +1,8 @@
 import Cocoa
 
 class PreferencesMigrations {
-    /// Injectable so tests can run migrations against an isolated `UserDefaults` suite.
-    /// Production keeps `.standard`; behavior is unchanged.
+    /// What the migrations read and write. A settings file import points it at a copy of the file for the length of one
+    /// call on the main thread, and tests at an isolated suite; otherwise it is `.standard`.
     static var defaults = UserDefaults.standard
     /// The name of `defaults`' persistent domain; a test injecting a suite injects its name with it.
     static var domainName = App.bundleIdentifier
@@ -11,14 +11,35 @@ class PreferencesMigrations {
     /// launch left unfinished still resumes onboarding on the next one.
     static var isFreshInstall: Bool { defaults.bool(forKey: "isFreshInstall") }
 
-    /// Bookkeeping to restore after wiping or replacing the whole domain (reset, settings file import). Without
-    /// it the next launch looks like a first one: it would import AltTab's settings again, and replay onboarding
+    /// Bookkeeping to restore after wiping the domain (reset) or replacing its settings (settings file import). Without
+    /// it the next launch could pass for a first one: import AltTab's settings again, or replay onboarding
     /// for someone who has been using the app. A declined AltTab notice is carried over too, so read this before
     /// the domain is replaced.
     static var afterReplacingTheDomain: [String: Bool] {
         let kept = [AltTabSettingsImport.doneKey: true, "isFreshInstall": false]
         guard defaults.bool(forKey: AltTabRunningNoticePolicy.declinedKey) else { return kept }
         return kept.merging([AltTabRunningNoticePolicy.declinedKey: true]) { $1 }
+    }
+
+    /// The domain once a settings file is imported. The file's settings replace every stored one, so a setting it lacks
+    /// goes back to its default. What is not a setting stays: Kycle's version stamp, Sparkle's and AppKit's state, an
+    /// alert the user silenced. The caller then applies the language and the update policy, also stored under other keys.
+    static func domain(importing file: [String: Any]) -> [String: Any] {
+        let kept = (defaults.persistentDomain(forName: domainName) ?? [:]).filter { !Preferences.ownedKeys.contains($0.key) }
+        let settings = migrated(file).filter { Preferences.ownedKeys.contains($0.key) }
+        return kept.merging(settings) { $1 }.merging(afterReplacingTheDomain) { $1 }
+    }
+
+    /// On a copy, because the running app reads the live domain and deletes a value it can't read. AltTab before 11.0.0
+    /// stamped the files it exported; later ones and Kycle's need no migration but the menubar icons'.
+    private static func migrated(_ file: [String: Any]) -> [String: Any] {
+        let live = defaults, copy = SettingsFileDefaults()
+        copy.values = file
+        defaults = copy
+        defer { defaults = live }
+        if let version = file["preferencesVersion"] as? String { migrateImported(version) }
+        migrateLegacyMenubarIcons()
+        return copy.values
     }
 
     static func removeCorruptedPreferences() {
@@ -395,5 +416,20 @@ class PreferencesMigrations {
            let new = oldAndNew[old] {
             Self.defaults.set(new, forKey: preference)
         }
+    }
+}
+
+/// A settings file's values, for the migrations to read and write. A suite would also answer with the defaults the
+/// running app has registered, and the migrations would convert those as if the file held them.
+private final class SettingsFileDefaults: UserDefaults {
+    var values = [String: Any]()
+
+    // the inherited `string(forKey:)`, `set(_: Int…)` and the like go through these; `bool(forKey:)` would read "true" as false
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func removeObject(forKey key: String) { values[key] = nil }
+    override func bool(forKey key: String) -> Bool {
+        if let number = values[key] as? NSNumber { return number.boolValue }
+        return ["true", "yes", "1"].contains((values[key] as? String)?.lowercased())
     }
 }

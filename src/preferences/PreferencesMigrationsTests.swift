@@ -12,7 +12,7 @@ import XCTest
 /// Groups: A version gating · B grouping→per-shortcut · C language remap · D/E/F exceptions ·
 /// G/H show-windows dropdowns · I gestures · J cursor · K menubar · L/M sizes · N shortcuts ·
 /// O shortcut strings → archived storage · P dropdowns · Q crash policy · R legacy menubar icons ·
-/// S visible Spaces.
+/// S visible Spaces · T settings file import.
 final class PreferencesMigrationsTests: XCTestCase {
     var defaults: UserDefaults!
     var suiteName: String!
@@ -22,10 +22,12 @@ final class PreferencesMigrationsTests: XCTestCase {
         suiteName = "com.amanthanvi.kycle.tests.migrations"
         defaults = TestDefaults.make(suiteName)
         PreferencesMigrations.defaults = defaults
+        PreferencesMigrations.domainName = suiteName
     }
 
     override func tearDown() {
         PreferencesMigrations.defaults = .standard
+        PreferencesMigrations.domainName = App.bundleIdentifier
         TestDefaults.tearDown(defaults, suiteName)
         super.tearDown()
     }
@@ -389,6 +391,54 @@ final class PreferencesMigrationsTests: XCTestCase {
             XCTAssertEqual(defaults.string(forKey: "spacesToShow"), expected, "\(version), stored \(stored)")
             XCTAssertEqual(defaults.string(forKey: "spacesToShow2"), expected, "\(version), stored \(stored), shortcut 2")
         }
+    }
+
+    // MARK: - T. Settings file import
+
+    func testImportingAFileReplacesTheSettingsAndKeepsEverythingElse() {
+        defaults.setPersistentDomain([
+            "appearanceStyle": "2", "startAtLogin": "false", "preferencesVersion": App.version, "isFreshInstall": true,
+            "moveToApplicationsFolderAlertSuppress": true, "SUSkippedVersion": "12.0.9",
+        ], forName: suiteName)
+        let imported = PreferencesMigrations.domain(importing: ["appearanceStyle": "1", "SUSkippedVersion": "11.0.0", "NSWindow Frame SettingsWindow": "0 0 1 1"])
+        XCTAssertEqual(imported as NSDictionary, [
+            "appearanceStyle": "1", "preferencesVersion": App.version, "isFreshInstall": false, AltTabSettingsImport.doneKey: true,
+            "moveToApplicationsFolderAlertSuppress": true, "SUSkippedVersion": "12.0.9",
+        ] as NSDictionary)
+    }
+
+    /// The running app reads the imported domain before it restarts, and deletes an index it cannot read.
+    func testAnImportedFilesLegacyMenubarIconIsMappedAtOnce() {
+        XCTAssertEqual(PreferencesMigrations.domain(importing: ["menubarIcon": "4"])["menubarIcon"] as? String, "1")
+    }
+
+    /// AltTab stored the checkbox as "true", which `UserDefaults` reads as a true Bool.
+    func testAnOldFilesExceptionsKeepOnlyWhenFullscreen() throws {
+        let imported = PreferencesMigrations.domain(importing: ["preferencesVersion": "6.43.0", "disableShortcutsBlacklist": "com.a.b", "disableShortcutsBlacklistOnlyFullscreen": "true"])
+        let entries = try JSONDecoder().decode([ExceptionEntry].self, from: Data(XCTUnwrap(imported["exceptions"] as? String).utf8))
+        XCTAssertEqual(entries, [ExceptionEntry(bundleIdentifier: "com.a.b", hide: .none, ignore: .whenFullscreen)])
+    }
+
+    /// AltTab before 11.0.0 exported its whole domain, version stamp included. The running app has registered its
+    /// defaults, which every suite answers with; they are not the file's, so they must not be migrated with it.
+    func testAnOldFileTakesTheMigrationsAnUpgradeWouldHaveRun() throws {
+        let domain = UserDefaults.registrationDomain
+        let registered = UserDefaults.standard.volatileDomain(forName: domain)
+        defer {
+            UserDefaults.standard.removeVolatileDomain(forName: domain)
+            UserDefaults.standard.setVolatileDomain(registered, forName: domain)
+        }
+        UserDefaults.standard.register(defaults: ["menubarIcon": "5", "showAppsOrWindows": "0"])
+        let live = ["appearanceStyle": "2"]
+        defaults.setPersistentDomain(live, forName: suiteName)
+        let imported = PreferencesMigrations.domain(importing: ["preferencesVersion": "10.3.0", "language": "5", "holdShortcut": "⌘"])
+        XCTAssertEqual(imported["language"] as? String, "2", "10.12.0 remaps the language index")
+        XCTAssertEqual((imported["holdShortcut"] as? [String: Any])?["string"] as? String, "⌘", "10.4.0 turns a key-equivalent string into storage")
+        XCTAssertNil(imported["menubarIcon"], "a registered default is not in the file")
+        XCTAssertNil(imported["showAppsOrWindows2"], "a registered default is not in the file")
+        XCTAssertNil(imported["preferencesVersion"], "the file's stamp is not Kycle's")
+        XCTAssertEqual(defaults.persistentDomain(forName: suiteName) as? [String: String], live, "the live domain is not touched")
+        XCTAssertTrue(PreferencesMigrations.defaults === defaults)
     }
 
     // MARK: - Helpers

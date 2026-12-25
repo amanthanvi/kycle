@@ -118,10 +118,12 @@ class GeneralTab {
             alert.present(attachedTo: SettingsWindow.shared) { _ in }
             return
         }
-        let filtered = dict.filter { Preferences.ownedKeys.contains($0.key) }
-        UserDefaults.standard.setPersistentDomain(filtered.merging(PreferencesMigrations.afterReplacingTheDomain) { $1 }, forName: App.bundleIdentifier)
+        UserDefaults.standard.setPersistentDomain(PreferencesMigrations.domain(importing: dict), forName: App.bundleIdentifier)
         CachedUserDefaults.cache.withLock { $0.removeAll() }
         Preferences.invalidateAllCache()
+        // the next launch reads these two back from `AppleLanguages` and from Sparkle's own keys
+        Preferences.language.applyToAppleLanguages()
+        PreferencesEvents.preferenceChanged("updatePolicy")
         let alert = NSAlert()
         alert.alertStyle = .informational
         alert.messageText = NSLocalizedString("Settings imported", comment: "")
