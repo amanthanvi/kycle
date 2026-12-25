@@ -13,8 +13,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Three jobs, because nothing here uses what another part made. Not one per step: GitHub's free plan runs at most five
+# macOS jobs at a time, across every branch and pull request.
 jobs:
-  build-and-test:
+  unit-tests:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -31,6 +33,22 @@ jobs:
         run: scripts/codesign/setup_ci_pr.sh
       - name: Unit tests
         run: scripts/run_tests.sh
+
+  scripts-and-debug-build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          sw_vers
+      # Creates a throwaway keychain holding a self-signed certificate named "Local Self-Signed",
+      # which config/debug.xcconfig signs with. No Apple account or secrets are involved.
+      - name: Set up local code-signing identity
+        run: scripts/codesign/setup_ci_pr.sh
       - name: Release script tests
         run: python3 scripts/test_parallel_unittest.py && python3 scripts/test_release.py
       - name: Build the app (Debug)
@@ -39,6 +57,22 @@ jobs:
           # KYCLE_TYPECHECK_LIMIT_MS: see config/debug.xcconfig.
           xcodebuild -project alt-tab-macos.xcodeproj -scheme Debug -configuration Debug \
             -derivedDataPath DerivedData KYCLE_TYPECHECK_LIMIT_MS=1000 | scripts/xcbeautify
+
+  release-build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          sw_vers
+      # Creates a throwaway keychain holding a self-signed certificate named "Local Self-Signed",
+      # which config/debug.xcconfig signs with. No Apple account or secrets are involved.
+      - name: Set up local code-signing identity
+        run: scripts/codesign/setup_ci_pr.sh
       - name: Build the app (Release, unsigned)
         run: |
           set -o pipefail
