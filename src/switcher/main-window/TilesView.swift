@@ -692,12 +692,13 @@ class TilesView {
 
     private static func highlightStartView() {
         updateHighlights()
-        guard thumbnailOverView.isShowingWindowControls,
-              let session = SwitcherSession.current,
+        guard let session = SwitcherSession.current,
               let hovered = displayedTile(session.hoveredIndex, target: session.hoveredTarget) else {
             thumbnailOverView.hideWindowControls()
             return
         }
+        hovered.updateTitleToolTip()
+        guard thumbnailOverView.isShowingWindowControls else { return }
         thumbnailOverView.showWindowControls(for: hovered)
     }
 
