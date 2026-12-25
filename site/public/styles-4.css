@@ -486,7 +486,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
   .plate { --bar: 4.5rem; }
   .desk-hit { --pill-h: 3rem; }
   .desk-hit .pill { font-size: 1rem; padding: 0 1.4rem; }
-  .plate[data-state="closed"] .demo-head { padding-right: calc(0.75rem + 14.25rem + 1rem); }
+  .plate[data-state="closed"] .demo-head { padding-right: calc(0.75rem + 9.6rem + 1rem); }
 }
 /* A dark, translucent capsule like a macOS HUD: white text stays above 4.5:1 over the lightest window behind it. */
 /* The capsule is the button (keyboard focus lands on it, never on the whole desktop); a click anywhere on the
