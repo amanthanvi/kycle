@@ -14,7 +14,6 @@ class AnchoredPopover: NSPopover {
     private var pending: (() -> Bool)?
     private var scheduled = false
     private var showingGeneration: UInt64?
-    private var onShown: (() -> Void)?
     private var viewObservations = [NSKeyValueObservation]()
     private var windowObservations = [NSKeyValueObservation]()
     private var updateObserver: NSObjectProtocol?
@@ -33,13 +32,13 @@ class AnchoredPopover: NSPopover {
         appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] app, _ in
             self?.appearance = app.effectiveAppearance
         }
-        self.onShown = onShown
         let request = generation
         let requestedAt = ProcessInfo.processInfo.systemUptime
         if let anchor { observe(anchor) }
         shownObserver = NotificationCenter.default.addObserver(forName: NSPopover.didShowNotification, object: self, queue: nil) { [weak self] _ in
             guard let self, self.generation == request, self.showingGeneration == request else { return }
-            self.acknowledgePresentation()
+            self.removeObserver(&self.shownObserver)
+            onShown?()
         }
         closedObserver = NotificationCenter.default.addObserver(forName: NSPopover.didCloseNotification, object: self, queue: nil) { [weak self] _ in
             guard let self, self.generation == request else { return }
@@ -71,22 +70,11 @@ class AnchoredPopover: NSPopover {
         retryPresentation()
     }
 
-    /// A button action can arrive before the appearance animation's didShow notification.
-    /// Both acknowledge the same presentation once; cancellation before showing acknowledges nothing.
-    func acknowledgePresentation() {
-        guard showingGeneration == generation else { return }
-        let callback = onShown
-        onShown = nil
-        removeObserver(&shownObserver)
-        callback?()
-    }
-
     func cancelPresentation() {
         generation += 1
         pending = nil
         scheduled = false
         showingGeneration = nil
-        onShown = nil
         appearanceObservation = nil
         stopObservingAnchor()
         removeObserver(&shownObserver)
@@ -150,10 +138,7 @@ class AnchoredPopover: NSPopover {
         if responds(to: NSSelectorFromString("setShouldHideAnchor:")) { setValue(hidingArrow, forKey: "shouldHideAnchor") }
         NSApp.activate(ignoringOtherApps: true)
         show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
-        if isShown, let window = contentViewController?.view.window {
-            if behavior == .applicationDefined { window.hidesOnDeactivate = false }
-            window.makeKey()
-        }
+        if isShown { contentViewController?.view.window?.makeKey() }
         return isShown
     }
 

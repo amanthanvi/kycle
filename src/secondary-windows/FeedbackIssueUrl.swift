@@ -11,13 +11,10 @@ enum FeedbackIssueUrl {
     private static let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
     /// `bodyWasCut` tells the caller the user's text did not fit and ends with an ellipsis in the URL.
-    static func make(title: String, body: String, base: String = Endpoints.newIssueUrl, maxLength: Int = maxLength) -> (url: URL, bodyWasCut: Bool) {
-        let prefix = base + "?title="
-        let separator = "&body="
-        let titleBudget = maxLength - prefix.count - separator.count
-        let (encodedTitle, titleWasCut) = clip(title, toEncodedLength: titleBudget)
-        let (encodedBody, bodyWasCut) = clip(body, toEncodedLength: maxLength - prefix.count - encodedTitle.count - separator.count)
-        return (URL(string: prefix + encodedTitle + separator + encodedBody)!, bodyWasCut || titleWasCut)
+    static func make(title: String, body: String, maxLength: Int = maxLength) -> (url: URL, bodyWasCut: Bool) {
+        let prefix = Endpoints.newIssueUrl + "?title=" + encode(title) + "&body="
+        let (encodedBody, bodyWasCut) = clip(body, toEncodedLength: maxLength - prefix.count)
+        return (URL(string: prefix + encodedBody)!, bodyWasCut)
     }
 
     /// The percent-encoding is done here rather than by `URLComponents`, which leaves `+` and `&` unescaped in query values.
@@ -28,9 +25,8 @@ enum FeedbackIssueUrl {
     /// Cuts on character boundaries so an emoji or an accent sequence is never split.
     private static func clip(_ text: String, toEncodedLength budget: Int) -> (encoded: String, wasCut: Bool) {
         let encoded = encode(text)
-        guard encoded.count > max(budget, 0) else { return (encoded, false) }
+        guard encoded.count > budget else { return (encoded, false) }
         let suffix = encode(ellipsis)
-        guard budget >= suffix.count else { return ("", true) }
         var result = ""
         for character in text {
             let piece = encode(String(character))

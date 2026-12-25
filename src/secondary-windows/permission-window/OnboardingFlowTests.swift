@@ -54,15 +54,6 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(exits, [.done])
     }
 
-    func testReplacementCancelsAQueuedCompletion() {
-        let lesson = OnboardingFlow { _ in XCTFail("Discarded onboarding cannot mark its replacement complete") }
-        lesson.switcherWasSummoned(SearchDiscoveryPolicy.Opportunity())
-        lesson.switcherDidShowOrDismiss()
-        lesson.cancel()
-        drainMainQueue()
-        XCTAssertFalse(lesson.canPresent)
-    }
-
     private func drainMainQueue() {
         let drained = expectation(description: "deferred cleanup")
         DispatchQueue.main.async { drained.fulfill() }

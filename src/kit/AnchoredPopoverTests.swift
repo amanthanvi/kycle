@@ -186,17 +186,6 @@ final class AnchoredPopoverTests: XCTestCase {
         popover.close()
     }
 
-    func testSummoningTheSwitcherCancelsAQueuedLessonBeforeItCanTakeFocus() {
-        let popover = TestPopover()
-        let anchor = NSView()
-        popover.readiness = .ready
-        popover.present(NSView(), from: anchor)
-        popover.cancelPresentation()
-        NotificationCenter.default.post(name: NSApplication.didUpdateNotification, object: nil)
-        drainMainQueue()
-        XCTAssertEqual(popover.showCount, 0)
-    }
-
     func testReplacingAnUnshownLessonOnlyPresentsTheLatestContent() {
         let popover = TestPopover()
         let anchor = NSView()
@@ -226,22 +215,6 @@ final class AnchoredPopoverTests: XCTestCase {
         popover.close()
     }
 
-    func testAButtonActionBeforeTheAppearanceAnimationFinishesAcknowledgesOnlyOnce() {
-        let popover = TestPopover()
-        let anchor = NSView()
-        var announcements = 0
-        popover.readiness = .ready
-        popover.present(NSView(), from: anchor, onShown: { announcements += 1 })
-        popover.acknowledgePresentation()
-        XCTAssertEqual(announcements, 0, "A queued presentation has not appeared yet")
-        drainMainQueue()
-        popover.acknowledgePresentation()
-        NotificationCenter.default.post(name: NSPopover.didShowNotification, object: popover)
-        popover.acknowledgePresentation()
-        XCTAssertEqual(announcements, 1)
-        popover.close()
-    }
-
     func testClosingAQueuedPopoverPreventsItFromAppearingLater() {
         let popover = TestPopover()
         let anchor = NSView()
@@ -249,6 +222,7 @@ final class AnchoredPopoverTests: XCTestCase {
         popover.readiness = .ready
         popover.present(NSView(), from: anchor, onShown: { announcements += 1 })
         popover.close()
+        NotificationCenter.default.post(name: NSApplication.didUpdateNotification, object: nil)
         drainMainQueue()
         NotificationCenter.default.post(name: NSPopover.didShowNotification, object: popover)
         XCTAssertEqual(popover.showCount, 0)

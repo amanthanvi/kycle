@@ -25,10 +25,8 @@ user an icon lives there.
 
 Replacing a request, closing the popover or summoning the switcher invalidates all previously
 queued presentation work. Showing activates AltTab and makes the popover's window key. The `onShown`
-acknowledgement is consumed by the matching did-show notification
-or an explicit action in the displayed content, not by merely asking AppKit to display it. Both
-share one acknowledgement: a fast button press before the appearance animation ends must not run it
-twice.
+acknowledgement is consumed once by the matching did-show notification, not by merely asking AppKit
+to display it.
 
 Explicit dismissal uses `close`, not `performClose`, which AppKit can refuse for child windows
 or a delegate veto. Close without an outgoing animation before opening Settings or replacing
@@ -80,15 +78,12 @@ The override does not exist in Release builds.
 - **testARejectedNativeShowIsRetriedOnTheNextLayoutUpdate** — a `show` AppKit ignored stays pending.
 - **testAReadyAnchorThatRejectsPresentationFallsBackAtTheDeadline** — a usable frame cannot keep a rejected show waiting forever.
 - **testRejectedFallbackReleasesTheContentWithoutAcknowledgingOrRetrying** — failed presentation releases its content and acknowledges nothing.
-- **testSummoningTheSwitcherCancelsAQueuedLessonBeforeItCanTakeFocus** — a cancelled request never shows.
 - **testReplacingAnUnshownLessonOnlyPresentsTheLatestContent** — two requests show once, with the
   latest content.
 - **testTheAnnouncementIsConsumedOnlyAfterThePopoverAppears** — the callback waits for the
   matching did-show, and runs once.
-- **testAButtonActionBeforeTheAppearanceAnimationFinishesAcknowledgesOnlyOnce** — immediate action
-  consumes the announcement once; a later notification cannot repeat it.
 - **testClosingAQueuedPopoverPreventsItFromAppearingLater** — closing before the show cancels
-  both the show and its callback.
+  both the show and its callback, and a later application update does not retry it.
 - **testClosingReleasesContentThatRetainsItsPopover** — `close` breaks the content-popover cycle.
 - **testTransientDismissalAlsoReleasesTheContent** — a dismissal AppKit made does the same, and
   nothing shows again.

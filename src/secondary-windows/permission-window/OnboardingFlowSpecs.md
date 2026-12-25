@@ -38,7 +38,6 @@ check again once onboarding and the switcher have both finished.
 - **testDoneAndAppearanceDoNotRequireTheShortcut** finishes exactly once for either button.
 - **testSummonBlocksLatePresentationAndDiscoveryOnlyForThatSwitch** leaves the next session eligible for the search hint.
 - **testQuickDismissalCompletesAfterFocusWithoutWaitingForDisplay** defers completion until the next main-queue turn.
-- **testReplacementCancelsAQueuedCompletion** ignores a completion after cancellation.
 
 `AnchoredPopoverTests` covers the anchor and native close callbacks.
 

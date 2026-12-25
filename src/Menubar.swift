@@ -15,17 +15,12 @@ class Menubar {
             GeneralTab.menubarIconDropdown?.isEnabled = false
         })
 
-    @discardableResult
-    static func addMenuItem(_ title: String, _ action: Selector, _ keyEquivalent: String, _ symbolName: String?, _ color: NSColor? = nil, _ target: AnyObject? = nil) -> NSMenuItem {
+    static func addMenuItem(_ title: String, _ action: Selector, _ keyEquivalent: String, _ symbolName: String?, _ target: AnyObject? = nil) {
         let item = menu.addItem(withTitle: title, action: action, keyEquivalent: keyEquivalent)
         item.target = target
         if #available(macOS 26.0, *), let symbolName {
             item.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)
-            if let color {
-                item.image = item.image?.withSymbolConfiguration(.init(paletteColors: [color]))
-            }
         }
-        return item
     }
 
     static func initialize() {
@@ -38,15 +33,15 @@ class Menubar {
         permissionCalloutMenuItem.view = callout
         let calloutSeparator = NSMenuItem.separator()
         permissionCalloutMenuItems = [permissionCalloutMenuItem, calloutSeparator]
-        addMenuItem(NSLocalizedString("Show Switcher", comment: "Menubar menu item that opens the window switcher"), #selector(App.showUiFromShortcut0), "", "eye", nil, App.self)
+        addMenuItem(NSLocalizedString("Show Switcher", comment: "Menubar menu item that opens the window switcher"), #selector(App.showUiFromShortcut0), "", "eye", App.self)
         menu.addItem(NSMenuItem.separator())
-        addMenuItem(NSLocalizedString("Settings…", comment: "Menubar option"), #selector(App.showSettingsWindow), ",", "gear", nil, App.self)
-        addMenuItem(NSLocalizedString("Check for Updates…", comment: "Menubar option. Title case, as macOS menu items are in English"), #selector(App.checkForUpdatesNow), "", "checkmark.arrow.trianglehead.clockwise", nil, App.self)
-        addMenuItem(NSLocalizedString("Check Permissions…", comment: "Menubar option. Title case, as macOS menu items are in English"), #selector(App.checkPermissions), "", "hand.raised", nil, App.self)
+        addMenuItem(NSLocalizedString("Settings…", comment: "Menubar option"), #selector(App.showSettingsWindow), ",", "gear", App.self)
+        addMenuItem(NSLocalizedString("Check for Updates…", comment: "Menubar option. Title case, as macOS menu items are in English"), #selector(App.checkForUpdatesNow), "", "checkmark.arrow.trianglehead.clockwise", App.self)
+        addMenuItem(NSLocalizedString("Check Permissions…", comment: "Menubar option. Title case, as macOS menu items are in English"), #selector(App.checkPermissions), "", "hand.raised", App.self)
         menu.addItem(NSMenuItem.separator())
-        addMenuItem(String(format: NSLocalizedString("About %@", comment: "Menubar option. %@ is Kycle"), App.name), #selector(App.showAboutWindow), "", "info.circle", nil, App.self)
-        addMenuItem(NSLocalizedString("Debug Logs", comment: "Menubar option"), #selector(App.showDebugLogsWindow), "", "doc.text", nil, App.self)
-        addMenuItem(NSLocalizedString("Send Feedback…", comment: "Menubar option. Title case, as macOS menu items are in English"), #selector(App.showFeedbackPanel), "", "text.bubble", nil, App.self)
+        addMenuItem(String(format: NSLocalizedString("About %@", comment: "Menubar option. %@ is Kycle"), App.name), #selector(App.showAboutWindow), "", "info.circle", App.self)
+        addMenuItem(NSLocalizedString("Debug Logs", comment: "Menubar option"), #selector(App.showDebugLogsWindow), "", "doc.text", App.self)
+        addMenuItem(NSLocalizedString("Send Feedback…", comment: "Menubar option. Title case, as macOS menu items are in English"), #selector(App.showFeedbackPanel), "", "text.bubble", App.self)
         menu.addItem(NSMenuItem.separator())
         addMenuItem(String(format: NSLocalizedString("Quit %@", comment: "%@ is Kycle"), App.name), #selector(NSApplication.terminate(_:)), "q", nil) // "xmark.rectangle" is not necessary; macos automatically recognizes Quit
         isInitialized = true

@@ -65,8 +65,8 @@ nothing about use leaves the Mac. By default Sparkle checks GitHub once a week a
 installs updates on its own; with scheduled checks off, manual checks remain, and starting a bug report
 checks unless a check is running or has finished since Kycle launched (`src/secondary-windows/FeedbackWindow.swift`). Updates
 download from GitHub, which redirects the appcast request to its file host
-(release-assets.githubusercontent.com). "Create GitHub issue" opens GitHub in the browser with as much of the
-report's title and text as fits in the address (`src/secondary-windows/FeedbackIssueUrl.swift` clips both), so GitHub receives it before the visitor submits.
+(release-assets.githubusercontent.com). "Create GitHub issue" opens GitHub in the browser with the report's
+title and as much of its text as fits in the address (`src/secondary-windows/FeedbackIssueUrl.swift` clips it), so GitHub receives it before the visitor submits.
 The app keeps timestamps of switcher and search use for the counts in its About window and its shortcut
 hints, and removes entries older than a year when it starts (`src/util/UsageStats.swift`). The site says it
 has no analytics either. Check the live domain for Cloudflare's injected script after each deploy

@@ -8,7 +8,7 @@ The feedback window never sends anything itself. On confirmation it opens the us
 
 - **Format**: `<newIssueUrl>?title=<encoded title>&body=<encoded body>`. Both values are percent-encoded by hand with only `A-Z a-z 0-9 - . _ ~` left as is, because `URLComponents` leaves `+` and `&` unescaped in query values, and GitHub reads `+` as a space.
 - **No label or issue type**: GitHub supports `labels`, but its documentation says a URL using a parameter the user has no permission for returns a 404, and ordinary reporters can't label issues. A 404 would break the feature for exactly the people it is for, so the report kind is not in the link. (GitHub's `type` parameter for issue types is not documented at all.)
-- **Length**: GitHub answers HTTP 500 for new-issue URLs from ~6500 characters and 414 from ~8300 (measured, logged-out, because the sign-in redirect repeats the URL). `maxLength` is 5000. A body whose encoded form doesn't fit is cut on a character boundary (never inside an emoji, accent sequence or surrogate pair) and ends with `…`; `bodyWasCut` is then true. A title is cut the same way only if it alone exceeds the limit, which the window's 256-unit title cap prevents.
+- **Length**: GitHub answers HTTP 500 for new-issue URLs from ~6500 characters and 414 from ~8300 (measured, logged-out, because the sign-in redirect repeats the URL). `maxLength` is 5000. A body whose encoded form doesn't fit is cut on a character boundary (never inside an emoji, accent sequence or surrogate pair) and ends with `…`; `bodyWasCut` is then true. The title is never cut: the window's 256-unit title cap always leaves room for the body.
 - **Confirmation**: before opening the browser, the window says that the draft goes to GitHub when the page opens and is published only when the user submits it there. It never says nothing is sent before submitting: the link itself carries the draft.
 - **Clipboard**: the window copies `DebugProfile.make()` when the user confirms. When `bodyWasCut`, the full body is placed in front of it, and the confirmation says so.
 - **Draft**: the window keeps the draft after opening the browser (a closed tab would otherwise lose the text) and closes itself.
@@ -17,12 +17,10 @@ The feedback window never sends anything itself. On confirmation it opens the us
 
 Mirrors `FeedbackIssueUrlTests.swift` 1:1.
 
-- **testPlainTextBecomesTitleAndBodyQuery** — exact URL for a simple title and body; not cut.
-- **testDefaultBaseIsTheForkNewIssuePage** — `Endpoints.newIssueUrl` is `https://github.com/amanthanvi/kycle/issues/new` and is the default base.
+- **testPlainTextBecomesTitleAndBodyQuery** — exact URL for a simple title and body, on `https://github.com/amanthanvi/kycle/issues/new`; not cut.
 - **testReservedCharactersAreEscapedAndRoundTrip** — `& = + # % ? /`, newlines, backticks, quotes: only `title` and `body` parameters, no fragment, no literal `+`, values decode back unchanged.
 - **testUnicodeRoundTrips** — CJK, accents, combining sequence, ZWJ emoji decode back unchanged; the URL is pure ASCII.
-- **testLongBodyIsCutWithEllipsisWithinLimit** — a 25 000-character body is cut, ends with `…`, a prefix of the original, URL within `maxLength`.
+- **testLongBodyIsCutWithEllipsisWithinLimit** — a 25 000-character body is cut, ends with `…`, a prefix of the original, URL within `maxLength` and no shorter than it needs to be.
 - **testBodyExactlyAtTheLimitIsKept** — exactly at the limit is kept, one character more is cut.
 - **testCutNeverSplitsCharacters** — repeated ZWJ emoji at 100 different limits: only whole characters survive.
 - **testWindowCapsAlwaysFitTheLimit** — a 256-unit CJK title and a 64K-unit CJK body (the window's caps) fit, title intact, body cut.
-- **testOversizedTitleIsCutAndBodyDropped** — a 10 000-character title is cut with `…`, body empty, URL within the limit.
