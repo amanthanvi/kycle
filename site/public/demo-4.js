@@ -13,7 +13,7 @@
   const sticks = () => getComputedStyle(header).position === "sticky";
   const clearOfHeader = () => { root.style.scrollPaddingTop = sticks() ? `max(5rem, ${Math.round(header.getBoundingClientRect().height) + 19}px)` : ""; };
   clearOfHeader();
-  if (typeof ResizeObserver === "function") new ResizeObserver(clearOfHeader).observe(header);
+  new ResizeObserver(clearOfHeader).observe(header);
   addEventListener("resize", clearOfHeader); // a change of height can start or stop it sticking
 
   const openLinkedAnswer = (hash) => {
@@ -29,7 +29,7 @@
 
   const watch = document.querySelector(".watch");
   const film = document.querySelector(".film");
-  if (watch && film && typeof film.showModal === "function") {
+  if (typeof film.showModal === "function") {
     const player = film.querySelector("video");
     const message = film.querySelector(".film-error");
     watch.setAttribute("aria-haspopup", "dialog");
@@ -43,12 +43,9 @@
       message.hidden = true;
       player.poster = "/img/film-3.webp";
       player.src = watch.href;
-      player.play().catch((error) => {
-        // Playback restrictions leave the native play button available.
-        if (film.open && error.name !== "NotAllowedError" && error.name !== "AbortError") message.hidden = false;
-      });
+      player.play().catch(() => {}); // a blocked start leaves the native play button; a failed film fires "error"
     });
-    player.addEventListener("error", () => { message.hidden = !film.open; });
+    player.addEventListener("error", () => { message.hidden = false; });
     const isOutside = ({ target, clientX: x, clientY: y }) => {
       if (target !== film) return false;
       const box = film.getBoundingClientRect();
@@ -211,14 +208,13 @@
       const w = iconsTitle.offsetWidth;
       const pad = parseFloat(getComputedStyle(panel).fontSize) * 0.9;
       const fit = (x) => Math.min(Math.max(x, pad), p.width - pad - w);
+      const r = selected.getBoundingClientRect();
+      iconsTitle.style.left = `${fit(r.left - p.left + r.width / 2 - w / 2)}px`;
       if (cut) {
-        const r = selected.getBoundingClientRect(), t = selected.querySelector(".thumb").getBoundingClientRect();
-        iconsTitle.style.left = `${fit(r.left - p.left + r.width / 2 - w / 2)}px`;
+        const t = selected.querySelector(".thumb").getBoundingClientRect();
         iconsTitle.style.top = `${t.bottom - p.top - iconsTitle.offsetHeight - pad / 3}px`;
         return;
       }
-      const r = selected.getBoundingClientRect();
-      iconsTitle.style.left = `${fit(r.left - p.left + r.width / 2 - w / 2)}px`;
       // Centred in the lane under the selected icon's row.
       const lane = parseFloat(getComputedStyle(list).rowGap) || 0;
       iconsTitle.style.top = `${r.bottom - p.top + Math.max(2, (lane - iconsTitle.offsetHeight) / 2)}px`;
@@ -489,7 +485,7 @@
     };
 
     addEventListener("keydown", (e) => {
-      if (film?.open || e.isComposing || e.metaKey || e.ctrlKey) return;
+      if (film.open || e.isComposing || e.metaKey || e.ctrlKey) return;
       if (e.key === "Tab") {
         // With ⇧ held as well, ⇥ does nothing, as in the app: ⌥⇧⇥ is not the "next window" shortcut, and
         // stepping back is ⇧ on its own (below).
@@ -518,9 +514,7 @@
     });
     addEventListener("keyup", (e) => {
       if (e.key !== "Alt" || !holding) return;
-      if (film?.open) { cancel(); return; }
-      holding = false;
-      clearTimeout(showTimer);
+      if (film.open) { cancel(); return; }
       switchTo(selected);
     });
     addEventListener("blur", () => { if (holding) cancel(); });
@@ -593,7 +587,7 @@
     for (const button of document.querySelectorAll("[data-example]")) {
       button.hidden = false;
       button.addEventListener("click", () => {
-        if (film?.open) film.close();
+        if (film.open) film.close();
         const example = button.dataset.example;
         const typing = example === "launch";
         const style = typing ? "thumbnails" : example;
@@ -617,26 +611,22 @@
 
     // A narrower plate only shows four windows. Keep search results and keyboard focus in sync on rotation.
     let lastWidth = innerWidth;
-    const layout = new ResizeObserver((entries) => {
-      if (entries.some((e) => e.target === plate)) {
-        updateResults();
-        if (state === "closed") applyPill();
-        const focus = document.activeElement;
-        if (innerWidth !== lastWidth && plate.contains(focus)) keepClear(focus === list ? selected || search : focus);
-        lastWidth = innerWidth;
-      }
+    new ResizeObserver(() => {
+      updateResults();
+      if (state === "closed") applyPill();
+      const focus = document.activeElement;
+      if (innerWidth !== lastWidth && plate.contains(focus)) keepClear(focus === list ? selected || search : focus);
+      lastWidth = innerWidth;
       markCovered();
-    });
-    layout.observe(plate);
-    layout.observe(panel);
+    }).observe(plate);
     updateResults();
   }
 
   // Text typed in search is not a shortcut.
   const rows = [...document.querySelectorAll(".krow")];
   const heroCaps = [...document.querySelectorAll(".hero-lead [data-key]")];
-  // Each lit row has its own entry and timer: a new press replaces the entry, and a timer clears its row only
-  // if its entry is still the current one, so a row always goes out and a newer press is never cut short.
+  // Each lit row has its own timer, and a new press cancels it, so a row always goes out and a newer press is never
+  // cut short.
   const lit = new Map();
   let layout;
   navigator.keyboard?.getLayoutMap?.().then((map) => { layout = map; }, () => {});
@@ -665,7 +655,6 @@
     if (!entry) return;
     clearTimeout(entry.timer);
     entry.timer = setTimeout(() => {
-      if (lit.get(r) !== entry) return;
       r.classList.remove("is-lit");
       lit.delete(r);
     }, Math.max(0, Math.ceil(hold - (performance.now() - entry.since))));
@@ -674,7 +663,7 @@
   // Escape cancels the switch. Search also keeps the panel open on release of Option.
   let switching = false;
   addEventListener("keydown", (e) => {
-    if (film?.open || e.isComposing || e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement) return;
+    if (film.open || e.isComposing || e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement) return;
     heroCaps.forEach((k) => { if (k.dataset.key === e.key) k.classList.add("is-down"); });
     if (e.repeat) return;
     const code = codeFor(e);
