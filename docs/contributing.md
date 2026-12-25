@@ -20,6 +20,7 @@ The project has minimal dependency on Xcode-only features. Some pieces keep thei
 * Run the unit tests with `ai/test.sh`. `scripts/run_tests.sh` is the CI entrypoint. `ai/test.sh` also runs `scripts/test_release.py`, the release script's tests, which need `jq` on `PATH` (macOS 15 and later include it as `/usr/bin/jq`). It runs the tests in parallel (`RELEASE_TEST_WORKERS=1` runs them one at a time) and fails if any test fails, hangs, or does not run (a test that skips itself is listed, not failed); name a test, as in `python3 scripts/test_release.py ReleaseTests.test_name`, to run just that one and see its output.
 * Releases are built locally with `scripts/release.sh`; see [releasing.md](releasing.md).
 * In a git worktree, copy `config/local.xcconfig` from your main checkout, since it is gitignored.
+* `ai/test.sh` leaves out the release script's tests while the files they test are the same as in an earlier pass on this Mac (`scripts/reuse_pass.py`). `KYCLE_RUN_ALL_TESTS=1 ai/test.sh` runs them anyway, and CI never reuses a pass.
 
 Dependencies are vendored under `vendor/` and consumed as local Swift Package Manager packages. Each has an update script under `vendor/scripts/`. There is no remote dependency resolution at build time.
 
