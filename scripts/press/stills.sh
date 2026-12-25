@@ -7,6 +7,7 @@ RAW="$WORK/raw"
 mkdir -p "$STILLS" "$RAW"
 build_tools || exit 1
 parts=${*:-switcher search settings hero hover}
+for part in $parts; do case $part in switcher|search|settings|hero|hover) ;; *) log "no part is named $part; the parts: switcher search settings hero hover"; exit 2 ;; esac; done
 theme_name() { [ "$1" = 0 ] && echo light || echo dark; }
 style_name() { case $1 in thumbnails) echo thumbnails ;; appIcons) echo app-icons ;; titles) echo titles ;; esac; }
 
@@ -19,10 +20,10 @@ grab_window() { screencapture -x -l"$1" "$2"; }
 grab_glass() {
     local wid=$1 out=$2 x y w h
     read -r x y w h <<<"$("$BIN/pointer" bounds "$wid")"
-    screencapture -x -o -l"$wid" "$RAW/mask.png"
-    screencapture -x -R"$x,$y,$w,$h" "$RAW/under.png"
-    magick "$RAW/under.png" -resize "$(magick identify -format '%wx%h!' "$RAW/mask.png")" \
-        \( "$RAW/mask.png" -alpha extract \) -compose CopyOpacity -composite "$out"
+    screencapture -x -o -l"$wid" "$RAW/mask.png" &&
+        screencapture -x -R"$x,$y,$w,$h" "$RAW/under.png" &&
+        magick "$RAW/under.png" -resize "$(magick identify -format '%wx%h!' "$RAW/mask.png")" \
+            \( "$RAW/mask.png" -alpha extract \) -compose CopyOpacity -composite "$out"
 }
 
 # A middle tile selected; the first summon selects the second tile.
@@ -52,41 +53,46 @@ still() {
         check=$(scene_check "$tiles")
         still_idle || { log "$name: input during the burst; redoing"; burst_end; continue; }
         [ "${check%% *}" = ok ] || { log "$name: $check; redoing"; burst_end; continue; }
-        grab_glass "$wid" "$STILLS/$name-on-dusk.png"
-        [ "$style" = appIcons ] || grab_window "$wid" "$STILLS/$name.png"
-        [ "$name" != switcher-thumbnails-dark ] || screencapture -x "$RAW/hero-dark.png"
+        if grab_glass "$wid" "$STILLS/$name-on-dusk.png" &&
+            { [ "$style" = appIcons ] || grab_window "$wid" "$STILLS/$name.png"; } &&
+            { [ "$name" != switcher-thumbnails-dark ] || screencapture -x "$RAW/hero-dark.png"; }; then
+            burst_end
+            log "$name: $check"
+            return 0
+        fi
         burst_end
-        log "$name: $check"
-        return 0
+        log "$name: a capture failed; redoing"
     done
     log "$name: FAILED"
+    return 1
 }
 
 # All Settings pages of one look in one launch, with the switcher's theme left at its default (System). `permissions.missing` is the window as a first launch shows it.
 settings_stills() {
-    local look=$1
+    local look=$1 status=0
     burst_start dusk normal 28
     launch thumbnails 2 || { burst_end; return 1; }
     cli --qa-look="$look" >/dev/null
     for surface in settings.appearance settings.controls.shortcut.filtering settings.general settings.exceptions about permissions.missing; do
-        cli --qa-open="$surface" >/dev/null
+        cli --qa-open="$surface" >/dev/null || { log "$surface: could not be opened"; status=1; continue; }
         local wid
-        wid=$(shown_wid) || { log "$surface: nothing shown"; continue; }
+        wid=$(shown_wid) || { log "$surface: nothing shown"; status=1; continue; }
         pause 0.3
         still_idle || { log "settings: input during the burst"; burst_end; return 1; }
         local name=${surface%%.shortcut.filtering}
         name=${name%%.missing}
-        grab_window "$wid" "$STILLS/${name//./-}-$look.png"
+        grab_window "$wid" "$STILLS/${name//./-}-$look.png" || { log "$surface: capture failed"; status=1; }
     done
     burst_end
-    log "settings $look: done"
+    [ $status = 1 ] || log "settings $look: done"
+    return $status
 }
 
 # Selection on the sixth tile, the pointer resting on the eighth. Moves the pointer, so it goes last.
 hover_still() {
     burst_start dusk top 25
     launch thumbnails 1 || { burst_end; return 1; }
-    local wid x y w h
+    local wid x y w h check
     wid=$(open_switcher) || { burst_end; return 1; }
     for _ in 1 2 3 4; do cli --qa-step=leading >/dev/null; done
     pause 0.5
@@ -94,9 +100,12 @@ hover_still() {
     still_idle || { burst_end; return 1; }
     "$BIN/pointer" glide $((x + w / 2)) $((y + h / 2)) $((x + w * 69 / 100)) $((y + h * 50 / 100)) 0.4
     pause 0.6
-    grab_window "$wid" "$STILLS/hover-and-selection-thumbnails-dark.png"
-    log "hover: $(scene_check 12)"
+    check=$(scene_check 12)
+    log "hover: $check"
+    [ "${check%% *}" = ok ] && grab_window "$wid" "$STILLS/hover-and-selection-thumbnails-dark.png"
+    local status=$?
     burst_end
+    return $status
 }
 
 # The hero images, no text in either:
@@ -107,19 +116,21 @@ hover_still() {
 hero() {
     local w
     mkdir -p "$OUT/hero"
-    w=$(magick identify -format %w "$RAW/hero-dark.png")
-    magick "$RAW/hero-dark.png" -gravity center -crop "${w}x$((w * 10 / 16))+0+0" +repage -resize 2880x1800! "$OUT/hero/hero-2880x1800.png"
-    "$BIN/backdrop" png dusk 1280 640 "$RAW/dusk-1280x640.png"
-    magick "$RAW/dusk-1280x640.png" \( "$STILLS/switcher-thumbnails-dark-on-dusk.png" -resize 1120x560 \) -gravity center -composite "$OUT/hero/hero-1280x640.png"
+    w=$(magick identify -format %w "$RAW/hero-dark.png") || return 1
+    magick "$RAW/hero-dark.png" -gravity center -crop "${w}x$((w * 10 / 16))+0+0" +repage -resize 2880x1800! "$OUT/hero/hero-2880x1800.png" || return 1
+    "$BIN/backdrop" png dusk 1280 640 "$RAW/dusk-1280x640.png" || return 1
+    magick "$RAW/dusk-1280x640.png" \( "$STILLS/switcher-thumbnails-dark-on-dusk.png" -resize 1120x560 \) -gravity center -composite "$OUT/hero/hero-1280x640.png" || return 1
     log "hero: 2880x1800 and 1280x640 from the dark switcher"
 }
 
+failed=0
 for part in $parts; do
     case $part in
-        switcher) for style in thumbnails appIcons titles; do for theme in 1 0; do still switcher $style $theme 12; done; done ;;
-        search) for theme in 1 0; do still search thumbnails $theme 4; done ;;
-        settings) settings_stills dark; settings_stills light ;;
-        hero) hero ;;
-        hover) hover_still ;;
+        switcher) for style in thumbnails appIcons titles; do for theme in 1 0; do still switcher $style $theme 12 || failed=1; done; done ;;
+        search) for theme in 1 0; do still search thumbnails $theme 4 || failed=1; done ;;
+        settings) for look in dark light; do settings_stills $look || failed=1; done ;;
+        hero) hero || { log "hero: FAILED"; failed=1; } ;;
+        hover) hover_still || { log "hover: FAILED"; failed=1; } ;;
     esac
 done
+exit $failed
