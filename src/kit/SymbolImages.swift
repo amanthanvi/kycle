@@ -43,7 +43,6 @@ enum Symbols: String, CaseIterable {
     case moonFill = "moon.fill"
     case laptopcomputer = "laptopcomputer"
 
-    /// The symbol at `pointSize`, as a template image.
     func image(pointSize: CGFloat) -> NSImage {
         SystemSymbol.image(rawValue, pointSize: pointSize)
     }
@@ -71,9 +70,7 @@ extension NSImage {
     /// their image (`NSSegmentedControl`, `NSButton`) would draw the glyph off-centre. Tint at the call site
     /// via `NSImageView.contentTintColor` or by drawing into a tinted container.
     ///
-    /// `rotated180` turns the glyph upside down around the image centre — used e.g. for the override
-    /// indicator, where `arrow.triangle.branch` reads better pointing downward ("this value branches to
-    /// other shortcuts").
+    /// `rotated180` turns the glyph upside down around the image centre.
     ///
     /// `margin` adds transparent room on every side, keeping the glyph centred.
     static func fromSymbol(_ symbol: Symbols, pointSize: CGFloat, rotated180: Bool = false, margin: CGFloat = 0) -> NSImage {
@@ -171,13 +168,9 @@ enum InlineSymbolCache {
     /// appearance, so a tint made while drawing tells light from dark. Resolving costs 2µs, where the colour's
     /// `description` took 24µs (macOS 27).
     struct Tint: Hashable {
-        // periphery:ignore - read by the synthesized Hashable
         let red: CGFloat
-        // periphery:ignore - read by the synthesized Hashable
         let green: CGFloat
-        // periphery:ignore - read by the synthesized Hashable
         let blue: CGFloat
-        // periphery:ignore - read by the synthesized Hashable
         let alpha: CGFloat
 
         init(_ color: NSColor) {

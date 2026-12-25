@@ -72,8 +72,7 @@ cue, and the window's only exit was the red close button — which quit the app 
 - `testHeaderConfirmsOnlyWhenBothGranted` — the header confirms with both granted; a skipped Screen Recording keeps the request.
 - `testPrimaryActionGrantsUntilCompleteThenCloses` — the main button grants while a step is live and closes once complete.
 
-The completed Screen Recording badge uses the same orange as “Skipped” when waived;
-allowed permissions retain green checkmarks.
+A completed badge is orange when Screen Recording was skipped and green when allowed.
 
 ## Deferred permission window
 

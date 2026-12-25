@@ -20,9 +20,7 @@ and below. The width stays fixed. An empty viewport or a tile with no frame cann
 intersect it. AppKit can also ask for an area ahead of a responsive scroll through
 `prepareContent(in:)`.
 
-The uniform row height bounds the work for title preparation, drawing search results
-and prioritizing thumbnail captures. Start at the row containing the top edge and stop
-after the row containing the bottom edge. Check the frames in those rows against the
+Title preparation, search drawing and thumbnail capture priority visit only the rows in the
 requested area. Only titles that are on screen need to draw in the same turn as an edit.
 
 ## Test scenarios

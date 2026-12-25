@@ -261,9 +261,8 @@ final class SearchTests: XCTestCase {
     // MARK: - Word boundary
 
     func testT6OperatesPerWord() throws {
-        // T6 runs DL only against complete words (from wordSpans), not arbitrary text positions.
-        // For "kyo" against single word "Skzo": T4 fails (no "kyo" substring), T6 runs DL("kyo","skzo")
-        // which exceeds k=1 (would need 2+ edits). Result: REJECT.
+        // Fuzzy matching compares whole words and their prefixes, not arbitrary offsets. "Skzo" has no "kyo"
+        // substring, and none of its prefixes is within the single edit a three-letter query allows.
         XCTAssertNil(match("kyo", "Skzo"))
     }
 

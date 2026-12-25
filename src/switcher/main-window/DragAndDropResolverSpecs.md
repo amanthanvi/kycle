@@ -13,8 +13,8 @@ Convert the AppKit screen point into panel and scrolled document coordinates. On
 part of a tile and its trailing gap count. The search field and discovery tip block tiles behind them.
 
 A tile or traffic light can change windows while a button is held. Left and middle clicks require
-the same control, window and switcher session at both ends. Only a matched middle click can close
-a window or quit a windowless app. A left press on the background followed by a release outside
+the same control, window and switcher session at both ends. A middle click on a tile closes its
+window or quits a windowless app. A left press on the background followed by a release outside
 the panel dismisses the switcher. Dragging off a tile leaves it open.
 
 - `testPassesThroughMouseUpForUnseenDown`, `testMenuKeepsReleaseAfterItCloses`

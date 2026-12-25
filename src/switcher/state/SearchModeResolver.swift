@@ -46,12 +46,10 @@ enum SearchModeResolver {
         startInSearch ? .editing : .off
     }
 
-    /// Search shortcut: editing → turn off; off → enter editing.
     static func toggle(mode: SearchMode) -> SearchToggleRoute {
         mode == .editing ? .disable : .enterEditing
     }
 
-    /// Already editing only re-places the caret; otherwise enter editing.
     static func enableEditing(mode: SearchMode) -> SearchModeDecision {
         if mode == .editing { return .placeCaretOnly }
         return .enterEditing

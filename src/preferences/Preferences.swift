@@ -62,8 +62,6 @@ class Preferences {
             values[indexToName("shortcutStyle", index)] = ShortcutStylePreference.focusOnRelease.indexAsString
             values[indexToName("showAppsOrWindows", index)] = GroupAppsPreference.allWindows.indexAsString
             values[indexToName("showTabsAsWindows", index)] = GroupTabsPreference.singleWindow.indexAsString
-            // Override defaults only fill the registration domain: `hasOverride(_:_:)` consults
-            // `persistentDomain`, so these registered values never make an unset override look set.
             values[indexToName("appearanceStyleOverride", index)] = AppearanceStylePreference.thumbnails.indexAsString
             values[indexToName("appearanceSizeOverride", index)] = AppearanceSizePreference.medium.indexAsString
             values[indexToName("appearanceThemeOverride", index)] = AppearanceThemePreference.system.indexAsString

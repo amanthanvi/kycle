@@ -984,7 +984,6 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         return super.performKeyEquivalent(with: event)
     }
 
-    // Tab and Shift-Tab follow `SettingsKeyViewLoop` rather than AppKit's loop for the window.
     override func selectNextKeyView(_ sender: Any?) {
         moveFocus(from: firstResponder as? NSView, forward: true)
     }
@@ -1022,8 +1021,6 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         selectSection(section, scroll: false)
     }
 
-    /// After the scroll to the heading, the section's first match is scrolled fully into view. Marked programmatic, so the
-    /// sidebar keeps the section.
     private func scrollToFirstMatch(in section: SettingsSection) {
         let rightToLeft = App.shared.userInterfaceLayoutDirection == .rightToLeft
         guard isVisible, !searchQuery.isEmpty,
@@ -1184,10 +1181,8 @@ extension SettingsWindow: NSTableViewDataSource, NSTableViewDelegate {
         return cell
     }
 
-    /// The sidebar's action, sent when a click is released, with `clickedRow` and `clickedColumn` where it was
-    /// released (the row -1 below the rows; the column -1 off the one column, so beside the sidebar and in the
-    /// 10-point margin at each end of a row): a click on the row already selected sends no selection change, so it
-    /// is handled here (`SettingsSectionSearchContent.clickScrollsToFirstMatch`).
+    /// Sent when a click is released. One on the row already selected sends no selection change, so it is handled here
+    /// (`SettingsSectionSearchContent.clickScrollsToFirstMatch`).
     @objc private func sidebarClicked(_ sender: NSTableView) {
         let row = sender.clickedRow
         let scrolls = SettingsSectionSearchContent.clickScrollsToFirstMatch(

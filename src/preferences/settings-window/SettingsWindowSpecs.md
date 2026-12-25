@@ -6,9 +6,6 @@ The sidebar is at least 175 points wide. It expands when necessary to show the c
 
 ## Search
 
-Command-F focuses the sidebar search field and selects the query. The active shortcut recorder keeps
-the keystroke. A sheet or another key window handles its own shortcuts.
-
 Search keeps the selected section when it still matches and otherwise selects the first matching
 section. With no matches, the sidebar has no selection and the content pane explains how to change
 or clear the search. VoiceOver receives the title once when results disappear. The message stays
@@ -47,4 +44,4 @@ VoiceOver offers selection only, so choosing an already selected row sends no cl
 
 ## Keyboard
 
-Tab and Shift-Tab run from the search field to the sidebar, through the controls of the selected section and back: `SettingsKeyViewLoopSpecs.md`.
+Command-F goes to the search field. Tab and Shift-Tab run from there to the sidebar, through the controls of the selected section and back: `SettingsKeyViewLoopSpecs.md`.

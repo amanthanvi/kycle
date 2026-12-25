@@ -70,7 +70,6 @@ struct TileHighlightStyle: Equatable {
     let innerStrokeWidth: CGFloat
 
     static let innerStrokeAlpha = CGFloat(0.35)
-    /// The strength of the text colour that stands in for an accent with no hue.
     static let greyAccentRingAlpha = CGFloat(0.6)
 
     /// Whether the accent has no hue to tell it from the panel, as Graphite: a mid grey that measured 1.5:1

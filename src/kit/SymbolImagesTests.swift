@@ -20,7 +20,7 @@ final class SymbolImagesTests: XCTestCase {
     // MARK: - Availability
 
     /// CoreGlyphs records the release that introduced each symbol name; every name the app looks up must
-    /// predate macOS 12.0, the deployment target. Space numbers go up to 30 (`TileView`).
+    /// predate macOS 12.0, the deployment target. Space numbers go up to 30 (`StatusIconsView`).
     func testEverySymbolExistsOnMacOS12() throws {
         let plist = URL(fileURLWithPath: "/System/Library/CoreServices/CoreGlyphs.bundle/Contents/Resources/name_availability.plist")
         guard let data = try? Data(contentsOf: plist) else { throw XCTSkip("CoreGlyphs' availability table isn't readable on this macOS") }

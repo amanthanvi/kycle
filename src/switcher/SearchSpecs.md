@@ -25,14 +25,10 @@ word boundaries and greater coverage score higher. An uppercase query enables a 
 outside typo correction. The window's rank uses the higher of the title score and 1.02 times
 the app score. Recent focus breaks ties.
 
-An empty or whitespace-only query leaves the switcher unfiltered. A change to the folded
-query selects the best result. Clearing it restores the default selection. An unrelated
-title change keeps the best result selected until the user picks another window. A
-case-only edit can rescore the same candidates without losing that explicit choice.
-
-Apply the reset at the edit. Changing shortcuts within an open session also clears the
-query. The new shortcut picks its own initial window, and any further Tab press before
-the panel opens must survive the first repaint.
+An empty or whitespace-only query leaves the switcher unfiltered. An edit that changes the
+folded query resets the selection at once, before the next repaint. A case-only edit keeps it.
+Changing shortcuts within an open session clears the query. See
+[window selection](state/SelectionResolverSpecs.md) for the other rules.
 
 See [title layout](main-window/TileTitleLayoutSpecs.md) for how the label shows a match.
 

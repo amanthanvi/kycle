@@ -236,7 +236,7 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["exit"])
     }
 
-    /// The signal queue's exit path meets a re-apply under way on the main thread: the exit's write waits for it.
+    /// The signal queue's exit path meets a re-apply under way on the gate's queue: the exit's write waits for it.
     func testAWriteUnderWayLandsBeforeTheExitWrite() {
         let gate = NativeCommandTabWrites()
         let writes = Writes()

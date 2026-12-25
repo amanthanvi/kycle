@@ -20,7 +20,6 @@ struct SelectionInputs: Equatable {
     let useLastFocusedRule: Bool
     /// Distinguishes added windows from replacements in `defaultPickIndexAsOfSummon`.
     let visibleCountAtSummon: Int
-    /// Until the user chooses a window, `selectedTarget` tracks a provisional default.
     let userPickedSelection: Bool
     let searchActive: Bool
     /// Unknown attention defaults to true. A false negative here would select the
@@ -94,9 +93,7 @@ enum SelectionResolver {
     /// precedence until the user commits to a target. A visible neighbor replaces a missing target.
     static func decide(_ i: SelectionInputs) -> SelectionDecision {
         guard let first = i.list.firstIndex(where: \.visible) else { return .clearTargetAndHover }
-        // Discovery and title updates can reorder the list after a keypress. Until the
-        // user moves, a search defaults to the best match and a normal summon to the
-        // previously focused window. Only an explicit choice follows its window by id.
+        // Discovery and title updates can reorder the list after a keypress.
         if i.selectedTarget == nil || !i.userPickedSelection {
             return i.searchActive ? .selectAt(first) : resetInitialPick(i)
         }
@@ -209,7 +206,6 @@ enum SelectionResolver {
         return .resetWithoutSelection
     }
 
-    /// An insertion can leave the hover index in bounds but pointing to a neighbor.
     static func reanchorHover(target: String?, in ids: [String]) -> Int? {
         guard let target else { return nil }
         return ids.firstIndex(of: target)

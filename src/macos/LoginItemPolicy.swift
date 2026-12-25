@@ -4,9 +4,7 @@ import Foundation
 /// bookmark resolves to this very bundle. A name says nothing: a development build and the installed app are both
 /// `Kycle.app`, and so is any other copy.
 enum LoginItemPolicy {
-    /// A development build touches no login item, whatever "Start at login" says: it must not start itself at every
-    /// login, the launch agent it would remove is named after its bundle identifier, which may be the release one and
-    /// so the installed app's, and taking over a legacy item would turn on a setting it never applies.
+    /// A development build touches no login item, whatever "Start at login" says (why: `LoginItemPolicySpecs.md`).
     static func managesLoginItems(isDevelopmentBuild: Bool) -> Bool {
         !isDevelopmentBuild
     }

@@ -146,9 +146,7 @@ final class SettingsKeyViewLoopTests: XCTestCase {
         }
     }
 
-    /// A text field being edited hands Tab and Shift-Tab to its field editor, which ends the edit and then moves focus
-    /// only to a neighbour the field names: a plain `NSTextField` here keeps the focus. The window is never shown: editing
-    /// needs no screen and no active app.
+    /// The window is never shown: editing needs no screen and no active app.
     func testTabAndShiftTabLeaveATextFieldBeingEdited() throws {
         _ = NSApplication.shared
         let window = LoopWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 100), styleMask: [], backing: .buffered, defer: true)

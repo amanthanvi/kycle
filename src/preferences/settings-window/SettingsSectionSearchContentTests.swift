@@ -167,9 +167,6 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         return view
     }
 
-    /// The place a search scrolls to is the highlighted view a reader reaches first: neither the first one registered,
-    /// nor one in a hidden row, nor a target that highlights nothing itself; a row shown by the search counts once
-    /// shown. Frames are compared in the section's space: the nested label sits higher than the plain one in its own.
     func testFirstMatchIsTheTopmostShownHighlightedView() {
         let section = makeSection()
         let group = place(NSView(), top: 200, height: 300, in: section)
@@ -187,8 +184,6 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertNil(content.firstMatch(SettingsSearch("zzzzz"), in: section, rightToLeft: false))
     }
 
-    /// A target outlives the row it highlighted when the rows are rebuilt (the Exceptions pattern fields): its view, out
-    /// of the section or out of any window, does not count.
     func testAMatchNoLongerInTheSectionDoesNotCount() {
         let section = makeSection()
         let rebuilt = place(NSTextField(labelWithString: "Debug window"), top: 0, in: section)
@@ -202,9 +197,6 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertIdentical(content.firstMatch(SettingsSearch("window"), in: section, rightToLeft: false), live)
     }
 
-    /// A row in a list with its own scroll view (the Exceptions list, the shortcut list) ranks where the list sits and
-    /// then where the row sits in it: scrolled up, it stays below the heading; far down the list, it stays above what
-    /// follows the list.
     func testAListRowRanksByTheListNotByItsScrollOffset() {
         let section = makeSection()
         let heading = place(NSTextField(labelWithString: "Window rules"), top: 0, in: section)
@@ -223,8 +215,6 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertIdentical(rowAndAfter.firstMatch(SettingsSearch("window"), in: section, rightToLeft: false), farDown)
     }
 
-    /// Top to bottom first; frames whose tops or centres are within a few points sit on one row, where the leading edge
-    /// comes first, which is the right one in a right-to-left language. Positions compare level by level.
     func testReadingOrderGoesDownThenFromTheLeadingEdge() {
         let control = CGRect(x: 200, y: 48, width: 80, height: 24)
         let label = CGRect(x: 10, y: 50, width: 60, height: 18)
@@ -272,9 +262,6 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         }
     }
 
-    /// A shown control the index records without a highlight of its own, like the plain "Export settings…" button, has a
-    /// place: matched, it is the first match though it sits at the bottom of the section, and it draws nothing. A control
-    /// with a highlight of its own keeps it; one with no text gets no place.
     func testAControlWithoutAHighlightOfItsOwnHasAPlace() throws {
         let section = makeSection()
         let heading = place(NSTextField(labelWithString: "Settings file"), top: 10, in: section)
@@ -290,9 +277,6 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertNil(SettingsSearchHighlight.targetOrPlace(nil, for: NSButton(), texts: [""]))
     }
 
-    /// A click released on the sidebar row selected once it is over brings its first match back while a query is
-    /// active. Not with no query, not for a click released on a row that is not the selected one, below the rows or
-    /// off the selected row's one column, and not in a sidebar the query left with no rows.
     func testAClickOnTheSelectedSidebarRowBringsTheFirstMatchBack() {
         func scrolls(_ row: Int, _ column: Int, _ selected: Int, _ query: String) -> Bool {
             SettingsSectionSearchContent.clickScrollsToFirstMatch(clickedRow: row, clickedColumn: column,
