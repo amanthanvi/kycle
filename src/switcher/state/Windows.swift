@@ -208,6 +208,7 @@ class Windows {
         let pickIndex = SelectionResolver.initialPickIndex(inputs)
         Logger.debug { "select initialPick=\(pickIndex.map(String.init) ?? "nil") useLastFocusedRule=\(inputs.useLastFocusedRule) visible=\(inputs.list.indices.filter { inputs.list[$0].visible }) newcomers=\(inputs.list.indices.filter { inputs.list[$0].appearedAfterSummon }) visibleAtSummon=\(inputs.visibleCountAtSummon)" }
         resetForInitialPick(session)
+        TilesView.thumbnailOverView.resetHoveredWindow(redraw: false)
         if let idx = pickIndex {
             select(idx, from: .refresh)
         }
@@ -222,11 +223,15 @@ class Windows {
         reanchorHover(session)
     }
 
+    /// Keeps the selection where the user sees it while the action changes the list. The mouse can act on a window that
+    /// is not the selected one, which needs no fallback and must not replace one an earlier action still waits for.
+    ///
     /// `closesOneTab`: closing a native tab leaves its window open, drawn by another tab. Minimize, hide,
     /// quit and fullscreen act on the whole window or app, so its tabs cannot inherit the selection.
     static func commitToActionTarget(_ window: Window, closesOneTab: Bool) {
         guard let session = SwitcherSession.current else { return }
         session.userPickedSelection = true
+        guard window.id == session.selectedTarget else { return }
         let siblings = closesOneTab ? (window.tabbedSiblingWids ?? []).compactMap { byWindowId[$0]?.id } : []
         session.removalFallback = SelectionResolver.removalFallback(selectionSnapshot(), target: window.id, tabSiblings: siblings)
     }
@@ -311,8 +316,7 @@ class Windows {
         switch decision {
         case .clearTargetAndHover:
             session.selectedTarget = nil
-            session.hoveredIndex = nil
-            session.hoveredTarget = nil
+            TilesView.thumbnailOverView.resetHoveredWindow(redraw: false)
         case .resetThenSelect(let idx):
             resetForInitialPick(session)
             select(idx, from: .refresh)
@@ -323,14 +327,12 @@ class Windows {
         }
     }
 
+    /// The hover stays: the pointer can rest on a tile while the default pick is still settling.
     private static func resetForInitialPick(_ session: SwitcherSession) {
         session.selectedIndex = 0
         session.selectedTarget = nil
         session.userPickedSelection = false
-        session.hoveredIndex = nil
-        session.hoveredTarget = nil
         session.removalFallback = nil
-        TilesView.thumbnailOverView.previousTarget = nil
     }
 
     enum SelectionSource { case keyboard, mouse, refresh }
@@ -342,7 +344,7 @@ class Windows {
         let window = list[index]
         guard shouldDisplay(window) else { return }
         if source == .mouse {
-            session.userPickedSelection = true
+            if Preferences.mouseHoverEnabled { session.userPickedSelection = true }
             session.searchDiscovery.lastNavigationAt = ProcessInfo.processInfo.systemUptime
             session.hoveredIndex = index
             session.hoveredTarget = window.id
