@@ -1164,6 +1164,7 @@ extension SettingsWindow: NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        makeFirstResponder(nil) // Ends an edit under way, which saves it; AppKit does not when a window closes.
         // Defer to the next runloop tick: tearing down view trees, removing observers,
         // and dropping the last strong ref to `self` while AppKit is still inside its own
         // close machinery causes objc_release crashes on re-entry.

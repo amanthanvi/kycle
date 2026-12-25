@@ -214,6 +214,7 @@ class ExceptionsTab {
     }
 
     private static func addException(_ bundleId: String) {
+        editorView.endEditing()
         if let existing = items.firstIndex(where: { $0.bundleIdentifier == bundleId }) {
             selectedIndex = existing
             refreshSelection()
@@ -228,6 +229,7 @@ class ExceptionsTab {
     }
 
     private static func removeSelected() {
+        editorView.endEditing()
         guard selectedIndex >= 0, selectedIndex < items.count else { return }
         items.remove(at: selectedIndex)
         savePreferences()
@@ -308,6 +310,7 @@ class ExceptionsTab {
         // BundleId changed (or first paint): show a synchronous placeholder, then resolve async.
         row.setIcon(AppDisplayInfo.genericIcon, size: iconSize)
         row.setContent(bundleId, summary)
+        row.markResolved(token: nil)
         DispatchQueue.global(qos: .userInitiated).async { [weak row] in
             let info = AppDisplayInfo.resolve(bundleId: bundleId)
             DispatchQueue.main.async {
@@ -325,6 +328,7 @@ class ExceptionsTab {
 
     private static func selectIndex(_ index: Int) {
         guard index >= 0, index < items.count else { return }
+        editorView.endEditing()
         selectedIndex = index
         refreshSelection()
         refreshCountButtons()

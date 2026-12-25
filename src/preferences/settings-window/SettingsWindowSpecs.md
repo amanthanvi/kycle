@@ -55,6 +55,12 @@ over the column scrolls to the same place again. A Command-click on the selected
 With no query, clicking the selected row does nothing. Return and Space do nothing in the sidebar.
 VoiceOver offers selection only, so choosing an already selected row sends no click.
 
+## Editing an exception
+
+What is typed for an exception is saved when the edit ends. Choosing, adding or removing an exception and closing
+the window end it first, so the text goes to the exception it was typed for. So do exporting, importing and
+resetting settings: the file has the text, and imported or default exceptions are not overwritten.
+
 ## Keyboard
 
 Tab and Shift-Tab run from the search field to the sidebar, through the controls of the selected section and back: `SettingsKeyViewLoopSpecs.md`.

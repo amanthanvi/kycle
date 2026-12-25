@@ -209,7 +209,7 @@ class SidebarListRow: ClickHoverStackView {
         toolTip = summary.isEmpty ? title : "\(title)\n\(summary)"
     }
 
-    func markResolved(token: String) {
+    func markResolved(token: String?) {
         resolvedToken = token
     }
 

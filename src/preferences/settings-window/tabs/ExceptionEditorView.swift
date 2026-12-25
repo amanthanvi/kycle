@@ -43,6 +43,13 @@ class ExceptionEditorView: NSView {
         outerStack.isHidden = true
     }
 
+    /// Ends an edit under way, which saves it in the entry shown. To call before another entry is: `bind` replaces the text
+    /// being edited, and ends the edit of a pattern once the entry has changed.
+    func endEditing() {
+        guard let window, let text = window.firstResponder as? NSText, text.isDescendant(of: self) else { return }
+        window.makeFirstResponder(nil)
+    }
+
     private func setupLayout() {
         outerStack.orientation = .vertical
         outerStack.alignment = .leading
@@ -308,6 +315,7 @@ class ExceptionEditorView: NSView {
     }
 
     private func resolveHeaderAsync(for bundleId: String) {
+        resolvedHeaderBundleId = nil // The header shows a placeholder until then.
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let info = AppDisplayInfo.resolve(bundleId: bundleId)
             DispatchQueue.main.async {
