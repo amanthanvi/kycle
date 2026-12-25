@@ -20,7 +20,9 @@ walk highlights once. The walk takes priority because it sees the completed cont
 that opens a disclosure still runs.
 
 Terms match independently. Whitespace, punctuation and symbols separate terms. With multiple terms,
-the highlight spans intervening separators. Offsets refer to characters in the displayed label, even
+the highlight spans intervening separators. A label that contains a term always matches it, however long
+the word around it: a Japanese or Thai label is one word. The highlight marks that word, not one that only
+resembles the term. Only a term the label does not contain has to be close enough. Offsets refer to characters in the displayed label, even
 when matching folds an accent, a full-width letter or a character like ß into several letters.
 
 ## Behavior & edge cases
@@ -39,7 +41,7 @@ Mirrors `SettingsSectionSearchContentTests.swift` 1:1.
 - **testEmptyQueryAlwaysMatches** — an empty/whitespace query matches regardless of content.
 - `testRepeatedQueriesUseTheCurrentLabelText` checks a hit, a miss and a hit at a new position on one live label.
 - `testEachViewHighlightsOnceAndDisclosureActionsStillRun` checks overlapping registrations and two disclosure actions.
-- `testSearchKeepsTheOriginalCharacterRanges` checks Unicode folding, separators, exact and fuzzy matches, missing terms and a long paste.
+- `testSearchKeepsTheOriginalCharacterRanges` checks Unicode folding, separators, a term inside a long word, a term both inside a long word and close to a short one, exact and fuzzy matches, missing terms and a long paste.
 - **testBaseStringIsSearchable** — a base string drives a match.
 - **testDynamicStringIsSearchable** — a string published via `setDynamic` drives a match.
 - **testDynamicTargetReportsAndHighlightsMatch** — a dynamic highlight target both reports a match and gets highlighted by `highlightMatches`.

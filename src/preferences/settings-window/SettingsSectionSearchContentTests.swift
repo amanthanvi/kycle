@@ -69,6 +69,8 @@ final class SettingsSectionSearchContentTests: XCTestCase {
         XCTAssertEqual(SettingsSearch("strasse").ranges(in: "Straße"), [0..<6])
         XCTAssertEqual(SettingsSearch("cafe mode").ranges(in: "👁 Café / Ｍｏｄｅ"), [2..<13])
         XCTAssertEqual(SettingsSearch("title").ranges(in: "Titles and title"), [11..<16])
+        XCTAssertEqual(SettingsSearch("カラー").ranges(in: "マウスホバー時にカラーサークルを表示"), [8..<11], "a label without spaces is one long word")
+        XCTAssertEqual(SettingsSearch("ens").ranges(in: "Miniaturen en venstervoorvertoningen"), [15..<18], "inside a long word, not the short word that resembles it")
         XCTAssertTrue(SettingsSearch("shorcut").matches("Shortcut"))
         XCTAssertFalse(SettingsSearch("short title").matches("Shortcut"))
         XCTAssertFalse(SettingsSearch(String(repeating: "a", count: 10_000)).matches("Appearance"))
