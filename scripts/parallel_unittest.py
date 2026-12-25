@@ -57,15 +57,16 @@ def verdict(returncode, output):
 
 def skip_reason(output):
     """The reason unittest's verbose line gives for a skipped test, or '' if it printed none. What the test printed first may sit between the '... ' and the word skipped."""
-    match = re.search(r"^(?:.*\.\.\. )?skipped '(.*)'$", output, re.MULTILINE)
-    return match.group(1) if match else ''
+    match = re.search(r"^(?:.*\.\.\. )?skipped (['\"])(.*)\1$", output, re.MULTILINE)
+    return match.group(2) if match else ''
 
 
 def run_one(path, name, timeout, scratch, running):
     """Returns (name, "passed", "skipped" or "failed", why it did not pass or its skip reason, its output)."""
     folder = tempfile.mkdtemp(dir=scratch)
-    process = subprocess.Popen([sys.executable, '-u', path, '-v', name], env={**os.environ, 'TMPDIR': folder}, stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
+    # PYTHON_COLORS outranks FORCE_COLOR, with which unittest (3.14 and later) would colour the lines that verdict reads.
+    process = subprocess.Popen([sys.executable, '-u', path, '-v', name], env={**os.environ, 'TMPDIR': folder, 'PYTHON_COLORS': '0'},
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
                                start_new_session=True)
     running.add(process)
     try:
