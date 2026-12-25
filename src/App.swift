@@ -144,7 +144,7 @@ class App: NSApplication {
 
     // periphery:ignore:parameters sender - NSMenuItem target/action signature
     @objc static func checkPermissions(_ sender: NSMenuItem) {
-        showPermissionsWindow()
+        PermissionsWindow.bringToFront()
     }
 
     @objc static func showFeedbackPanel() {
