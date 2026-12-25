@@ -9,10 +9,10 @@ Most people installing Kycle come from AltTab, which is usually still installed,
 - **When.** `App.continueAppLaunchAfterPermissionsAreGranted` calls `launchDidFinish()` after the first-launch onboarding popover or Settings window is up, so the permissions window is long gone and the notice follows those surfaces instead of racing them. Nothing shows before that (`launchFinished`).
 - **Where.** A sheet on Settings when Settings is on screen (the first launch after an import opens it); otherwise a standalone alert, which activates Kycle, like the other launch-time alerts. One at a time: a second trigger while it is up does nothing.
 - **Not over onboarding or the switcher.** While the onboarding popover is in progress or a switcher session is open, the verdict is `later`: the notice waits for the switcher session to end (`App.endHideUi`) or the onboarding popover to close (`OnboardingFlowSpecs.md`). It checks again a second later, after the focused window settles.
-- **The check.** `NSRunningApplication.runningApplications(withBundleIdentifier:)` for `com.lwouis.alt-tab-macos`, off the main thread (a LaunchServices read, thread safe per `NSWorkspace.h`, see `src/main-thread-ipc.md`). A build that carries AltTab's identifier itself never counts.
+- **The check.** `NSRunningApplication.runningApplications(withBundleIdentifier:)` for `com.lwouis.alt-tab-macos`, off the main thread (a LaunchServices read, thread safe per `NSWorkspace.h`, see `src/main-thread-ipc.md`).
 - **AltTab starting later.** `RunningApplicationsEvents` already observes `runningApplications`; the apps that outlive its debounce are passed on, and an AltTab among them gets the same decision. No polling.
 - **Quit AltTab.** Calls `terminate()` on every running AltTab: the polite request its Quit menu item makes, never a forced kill. Nothing else of AltTab's is touched: not its preferences, not its login item, not its bundle. Accepting is not stored, so AltTab coming back (at the next login while its own login item is on, or by hand) gets the offer again: the user said Kycle should be the switcher.
-- **After AltTab quits**, by this offer or any other way, Kycle writes its own ⌘⇥ state again where that is needed: AltTab turns the native ⌘⇥ back on as it quits (`src/macos/NativeCommandTabPolicySpecs.md`).
+- **After AltTab quits**, by this offer or any other way, Kycle writes its own ⌘⇥ state again where that is needed: AltTab turns the native ⌘⇥ back on as it quits, unless it is killed (`src/macos/NativeCommandTabPolicySpecs.md`).
 - **Keep Both** (also Escape) stores `altTabRunningNoticeDeclined = true`, and the notice never shows again. An aborted alert stores nothing.
 - **The stored answer** is not an owned preference: Settings export leaves it out, and a settings file cannot set it. "Reset settings" and a settings file import replace the whole domain but carry it over through `PreferencesMigrations.afterReplacingTheDomain`: it is an answer about AltTab, not a Kycle setting. The QA menu's "mock fresh install" wipes it.
 - **Wording.** The message says both apps respond to the same shortcuts, offers to quit AltTab, and says in one sentence how to keep AltTab from opening at login: turn off "Start at login" (Kycle's own translation of the label, which AltTab shares) in its settings, or remove it.
@@ -24,11 +24,9 @@ Most people installing Kycle come from AltTab, which is usually still installed,
 
 Mirrors `AltTabRunningNoticePolicyTests.swift` 1:1.
 
-- **testTheNoticeShowsOnceKycleIsUsableAndAltTabIsRunning** — launch finished, AltTab running, no answer → show.
+- **testTheNoticeShowsOnceKycleIsUsableAndAltTabIsRunning** — AltTab running, no answer, nothing in the way → show.
 - **testWithoutAltTabRunningThereIsNothingToSay** — no AltTab → stay quiet.
-- **testNothingShowsBeforeLaunchHasFinished** — before the launch continuation → stay quiet.
 - **testAUserWhoDeclinedIsNeverAskedAgain** — a stored decline → stay quiet, even when onboarding would otherwise make it wait.
 - **testANoticeOnScreenIsNotStackedWithASecondOne** — the notice is up → stay quiet.
 - **testOnboardingAndTheSwitcherAreNotInterrupted** — onboarding in progress or switcher open → later.
-- **testOnlyAnotherAppCarryingAltTabsIdentifierCounts** — AltTab's identifier counts; another identifier, none, or Kycle itself carrying AltTab's does not.
 - **testTheDeclinedAnswerSurvivesReplacingTheDomain** — `afterReplacingTheDomain` carries a stored decline and nothing otherwise.

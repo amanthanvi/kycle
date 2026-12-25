@@ -47,7 +47,7 @@ enum AltTabRunningNotice {
     /// the observer waits on them. `launched` narrows the check to apps that just started.
     private static func evaluate(_ launched: [NSRunningApplication]?) {
         DispatchQueue.global(qos: .utility).async {
-            if let launched, !launched.contains(where: isAltTab) { return }
+            if let launched, !launched.contains(where: { $0.bundleIdentifier == AltTabSettingsImport.bundleIdentifier }) { return }
             let running = !runningAltTabs().isEmpty
             DispatchQueue.main.async { decide(running) }
         }
@@ -55,8 +55,7 @@ enum AltTabRunningNotice {
 
     private static func decide(_ altTabIsRunning: Bool) {
         let situation = AltTabRunningNoticePolicy.Situation(altTabIsRunning: altTabIsRunning, declined: declined,
-            launchFinished: launchFinished, isShowing: isShowing, onboardingInProgress: OnboardingPopover.isInProgress,
-            switcherIsOpen: SwitcherSession.isActive)
+            isShowing: isShowing, onboardingInProgress: OnboardingPopover.isInProgress, switcherIsOpen: SwitcherSession.isActive)
         switch AltTabRunningNoticePolicy.verdict(situation) {
         case .stayQuiet: return
         case .later: isPending = true
@@ -64,12 +63,8 @@ enum AltTabRunningNotice {
         }
     }
 
-    private static func isAltTab(_ app: NSRunningApplication) -> Bool {
-        AltTabRunningNoticePolicy.isAltTab(app.bundleIdentifier, ownBundleIdentifier: App.bundleIdentifier)
-    }
-
     private static func runningAltTabs() -> [NSRunningApplication] {
-        NSRunningApplication.runningApplications(withBundleIdentifier: AltTabSettingsImport.bundleIdentifier).filter(isAltTab)
+        NSRunningApplication.runningApplications(withBundleIdentifier: AltTabSettingsImport.bundleIdentifier)
     }
 
     /// A sheet on Settings when it is on screen (the first launch after an import opens it), otherwise a

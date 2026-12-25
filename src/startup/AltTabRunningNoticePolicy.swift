@@ -18,20 +18,14 @@ enum AltTabRunningNoticePolicy {
     struct Situation {
         var altTabIsRunning = true
         var declined = false
-        var launchFinished = true
         var isShowing = false
         var onboardingInProgress = false
         var switcherIsOpen = false
     }
 
     static func verdict(_ s: Situation) -> Verdict {
-        guard s.altTabIsRunning, !s.declined, s.launchFinished, !s.isShowing else { return .stayQuiet }
+        guard s.altTabIsRunning, !s.declined, !s.isShowing else { return .stayQuiet }
         guard !s.onboardingInProgress, !s.switcherIsOpen else { return .later }
         return .show
-    }
-
-    /// A build of Kycle that still carries AltTab's identifier would find itself, so it finds nothing.
-    static func isAltTab(_ bundleIdentifier: String?, ownBundleIdentifier: String) -> Bool {
-        bundleIdentifier == AltTabSettingsImport.bundleIdentifier && ownBundleIdentifier != AltTabSettingsImport.bundleIdentifier
     }
 }

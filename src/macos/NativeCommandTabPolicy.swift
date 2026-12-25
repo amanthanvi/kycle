@@ -12,7 +12,8 @@ enum NativeCommandTabPolicy {
     static let kycleBundleIdentifiers: Set<String> = [releaseBundleIdentifier, developmentBundleIdentifier]
 
     /// The apps among those that just quit that may have left the setting wrong for this instance's shortcuts, so this
-    /// instance writes its own state again when there is any:
+    /// instance writes its own state again when there is any. They are Kycles and AltTabs only, the ones the quit
+    /// watcher records (`quitMayCauseAReapply`):
     /// - AltTab turns both keys back on whenever it quits (`setNativeCommandTabEnabled(true)` in its
     ///   `applicationWillTerminate`, AltTab 11.10.2 `src/App.swift`), including when Kycle asked it to, but not when it
     ///   is killed. That is wrong for this instance when its own state turns a key off. When its state leaves both
@@ -22,23 +23,14 @@ enum NativeCommandTabPolicy {
     ///   own shortcuts, which this one cannot see, and turns it back on as it quits, or leaves it as it was if it is
     ///   killed. This process is never among the apps that quit, so a Kycle identifier there is always another
     ///   instance.
-    static func reapplyCauses(amongQuit bundleIdentifiers: [String?], ownBundleIdentifier: String, ownStateTurnsAKeyOff: Bool,
-                              anotherKycleRuns: Bool) -> [String] {
+    static func reapplyCauses(amongQuit bundleIdentifiers: [String], ownStateTurnsAKeyOff: Bool, anotherKycleRuns: Bool) -> [String] {
         let altTabIsACause = ownStateTurnsAKeyOff || !anotherKycleRuns
-        return bundleIdentifiers.compactMap { $0 }.filter {
-            kycleBundleIdentifiers.contains($0) || (altTabIsACause && AltTabRunningNoticePolicy.isAltTab($0, ownBundleIdentifier: ownBundleIdentifier))
-        }
+        return bundleIdentifiers.filter { altTabIsACause || kycleBundleIdentifiers.contains($0) }
     }
 
     /// Whether an app with this identifier is one whose quit `reapplyCauses` can count: a Kycle or an AltTab.
-    static func quitMayCauseAReapply(_ bundleIdentifier: String, ownBundleIdentifier: String) -> Bool {
-        kycleBundleIdentifiers.contains(bundleIdentifier) || AltTabRunningNoticePolicy.isAltTab(bundleIdentifier, ownBundleIdentifier: ownBundleIdentifier)
-    }
-
-    /// Whether `reapplyCauses` needs to know if another Kycle runs, given the candidates it picked as if it did: only for
-    /// an AltTab among them, since another Kycle quitting is a cause whatever the answer.
-    static func needsToKnowWhetherAnotherKycleRuns(amongCandidates candidates: [String]) -> Bool {
-        candidates.contains { !kycleBundleIdentifiers.contains($0) }
+    static func quitMayCauseAReapply(_ bundleIdentifier: String) -> Bool {
+        kycleBundleIdentifiers.contains(bundleIdentifier) || bundleIdentifier == AltTabSettingsImport.bundleIdentifier
     }
 
     /// Whether a Kycle other than this process runs, from the processes carrying a Kycle identifier: one that has
@@ -62,17 +54,17 @@ struct NativeCommandTabQuitIdentifiers<App> {
     }
 
     /// Keeps each app among `running` whose identifier may cause a re-apply, once.
-    mutating func record(_ running: [(app: App, bundleIdentifier: String?)], ownBundleIdentifier: String) {
+    mutating func record(_ running: [(app: App, bundleIdentifier: String?)]) {
         for (app, bundleIdentifier) in running {
-            guard let bundleIdentifier, NativeCommandTabPolicy.quitMayCauseAReapply(bundleIdentifier, ownBundleIdentifier: ownBundleIdentifier),
+            guard let bundleIdentifier, NativeCommandTabPolicy.quitMayCauseAReapply(bundleIdentifier),
                   !recorded.contains(where: { isSameApp($0.app, app) }) else { continue }
             recorded.append((app, bundleIdentifier))
         }
     }
 
-    /// The identifier recorded for each app in `quit`, nil for an app that was not recorded; the apps are forgotten.
-    mutating func identifiers(ofQuit quit: [App]) -> [String?] {
-        quit.map { app in
+    /// The identifiers recorded for the apps in `quit`, without those that were not recorded; the apps are forgotten.
+    mutating func identifiers(ofQuit quit: [App]) -> [String] {
+        quit.compactMap { app in
             recorded.firstIndex { isSameApp($0.app, app) }.map { recorded.remove(at: $0).bundleIdentifier }
         }
     }
@@ -113,10 +105,6 @@ final class NativeCommandTabWrites {
 
     deinit {
         words.deallocate()
-    }
-
-    var hasExitBegun: Bool {
-        AtomicWordLoad(exitBegan) != 0
     }
 
     /// A write while the process runs, made on the queue after every write asked for before it; dropped once an exit

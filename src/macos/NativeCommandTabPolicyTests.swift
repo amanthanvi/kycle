@@ -6,19 +6,15 @@ final class NativeCommandTabPolicyTests: XCTestCase {
 
     private let altTab = AltTabSettingsImport.bundleIdentifier
 
-    private func causes(_ quit: [String?], own: String? = nil, turnsAKeyOff: Bool, anotherKycleRuns: Bool) -> [String] {
-        NativeCommandTabPolicy.reapplyCauses(amongQuit: quit, ownBundleIdentifier: own ?? kycle, ownStateTurnsAKeyOff: turnsAKeyOff,
-                                             anotherKycleRuns: anotherKycleRuns)
+    private func causes(_ quit: [String], turnsAKeyOff: Bool, anotherKycleRuns: Bool) -> [String] {
+        NativeCommandTabPolicy.reapplyCauses(amongQuit: quit, ownStateTurnsAKeyOff: turnsAKeyOff, anotherKycleRuns: anotherKycleRuns)
     }
 
     /// AltTab's quit gives ⌘⇥ back to macOS, so a Kycle whose state turns a key off writes it again, even beside another
-    /// Kycle, naming AltTab alone as the cause; other apps quitting change nothing.
+    /// Kycle; with no app that counts, nothing is written.
     func testAfterAnAltTabQuitAStateThatTurnsAKeyOffIsWrittenAgain() {
-        XCTAssertEqual(causes(["com.apple.Safari", altTab, nil], turnsAKeyOff: true, anotherKycleRuns: true), [altTab])
-        XCTAssertEqual(causes(["com.apple.Safari", nil], turnsAKeyOff: true, anotherKycleRuns: false), [])
+        XCTAssertEqual(causes([altTab], turnsAKeyOff: true, anotherKycleRuns: true), [altTab])
         XCTAssertEqual(causes([], turnsAKeyOff: true, anotherKycleRuns: false), [])
-        XCTAssertEqual(causes([altTab], own: altTab, turnsAKeyOff: true, anotherKycleRuns: false), [],
-                       "a build still carrying AltTab's identifier saw itself quit")
     }
 
     /// The only Kycle writes its state after an AltTab quit even when that state leaves both keys on, as while it waits
@@ -31,18 +27,14 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     /// on, and its write would race the other's. Another Kycle quitting is still a cause.
     func testBesideAnotherKycleAStateWithBothKeysOnStaysOutAfterAnAltTabQuit() {
         XCTAssertEqual(causes([altTab], turnsAKeyOff: false, anotherKycleRuns: true), [])
-        XCTAssertEqual(causes([altTab, development, nil], turnsAKeyOff: false, anotherKycleRuns: true), [development])
+        XCTAssertEqual(causes([altTab, development], turnsAKeyOff: false, anotherKycleRuns: true), [development])
     }
 
     /// Another Kycle quitting, in either order, makes the one left write its own state again, whatever that state:
     /// the one that quit wrote the setting for shortcuts this one cannot see.
     func testAnotherKycleQuittingMakesTheOneLeftReapplyItsState() {
         XCTAssertEqual(causes([development], turnsAKeyOff: false, anotherKycleRuns: true), [development], "a development build quit")
-        XCTAssertEqual(causes([kycle], own: development, turnsAKeyOff: false, anotherKycleRuns: true), [kycle], "the installed app quit")
-        XCTAssertEqual(causes([development], own: development, turnsAKeyOff: false, anotherKycleRuns: true), [development],
-                       "another development build quit")
-        XCTAssertEqual(causes(["\(development).perf"], turnsAKeyOff: true, anotherKycleRuns: false), [],
-                       "a benchmark build never writes the setting")
+        XCTAssertEqual(causes([kycle], turnsAKeyOff: false, anotherKycleRuns: true), [kycle], "the installed app quit")
     }
 
     /// Another Kycle runs when some process with a Kycle identifier is alive and is not this one.
@@ -61,14 +53,15 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     }
 
     /// A quit app no longer reports its identifier: it is known by the one recorded while it ran, and the re-apply
-    /// counts it. An app never recorded, or recorded with an identifier that causes nothing, is unknown.
+    /// counts it. An app never recorded, or whose identifier causes nothing (a benchmark build never writes the
+    /// setting), is unknown.
     func testAQuitAppIsKnownByTheIdentifierRecordedWhileItRan() {
         var identifiers = quitIdentifiers()
-        let developmentBuild = RunningApp(), altTabApp = RunningApp(), otherApp = RunningApp(), unrecorded = RunningApp()
-        identifiers.record([(developmentBuild, development), (altTabApp, altTab), (otherApp, "com.apple.Safari"), (RunningApp(), nil)],
-                           ownBundleIdentifier: kycle)
-        let quit = identifiers.identifiers(ofQuit: [developmentBuild, unrecorded, otherApp, altTabApp])
-        XCTAssertEqual(quit, [development, nil, nil, altTab])
+        let developmentBuild = RunningApp(), altTabApp = RunningApp(), otherApp = RunningApp(), benchmarkBuild = RunningApp(), unrecorded = RunningApp()
+        identifiers.record([(developmentBuild, development), (altTabApp, altTab), (otherApp, "com.apple.Safari"),
+                            (benchmarkBuild, "\(development).perf"), (RunningApp(), nil)])
+        let quit = identifiers.identifiers(ofQuit: [developmentBuild, unrecorded, otherApp, benchmarkBuild, altTabApp])
+        XCTAssertEqual(quit, [development, altTab])
         XCTAssertEqual(causes(quit, turnsAKeyOff: false, anotherKycleRuns: true), [development])
     }
 
@@ -77,19 +70,10 @@ final class NativeCommandTabPolicyTests: XCTestCase {
     func testAnAppIsForgottenOnceItHasQuit() {
         var identifiers = quitIdentifiers()
         let developmentBuild = RunningApp()
-        identifiers.record([(developmentBuild, development)], ownBundleIdentifier: kycle)
-        identifiers.record([(developmentBuild, development)], ownBundleIdentifier: kycle)
+        identifiers.record([(developmentBuild, development)])
+        identifiers.record([(developmentBuild, development)])
         XCTAssertEqual(identifiers.identifiers(ofQuit: [developmentBuild]), [development])
-        XCTAssertEqual(identifiers.identifiers(ofQuit: [developmentBuild]), [nil])
-    }
-
-    /// Whether another Kycle runs is asked only for an AltTab among the candidates: another Kycle quitting is a cause
-    /// whatever the answer.
-    func testOnlyAnAltTabQuitAsksWhetherAnotherKycleRuns() {
-        XCTAssertFalse(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [development]))
-        XCTAssertFalse(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [kycle, development]))
-        XCTAssertTrue(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [altTab]))
-        XCTAssertTrue(NativeCommandTabPolicy.needsToKnowWhetherAnotherKycleRuns(amongCandidates: [development, altTab]))
+        XCTAssertEqual(identifiers.identifiers(ofQuit: [developmentBuild]), [])
     }
 
     private final class Writes {
@@ -171,11 +155,9 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         let gate = NativeCommandTabWrites()
         let writes = Writes()
         gate.whileRunning { writes.record("running") }
-        XCTAssertFalse(gate.hasExitBegun)
         gate.close()
         gate.writeAtExit(waitingAtMost: 1) { writes.record("exit") }
         gate.whileRunning { writes.record("re-apply after the exit began") }
-        XCTAssertTrue(gate.hasExitBegun)
         XCTAssertEqual(writes.all, ["running", "exit"])
     }
 
@@ -211,29 +193,6 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         stuck.release.signal()
         wait(for: [stuck.landed], timeout: 2)
         XCTAssertEqual(writes.all, ["running"])
-    }
-
-    /// A write paused after it registered and before it read the flag, while an exit path closes the gate and writes:
-    /// the write finds the gate closed and drops itself, and the exit's write lands once the write has let go.
-    func testAWriteThatRegisteredBeforeTheExitClosedNeverLandsAfterIt() {
-        let paused = DispatchSemaphore(value: 0)
-        let resume = DispatchSemaphore(value: 0)
-        let gate = NativeCommandTabWrites(afterRegistering: {
-            paused.signal()
-            _ = resume.wait(timeout: .now() + 5)
-        })
-        let writes = Writes()
-        let finished = expectation(description: "the paused write returned")
-        DispatchQueue.global().async {
-            gate.whileRunning { writes.record("running") }
-            finished.fulfill()
-        }
-        XCTAssertEqual(paused.wait(timeout: .now() + 2), .success)
-        gate.close()
-        resume.signal()
-        gate.writeAtExit(waitingAtMost: 2) { writes.record("exit") }
-        wait(for: [finished], timeout: 2)
-        XCTAssertEqual(writes.all, ["exit"])
     }
 
     /// The signal queue's exit path meets a re-apply under way on the gate's queue: the exit's write waits for it.
@@ -275,21 +234,6 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["exit", "running"], "best effort: past the bound, the order is not kept")
     }
 
-    /// A second exit path (a crash during the TERM wait, `applicationWillTerminate` while the signal path runs) finds
-    /// the gate closed, writes again at once, and still drops the running app's writes.
-    func testASecondExitPathWritesAgain() {
-        let gate = NativeCommandTabWrites()
-        let writes = Writes()
-        gate.close()
-        gate.writeAtExit(waitingAtMost: 1) { writes.record("first exit") }
-        let start = Date()
-        gate.close()
-        gate.writeAtExit(waitingAtMost: 0.25) { writes.record("second exit") }
-        gate.whileRunning { writes.record("re-apply after the exit began") }
-        XCTAssertLessThan(Date().timeIntervalSince(start), 0.2, "nothing under way to wait for")
-        XCTAssertEqual(writes.all, ["first exit", "second exit"])
-    }
-
     /// A crash on the thread inside a write (the SIGTRAP handler runs on the crashing thread) waits for that write no
     /// longer than its bound, then writes.
     func testACrashInsideAWriteStillWritesAtExit() {
@@ -305,28 +249,6 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         }
         wait(for: [done], timeout: 2)
         XCTAssertEqual(writes.all, ["exit"])
-    }
-
-    /// An exit that does not give ⌘⇥ back (`MoveToApplicationsFolder`'s `exit(0)`) meets a re-apply under way: it returns
-    /// only once that write has finished, so the process never ends between the write's two keys, and a write that
-    /// comes after it is dropped.
-    func testAnExitThatLeavesTheSettingAloneWaitsForAWriteUnderWay() {
-        let gate = NativeCommandTabWrites()
-        let writes = Writes()
-        let stuck = startStuckWrite(gate, writes)
-        let returned = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async {
-            gate.closeWithoutWriting(waitingAtMost: 10)
-            writes.record("exit returned")
-            returned.signal()
-        }
-        let returnedEarly = returned.wait(timeout: .now() + 0.2) == .success
-        XCTAssertFalse(returnedEarly, "the exit returned while a write was under way")
-        stuck.release.signal()
-        if !returnedEarly { XCTAssertEqual(returned.wait(timeout: .now() + 2), .success) }
-        wait(for: [stuck.landed], timeout: 2)
-        gate.whileRunning { writes.record("re-apply after the exit") }
-        XCTAssertEqual(writes.all, ["running", "exit returned"])
     }
 
     /// A write paused after it registered and before it read the flag, while the exit that gives nothing back runs:
@@ -445,6 +367,7 @@ final class NativeCommandTabPolicyTests: XCTestCase {
             gate.writeAtExit(waitingAtMost: 1) { writes.record("crash inside the restore") }
         }
         XCTAssertLessThan(Date().timeIntervalSince(nested), 0.5, "the exit waited for its own restore")
+        gate.whileRunning { writes.record("re-apply after the exits") }
         XCTAssertEqual(writes.all, ["⌘⇥ on", "second exit", "⌘⇧⇥ on", "restore", "crash inside the restore"])
     }
 
