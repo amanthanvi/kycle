@@ -1026,6 +1026,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 /* Printed, the page becomes the reference card it is modelled on: the default shortcuts and filters on one sheet. */
 @media print {
   @page { margin: 12mm 14mm; }
+  :root { font-size: 12pt; } /* the keys are sized in rem, their columns in mm */
   :root { --paper: #fff; --paper-2: #f4f1f9; --ink: #000; --ink-2: #3d3548; --rule: #d9d2e4; --rule-2: #b9afc9; --key-face: #fff; --key-edge: #9d93ae; --spot-ink: #4b1fb0; }
   body { background: #fff; color: #000; font-size: 10.5pt; }
   .skip, .top, .hero, .film, .section:not(#shortcuts), .coda, .foot-links, .foot-id { display: none !important; }
