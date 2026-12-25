@@ -135,7 +135,6 @@ final class SearchDiscoveryPanel: NSPanel {
         // The switcher has no outline; this one only exists for increased contrast.
         background.wantsLayer = true
         background.layer?.cornerRadius = 0
-        background.needsDisplay = true
         (background as? SpeechBubbleView)?.highContrast = highContrast
         background.layer?.borderWidth = background is SpeechBubbleView ? 0 : highContrast ? 2 : 0
         return size
@@ -280,17 +279,6 @@ final class SpeechBubbleView: NSView {
         outline.fillColor = nil
         outline.strokeColor = highContrast ? NSColor.labelColor.cgColor : nil
         outline.lineWidth = 2
-        needsDisplay = true
-    }
-
-    override func draw(_: NSRect) {
-        guard material == nil else { return }
-        let path = bubblePath()
-        NSColor.controlBackgroundColor.setFill()
-        path.fill()
-        (highContrast ? NSColor.labelColor : NSColor.separatorColor).setStroke()
-        path.lineWidth = highContrast ? 2 : 1
-        path.stroke()
     }
 
     /// One closed silhouette, with no edge crossing the mouth of the tail.

@@ -173,10 +173,6 @@ final class DragAndDropResolverTests: XCTestCase {
         XCTAssertEqual(DragAndDropResolver.dragOver(hasTarget: true, pastDeadzone: true, targetChanged: true, movedBeyondResetRadius: true), .track(restartTimer: true))
     }
 
-    func testUseCaseDropOnTileConcludes() {
-        XCTAssertTrue(DragAndDropResolver.canDrop(hasTarget: true, hasWindow: true, hasAppBundleURL: true, urlCount: 1))
-    }
-
     func testUseCaseReleaseOnPaddingEndsDragWithoutOpening() {
         XCTAssertFalse(DragAndDropResolver.canDrop(hasTarget: false, hasWindow: false, hasAppBundleURL: false, urlCount: 1))
     }

@@ -39,8 +39,7 @@ final class RealWorldScenariosTests: XCTestCase {
 
         func windowState(isTabbed: Bool = false) -> WindowState {
             WindowState(id: "wid-\(wid)", isPhantom: false, isWindowlessApp: false, isFullscreen: isFullscreen,
-                isMinimized: isMinimized, isTabbed: isTabbed, isOnAllSpaces: false, spaceIds: spaceIds,
-                spaceIndexes: [], lastFocusOrder: 0, creationOrder: 0, title: title)
+                isMinimized: isMinimized, isTabbed: isTabbed, spaceIds: spaceIds, title: title)
         }
 
         /// Project this capture into the replay harness's model record (`ReplayScenariosTests`), so replay

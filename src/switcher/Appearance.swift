@@ -202,7 +202,7 @@ class Appearance {
         selectedHighlight = TileHighlightStyle.of(isTitles: isTitles, isSelected: true, increaseContrast: increaseContrast)
         hoveredHighlight = TileHighlightStyle.of(isTitles: isTitles, isSelected: false, increaseContrast: increaseContrast)
         // `cgColor` resolves a dynamic color against `NSAppearance.current`, not the panel's appearance.
-        (currentTheme == .dark ? darkPanelAppearance : lightPanelAppearance).performAsCurrentDrawingAppearance {
+        NSAppearance(named: currentTheme == .dark ? .vibrantDark : .vibrantLight)!.performAsCurrentDrawingAppearance {
             let yellow = NSColor.systemYellow.usingColorSpace(.sRGB) ?? .yellow
             tileMatchColor = yellow.withAlphaComponent(increaseContrast ? 1 : 0.84)
             var accent = NSColor.systemAccentColor
@@ -218,9 +218,6 @@ class Appearance {
             innerStrokeColor = NSColor.labelColor.withAlphaComponent(TileHighlightStyle.innerStrokeAlpha).cgColor
         }
     }
-
-    private static let darkPanelAppearance = NSAppearance(named: .vibrantDark)!
-    private static let lightPanelAppearance = NSAppearance(named: .vibrantLight)!
 
     private static var shouldIncreaseContrast: Bool {
         #if DEBUG

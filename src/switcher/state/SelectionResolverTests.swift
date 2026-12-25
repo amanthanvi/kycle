@@ -406,20 +406,6 @@ final class SelectionResolverTests: XCTestCase {
         XCTAssertEqual(SelectionResolver.decide(i), .resetThenSelect(1))
     }
 
-    func testCyclingBeforeTheFirstFrameSupersedesAClearedSearch() {
-        let search = Search()
-        search.update("launch")
-        XCTAssertEqual(search.update(""), .reset)
-        let list = [w("a"), w("b"), w("c")]
-        let initial = inputs(list: list, userPickedSelection: false, searchActive: search.isActive)
-        XCTAssertEqual(SelectionResolver.decide(initial), .resetThenSelect(1))
-        let next = SelectionResolver.cycle(in: list, from: 1, target: "b", forward: true, id: { $0.id }, isVisible: { $0.visible })
-        XCTAssertEqual(next?.to, 2)
-        XCTAssertEqual(search.update(""), .preserve)
-        let moved = inputs(list: list, selectedIndex: 2, selectedTarget: "c", searchActive: search.isActive)
-        XCTAssertEqual(SelectionResolver.decide(moved), .selectAt(2))
-    }
-
     /// D3. Re-ranking follows a window the user explicitly picked.
     func testTargetPreservedInSearchMode() {
         let list = [w("p", focusOrder: 0), w("a", focusOrder: 1), w("b", focusOrder: 2)]

@@ -107,10 +107,8 @@ struct SearchMatcher {
         if t.starts(with: q) {
             return result(q.count == t.count ? .exact : .prefix, text, 0..<q.count)
         }
-        for word in text.words where word.lowerBound > 0 && word.count >= q.count {
-            if t[word].starts(with: q) {
-                return result(.wordPrefix, text, word.lowerBound..<(word.lowerBound + q.count))
-            }
+        for word in text.words where t[word].starts(with: q) {
+            return result(.wordPrefix, text, word.lowerBound..<(word.lowerBound + q.count))
         }
         if q.count < t.count {
             for i in 1...(t.count - q.count) where t[i...].starts(with: q) {
@@ -135,11 +133,9 @@ struct SearchMatcher {
     }
 
     private func fuzzyMatch(in text: SearchText) -> MatchResult? {
-        let length = query.chars.count
-        let limit = length <= 9 ? 1 : 2
-        let minimum = length - limit
+        let limit = query.chars.count <= 9 ? 1 : 2
         var best: MatchResult?
-        for word in text.wholeWords where word.count >= minimum {
+        for word in text.wholeWords {
             let distances = WordDistance.prefixDistances(query.chars, text.chars[word], limit: limit)
             for i in distances.indices where distances[i] <= limit {
                 let penalty = 25 * distances[i] + min(30, 5 * (word.count - i))

@@ -54,7 +54,6 @@ final class Search {
     /// cycle again before the first frame, so a delayed reset would undo that move.
     @discardableResult
     func update(_ query: String) -> Selection {
-        guard ExactText(query) != ExactText(self.query) else { return .preserve }
         let previous = matcher?.query.chars ?? []
         self.query = query
         revision += 1

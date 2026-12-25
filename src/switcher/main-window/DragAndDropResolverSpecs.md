@@ -45,4 +45,4 @@ Releasing on padding ends the drag without opening anything.
 
 - `testDropNeedsTargetWindowBundleAndUrls`, `testNoTargetRejectsDrop`, `testNoWindowRejectsDrop`
 - `testNoBundleUrlRejectsDrop`, `testNoUrlsRejectsDrop`
-- `testUseCaseDropOnTileConcludes`, `testUseCaseReleaseOnPaddingEndsDragWithoutOpening`
+- `testUseCaseReleaseOnPaddingEndsDragWithoutOpening`

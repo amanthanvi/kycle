@@ -31,9 +31,7 @@ class TileUnderLayer: CALayer {
             highlightLayer.isHidden = true
             return
         }
-        let hf = view.highlightFrame
-        highlightLayer.frame = CGRect(x: view.frame.origin.x + hf.origin.x, y: view.frame.origin.y + hf.origin.y,
-            width: hf.width, height: hf.height)
+        highlightLayer.frame = view.highlightFrame.offsetBy(dx: view.frame.origin.x, dy: view.frame.origin.y)
         highlightLayer.cornerRadius = Appearance.cellCornerRadius
         highlightLayer.backgroundColor = style.fillAlpha > 0 ? fillColor : nil
         highlightLayer.borderColor = ringColor

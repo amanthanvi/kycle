@@ -40,11 +40,6 @@ class StatusIconsView: FlippedView {
         super.init(frame: frame)
     }
 
-    /// Tooltip rectangles depend on the icon metrics of the current appearance.
-    func reapplyAppearance() {
-        tooltipsDirty = true
-    }
-
     required init?(coder: NSCoder) { fatalError() }
 
     var totalWidth: CGFloat { CGFloat(visibleCount) * TilesView.layoutCache.iconWidth }

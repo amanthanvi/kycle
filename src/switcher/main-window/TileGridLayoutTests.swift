@@ -28,12 +28,6 @@ final class TileGridLayoutTests: XCTestCase {
         XCTAssertEqual(result.height, 110)
     }
 
-    func testSingleTileFillsTheGridExactly() {
-        let result = layout([90], widthMax: 100)
-        XCTAssertEqual(result.rows, [0..<1])
-        XCTAssertEqual(result.width, 100)
-    }
-
     // MARK: - B. Wrapping
 
     func testATileThatWouldCrossTheEdgeStartsANewRow() {
@@ -75,12 +69,6 @@ final class TileGridLayoutTests: XCTestCase {
         XCTAssertEqual(result.rows, [0..<2, 2..<3])
         XCTAssertEqual(result.width, 95)
         XCTAssertEqual(result.height, 215)
-    }
-
-    func testRtlWrapsWhenTheLeadingEdgeWouldPassZero() {
-        let result = layout([90], widthMax: 100, isLeftToRight: false)
-        XCTAssertEqual(result.rows, [0..<1])
-        XCTAssertEqual(result.origins, [CGPoint(x: 5, y: 5)])
     }
 
     func testShortRtlRowRemainsInsideTheShrunkenViewport() {

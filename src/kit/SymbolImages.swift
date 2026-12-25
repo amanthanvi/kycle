@@ -10,7 +10,6 @@ enum Symbols: String, CaseIterable {
     case circledMinusSign = "minus.circle"
     case circledSlashSign = "slash.circle"
     case circledAsterisk = "asterisk.circle"
-    case filledCircledAsterisk = "asterisk.circle.fill"
     case circledInfo = "info.circle"
     // Preferences sidebar tab icons
     case paintpalette = "paintpalette"

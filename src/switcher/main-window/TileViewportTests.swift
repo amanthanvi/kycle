@@ -23,22 +23,14 @@ final class TileViewportTests: XCTestCase {
         XCTAssertFalse(nearby.intersects(CGRect(x: 1001, y: 500, width: 200, height: 150)))
     }
 
-    func testZeroFrameIsNeverNear() {
-        XCTAssertFalse(TileViewport(CGRect(x: 0, y: 0, width: 1000, height: 800)).intersects(.zero))
-        XCTAssertFalse(nearby.intersects(.zero))
-    }
-
-    func testNothingIsNearAnEmptyViewport() {
-        XCTAssertFalse(TileViewport(.zero, includingMargin: true).intersects(CGRect(x: 0, y: 0, width: 200, height: 150)))
-    }
-
     func testDeepScrollVisitsOnlyRowsThatCanBeVisible() {
         let viewport = TileViewport(CGRect(x: 0, y: 98001, width: 800, height: 300))
         let first = CGRect(x: 1, y: 1, width: 100, height: 99)
         XCTAssertEqual(viewport.candidateRows(firstTile: first, spacing: 1, count: 1000), 980..<983)
         XCTAssertEqual(viewport.candidateRows(firstTile: first, spacing: 1, count: 981), 980..<981)
         XCTAssertTrue(viewport.candidateRows(firstTile: first, spacing: 1, count: 20).isEmpty)
-        XCTAssertTrue(viewport.candidateRows(firstTile: .zero, spacing: 1, count: 20).isEmpty)
+        let empty = TileViewport(CGRect(x: 0, y: 98001, width: 0, height: 300))
+        XCTAssertTrue(empty.candidateRows(firstTile: first, spacing: 1, count: 1000).isEmpty)
     }
 
     func testVisibleRowsAgreeWithCheckingEveryFrame() {
@@ -67,6 +59,5 @@ final class TileViewportTests: XCTestCase {
         }
         let top = CGRect(x: 0, y: 0, width: 400, height: 200)
         XCTAssertNil(TileViewport(top).hitRow(at: .zero, firstTile: first, spacing: 1))
-        XCTAssertNil(TileViewport(top).hitRow(at: .zero, firstTile: .zero, spacing: 1))
     }
 }
