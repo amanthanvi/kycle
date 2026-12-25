@@ -96,7 +96,6 @@
   const hasSheet = typeof navigator.share === "function";
   const canShare = hasSheet || !!(navigator.clipboard && navigator.clipboard.writeText);
   const gets = [...document.querySelectorAll("[data-get]")];
-  // Each button holds both labels with their icons, so it is as wide as the longer one whichever it shows.
   if (!hasSheet) gets.forEach((g) => g.querySelector("[data-share]").classList.add("is-copy"));
   const applyTouch = () => {
     const on = touch.matches && canShare;
@@ -108,9 +107,7 @@
   gets.forEach((g) => {
     const share = g.querySelector("[data-share]");
     const status = g.querySelector("[data-share-status]");
-    // For eight seconds the button's label says how it went (as wide as its others at most, so nothing moves) and
-    // screen readers hear the whole sentence from the status line, which shows on screen only when nothing was
-    // copied: then it says where to go instead, over the notes under the buttons.
+    // Keep each label no wider than "Copy link for your Mac"; see .share-done and .share-status in the stylesheet.
     const done = share.querySelector(".share-done");
     let clearing = 0;
     const reset = () => { share.classList.remove("is-done"); done.textContent = ""; status.textContent = ""; status.classList.remove("is-shown"); };
@@ -307,8 +304,7 @@
       return !touch.matches && !plainTabSeen && !search.value && a !== search && (!a || a === document.body || hero.contains(a)) && (lineSeen() || seenShare() >= 0.4);
     };
 
-    // Show the shortcut only while the demo handles it. CSS reserves the keycaps’
-    // space when hidden so the button stays in place.
+    // Show the shortcut only while the demo handles it.
     const pillKeys = pill.querySelector(".pill-keys");
     const pillText = pill.querySelector(".pill-text");
     const applyPill = () => {
