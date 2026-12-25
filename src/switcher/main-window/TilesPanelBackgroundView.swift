@@ -13,11 +13,11 @@ extension EffectView {
 @available(macOS 26.0, *)
 extension NSGlassEffectView: EffectView {
     func updateAppearance(cornerRadius: CGFloat) {
-        self.cornerRadius = cornerRadius
+        if self.cornerRadius != cornerRadius { self.cornerRadius = cornerRadius }
         // Left rectangular, the clip set in `makeGlassEffectView` draws a straight outline outside the
         // glass shape on macOS 27 (#5757). Set here, not there: cached views are reused across style
         // and size changes.
-        layer!.cornerRadius = cornerRadius
+        if layer!.cornerRadius != cornerRadius { layer!.cornerRadius = cornerRadius }
     }
 
     var hostView: NSView { contentView! }
@@ -35,8 +35,8 @@ class FrostedGlassEffectView: NSVisualEffectView, EffectView {
     }
 
     func updateAppearance(cornerRadius: CGFloat) {
-        material = Appearance.material
-        updateRoundedCorners(cornerRadius)
+        if material != Appearance.material { material = Appearance.material }
+        if (maskImage?.capInsets.left ?? 0) != cornerRadius { updateRoundedCorners(cornerRadius) }
     }
 
     /// using layer!.cornerRadius works but the corners are aliased; this custom approach gives smooth rounded corners

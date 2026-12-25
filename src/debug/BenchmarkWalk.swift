@@ -125,8 +125,7 @@ final class BenchmarkWalk {
         return steps
     }
 
-    /// A window retitled out of view, then the switcher reset as a screen or system appearance change resets it: it
-    /// shows no tile until the next refresh, so this comes last.
+    /// A window retitled out of view, then the switcher reset as a screen or system appearance change resets it.
     private func searchChangePhase() -> [Step] {
         guard let last = displayedIndexes().last else { return [] }
         let window = Windows.list[last]
@@ -241,10 +240,9 @@ final class BenchmarkWalk {
     }
 
     /// With `broadQuery` typed and titles held back, the shortcut's size changed, which resets the switcher while it
-    /// is up under another font than its tiles were filled at, as a display change can with the automatic size
-    /// (`ScreensEvents`; `Appearance.update` applies the large size until the next layout resolves it); the selection
-    /// then moved down the rows before anything repaints (in App Icons, each move sets the selected tile's title
-    /// frame), a keystroke, a scroll through and the rows again. The size goes back once the switcher is hidden.
+    /// is up and lays its tiles out again at another font (`TilesView.reset`); the selection then moved down the rows
+    /// (in App Icons, each move sets the selected tile's title frame), a keystroke, a scroll through and the rows
+    /// again. The size goes back once the switcher is hidden.
     private func openReset(_ shortcut: Int) -> [() -> [Step]] {
         let name = "open-reset-s\(shortcut)"
         let key = Preferences.indexToName("appearanceSizeOverride", shortcut)

@@ -23,6 +23,7 @@ class TilesView {
     static var thumbnailsWidth = CGFloat(0.0)
     static var thumbnailsHeight = CGFloat(0.0)
     static var layoutCache = LayoutCache()
+    private static var measuredSizes = [LayoutCacheKey: LayoutCache]()
     static var thumbnailUnderLayer = TileUnderLayer()
     static var thumbnailOverView = TileOverView()
     private static var initialized = false
@@ -50,6 +51,7 @@ class TilesView {
         if !searchField.stringValue.isEmpty { searchField.stringValue = "" }
         // `updatesBeforeShowing` sorts once the new shortcut's filters are in place.
         SwitcherSession.current?.search.update("")
+        TilesPanel.shared.resetFrozenPosition()
         searchMode = SearchModeResolver.startMode(startInSearch: startInSearchMode)
         updateSearchFieldEditability()
     }
@@ -291,11 +293,17 @@ class TilesView {
     }
 
     static func updateCachedSizes() {
+        let key = LayoutCacheKey(font: Appearance.font, titleInset: TileTitleView.inset)
+        if let measured = measuredSizes[key] {
+            layoutCache = measured
+            return
+        }
         layoutCache.labelHeight = labelLineHeight()
         let iconCellSize = InlineSymbolLayout.cached(fontHeight: Appearance.fontHeight).cellSize
         layoutCache.iconWidth = iconCellSize.width
         layoutCache.iconHeight = iconCellSize.height
         layoutCache.comfortableReadabilityWidth = TileView.widthOfComfortableReadability()
+        measuredSizes[key] = layoutCache
     }
 
     /// Off the summon path: launch and appearance changes. A size the auto-size pass picks later renders its
@@ -338,19 +346,15 @@ class TilesView {
     }
 
     private static func cachedEffectView(for kind: EffectViewKind) -> EffectView {
-        if let cached = cachedEffectViews[kind] {
-            cached.updateAppearance()
-            return cached
-        }
+        if let cached = cachedEffectViews[kind] { return cached }
         let view = makeEffectView(for: kind)
         cachedEffectViews[kind] = view
         return view
     }
 
     static func reset() {
-        // A scroll can arrive between this reset and the next layout. Finish visible-style
-        // titles with the font and colors of the layout that measured them.
-        recycledViews.forEach { $0.showPendingTitle() }
+        let scrollOrigin = currentScrollOrigin()
+        let oldOverView = thumbnailOverView
         NSScreen.updatePreferred()
         Appearance.update()
         // thumbnails are captured continuously. They will pick up the new size on the next cycle
@@ -376,6 +380,13 @@ class TilesView {
         cachedSearchBarHeight = nil
         Self.updateCachedSizes()
         warmStatusIcons()
+        // A switcher on screen has just lost its tiles with the old scroll view. Refill it before this turn's frame.
+        // A hidden one is laid out from the top when it shows.
+        guard SwitcherSession.isActive, TilesPanel.shared.isVisible, TilesPanel.shared.alphaValue > 0 else { return }
+        TilesPanel.shared.updateAppearance()
+        thumbnailOverView.isShowingWindowControls = oldOverView.isShowingWindowControls
+        thumbnailOverView.previousTarget = oldOverView.previousTarget
+        App.refreshUi(preservingScrollAt: scrollOrigin)
     }
 
     private static func displayedTile(_ index: Int?, target: String?) -> TileView? {
@@ -478,6 +489,9 @@ class TilesView {
         if Preferences.effectiveAppearanceSize(SwitcherSession.activeShortcutIndex) == .auto {
             resolveAutoSize(tiles)
         }
+        // Only here are the size, style and theme final. The previous layout may have used another shortcut's.
+        updateCachedSizes()
+        contentView.updateAppearance()
         let layout = TileView.Layout()
         for tile in tiles {
             guard SwitcherSession.isActive, Windows.list.indices.contains(tile.index) else { return }
@@ -717,6 +731,12 @@ class TilesView {
         var iconWidth = CGFloat(0)
         var iconHeight = CGFloat(0)
         var comfortableReadabilityWidth: CGFloat?
+    }
+
+    /// Everything `LayoutCache` is measured from.
+    private struct LayoutCacheKey: Hashable {
+        let font: NSFont
+        let titleInset: CGFloat
     }
 
 }
