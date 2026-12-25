@@ -14,5 +14,6 @@ python3 scripts/test_release.py || exit $?
 xcodebuild test \
   -project alt-tab-macos.xcodeproj \
   -scheme Test \
+  COMPILER_INDEX_STORE_ENABLE=NO \
   -configuration Debug \
   -derivedDataPath DerivedData
