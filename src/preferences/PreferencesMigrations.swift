@@ -120,7 +120,7 @@ class PreferencesMigrations {
             ("4.14.0", migrateMenubarIconHiddenAsTwo),
             ("7.9.0", migrateMenubarIconWithNewShownToggle),
             ("6.73.0", migratePreferencesIndexes),
-            ("6.43.0", migrateExceptions),
+            ("6.42.0", migrateExceptions),
             ("6.28.1", migrateMinMaxWindowsWidthInRow),
             // AltTab's 6.27.1 login item step is left out: "No login item step" in PreferencesMigrationsSpecs.md
             // nextWindowShortcut used to be able to have modifiers already present in holdShortcut; we remove these
@@ -316,22 +316,28 @@ class PreferencesMigrations {
     }
 
     static func migrateExceptions() {
-        var entries = [ExceptionEntry]()
-        if let old = Self.defaults.string(forKey: "dontShowBlacklist") {
-            entries.append(contentsOf: oldExceptionEntriesToNewOnes(old, .always, .none))
-        }
-        if let old = Self.defaults.string(forKey: "disableShortcutsBlacklist") {
-            // on by default, and stored only once changed
-            let onlyFullscreen = Self.defaults.object(forKey: "disableShortcutsBlacklistOnlyFullscreen") == nil
-                || Self.defaults.bool(forKey: "disableShortcutsBlacklistOnlyFullscreen")
-            entries.append(contentsOf: oldExceptionEntriesToNewOnes(old, .none, onlyFullscreen ? .whenFullscreen : .always))
-        }
-        if entries.count > 0 {
-            Self.defaults.set(Preferences.jsonEncode(entries), forKey: "exceptions")
-            ["dontShowBlacklist", "disableShortcutsBlacklist", "disableShortcutsBlacklistOnlyFullscreen"].forEach {
-                Self.defaults.removeObject(forKey: $0)
-            }
-        }
+        let keys = ["dontShowBlacklist", "disableShortcutsBlacklist", "disableShortcutsBlacklistOnlyFullscreen"]
+        guard keys.contains(where: { Self.defaults.object(forKey: $0) != nil }) else { return }
+        // AltTab stored each of the three only once it was changed: a missing one stands for its default, as in 6.42.0
+        let dontShow = Self.defaults.string(forKey: "dontShowBlacklist") ?? "com.McAfee.McAfeeSafariHost"
+        let disableShortcuts = Self.defaults.string(forKey: "disableShortcutsBlacklist") ?? """
+            com.realvnc.vncviewer
+            com.microsoft.rdc.macos
+            com.teamviewer.TeamViewer
+            org.virtualbox.app.VirtualBoxVM
+            com.parallels.
+            com.citrix.XenAppViewer
+            com.citrix.receiver.icaviewer.mac
+            com.nicesoftware.dcvviewer
+            com.vmware.fusion
+            com.apple.ScreenSharing
+            """
+        let onlyFullscreen = Self.defaults.object(forKey: "disableShortcutsBlacklistOnlyFullscreen") == nil
+            || Self.defaults.bool(forKey: "disableShortcutsBlacklistOnlyFullscreen")
+        let entries = oldExceptionEntriesToNewOnes(dontShow, .always, .none)
+            + oldExceptionEntriesToNewOnes(disableShortcuts, .none, onlyFullscreen ? .whenFullscreen : .always)
+        Self.defaults.set(Preferences.jsonEncode(entries), forKey: "exceptions")
+        keys.forEach { Self.defaults.removeObject(forKey: $0) }
     }
 
     static func oldExceptionEntriesToNewOnes(_ old: String, _ hide: ExceptionHidePreference, _ ignore: ExceptionIgnorePreference) -> [ExceptionEntry] {
