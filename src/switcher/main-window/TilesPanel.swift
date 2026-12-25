@@ -211,6 +211,7 @@ class TilesPanel: NSPanel {
             pixels.cover(icon: TileView.iconSize(screen, style).width,
                 thumbnail: style == .thumbnails ? TileView.thumbnailLayout(screen, style).bounds : nil, scale: screen.backingScaleFactor)
         }
+        pixels.colorSpace = AppIconColors.shared(by: NSScreen.screens.map { $0.colorSpace?.cgColorSpace })
         // `NSScreen.screens` can be empty for a moment while displays are reconfigured.
         guard pixels.icon > 0, pixels != appIconPixels else { return false }
         appIconPixels = pixels

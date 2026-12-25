@@ -70,7 +70,7 @@ class Application: NSObject {
     /// MacOS Big Sur also introduced a constant padding around app icons. It was later increased with Tahoe. We have to crop it
     /// Returns the cropped icon, plus the pixel width of the source representation `NSImage` gave us
     /// (below `sourceWidth` means we upscaled, i.e. the tile will look soft).
-    static func appIconWithoutPadding(_ icon: NSImage?, _ pixels: Int) -> (image: CGImage, sourcePixels: Int)? {
+    static func appIconWithoutPadding(_ icon: NSImage?, _ pixels: Int, _ colorSpace: CGColorSpace?) -> (image: CGImage, sourcePixels: Int)? {
         guard let icon, pixels > 0 else { return nil }
         let finalWidth = CGFloat(pixels)
         // we hardcode cropping values based on a reference 1024 icon, and depending on the macOS version
@@ -84,11 +84,11 @@ class Application: NSObject {
         // we have to crop this image; let's scale our intended padding, given the image size we got
         let paddingScaled = padding * (CGFloat(cgImage.width) / sourceWidth)
         guard let image = cgImage.cropping(to: CGRect(x: paddingScaled, y: paddingScaled, width: CGFloat(cgImage.width) - paddingScaled * 2, height: CGFloat(cgImage.height) - paddingScaled * 2).integral),
-              let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue).union(.byteOrder32Little).rawValue) else { return nil }
+              let context = AppIconColors.context(pixels, CGColorSpaceCreateDeviceRGB()) else { return nil }
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(origin: .zero, size: NSSize(width: finalWidth, height: finalWidth)))
         guard let result = context.makeImage() else { return nil }
-        return (result, cgImage.width)
+        return (colorSpace.flatMap { AppIconColors.converted(result, to: $0) } ?? result, cgImage.width)
     }
 
     init(_ runningApplication: NSRunningApplication, pid: pid_t) {
@@ -183,12 +183,13 @@ class Application: NSObject {
     }
 
     func fetchAppIcon() {
-        let missing = TilesPanel.appIconPixels.missing(icon: icon?.width, placeholder: placeholderIcon?.width, drawsPlaceholder: drawsPlaceholder)
+        let pixels = TilesPanel.appIconPixels
+        let missing = pixels.missing(icon: pixels.width(icon), placeholder: pixels.width(placeholderIcon), drawsPlaceholder: drawsPlaceholder)
         guard iconRequest.start(missing) else { return }
         BackgroundWork.screenshotsQueue.addOperation { [weak self] in
             let source = self?.sourceIcon()
-            let icon = Application.appIconWithoutPadding(source, missing.icon)
-            let placeholder = Application.appIconWithoutPadding(source, missing.placeholder)
+            let icon = Application.appIconWithoutPadding(source, missing.icon, missing.colorSpace)
+            let placeholder = Application.appIconWithoutPadding(source, missing.placeholder, missing.colorSpace)
             DispatchQueue.main.async { self?.adoptIcons(missing, icon, placeholder) }
         }
     }
