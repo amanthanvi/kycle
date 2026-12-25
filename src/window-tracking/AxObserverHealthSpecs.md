@@ -50,6 +50,21 @@ decisions, and cancelling the generation synchronously on teardown.
   cooldown and stays there — an app that starts answering again is asked within seconds rather than waiting
   out a flat cooldown. Success or callback for one notification cannot reset another's tier. Expiry makes
   recovery eligible but never declares the provider healthy.
+- macOS reports two different things as cannot-complete, and the time the call took tells them apart. A
+  process that takes no accessibility messages refuses at once; a hung app uses up the messaging timeout and
+  is recorded as timed-out. Both follow the budget above.
+- A process is silent when it has no subscription, nothing is being asked, its last failure was an instant
+  refusal, and every waiting notification has spent its short budget. The message never got in, so one
+  notification answers for all: a retry of a silent process is a probe, a single attempt for the
+  least-attempted waiting notification, and nothing else is asked until it returns.
+  - Unanswered again: every waiting notification takes the refusal, so their tiers grow as if each had been
+    asked, and they share one deadline.
+  - Any other result is an answer. It is applied to the probed notification alone, and every waiting one is
+    released to be asked at once.
+  - The probe rotates, so a notification the app never completes cannot hide the others.
+- A hung app is asked for everything on every retry. Its calls wait on it for the length of the timeout, and
+  one that is waiting when the app wakes up is answered at once, so fewer calls would bring its windows back
+  later.
 - Invalid UI element and invalid observer invalidate outstanding completion tokens, advance the observer
   generation, preserve known unsupported capabilities, and require a rebuild.
 - Invalid argument and generic failure degrade the PID and enter sparse cooldown.
@@ -95,6 +110,9 @@ every other partial result stays inconclusive rather than turning silence into c
 
 Tests pin every result classification, independent capability refusal budgets, exponential and sparse retry
 boundaries, cooldown/recovery triggers, callback diagnostics, global permission gating including processes
-started or replaced during failure, rebuild generation rejection, teardown/PID reuse, and the one-entry-per-PID
-invariant. They also pin recoverable observer creation, reset of consecutive creation backoff, per-wid
+started or replaced during failure, rebuild generation rejection, teardown/PID reuse, and the
+one-entry-per-PID invariant. For the probe of a silent process they pin one attempt per retry whatever
+triggers it, the state an unanswered probe leaves, each kind of answer, rotation, a mixed app and a hung one
+that are never probed, and a process that dies, is replaced, is rebuilt or loses the permission while the
+probe is out. They also pin recoverable observer creation, reset of consecutive creation backoff, per-wid
 single-use destroy correlation, and AX-node-end reconciliation against WindowServer scope.
