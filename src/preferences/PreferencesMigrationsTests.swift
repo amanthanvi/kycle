@@ -5,13 +5,14 @@ import XCTest
 /// Pins the `UserDefaults` transforms in `PreferencesMigrations`. These run on every app upgrade,
 /// so a regression here silently corrupts real users' settings — the highest-value safety net in
 /// the suite. Each test seeds the "old" keys in an isolated `UserDefaults` suite (injected via
-/// `PreferencesMigrations.defaults`), runs ONE migration, and asserts the resulting keys + removals; the two
-/// `testUpgradeFrom…` tests run the list (`updateToNewPreferences`) from 8.0.0 and from 7.0.0.
+/// `PreferencesMigrations.defaults`), runs ONE migration, and asserts the resulting keys + removals; the
+/// `testUpgradeFrom…` tests run the list (`updateToNewPreferences`) from the versions they name.
 /// `AltTabSettingsImportTests` runs `migratePreferences()`.
 ///
 /// Groups: A version gating · B grouping→per-shortcut · C language remap · D/E/F exceptions ·
 /// G/H show-windows dropdowns · I gestures · J cursor · K menubar · L/M sizes · N shortcuts ·
-/// O shortcut strings → archived storage · P dropdowns · Q crash policy · R legacy menubar icons.
+/// O shortcut strings → archived storage · P dropdowns · Q crash policy · R legacy menubar icons ·
+/// S visible Spaces.
 final class PreferencesMigrationsTests: XCTestCase {
     var defaults: UserDefaults!
     var suiteName: String!
@@ -248,6 +249,23 @@ final class PreferencesMigrationsTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "menubarIconShown"), "false")
     }
 
+    /// The checkbox's own version never had `menubarIcon`. AltTab 6.3.0 to 6.18.1 left the checkbox's key behind, so an
+    /// icon stored next to it is a later choice.
+    func testUpgradeFromTheHideCheckboxKeepsTheIconHidden() {
+        for (version, hide, icon, expectedIcon, expectedShown) in [
+            ("4.12.0", "true", nil, nil, "false"),
+            ("4.12.0", "false", nil, nil, nil),
+            ("6.18.1", "true", "3", "0", "false"),
+            ("6.18.1", "true", "1", "1", nil),
+            ("6.24.0", "true", "0", "0", nil),
+        ] as [(String, String, String?, String?, String?)] {
+            defaults.setPersistentDomain(["hideMenubarIcon": hide, "menubarIcon": icon].compactMapValues { $0 }, forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            XCTAssertEqual(defaults.string(forKey: "menubarIcon"), expectedIcon, "\(version), checkbox \(hide), icon \(icon ?? "unset")")
+            XCTAssertEqual(defaults.string(forKey: "menubarIconShown"), expectedShown, "\(version), checkbox \(hide), icon \(icon ?? "unset")")
+        }
+    }
+
     // MARK: - L/M. Width / size splits
 
     func testMinMaxWidthZeroBecomesOne() {
@@ -355,6 +373,22 @@ final class PreferencesMigrationsTests: XCTestCase {
         PreferencesMigrations.updateToNewPreferences("7.0.0")
         XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "0")
         XCTAssertEqual(defaults.string(forKey: "menubarIconShown"), "false")
+    }
+
+    // MARK: - S. Visible Spaces
+
+    /// The dropdown stores a position, whatever the enum's raw value: "Visible Spaces" was 2 until 6.23.0 removed "Active Space", and is 1 since.
+    func testUpgradeFromAnyVersionKeepsVisibleSpacesVisible() {
+        for (version, stored, expected) in [
+            ("6.22.0", "1", "1"), ("6.22.0", "2", "1"), ("6.23.0", "1", "1"),
+            ("6.24.0", "1", "1"), ("6.72.0", "1", "1"), ("7.0.0", "1", "1"), ("7.1.0", "1", "1"),
+            ("6.72.0", "0", "0"), ("10.0.0", "1", "1"), ("10.0.0", "2", "2"),
+        ] {
+            defaults.setPersistentDomain(["spacesToShow": stored, "spacesToShow2": stored], forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            XCTAssertEqual(defaults.string(forKey: "spacesToShow"), expected, "\(version), stored \(stored)")
+            XCTAssertEqual(defaults.string(forKey: "spacesToShow2"), expected, "\(version), stored \(stored), shortcut 2")
+        }
     }
 
     // MARK: - Helpers

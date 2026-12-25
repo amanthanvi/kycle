@@ -244,15 +244,8 @@ class PreferencesMigrations {
 
     // we want to rely on preferences numbers to match the enum indexes. This migration realigns existing desyncs
     static func migratePreferencesIndexes() {
-        // migrate spacesToShow from 1 to 2. 1 was removed a while ago. 1=active => 2=>visible
-        ["", "2", "3", "4", "5"].forEach { suffix in
-            if let spacesToShow = Self.defaults.string(forKey: "spacesToShow" + suffix) {
-                if spacesToShow == "1" {
-                    Self.defaults.set("2", forKey: "spacesToShow" + suffix)
-                }
-            }
-        }
-        // migrate spacesToShow from 0 to 2 and 2 to 0. 0 used to be end, 2 used to be start; they got switch for the UI order
+        // spacesToShow is already an index: `testUpgradeFromAnyVersionKeepsVisibleSpacesVisible`
+        // migrate titleTruncation from 0 to 2 and 2 to 0. 0 used to be end, 2 used to be start; they got switch for the UI order
         ["", "2", "3", "4", "5"].forEach { suffix in
             if let spacesToShow = Self.defaults.string(forKey: "titleTruncation" + suffix) {
                 if spacesToShow == "0" {
@@ -382,12 +375,11 @@ class PreferencesMigrations {
         migratePreferenceValue("screensToShow", ["All screens": "0", "Screen showing AltTab": "1"])
     }
 
+    /// AltTab wrote `menubarIcon` "3" here, for the 7.8.0 migration to read as hidden. That one has already run by now,
+    /// so this writes what it would have. A stored `menubarIcon` is a later choice than the checkbox.
     static func migrateMenubarIconFromCheckboxToDropdown() {
-        if let old = Self.defaults.string(forKey: "hideMenubarIcon") {
-            if old == "true" {
-                Self.defaults.set("3", forKey: "menubarIcon")
-            }
-        }
+        guard Self.defaults.string(forKey: "hideMenubarIcon") == "true", Self.defaults.string(forKey: "menubarIcon") == nil else { return }
+        Self.defaults.set("false", forKey: "menubarIconShown")
     }
 
     static func removeCrashPolicy() {
