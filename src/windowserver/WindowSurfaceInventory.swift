@@ -103,6 +103,12 @@ enum WindowSurfaceInventory {
     /// Keep the launch grace until the requested descriptions land or fail, not until the list is nonempty.
     static var isDiscoveryPending: Bool { !hasFullSnapshot || !pendingAcquisitions.isEmpty }
 
+    /// AXCallScheduler replaces the queued batch for a pid. Keep a pending wid in the replacement even
+    /// after a demotion, or the first summon can wait for a completion that will never arrive.
+    static func shouldAcquireOnSweep(_ physical: PhysicalSurface, isTracked: Bool) -> Bool {
+        physical.level >= WindowAdmissionResolver.normalLevel || isTracked || pendingAcquisitions.contains(physical.wid)
+    }
+
     static func beginAcquisitions(_ wids: [CGWindowID]) {
         pendingAcquisitions.formUnion(wids)
     }
