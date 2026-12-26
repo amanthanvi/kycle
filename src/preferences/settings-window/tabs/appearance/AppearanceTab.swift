@@ -535,9 +535,8 @@ class AppearanceTab: NSObject {
     }
 
     @objc static func toggleCustomizeStyleButton() {
-        // Recreate the sheet so the next open rebuilds with current style preference baked in.
-        // (This is the "appearance style changed → reset the customize sheet" path.)
-        customizeStyleSheet = CustomizeStyleSheet()
+        // The sheet captures the current style at construction, so discard it on every style click.
+        customizeStyleSheet = nil
     }
 
     @objc static func showCustomizeStyleSheet() {
