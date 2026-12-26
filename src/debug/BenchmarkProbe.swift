@@ -100,6 +100,19 @@ enum BenchmarkProbe {
         }
     }
 
+    /// Icons drawn wider than their image, so blurry: beside a title, or in place of a thumbnail.
+    static func upscaledIcons(_ tiles: [TileView]) -> Int {
+        tiles.reduce(0) { count, tile in
+            let layers = tile.destination?.thumbnail == nil && !tile.thumbnail.isHidden ? [tile.appIcon, tile.thumbnail] : [tile.appIcon]
+            return count + layers.filter { isUpscaled($0, tile.window?.backingScaleFactor ?? 1) }.count
+        }
+    }
+
+    private static func isUpscaled(_ layer: CALayer, _ scale: CGFloat) -> Bool {
+        guard let contents = layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return false }
+        return CGFloat((contents as! CGImage).width) < min(layer.bounds.width, layer.bounds.height) * scale
+    }
+
     /// User + system CPU time of every thread of this process, in seconds.
     static func cpuSeconds() -> Double {
         var usage = rusage()

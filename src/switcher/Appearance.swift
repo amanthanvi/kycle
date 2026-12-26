@@ -43,7 +43,7 @@ class Appearance {
     static let searchMatchForegroundColor = NSColor(calibratedWhite: 0.08, alpha: 1)
     private(set) static var tileMatchColor = searchMatchHighlightColor
 
-    private static var currentStyle: AppearanceStylePreference { Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) }
+    static var currentStyle: AppearanceStylePreference { Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) }
     private static var currentSize: AppearanceSizePreference { Preferences.effectiveAppearanceSize(SwitcherSession.activeShortcutIndex) }
     static var currentTheme: AppearanceThemePreference {
         let theme = Preferences.effectiveAppearanceTheme(SwitcherSession.activeShortcutIndex)
@@ -56,28 +56,41 @@ class Appearance {
     }
 
     private static func updateSize() {
-        let isHorizontalScreen = NSScreen.preferred.isHorizontal()
-        maxWidthOnScreen = AppearanceTestable.comfortableWidth(NSScreen.preferred.physicalSize().map { $0.width })
-        let sizeToApply: AppearanceSizePreference = currentSize == .auto ? .large : currentSize
-        resolvedSize = sizeToApply
-        applyConcreteSize(sizeToApply, isHorizontalScreen)
+        applySize(currentSize, currentStyle, NSScreen.preferred)
         updateFont()
     }
 
     static func applySize(_ size: AppearanceSizePreference) {
-        let isHorizontalScreen = NSScreen.preferred.isHorizontal()
         resolvedSize = size
-        applyConcreteSize(size, isHorizontalScreen)
+        applyConcreteSize(size, currentStyle, NSScreen.preferred)
         updateFont()
     }
 
-    private static func applyConcreteSize(_ size: AppearanceSizePreference, _ isHorizontalScreen: Bool) {
-        if currentStyle == .appIcons {
+    /// Tries every shortcut's sizes on every screen, then puts back those of the active shortcut.
+    static func forEachShortcutAndScreen(_ body: (AppearanceStylePreference, NSScreen) -> Void) {
+        for screen in NSScreen.screens {
+            for shortcut in 0...Preferences.maxShortcutCount {
+                let style = Preferences.effectiveAppearanceStyle(shortcut)
+                applySize(Preferences.effectiveAppearanceSize(shortcut), style, screen)
+                body(style, screen)
+            }
+        }
+        applySize(currentSize, currentStyle, NSScreen.preferred)
+    }
+
+    private static func applySize(_ size: AppearanceSizePreference, _ style: AppearanceStylePreference, _ screen: NSScreen) {
+        maxWidthOnScreen = AppearanceTestable.comfortableWidth(screen.physicalSize().map { $0.width })
+        resolvedSize = size == .auto ? .large : size
+        applyConcreteSize(resolvedSize, style, screen)
+    }
+
+    private static func applyConcreteSize(_ size: AppearanceSizePreference, _ style: AppearanceStylePreference, _ screen: NSScreen) {
+        if style == .appIcons {
             appIconsSize(size)
-        } else if currentStyle == .titles {
+        } else if style == .titles {
             titlesSize(size)
         } else {
-            thumbnailsSize(isHorizontalScreen, size)
+            thumbnailsSize(screen, size)
         }
     }
 
@@ -99,7 +112,8 @@ class Appearance {
         }
     }
 
-    private static func thumbnailsSize(_ isHorizontalScreen: Bool, _ size: AppearanceSizePreference) {
+    private static func thumbnailsSize(_ screen: NSScreen, _ size: AppearanceSizePreference) {
+        let isHorizontalScreen = screen.isHorizontal()
         hideThumbnails = false
         windowPadding = 18
         windowCornerRadius = 23
@@ -124,7 +138,7 @@ class Appearance {
                 iconSize = 28
                 fontHeight = 16
         }
-        let tilesPanelRatio = (NSScreen.preferred.frame.width * maxWidthOnScreen) / (NSScreen.preferred.frame.height * maxHeightOnScreen)
+        let tilesPanelRatio = (screen.frame.width * maxWidthOnScreen) / (screen.frame.height * maxHeightOnScreen)
         (windowMinWidthInRow, windowMaxWidthInRow) = AppearanceTestable.goodValuesForThumbnailsWidthMinMax(tilesPanelRatio, rowsCount)
     }
 

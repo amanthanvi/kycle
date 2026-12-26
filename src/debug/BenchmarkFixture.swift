@@ -15,7 +15,7 @@ import Cocoa
 ///   the real-window scenario covers it.
 /// - the post-show reconcile (`Applications.manuallyRefreshAllWindows`) and Space sync do not run: they
 ///   would ask the WindowServer about wids it never issued and correctly discard them.
-/// - app icons are real: rendered from the apps in /System/Applications, once, before measuring.
+/// - app icons are those of the apps in /System/Applications, rendered per app as a real app's are, before measuring.
 ///
 /// With `demo`, the apps, icons and pictures are `DemoScene`'s fictional ones (`DemoSceneArt`) instead.
 enum BenchmarkFixture {
@@ -49,7 +49,7 @@ enum BenchmarkFixture {
         refusesRealProcesses = true
         isDemo = demo
         colorSpace = NSScreen.main?.colorSpace?.cgColorSpace ?? colorSpace
-        let icons = demo ? DemoSceneArt.appIcons() : systemAppIcons(plan.appNames.count)
+        let icons = demo ? DemoScene.apps.map { app in { DemoSceneArt.appIcon(app) } } : systemAppIcons(plan.appNames.count)
         let apps = plan.appNames.enumerated().map { i, name in makeApp(i, name, icons.isEmpty ? nil : icons[i % icons.count]) }
         for (i, spec) in plan.windows.enumerated() {
             makeWindow(i, spec, apps[spec.appIndex])
@@ -65,12 +65,17 @@ enum BenchmarkFixture {
         refusesRealProcesses && pid < firstPid
     }
 
-    private static func makeApp(_ index: Int, _ name: String, _ icon: CGImage?) -> Application {
+    /// Icons are rendered off the main thread. A summon that raced them would time the rendering too.
+    static var hasRenderedIcons: Bool {
+        Windows.list.allSatisfy { $0.icon != nil && ($0.application.placeholderIcon != nil || TilesPanel.appIconPixels.placeholder == 0) }
+    }
+
+    private static func makeApp(_ index: Int, _ name: String, _ icon: (() -> NSImage?)?) -> Application {
         let app = Application(NSRunningApplication.current, pid: firstPid + pid_t(index))
         app.localizedName = name
         app.bundleIdentifier = "bench.synthetic.app\(index)"
-        // set before any window exists, so `fetchAppIcon` finds it and never renders the Kycle icon instead
-        app.icon = icon
+        // set before any window exists: the first one asks for the icon
+        app.syntheticIcon = icon
         Applications.list.append(app)
         return app
     }
@@ -85,7 +90,7 @@ enum BenchmarkFixture {
     }
 
     static func addWindowlessApp(_ name: String) {
-        let app = makeApp(Applications.list.count, name, Applications.list.first?.icon)
+        let app = makeApp(Applications.list.count, name, Applications.list.first?.syntheticIcon)
         Windows.appendWindow(Window(app))
         App.refreshOpenUiAfterExternalEvent([])
     }
@@ -102,13 +107,11 @@ enum BenchmarkFixture {
         App.refreshOpenUiAfterExternalEvent([window])
     }
 
-    private static func systemAppIcons(_ count: Int) -> [CGImage] {
+    private static func systemAppIcons(_ count: Int) -> [() -> NSImage?] {
         let folder = URL(fileURLWithPath: "/System/Applications")
         let bundles = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
             .filter { $0.hasSuffix(".app") }.sorted().prefix(max(1, count))
-        return bundles.compactMap {
-            Application.appIconWithoutPadding(NSWorkspace.shared.icon(forFile: folder.appendingPathComponent($0).path))?.image
-        }
+        return bundles.map { bundle in { NSWorkspace.shared.icon(forFile: folder.appendingPathComponent(bundle).path) } }
     }
 
     /// Stands in for `WindowCaptureScreenshots.oneTimeScreenshots` while the fixture is active. Returns false

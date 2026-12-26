@@ -38,7 +38,12 @@ class Window {
     /// attention), which no reducer rule or kernel decides on. Patched into `state` for the kernels.
     var axStatus = AxSemanticStatus.axVerified
     /// The pixels are shell-owned; `tracked.hasThumbnail` is the reducer's view of them, so it mirrors this.
-    var thumbnail: CALayerContents? { didSet { tracked.hasThumbnail = thumbnail != nil } }
+    var thumbnail: CALayerContents? {
+        didSet {
+            tracked.hasThumbnail = thumbnail != nil
+            if thumbnail == nil, oldValue != nil { application.windowLacksThumbnail() }
+        }
+    }
     /// The screen area `thumbnail` shows, when its capture reported one (`CaptureArea`): a sheet hanging past
     /// the window makes it larger than `frame`. Read `thumbnailArea`, which falls back to the frame.
     var capturedArea: CGRect?
@@ -125,7 +130,7 @@ class Window {
         // for ineligible apps; having a window means the app is eligible now)
         application.ensureAxUiElement()
         // fetch app icon only if we display that app in the switcher
-        application.fetchAppIcon()
+        application.windowLacksThumbnail()
         checkIfFocused()
         // debug, not info: the reducer's `.discoveryLanded` line is the one that names a new window with the
         // facts a report needs, and this fired for the same event
@@ -143,7 +148,7 @@ class Window {
         self.creationOrder = Window.globalCreationCounter
         debugId = "\(application.debugId) (title:\(self.title))"
         // fetch app icon only if we display that app in the switcher
-        application.fetchAppIcon()
+        application.windowLacksThumbnail()
         Logger.debug { self.debugId }
     }
 

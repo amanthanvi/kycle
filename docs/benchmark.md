@@ -209,7 +209,8 @@ counts steps where a pointer at the center of the search field would reach a til
 window control behind it. `walkMissedVisibleTiles` counts failed hit tests at the center
 of each tile's visible portion. `walkInvalidTileBindings` counts hidden or incorrectly
 linked window tiles and unused slots that remain visible, accessible or focusable.
-It reports the largest count at any step. All four should be zero.
+It reports the largest count at any step. `walkUpscaledIcons` reports the most icons in view drawn wider than their
+image, which looks blurry; `coldUpscaledIcons` counts them at the first frame of a timed run. All five should be zero.
 `walkOutOfViewWhileSearching` reports the most tiles displayed out of view at a step with a query typed.
 `walkHeldTitles` counts the displayed tiles holding their title back just before each step that leaves
 (`return-leave`, `click-leave`, `escape-leave`), resets (`escape-reset`, `open-reset-s0`, `open-reset-s1`) or changes

@@ -364,11 +364,7 @@ class TilesView {
         // thumbnails are captured continuously. They will pick up the new size on the next cycle
         TilesPanel.updateMaxPossibleThumbnailSize()
         // app icons are captured once at launch; we need to manually update them if needed
-        let old = TilesPanel.maxPossibleAppIconSize.width
-        TilesPanel.updateMaxPossibleAppIconSize()
-        if old != TilesPanel.maxPossibleAppIconSize.width {
-            Applications.updateAppIcons()
-        }
+        if TilesPanel.updateAppIconPixels() { Applications.updateAppIcons() }
         updateBackgroundView()
         TilesPanel.shared.contentView = contentView
         // Reuse the pooled tiles instead of reallocating them: recreating freed the tooltip-owning
@@ -511,7 +507,7 @@ class TilesView {
         } else {
             revealSelection()
         }
-        showTitlesNearViewport()
+        completeTilesNearViewport()
     }
 
     /// The model can reorder before an asynchronous Dock read returns. Read each
@@ -522,14 +518,23 @@ class TilesView {
         }
     }
 
-    /// Prepare the next few titles before a wheel or keyboard scroll exposes them.
-    static func showTitlesNearViewport() {
-        guard let scrollView, Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) != .appIcons else { return }
-        showTitles(in: TileViewport(scrollView.documentVisibleRect, includingMargin: true))
+    /// Another image of the same icon, in the tiles as they are: a repaint would lay every one of them out again.
+    static func replaceIcons(of app: Application) {
+        for window in Windows.list where window.application === app { window.tile?.appIcon.contents = app.icon }
+        completeTilesNearViewport()
     }
 
-    static func showTitles(in viewport: TileViewport) {
-        forEachTile(in: viewport) { $0.showPendingTitle() }
+    /// Prepare the next few titles and icons before a wheel or keyboard scroll exposes them.
+    static func completeTilesNearViewport() {
+        guard let scrollView, Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) != .appIcons else { return }
+        completeTiles(in: TileViewport(scrollView.documentVisibleRect, includingMargin: true))
+    }
+
+    static func completeTiles(in viewport: TileViewport) {
+        forEachTile(in: viewport) {
+            $0.showPendingTitle()
+            $0.showPlaceholderIcon()
+        }
     }
 
     /// AppKit can defer a changed label to the next refresh. On macOS 27, displaying
@@ -776,7 +781,7 @@ class ScrollView: NSScrollView {
     /// events, `scroll(to:)`, `scrollToVisible` and a keyboard selection move; a drag's autoscroll takes the same path.
     @objc private func scrolled() {
         guard self === TilesView.scrollView else { return }
-        TilesView.showTitlesNearViewport()
+        TilesView.completeTilesNearViewport()
     }
 
     @objc private func scrollingStarted() { isCurrentlyScrolling = true }
@@ -814,7 +819,7 @@ class TilesDocumentView: FlippedView {
 
     /// AppKit's overdraw for responsive scrolling: what it may scroll into view before the main thread catches up.
     override func prepareContent(in rect: NSRect) {
-        if self === TilesView.scrollView?.documentView { TilesView.showTitles(in: TileViewport(rect)) }
+        if self === TilesView.scrollView?.documentView { TilesView.completeTiles(in: TileViewport(rect)) }
         super.prepareContent(in: rect)
     }
 

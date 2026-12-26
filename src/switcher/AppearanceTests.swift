@@ -127,6 +127,122 @@ final class AppearanceTests: XCTestCase {
         XCTAssertFalse(ThumbnailLayout.reservesWindowGeometry(.zero, screenRecordingGranted: true))
     }
 
+    /// This is what every app keeps in memory, so a single size for both uses is what the two images replace.
+    func testAppIconPixelsKeepTheTitleIconSmallAndThePlaceholderAsWideAsAThumbnail() {
+        var pixels = AppIconPixels()
+        pixels.cover(icon: 28, thumbnail: CGSize(width: 402, height: 221), scale: 2)
+        XCTAssertEqual(pixels, AppIconPixels(icon: 56, placeholder: 442))
+    }
+
+    /// Another shortcut can use another style, and another screen another scale. Whichever comes first, neither may be upscaled.
+    func testAppIconPixelsCoverEveryShortcutAndScreen() {
+        let uses: [(CGFloat, CGSize?, CGFloat)] = [
+            (28, CGSize(width: 402, height: 221), 2), (28, CGSize(width: 500, height: 300), 1), (150, nil, 2), (24, nil, 1)]
+        for order in [uses, uses.reversed()] {
+            var pixels = AppIconPixels()
+            order.forEach { pixels.cover(icon: $0.0, thumbnail: $0.1, scale: $0.2) }
+            XCTAssertEqual(pixels, AppIconPixels(icon: 300, placeholder: 442))
+        }
+    }
+
+    func testAppIconPixelsNeedNoPlaceholderWithoutTheThumbnailsStyle() {
+        var pixels = AppIconPixels()
+        pixels.cover(icon: 30, thumbnail: nil, scale: 2)
+        XCTAssertEqual(pixels, AppIconPixels(icon: 60, placeholder: 0))
+    }
+
+    /// The icon in place of a thumbnail takes the shape of its window, or grows to fill the space when that is unknown.
+    func testPlaceholderIconIsNeverDrawnWiderThanItsImage() {
+        var random = SystemRandomNumberGenerator()
+        for _ in 0..<20_000 {
+            let bounds = CGSize(width: CGFloat.random(in: 40...900, using: &random), height: CGFloat.random(in: 40...900, using: &random))
+            let window = CGSize(width: CGFloat.random(in: 1...4000, using: &random), height: CGFloat.random(in: 1...4000, using: &random))
+            let scale = CGFloat(Int.random(in: 1...2, using: &random))
+            var pixels = AppIconPixels()
+            pixels.cover(icon: 28, thumbnail: bounds, scale: scale)
+            let layout = ThumbnailLayout(bounds: bounds)
+            let image = CGSize(width: pixels.placeholder, height: pixels.placeholder)
+            for drawn in [layout.fit(window), layout.fit(image, allowUpscaling: true)] {
+                XCTAssertLessThanOrEqual(min(drawn.width, drawn.height) * scale, image.width, "\(bounds) \(window) @\(scale)")
+            }
+        }
+    }
+
+    /// A tile without a screenshot is laid out from its app's icon, so a smaller image must give the same tile.
+    func testIconSizeDoesNotChangeTheLayoutOfAPlaceholder() {
+        var random = SystemRandomNumberGenerator()
+        for _ in 0..<20_000 {
+            let layout = ThumbnailLayout(bounds: CGSize(width: CGFloat.random(in: 40...900, using: &random), height: CGFloat.random(in: 40...900, using: &random)))
+            let old = CGSize(width: 857, height: 857), side = CGFloat(Int.random(in: 16...600, using: &random))
+            XCTAssertEqual(layout.fit(CGSize(width: side, height: side), allowUpscaling: true), layout.fit(old, allowUpscaling: true))
+        }
+    }
+
+    func testMissingAppIconsAreThoseWithoutAnImageOfTheRightWidth() {
+        let pixels = AppIconPixels(icon: 56, placeholder: 442)
+        XCTAssertEqual(pixels.missing(icon: nil, placeholder: nil, drawsPlaceholder: true), pixels)
+        XCTAssertEqual(pixels.missing(icon: 56, placeholder: 442, drawsPlaceholder: true), AppIconPixels())
+        XCTAssertEqual(pixels.missing(icon: 56, placeholder: nil, drawsPlaceholder: true), AppIconPixels(icon: 0, placeholder: 442))
+        XCTAssertEqual(pixels.missing(icon: 56, placeholder: nil, drawsPlaceholder: false), AppIconPixels())
+        // a display or a setting changed: both images are the wrong size
+        XCTAssertEqual(pixels.missing(icon: 28, placeholder: 221, drawsPlaceholder: true), pixels)
+        XCTAssertEqual(AppIconPixels().missing(icon: nil, placeholder: nil, drawsPlaceholder: true), AppIconPixels())
+    }
+
+    func testAppIconRequestStartsOnceWhileItIsRendering() {
+        let small = AppIconPixels(icon: 56, placeholder: 0), both = AppIconPixels(icon: 56, placeholder: 442)
+        var request = AppIconRequest()
+        XCTAssertFalse(request.start(AppIconPixels()))
+        XCTAssertTrue(request.start(small))
+        XCTAssertFalse(request.start(small))
+        XCTAssertTrue(request.start(both))
+        XCTAssertFalse(request.finish(small))
+        XCTAssertTrue(request.finish(both))
+        XCTAssertFalse(request.finish(both))
+    }
+
+    /// Docking can change the display scale and change it back before the icons are rendered.
+    func testAppIconRenderedForASizeThatNoLongerAppliesIsDropped() {
+        var request = AppIconRequest()
+        XCTAssertTrue(request.start(AppIconPixels(icon: 28, placeholder: 0)))
+        XCTAssertFalse(request.start(AppIconPixels()))
+        XCTAssertFalse(request.finish(AppIconPixels(icon: 28, placeholder: 0)))
+    }
+
+    /// Sizes change, windows gain and lose their screenshot, and renderings finish in any order. An app must end up
+    /// with the images of the last size, and none of the wrong width.
+    func testAppIconsSettleOnTheLastSizeWhateverFinishesFirst() {
+        var random = SystemRandomNumberGenerator()
+        for _ in 0..<5_000 {
+            var request = AppIconRequest(), wanted = AppIconPixels(icon: 56, placeholder: 442), draws = true
+            var held: (icon: Int?, placeholder: Int?) = (nil, nil), rendering = [AppIconPixels]()
+            func fetch() {
+                let missing = wanted.missing(icon: held.icon, placeholder: held.placeholder, drawsPlaceholder: draws)
+                if request.start(missing) { rendering.append(missing) }
+            }
+            func finishOne() {
+                let rendered = rendering.remove(at: Int.random(in: 0..<rendering.count, using: &random))
+                guard request.finish(rendered) else { return }
+                if rendered.icon > 0 { held.icon = rendered.icon }
+                if rendered.placeholder > 0, draws { held.placeholder = rendered.placeholder }
+            }
+            fetch()
+            for _ in 0..<Int.random(in: 1...12, using: &random) {
+                switch Int.random(in: 0..<4, using: &random) {
+                    case 0: wanted = [AppIconPixels(icon: 28, placeholder: 221), AppIconPixels(icon: 56, placeholder: 442), AppIconPixels(icon: 300, placeholder: 0)].randomElement(using: &random)!; fetch()
+                    case 1: draws = true; fetch()
+                    case 2: draws = false; held.placeholder = nil
+                    default: if !rendering.isEmpty { finishOne() }
+                }
+            }
+            fetch()
+            while !rendering.isEmpty { finishOne() }
+            XCTAssertEqual(held.icon, wanted.icon)
+            if draws, wanted.placeholder > 0 { XCTAssertEqual(held.placeholder, wanted.placeholder) }
+            if !draws { XCTAssertNil(held.placeholder) }
+        }
+    }
+
     private let screens: [(String, (CGFloat, CGFloat), (CGFloat, CGFloat), (CGFloat, CGFloat), [(Int, CGFloat, CGFloat)])] = [
         // screen model, (widthInPixels, heightInPixels), (physicalWidthInMM, physicalHeightInMM), (expectedWidthForHorizontal, expectedWidthForVertical), (rowCount, expectedMinWidth, expectedMaxWidth)
         ("11\" Laptop: MacBook Air 11\": HD", (1366, 768), (255.7, 178.6), (0.90, 0.90), [(3, 0.12, 0.25), (4, 0.09, 0.19), (5, 0.09, 0.15)]),

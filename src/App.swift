@@ -116,6 +116,7 @@ class App: NSApplication {
         // through once `SwitcherSession.isActive` is false. The local monitor discards keys still sent here.
         KeyboardEvents.updateEscapeAbsorptionTap() // session closed: stop tapping keyDown (#5766)
         TilesView.endSearchSession()
+        Applications.releaseUnusedPlaceholderIcons()
         CursorEvents.toggle(false)
         Tooltips.hideAll()
         MainMenu.toggle(true)
@@ -481,10 +482,10 @@ class App: NSApplication {
         NSScreen.updatePreferred()
         Appearance.update()
         TilesPanel.updateMaxPossibleThumbnailSize()
-        TilesPanel.updateMaxPossibleAppIconSize()
+        _ = TilesPanel.updateAppIconPixels()
         // Discovery starts as soon as Accessibility is granted, so windows found while the permissions window
-        // still waited on Screen Recording fetched their app icon at size zero, and got none
-        Set(Windows.list.map { $0.application }).forEach { $0.fetchAppIcon() }
+        // still waited on Screen Recording asked for their app icon at size zero, and got none
+        Applications.updateAppIcons()
         Menubar.initialize()
         MainMenu.create()
         _ = TilesPanel()

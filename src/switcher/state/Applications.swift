@@ -1333,16 +1333,16 @@ class Applications {
         return app
     }
 
+    /// Only the apps in the switcher have an icon.
     static func updateAppIcons() {
-        for app in list {
-            BackgroundWork.screenshotsQueue.addOperation { [weak app] in
-                guard let app else { return }
-                let r = Application.appIconWithoutPadding(app.runningApplication.icon)
-                DispatchQueue.main.async { [weak app] in
-                    app?.icon = r?.image
-                    app?.iconSourcePixels = r?.sourcePixels
-                }
-            }
+        for window in Windows.list {
+            if window.thumbnail == nil { window.application.windowLacksThumbnail() } else { window.application.fetchAppIcon() }
         }
+    }
+
+    static func releaseUnusedPlaceholderIcons() {
+        let drawn = TilesPanel.appIconPixels.placeholder > 0
+        let used = Set(Windows.list.lazy.filter { drawn && $0.thumbnail == nil }.map { ObjectIdentifier($0.application) })
+        for app in list where !used.contains(ObjectIdentifier(app)) { app.releasePlaceholderIcon() }
     }
 }
