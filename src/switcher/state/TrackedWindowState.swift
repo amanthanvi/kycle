@@ -660,18 +660,21 @@ struct TrackedWindowState: Equatable {
     /// already left) or landing at the back (wrong — #5785's WeChat window, discovered 80ms late, went last).
     ///
     /// STRICTLY older news is refused: a report about T1 cannot undo what the OS said at T2 > T1.
-    /// Returns the wids to re-render — this one, plus every window whose rank moved.
+    ///
+    /// Returns the wids to CAPTURE again, never more than two: this one, and the one it displaced, whose
+    /// thumbnail dates from when the user arrived on it. Every window between its old rank and its new one moves
+    /// too, but only its place changed, and each capture costs the OS tens of ms of CPU (`widsOnVisibleSpaces`).
     mutating func noteFocus(_ wid: CGWindowID, at: TimeInterval) -> [CGWindowID] {
         guard let fi = windowIndex(wid), at >= windows[fi].focusedAt else { return [wid] }
         windows[fi].focusedAt = at
-        return [wid] + recomputeFocusRanks(preferring: wid).filter { $0 != wid }
+        return [wid] + recomputeFocusRanks(preferring: wid).filter { $0 != wid }.prefix(1)
     }
 
     /// Re-derive every window's dense MRU rank from `focusedAt`, most recent first. Windows never seen
     /// focused (`focusedAt == 0`: freshly appended, or seeded from screen stacking on the first summon) sort
     /// behind the rest and keep their relative order, since the tiebreak is the rank they already held.
     /// `preferring` wins an exact tie, so two windows brought forward at the same instant end up in the order
-    /// the reports arrived. Returns the wids whose rank changed.
+    /// the reports arrived. Returns the wids whose rank changed, most recent first.
     mutating func recomputeFocusRanks(preferring preferred: CGWindowID? = nil) -> [CGWindowID] {
         let ranked = windows.indices.sorted {
             guard windows[$0].focusedAt == windows[$1].focusedAt else {
@@ -1035,7 +1038,9 @@ enum ReducerEffect: Equatable {
     /// set `application.focusedWindow`, re-check shortcut disabling, capture the frontmost in background —
     /// the trio every focus-bump site fires
     case applyFocus(CGWindowID)
-    /// `App.refreshOpenUiAfterExternalEvent(wids)`; some call sites fire only while the switcher is open
+    /// `App.refreshOpenUiAfterExternalEvent(wids)`; some call sites fire only while the switcher is open.
+    /// `wids` are the windows to CAPTURE again. An open switcher repaints its whole list whatever they are, so
+    /// a window that only changed place needs no entry here.
     case refreshUi(wids: [CGWindowID], onlyWhileSwitcherOpen: Bool)
     /// Reconcile attention's default selection before a modifier release can commit it.
     case refreshUiImmediately(wids: [CGWindowID])
