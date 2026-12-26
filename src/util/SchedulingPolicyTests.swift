@@ -88,10 +88,10 @@ final class SchedulingPolicyTests: XCTestCase {
     /// Throttling the read of a window's title (`AxObserverRegistry.refreshTitle`) lands the same titles at the
     /// same instants as reading on every rename and throttling the results, for fewer reads.
     func testThrottleSlotInFrontOfAReadLandsWhatItLandedBehindIt() {
-        var random = Lcg(seed: 1)
+        var seed: UInt32 = 1
         var renameCount = 0, readCount = 0
         for _ in 0..<2_000 {
-            let renames = Self.renames(&random)
+            let renames = Self.renames(&seed)
             let behind = Self.landed(renames, readWhenRun: false)
             let inFront = Self.landed(renames, readWhenRun: true)
             XCTAssertEqual(inFront.map(\.at), behind.map(\.at))
@@ -130,15 +130,19 @@ final class SchedulingPolicyTests: XCTestCase {
     }
 
     /// Bursts of 1 to 40 renames, 8 to 1000 apart, with quiet stretches between them.
-    private static func renames(_ random: inout Lcg) -> [Titled] {
+    private static func renames(_ seed: inout UInt32) -> [Titled] {
+        func next(_ bound: Int) -> Int {
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            return Int(seed >> 8) % bound
+        }
         var result = [Titled](), at: UInt64 = 0
         for _ in 0..<5 {
-            let gap = random.next(20) == 0 ? 1000 : 8 + random.next(120)
-            for _ in 0...random.next(40) {
+            let gap = next(20) == 0 ? 1000 : 8 + next(120)
+            for _ in 0...next(40) {
                 at += UInt64(gap)
                 result.append((at, "title \(result.count)"))
             }
-            at += UInt64(random.next(1500))
+            at += UInt64(next(1500))
         }
         return result
     }
