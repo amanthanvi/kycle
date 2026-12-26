@@ -13,7 +13,8 @@ class ScreensEvents {
             Logger.debug { notification.name.rawValue }
             Spaces.refresh()
             Screens.refresh()
-            // a screen added or removed, or screen resolution change can mess up layout; we reset components
+            // An open search's saved position belongs to the previous screen configuration.
+            TilesPanel.shared.resetFrozenPosition()
             App.resetPreferencesDependentComponents()
             // a screen added or removed can shuffle windows around Spaces; we refresh them
             App.refreshOpenUiAfterExternalEvent(Windows.list)

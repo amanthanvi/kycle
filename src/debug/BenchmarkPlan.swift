@@ -18,7 +18,7 @@ struct BenchmarkSuiteOptions: Equatable {
     var outputPath: String?
     /// Also writes each layout digest's full text there, to see what differs between two builds.
     var digestDirectory: String?
-    /// The "Show after" delay; nil keeps the app's default.
+    /// The "Delay before the switcher appears"; nil keeps the app's default.
     var displayDelayMs: Int?
     /// Launch-only: record the launch timings, write them, and quit without summoning.
     var exitWhenReady = false
@@ -47,7 +47,7 @@ struct BenchmarkSuiteOptions: Equatable {
     }
 
     private mutating func apply(_ arg: String) -> Bool {
-        let parts = arg.dropFirst("--bench-".count).split(separator: "=", maxSplits: 1).map(String.init)
+        let parts = arg.dropFirst("--bench-".count).split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
         let value = parts.count == 2 ? parts[1] : ""
         switch parts[0] {
             case "windows": return assignInt(value) { windowCount = $0 }
@@ -78,13 +78,8 @@ struct BenchmarkSuiteOptions: Equatable {
     }
 }
 
-/// A navigation step is timed only when it moved the selection to another window. One that did not (a single window,
-/// or the switcher gone) moves no highlight, so the next commit is unrelated to it; the suite counts it as
-/// `navigationDidNotMove` instead. The window is the one the switcher resolves from the index and
-/// its target (`SelectionResolver.selectedWindow`), not the index: after an earlier row has gone and before the
-/// deferred repaint has reconciled the selection, a step rewrites the index while the same window stays selected. A
-/// step from no window (the selected one closed before that repaint) to one that remains is timed: a highlight lands
-/// on a tile, which is the repaint the sample measures.
+/// A navigation step is timed only when it moved the selection to another window, compared by window and not by
+/// index, which can change on its own before the deferred repaint. See "Navigation samples" in BenchmarkPlanSpecs.md.
 enum BenchmarkNavigation {
     typealias Selection = (index: Int, target: String?)
 
@@ -119,8 +114,7 @@ struct BenchmarkFixturePlan: Equatable {
     /// About 3.5 windows per app, which is what a heavy user's switcher holds: a few apps with many windows
     /// (a browser, an editor, Finder) and a long tail with one or two.
     static func appCount(_ windowCount: Int) -> Int {
-        guard windowCount > 0 else { return 0 }
-        return max(1, Int((Double(windowCount) / 3.5).rounded(.up)))
+        Int((Double(windowCount) / 3.5).rounded(.up))
     }
 
     static func make(windowCount: Int) -> BenchmarkFixturePlan {

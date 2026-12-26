@@ -23,8 +23,6 @@
 	<string>public.app-category.utilities</string>
 
 	<!-- ===== Versioning (substituted from xcconfig; scripts/release.sh sets the release version) ===== -->
-	<!-- What users see (1.0.0). CFBundleVersion below is the build number the updater and the settings
-	     migrations compare; see docs/releasing.md for how the two relate. -->
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
@@ -48,12 +46,8 @@
 	<!-- ===== Sparkle (auto-update framework — reads these directly from the bundle) ===== -->
 	<key>SUPublicEDKey</key>
 	<string>$(SPARKLE_PUBLIC_ED_KEY)</string>
-	<!-- Kycle's release rule, not Sparkle's: scripts/release.sh signs every appcast and archive with SUPublicEDKey's
-	     private key and verifies both. Sparkle itself falls back: after 20 days of failing feed checks it reads the
-	     feed in a restricted mode, and it accepts an archive that fails the EdDSA check if the download is
-	     Developer ID-signed by the installed copy's team and the archive verifies with the new app's key
-	     (docs/releasing.md, "Key recovery and rotation"). SUSignedFeedFailureExpirationInterval stays at
-	     Sparkle's default. -->
+	<!-- scripts/release.sh refuses a build without both. Sparkle's exceptions to them, and why
+	     SUSignedFeedFailureExpirationInterval is left unset: docs/releasing.md, "Key recovery and rotation". -->
 	<key>SURequireSignedFeed</key>
 	<true/>
 	<key>SUVerifyUpdateBeforeExtraction</key>

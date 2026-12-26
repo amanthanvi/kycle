@@ -67,6 +67,16 @@ enum AltTabSettingsImport {
         return !imported.isEmpty
     }
 
+    /// A process's language is fixed by its first localized string, bundled resource, `object(forInfoDictionaryKey:)` or
+    /// `NSApplication.shared` (measured on macOS 27.2). The import comes after all of them, and can't come before:
+    /// `Preferences.ownedKeys` loads ShortcutRecorder's resources. So main.swift first copies the language the import
+    /// will bring, none included, and only into a domain the import is sure to take: an empty or a staged one.
+    static func adoptLanguageBeforeItIsFixed(_ defaults: UserDefaults, _ domainName: String) {
+        let existing = defaults.persistentDomain(forName: domainName) ?? [:]
+        guard domainName != bundleIdentifier, existing.isEmpty || existing[doneKey] as? Bool == false else { return }
+        defaults.set(readDomain(bundleIdentifier).flatMap(PreferencesMigrations.appleLanguages), forKey: "AppleLanguages")
+    }
+
     /// A domain marked `doneKey = false` holds only what an interrupted import staged: AltTab's raw values, which the
     /// caller would otherwise stamp with Kycle's version. With no AltTab domain to import again, the launch starts
     /// from Kycle's defaults instead.

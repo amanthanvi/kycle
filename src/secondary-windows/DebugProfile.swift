@@ -11,8 +11,8 @@ class DebugProfile {
     /// Must be called on the main thread: it reads TIS/AppKit/model state that's main-thread-only. The
     /// riskiest is `Preferences.all`, whose first access lazily inits `defaultValues` → `defaultShortcut(...)`
     /// → ShortcutRecorder → `TISCopyCurrentASCIICapableKeyboardLayoutInputSource`, and TIS trips a libdispatch
-    /// main-queue precondition (SIGTRAP) off-main on macOS 26.
-    static func make() -> String {
+    /// main-queue precondition (SIGTRAP) off-main on macOS 26. `resourcesUtilization` is the one part read before, off it.
+    static func make(resourcesUtilization: String) -> String {
         let tuples: [(String, String)] = [
             // identity — kept first so they are the first lines a reader of the pasted profile sees.
             ("App", "\(App.name) v\(App.displayVersion) (build \(App.version))"),
@@ -38,7 +38,7 @@ class DebugProfile {
             // hardware utilization
             ("Active CPU count", Sysctl.run("hw.activecpu", UInt.self).flatMap { (cpu: UInt) -> String in String(cpu) } ?? "nil"),
             ("Current CPU frequency", Sysctl.run("hw.cpufrequency", Int.self).map { (frequency: Int) -> String in String(format: "%.1f", Double(frequency) / Double(1_000_000_000)) + " Ghz" } ?? "nil"),
-            ("Resource utilization", resourcesUtilization()),
+            ("Resource utilization", resourcesUtilization),
         ]
         return listLevel1(tuples)
     }
@@ -114,7 +114,8 @@ class DebugProfile {
         return String(format: "%.0f", pixelWidth / widthInches)
     }
 
-    private static func resourcesUtilization() -> String {
+    /// Never on the main thread: `top` needs two samples for a CPU figure, over a second apart (10 s measured on a busy Mac).
+    static func resourcesUtilization() -> String {
         let topOutput = Bash.command("top -pid " + String(ProcessInfo.processInfo.processIdentifier) + " -l 2 -stats \"cpu,mem,threads\" | tail -n 1") ?? ""
         let metrics = topOutput.split(separator: " ")
         if metrics.count >= 3 {
@@ -128,7 +129,7 @@ class DebugProfile {
     }
 
     static func inputSource() -> String {
-        // `currentInputSource()`'s TIS APIs require the main thread; `make()` guarantees we're on it.
+        // `currentInputSource()`'s TIS APIs require the main thread; `make` guarantees we're on it.
         return InputSourceEvents.currentInputSource()
     }
 }

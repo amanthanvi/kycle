@@ -11,6 +11,12 @@ if let command = CliClient.detectCommand() {
     CliClient.sendCommandAndProcessResponse(command)
 }
 
+#if DEBUG
+// QA runs start from their own fixtures; the developer's AltTab settings must not leak into them.
+if Preferences.qaPristine || QaLifecycle.enabled { AltTabSettingsImport.readDomain = { _ in nil } }
+#endif
+AltTabSettingsImport.adoptLanguageBeforeItIsFixed(.standard, App.bundleIdentifier)
+
 // Before the crash handlers below: one could hang on a once-lock the stopped thread holds (see its comment).
 prepareNativeCommandTabRestore()
 

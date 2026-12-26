@@ -3,18 +3,17 @@
 
 Every `<image data-artwork="...">` gets an original picture drawn by this script, so the project owns
 every pixel it ships. The picture is drawn at the pixel size its largest native view needs (the root's
-`data-raster-width` over its `width`, times the scales of its ancestors and of any `<use>` that shows
-it), encoded as JPEG, and stored in the image's data URI. Output is deterministic for a given Pillow
-version, so rerunning leaves the SVGs unchanged. Run scripts/assets/compile_illustrations.py afterwards.
+`data-raster-width` over its `width`), encoded as JPEG, and stored in the image's data URI. Output is
+deterministic for a given Pillow version, so rerunning leaves the SVGs unchanged. Run
+scripts/assets/compile_illustrations.py afterwards.
 """
-import argparse, base64, io, math, random, re
+import base64, io, math, random, re
 from pathlib import Path
 from xml.etree import ElementTree as E
 from PIL import Image, ImageDraw, ImageFilter
 
 SUPERSAMPLE = 4
 NS = '{http://www.w3.org/2000/svg}'
-XLINK = '{http://www.w3.org/1999/xlink}href'
 
 
 def vertical_gradient(size, stops):
@@ -23,8 +22,8 @@ def vertical_gradient(size, stops):
     column = Image.new('RGB', (1, h))
     for y in range(h):
         t = y / max(h - 1, 1)
-        (p0, c0), (p1, c1) = next(((a, b) for (a, b) in zip(stops, stops[1:]) if a[0] <= t <= b[0]), (stops[-2], stops[-1]))
-        k = (t - p0) / (p1 - p0) if p1 > p0 else 0
+        (p0, c0), (p1, c1) = next((a, b) for (a, b) in zip(stops, stops[1:]) if a[0] <= t <= b[0])
+        k = (t - p0) / (p1 - p0)
         column.putpixel((0, y), tuple(round(c0[i] + (c1[i] - c0[i]) * k) for i in range(3)))
     return column.resize((w, h))
 
@@ -137,11 +136,10 @@ def noodle_bowl(w, h):
             y0 = center[1] + broth * (0.05 + 0.08 * k) - broth * 0.15
             points = [(center[0] - broth * 0.85 + broth * 0.1 * i, y0 + broth * 0.05 * math.sin(i * 1.3 + k)) for i in range(12)]
             points = [p for p in points if math.dist(p, center) < broth * 0.92]
-            if len(points) > 1:
-                d.line(points, fill=(246, 222, 150, 255), width=max(1, round(broth * 0.045)), joint='curve')
+            d.line(points, fill=(246, 222, 150, 255), width=max(1, round(broth * 0.045)), joint='curve')
 
     overlay(image, noodles)
-    for (dx, dy, angle) in [(0.28, -0.3, 0), (0.48, -0.08, 0)]:
+    for (dx, dy) in [(0.28, -0.3), (0.48, -0.08)]:
         p = (center[0] + broth * dx, center[1] + broth * dy)
         overlay(image, lambda d: d.ellipse(circle(p, broth * 0.26), fill=(214, 150, 120, 255)))
         overlay(image, lambda d: d.ellipse(circle(p, broth * 0.26), outline=(166, 92, 70, 255), width=max(1, round(broth * 0.04))))
@@ -183,51 +181,11 @@ def encode(image):
     return data.getvalue()
 
 
-def scale_of(transform):
-    result = 1.0
-    for (kind, args) in re.findall(r'(\w+)\(([^)]*)\)', transform or ''):
-        n = [float(v) for v in re.findall(r'-?[\d.]+(?:e-?\d+)?', args)]
-        if kind == 'scale':
-            result *= max(abs(n[0]), abs(n[-1]))
-        elif kind == 'matrix':
-            result *= max(math.hypot(n[0], n[1]), math.hypot(n[2], n[3]))
-    return result
-
-
 def pixel_sizes(root):
-    """Image element -> pixel size, from its largest on-screen scale across direct and `<use>` placements."""
-    parent = {child: p for p in root.iter() for child in p}
-    by_id = {e.get('id'): e for e in root.iter() if e.get('id')}
+    """Image element -> pixel size, from its own width and height: no picture is placed under a scale."""
     density = float(root.get('data-raster-width')) / float(root.get('width'))
-
-    def chain_scale(e):
-        s = 1.0
-        while e is not None:
-            s *= scale_of(e.get('transform'))
-            e = parent.get(e)
-        return s
-
-    def placements(e):
-        ancestors = [e]
-        while ancestors[-1] in parent:
-            ancestors.append(parent[ancestors[-1]])
-        if any(a.tag == NS + 'defs' for a in ancestors):
-            for use in root.iter(NS + 'use'):
-                target = by_id.get((use.get(XLINK) or use.get('href') or '')[1:])
-                if target in ancestors:
-                    inner = 1.0
-                    for a in ancestors[:ancestors.index(target) + 1]:
-                        inner *= scale_of(a.get('transform'))
-                    yield inner * chain_scale(use)
-        else:
-            yield chain_scale(e)
-
-    sizes = {}
-    for image in root.iter(NS + 'image'):
-        if image.get('data-artwork'):
-            s = density * max(placements(image))
-            sizes[image] = (round(float(image.get('width')) * s), round(float(image.get('height')) * s))
-    return sizes
+    return {image: (round(float(image.get('width')) * density), round(float(image.get('height')) * density))
+            for image in root.iter(NS + 'image') if image.get('data-artwork')}
 
 
 def update(svg):
@@ -240,7 +198,9 @@ def update(svg):
         raise ValueError(f'{svg.name}: cannot match <image> elements')
     for (match, (element, size)) in reversed(list(zip(tags, sizes))):
         uri = 'data:image/jpeg;base64,' + base64.b64encode(encode(render(element.get('data-artwork'), size))).decode()
-        tag = re.sub(r'xlink:href="data:image/jpeg;base64,[^"]*"', f'xlink:href="{uri}"', match.group(0))
+        (tag, links) = re.subn(r'xlink:href="data:image/jpeg;base64,[^"]*"', f'xlink:href="{uri}"', match.group(0))
+        if not links:
+            raise ValueError(f'{svg.name}: the {element.get("data-artwork")} <image> needs xlink:href="data:image/jpeg;base64," to hold its picture')
         text = text[:match.start()] + tag + text[match.end():]
     svg.write_text(text)
     return [(e.get('data-artwork'), s) for (e, s) in sizes]
@@ -248,10 +208,7 @@ def update(svg):
 
 def main():
     root = Path(__file__).resolve().parents[2]
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=root / 'resources/svg-illustrations')
-    args = parser.parse_args()
-    for svg in sorted(args.source.glob('*.svg')):
+    for svg in sorted((root / 'resources/svg-illustrations').glob('*.svg')):
         for (kind, size) in update(svg):
             print(f'{svg.name}: {kind} {size[0]}x{size[1]}')
 

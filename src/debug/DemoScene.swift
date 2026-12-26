@@ -28,9 +28,6 @@ enum DemoScene {
         let art: Art
     }
 
-    /// Typed in the search clips: several titles share it, so the list visibly narrows.
-    static let searchWord = "launch"
-
     static let apps = [
         App(name: "Editor", icon: .editor),
         App(name: "Chat", icon: .chat),

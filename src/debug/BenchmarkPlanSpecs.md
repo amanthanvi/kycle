@@ -19,7 +19,7 @@ is in `docs/benchmark.md`.
 | `--bench-iterations=K` | 20 | warm summons, after the one cold summon |
 | `--bench-navigation-steps=S` | 5 | selection moves per summon |
 | `--bench-query=Q` | rep | typed one character at a time, once per summon; empty: no search at all |
-| `--bench-display-delay=MS` | app default | the "Show after" delay |
+| `--bench-display-delay=MS` | app default | the "Delay before the switcher appears" |
 | `--bench-output=PATH` | stdout | where the JSON report goes |
 | `--bench-digest-dir=DIR` | none | also write each layout digest's full text into DIR |
 | `--bench-exit-when-ready` | off | record the launch timings and quit without summoning |
@@ -55,7 +55,7 @@ repaint the sample measures.
 |---|---|
 | Defaults | No `--bench-` flag gives 0 windows, Thumbnails, 20 iterations, 5 steps, query "rep", no output path |
 | All flags | Every flag above parses into its field |
-| Rejects unknown flag | `--bench-colour=red` → nil |
+| Rejects unknown flag | `--bench-colour=red`, and `--bench-` or `--bench-=hold` with no name → nil |
 | Rejects malformed number | `--bench-windows=ten` → nil |
 | Rejects unknown style | `--bench-style=grid` → nil |
 | Rejects zero iterations | `--bench-iterations=0` → nil |

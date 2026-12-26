@@ -58,10 +58,7 @@ enum QaSwitcherDrive {
             Applications.applyObservedTitle(wid: wid, title: value)
         case "--qa-ax-press":
             guard let index = Int(value), TilesView.recycledViews.indices.contains(index) else { return false }
-            let tile = TilesView.recycledViews[index]
-            guard tile.accessibilityRole() == .button, let window = tile.destination,
-                  !window.isWindowlessApp, window.cgWindowId != nil else { return false }
-            return tile.accessibilityPerformPress()
+            return TilesView.recycledViews[index].accessibilityPerformPress()
         default: return false
         }
         return true

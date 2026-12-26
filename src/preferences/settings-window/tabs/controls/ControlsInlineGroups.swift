@@ -20,6 +20,8 @@ enum ControlsInlineGroups {
     private static var moreActionsRows = [TableGroupView.RowInfo]()
     private static weak var moreActionsTable: TableGroupView?
     private static weak var disclosure: NSButton?
+    /// Closing a discovery tip turns this off too (`SearchDiscoveryHint`), while a minimized Settings window can exist.
+    private(set) static weak var searchHintSwitch: Switch?
 
     static func makeGroups(width: CGFloat) -> [NSView] {
         [makeWhileOpenGroup(width), makeAdditionalControlsGroup(width)]
@@ -40,7 +42,9 @@ enum ControlsInlineGroups {
         commonActions.forEach {
             addRecorderRow(table, $0)
             if $0 == "searchShortcut" {
-                table.addRow(leftText: labelSearchHint, rightViews: [LabelAndControl.makeSwitch("showSearchHint")])
+                let hint = LabelAndControl.makeSwitch("showSearchHint")
+                searchHintSwitch = hint
+                table.addRow(leftText: labelSearchHint, rightViews: [hint])
             }
         }
         addDisclosureRow(table)

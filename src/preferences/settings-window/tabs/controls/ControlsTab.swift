@@ -347,7 +347,7 @@ class ControlsTab {
 
         // Section-level search registration: every pane's static strings go into the active
         // SettingsSearchIndex even though we haven't built the panes yet. This keeps the
-        // Exceptions section searchable for pane content before the user has ever opened the
+        // Controls section searchable for pane content before the user has ever opened the
         // gesture editor.
         SettingsSearchIndex.registerStrings(FilteringPane.searchableStrings)
         SettingsSearchIndex.registerStrings(AppearancePane.searchableStrings)
@@ -473,12 +473,7 @@ class ControlsTab {
             }
         }
         syncShortcutSidebarHoverState()
-        // The rows were (re)built outside the section's build-time `indexed { }` scope, so their own
-        // `registerSearchContent` can't reach an active builder. Ask the window to re-publish the
-        // Controls section's dynamic search content from the current rows so a "sho" query keeps
-        // highlighting them. No-ops until `SettingsWindow.shared` is set (initial build is covered
-        // by `SettingsWindow.setupView`).
-        SettingsWindow.shared?.refreshSectionSearchContent("controls")
+        SettingsWindow.scheduleSearchContentRefresh("controls")
     }
 
     private static func makeShortcutRow(index: Int) -> SidebarListRow {
@@ -499,6 +494,7 @@ class ControlsTab {
             editor?.bind(toShortcut: selectedShortcutIndex)
             showEditor(forShortcut: true)
         }
+        SettingsWindow.scheduleSearchContentRefresh("controls")
     }
 
     private static func refreshShortcutCountButtons() {
@@ -598,6 +594,7 @@ class ControlsTab {
     static func refreshShortcutRowContent(forIndex index: Int) {
         guard index >= 0, index < shortcutRows.count else { return }
         shortcutRows[index].setContent(shortcutTitle(index), shortcutSummary(index))
+        SettingsWindow.scheduleSearchContentRefresh("controls")
     }
 
     private static func gestureTitle() -> String { NSLocalizedString("Gesture", comment: "") }
@@ -607,18 +604,13 @@ class ControlsTab {
         guard let gestureSidebarRow else { return }
         gestureSidebarRow.setContent(gestureTitle(), gestureSummary())
         gestureSidebarRow.setSelected(selectedShortcutIndex == gestureSelectionIndex)
+        SettingsWindow.scheduleSearchContentRefresh("controls")
     }
 
-    /// Register the current sidebar rows (the shortcut rows + the persistent gesture row) into the
-    /// active search-index builder. Invoked by `SettingsWindow.refreshSectionSearchContent("controls")`
-    /// inside a fresh `indexed { }` scope — at build time and after every `refreshShortcutRows`. The
-    /// rows can't self-register at creation because they're (re)built outside the build scope; this
-    /// is the single place that publishes them, so a "sho" query lights up "Shortcut 1"/"Shortcut 2"
-    /// and "Gesture". Targets read the labels' `stringValue` live, so in-place content edits don't
-    /// need re-registration.
-    static func registerSidebarRowsSearchContent() {
-        shortcutRows.forEach { $0.registerSearchContent() }
-        gestureSidebarRow?.registerSearchContent()
+    /// The sidebar rows, and the two editors: their panes are built when first opened, and their values change with the
+    /// selected shortcut. See `SettingsWindow.refreshSectionSearchContent`.
+    static func dynamicSearchViews() -> [NSView] {
+        shortcutRows as [NSView] + [gestureSidebarRow, editor?.view, gestureEditorView].compactMap { $0 }
     }
 
     // MARK: - Hover state
@@ -705,8 +697,10 @@ class ControlsTab {
         setNativeCommandTabEnabled(true, Array(result.enable))
     }
 
-    /// This instance's own state of the native hotkeys, from its live shortcuts.
+    /// This instance's own state of the native hotkeys, from its live shortcuts. A Kycle in recovery answers none of them
+    /// (`KeyboardEvents.stopForRecovery`), so it leaves both keys to macOS.
     static func nativeHotkeyResolution() -> (disable: Set<CGSSymbolicHotKey>, enable: Set<CGSSymbolicHotKey>) {
+        let shortcuts = StartupRecovery.isRecovering ? [:] : Self.shortcuts
         let snapshots = shortcuts.values.map { ShortcutSnapshot(modifiers: $0.shortcut.carbonModifierFlags, keyCode: $0.shortcut.carbonKeyCode) }
         let holdShortcutModifiers: [UInt32] = (0..<Preferences.holdShortcut.count).compactMap { i in
             shortcuts[Preferences.indexToName("holdShortcut", i)]?.shortcut.carbonModifierFlags

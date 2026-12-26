@@ -30,9 +30,7 @@ REPO_SLUG="amanthanvi/kycle"
 APP_NAME="Kycle"
 BUNDLE_ID="com.amanthanvi.kycle"
 SPARKLE_KEY_ACCOUNT="kycle"
-# The build number continues upstream AltTab's numbering, because preference migrations compare against
-# upstream's versions and ours must stay above them. Public 1.2.3 is build 13.2.3. Builds made from source
-# before the first release are build 12.0.0, so 1.0.0 has to be above that for the updater to offer it.
+# Why the build number is offset from the public version, and why by 12: config/base.xcconfig.
 BUILD_MAJOR_OFFSET=12
 
 # CDPATH would send a relative cd, this one or one below, to another folder (and print it).
@@ -72,11 +70,9 @@ NUMBER='(0|[1-9][0-9]{0,8})'
 [ "${BASH_REMATCH[1]}" -ge 1 ] || die "version must be 1.0.0 or above: the build number has to stay above upstream's (see docs/releasing.md)"
 BUILD_VERSION="$((BASH_REMATCH[1] + BUILD_MAJOR_OFFSET)).${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
 
-# The check of the build log looks for the paths of the checkout, the export and DerivedData written plain and with
-# spaces escaped, but Xcode escapes other characters too (~ = ( ) [ ] " $ > and more, and @ on a script phase's
-# command line), and gh reads # in an asset's path as the start of its label. So those paths may hold only these
-# characters (listed, not ranges, which can match other letters in some locales). Dies unless path $2 does, naming
-# it as the path of $1 and saying to move $3.
+# The paths of the checkout and of the release folder may hold only these characters, for the reasons in the message
+# (listed, not ranges, which can match other letters in some locales). Dies unless path $2 does, naming it as the
+# path of $1 and saying to move $3.
 require_plain_path() {
     local odd="${2//[abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._\/+ -]/}"
     [ -z "$odd" ] || die "the path of $1, $2, holds '${odd:0:1}', which the release checks can't follow: Xcode's log writes" \
@@ -106,6 +102,8 @@ ARCHIVE="$OUT/$ARCHIVE_NAME"
 APPCAST="$OUT/appcast.xml"
 NOTES="$OUT/release-notes.md"
 PUBLISH_MANIFEST="$OUT/publish.sha256"
+# The line of the release notes to replace by hand between the build and --publish.
+NOTES_PLACEHOLDER="- (describe the changes)"
 BUILD_LOG="$RELEASE_DIR/xcodebuild.log"
 LOCK="$RELEASE_DIR/lock"
 
@@ -290,8 +288,9 @@ newest_version_tag() {
         | LC_ALL=C sort -Vr | sed -n '1p'
 }
 
-# Reads origin's main and tags: ORIGIN_MAIN, REMOTE_TAG_COMMIT (stopping if the tag is elsewhere), NEWEST_TAG,
-# the highest other version tag here or on origin, and NEWEST_REMOTE_TAG, the highest on origin.
+# Reads origin's main and tags: ORIGIN_MAIN, REMOTE_TAG_COMMIT (stopping if the tag is elsewhere) and NEWEST_TAG, the
+# highest other version tag on origin. Never this clone's tags: a fetch of upstream leaves AltTab's here, which has a
+# v1.0.4 of its own and higher ones.
 read_remote_refs() {
     local refs remote_tags
     refs="$(git ls-remote origin refs/heads/main 'refs/tags/v*')" || die "could not read refs from origin"
@@ -302,8 +301,7 @@ read_remote_refs() {
         die "remote tag $TAG points to $REMOTE_TAG_COMMIT, expected $COMMIT"
     fi
     remote_tags="$(awk '$2 ~ /^refs\/tags\// { sub(/^refs\/tags\//, "", $2); print $2 }' <<< "$refs")"
-    NEWEST_TAG="$( { git tag --list 'v*' && printf '%s\n' "$remote_tags"; } | newest_version_tag)"
-    NEWEST_REMOTE_TAG="$(newest_version_tag <<< "$remote_tags")"
+    NEWEST_TAG="$(newest_version_tag <<< "$remote_tags")"
 }
 
 # 0 if $VERSION is above NEWEST_TAG, as of the last read_remote_refs.
@@ -311,19 +309,13 @@ version_is_highest() { [ -z "$NEWEST_TAG" ] || version_gt "$VERSION" "${NEWEST_T
 
 check_release_source() {
     require_clean_tree
-    local origin local_tag
+    local origin
     # The URL after url.<base>.insteadOf rewrites, which is the one ls-remote and fetch below use.
     origin="$(git remote get-url origin)" || die "origin is not configured"
     case "$origin" in
         "https://github.com/$REPO_SLUG"|"https://github.com/$REPO_SLUG.git"|"git@github.com:$REPO_SLUG"|"git@github.com:$REPO_SLUG.git"|"ssh://git@github.com/$REPO_SLUG"|"ssh://git@github.com/$REPO_SLUG.git") ;;
         *) die "origin must be the GitHub repository $REPO_SLUG" ;;
     esac
-    # One that exists must be the release commit; one that points at a tree or a blob is refused, not taken as absent.
-    if git rev-parse --verify --quiet "refs/tags/$TAG" > /dev/null; then
-        local_tag="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" 2>/dev/null)" \
-            || die "local tag $TAG points to no commit, expected $COMMIT"
-        [ "$local_tag" = "$COMMIT" ] || die "local tag $TAG points to $local_tag, expected $COMMIT"
-    fi
     read_remote_refs
     version_is_highest || die "version must be above the latest release tag $NEWEST_TAG"
     if ! git cat-file -e "$ORIGIN_MAIN^{commit}" 2>/dev/null; then
@@ -371,20 +363,9 @@ read_release() {
     RELEASE_ASSETS="$(sed 1d <<< "$details")" || return 1
 }
 
-# The note for a run that stops between starting to create the draft and knowing which release it is: gh release
-# create can fail after GitHub has made one, and until the listing gives a draft the address gh printed, the run
-# can't tell its draft from another's, so it says what to find out and gives no draft to delete. It can't say the
-# release isn't public either: anyone with write access can publish a draft.
-pending_note() {
-    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Otherwise find out what each draft for $TAG is and whose before deleting one or running --publish again: this run may have created one, but stopped before it could tell which."
-}
-
-# The note once the listing has given release $RELEASE_ID the address gh release create printed for the draft it
-# made, until the publish request. With "checked", it held this build's assets when the run downloaded them: the
-# note takes it for this run's draft, not public while it is a draft, to delete. With "mismatch", the run found it
-# without them: were GitHub to give two drafts one address, it could be another run's, so the note says only to find
-# out what it is and whose. Without either, the run has not looked inside it yet, so the note says to look at what
-# it holds first. Adds TAG_NOTE once the run may have created the tag.
+# The note once the listing has given release $RELEASE_ID the address gh printed, until the publish request. $1: checked,
+# mismatch, or nothing before its assets are looked at. Only "checked" says to delete it: were GitHub to give two drafts
+# one address, the release could be another run's. Adds TAG_NOTE once the run may have created the tag.
 own_draft_note() {
     local found="Release $RELEASE_ID is the draft this run created"
     case "${1:-}" in
@@ -410,7 +391,7 @@ download_release_assets() {
     if [ "$names" != "$(printf '%s\n' "$ARCHIVE_NAME" appcast.xml | LC_ALL=C sort)" ]; then
         [ -z "${3:-}" ] || own_draft_note "$3"
         die "$2 does not have exactly the expected assets, $ARCHIVE_NAME and appcast.xml" \
-            "(GitHub lists: $(awk 'NR > 1 { printf ", " } { printf "%s", $0 } END { if ($0 == "") printf "none" }' <<< "$names"))"
+            "(GitHub lists: $(joined "$names"))"
     fi
     mkdir "$1"
     # </dev/null: the loop reads its lines from stdin, and gh must not take them.
@@ -429,6 +410,8 @@ publish_release() {
     local created matches printed drafts looks seen latest_url="https://github.com/$REPO_SLUG/releases/latest/download/appcast.xml"
     mkdir "$snapshot"
     cp "$ARCHIVE" "$APPCAST" "$NOTES" "$snapshot/"
+    ! grep -qF -- "$NOTES_PLACEHOLDER" "$snapshot/release-notes.md" \
+        || die "${NOTES#"$ROOT"/} still says '$NOTES_PLACEHOLDER'; say what changed first"
     artifact_manifest "$snapshot" > "$SCRATCH/publish.sha256"
     cmp -s "$PUBLISH_MANIFEST" "$SCRATCH/publish.sha256" || die "the current commit or assets differ from the notarized build for $TAG"
     # Immutable releases keep a published release's assets and tag as the checks after publishing found them
@@ -460,21 +443,21 @@ publish_release() {
     fi
 
     step "Creating draft and uploading both assets"
-    pending_note
-    # gh release create prints the new release's html_url on stdout, after the uploads, and nothing else there
-    # (pkg/cmd/release/create/create.go, gh 2.96.0 to 2.105.0). From here on the draft is addressed by the id of the
-    # one release for the tag that the listing gives that address. That the listing gives the new draft that
-    # address is GitHub's behaviour, observed in two runs of a rehearsal and by hand for 1.0.1's two drafts;
-    # that it never gives two drafts the same one is not observed (docs/releasing.md). The hash check below
-    # still requires the draft to hold exactly this build's two assets.
+    # The note for a run that stops between starting to create the draft and knowing which release it is: gh release
+    # create can fail after GitHub has made one, and until the listing gives a draft the address gh printed, the run
+    # can't tell its draft from another's, so it says what to find out and gives no draft to delete. It can't say the
+    # release isn't public either: anyone with write access can publish a draft.
+    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Otherwise find out what each draft for $TAG is and whose before deleting one or running --publish again: this run may have created one, but stopped before it could tell which."
+    # gh prints the new release's html_url on stdout, after the uploads, and nothing else there. From here on the draft
+    # is addressed by the id of the one release for the tag that the listing gives that address. That GitHub never gives
+    # two drafts one address is not observed (docs/releasing.md, "Publishing"), so the hash check below still requires
+    # the draft to hold exactly this build's two assets.
     created="$(gh release create "$TAG" --repo "$repo" --draft --target "$COMMIT" --title "$APP_NAME $VERSION" \
         --notes-file "$snapshot/release-notes.md" "$snapshot/$ARCHIVE_NAME" "$snapshot/appcast.xml")"
-    # GitHub's listing can lack a draft just after it was created: by a second or two in the trials that
-    # measured it, and GitHub documents no bound (docs/releasing.md, "What a rehearsal showed" and "What
-    # publishing 1.0.1 showed"). So when gh printed one address and a listing gives no draft that address, the
-    # listing is read again: 10 looks in all, 3 seconds apart (test_draft_listed_a_few_seconds_after_it_was_created).
-    # Whatever else a listing shows is acted on at once, and when what gh printed is not one address, the
-    # listing is read once.
+    # GitHub's listing can lack a draft just after it was created, with no documented bound (docs/releasing.md, "What a
+    # rehearsal showed"). So when gh printed one address and a listing gives no draft that address, the listing is read
+    # again: 10 looks in all, 3 seconds apart (test_draft_listed_a_few_seconds_after_it_was_created). Whatever else a
+    # listing shows is acted on at once, and when what gh printed is not one address, the listing is read once.
     looks=0
     while :; do
         looks=$((looks + 1))
@@ -581,7 +564,6 @@ publish_release() {
         [ -z "$answer" ] || [ "$((answer_size))" -le 1000 ] || answer="$answer (the first 1000 of $((answer_size)) bytes)"
         [ -z "$answer" ] || (printf "\nThe answer to the publish request: %s\n" "$answer" >&2) || true
     fi
-    rm -f "$SCRATCH/publish-answer" || true
     read_release || RELEASE_STATE=unknown
     case "$RELEASE_STATE" in
         "false $TAG") [ "$publish_failed" = no ] || echo "gh reported an error, but GitHub shows $TAG as published; checking it as usual" ;;
@@ -600,11 +582,11 @@ publish_release() {
 
     # Something with write access could have changed the draft since it was checked, so check what is public now.
     # The order of versions was checked before the request: a higher tag on origin, which may have a release GitHub
-    # calls the latest, is reported after the checks. Tags only in this clone have no release.
+    # calls the latest, is reported after the checks.
     step "Checking the published release"
     read_remote_refs
     [ "$REMOTE_TAG_COMMIT" = "$COMMIT" ] || die "tag $TAG is not at $COMMIT after publishing"
-    [ -z "$NEWEST_REMOTE_TAG" ] || version_gt "$VERSION" "${NEWEST_REMOTE_TAG#v}" || higher="$NEWEST_REMOTE_TAG"
+    version_is_highest || higher="$NEWEST_TAG"
     download_release_assets "$SCRATCH/published" "the published release $TAG"
     artifact_manifest "$SCRATCH/published" | cmp -s "$SCRATCH/publish.sha256" - || die "the published assets differ from the verified build"
     # Installed copies fetch the feed from this fixed address (src/api/Endpoints.swift) without signing in.
@@ -951,7 +933,6 @@ if [ -n "${KYCLE_NOTARY_PROFILE:-}" ]; then
         die "notarization did not succeed (status '${status:-unknown}', submission '${submission:-none}')"
     fi
     echo "Notarization accepted (submission $submission)"
-    rm -f "$NOTARY_ZIP"
     xcrun stapler staple "$APP"
     xcrun stapler validate "$APP"
     spctl --assess --type execute -vv "$APP" || die "Gatekeeper rejected the notarized app"
@@ -980,8 +961,7 @@ tree_digest() {
             && find . -exec stat -f 'mode %Lp %HT %N' {} +
     } | LC_ALL=C sort)
 }
-# The app is archived as a tar.xz, about a third smaller than the zip it replaced; Sparkle's installer
-# unpacks it with /usr/bin/tar (see docs/releasing.md).
+# Why a tar.xz, which Sparkle's installer unpacks with /usr/bin/tar: docs/releasing.md, "Why a tar.xz".
 #   --no-xattrs --no-acls     bsdtar otherwise stores the build Mac's extended attributes and ACLs (quarantine and
 #                             provenance marks, say) as pax headers, and tar restores them on the user's Mac.
 #                             Nothing the code signature seals lives in one; the stapled ticket is a plain file.
@@ -996,7 +976,6 @@ tree_digest() {
 #                             unpacking need up to 65 MB of memory instead of 8 MB. One thread (libarchive's
 #                             default), so the same input gives the same bytes.
 # Symlinks (Sparkle.framework's) are archived as symlinks, which is bsdtar's default.
-rm -f "$ARCHIVE"
 tar -c -J --options xz:compression-level=6 --no-mac-metadata --no-xattrs --no-acls \
     --uid 0 --gid 0 --uname root --gname wheel \
     -C "$(dirname "$APP")" -f "$ARCHIVE" "$(basename "$APP")"
@@ -1092,7 +1071,7 @@ esac
 cat > "$NOTES" <<EOF
 ## What's new
 
-- (describe the changes)
+$NOTES_PLACEHOLDER
 
 ## Source
 

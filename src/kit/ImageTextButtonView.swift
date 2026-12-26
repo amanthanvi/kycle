@@ -155,6 +155,10 @@ class ImageTextButtonView: NSStackView {
         label.alignment = .center
         label.translatesAutoresizingMaskIntoConstraints = false
         addArrangedSubview(label)
+        button.setAccessibilityLabel(labelText)
+        // The button already says it. On the cell: that is the element AppKit exposes for a text field, and the view's own
+        // flag does not reach it.
+        label.cell?.setAccessibilityElement(false)
     }
 
     override var mouseDownCanMoveWindow: Bool { false }

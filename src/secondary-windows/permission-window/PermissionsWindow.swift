@@ -50,9 +50,17 @@ class PermissionsWindow: NSWindow {
     /// "Grant permission" next to "Skipped", also reached from the menubar callout: the window shows Screen Recording
     /// live again, and macOS asks, or opens the pane if it already did.
     static func grantScreenRecording() {
-        App.showPermissionsWindow()
+        bringToFront()
         ScreenRecordingPermission.request()
         ScreenRecordingPermission.unwaive()
+    }
+
+    /// For someone who asked for the window. `show` alone, which every permission check calls, leaves an open one behind
+    /// other apps.
+    static func bringToFront() {
+        guard shared?.isVisible == true else { return App.showPermissionsWindow() }
+        App.shared.activate(ignoringOtherApps: true)
+        Self.shared.makeKeyAndOrderFront(nil)
     }
 
     static func show() {

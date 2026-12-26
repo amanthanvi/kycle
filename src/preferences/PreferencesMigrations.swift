@@ -1,8 +1,8 @@
 import Cocoa
 
 class PreferencesMigrations {
-    /// Injectable so tests can run migrations against an isolated `UserDefaults` suite.
-    /// Production keeps `.standard`; behavior is unchanged.
+    /// What the migrations read and write. A settings file import, and the first launch's look at AltTab's language, point it
+    /// at a copy for the length of one call on the main thread, and tests at an isolated suite; otherwise it is `.standard`.
     static var defaults = UserDefaults.standard
     /// The name of `defaults`' persistent domain; a test injecting a suite injects its name with it.
     static var domainName = App.bundleIdentifier
@@ -11,14 +11,51 @@ class PreferencesMigrations {
     /// launch left unfinished still resumes onboarding on the next one.
     static var isFreshInstall: Bool { defaults.bool(forKey: "isFreshInstall") }
 
-    /// Bookkeeping to restore after wiping or replacing the whole domain (reset, settings file import). Without
-    /// it the next launch looks like a first one: it would import AltTab's settings again, and replay onboarding
+    /// Bookkeeping to restore after wiping the domain (reset) or replacing its settings (settings file import). Without
+    /// it the next launch could pass for a first one: import AltTab's settings again, or replay onboarding
     /// for someone who has been using the app. A declined AltTab notice is carried over too, so read this before
     /// the domain is replaced.
     static var afterReplacingTheDomain: [String: Bool] {
         let kept = [AltTabSettingsImport.doneKey: true, "isFreshInstall": false]
         guard defaults.bool(forKey: AltTabRunningNoticePolicy.declinedKey) else { return kept }
         return kept.merging([AltTabRunningNoticePolicy.declinedKey: true]) { $1 }
+    }
+
+    /// The domain once a settings file is imported. The file's settings replace every stored one, so a setting it lacks
+    /// goes back to its default. What is not a setting stays: Kycle's version stamp, Sparkle's and AppKit's state, an
+    /// alert the user silenced. The caller then applies the language and the update policy, also stored under other keys.
+    /// nil for a file that holds no setting: it is not an export, and importing it would only reset everything.
+    static func domain(importing file: [String: Any]) -> [String: Any]? {
+        let settings = migrated(file).filter { Preferences.ownedKeys.contains($0.key) }
+        guard !settings.isEmpty else { return nil }
+        let kept = (defaults.persistentDomain(forName: domainName) ?? [:]).filter { !Preferences.ownedKeys.contains($0.key) }
+        return kept.merging(settings) { $1 }.merging(afterReplacingTheDomain) { $1 }
+    }
+
+    /// On a copy, because the running app reads the live domain and deletes a value it can't read. AltTab before 11.0.0
+    /// stamped the files it exported; later ones and Kycle's need no migration but the menubar icons'.
+    private static func migrated(_ file: [String: Any]) -> [String: Any] {
+        onCopy(of: file) {
+            if let version = file["preferencesVersion"] as? String { migrateImported(version) }
+            migrateLegacyMenubarIcons()
+        }
+    }
+
+    /// The `AppleLanguages` an import of AltTab's domain will leave, for main.swift, which needs it before the import.
+    static func appleLanguages(importedFrom altTab: [String: Any]) -> Any? {
+        onCopy(of: altTab) {
+            guard let version = altTab["preferencesVersion"] as? String, version != "#VERSION#", shouldRun(version, "10.12.0") else { return }
+            migrateLanguagePreferenceIndex()
+        }["AppleLanguages"]
+    }
+
+    private static func onCopy(of values: [String: Any], _ migrate: () -> Void) -> [String: Any] {
+        let live = defaults, copy = SettingsFileDefaults()
+        copy.values = values
+        defaults = copy
+        defer { defaults = live }
+        migrate()
+        return copy.values
     }
 
     static func removeCorruptedPreferences() {
@@ -64,6 +101,8 @@ class PreferencesMigrations {
 
     static func updateToNewPreferences(_ versionInPlist: String) {
         Logger.debug { "App-version:\(App.version), Plist-version:\(versionInPlist)" }
+        // each version is the last AltTab release that stored the old form, or a later one where the migration would find
+        // nothing left to change ("Thresholds" in PreferencesMigrationsSpecs.md)
         for (version, migration) in [
             // the crash-report policy setting was removed along with crash reporting
             ("11.10.2", removeCrashPolicy),
@@ -73,20 +112,23 @@ class PreferencesMigrations {
             ("10.2.0", migrateBlacklistToExceptions),
             ("9.0.0", migrateShortcutIndexes),
             ("7.27.0", migrateCursorFollowFocus),
-            ("7.26.0", migrateShowWindowlessApps),
+            // before the next one, which converts what it writes
             ("7.25.0", migrateHideWindowlessApps),
+            ("7.26.0", migrateShowWindowlessApps),
             ("7.13.1", migrateGestures),
-            ("7.8.0", migrateMenubarIconWithNewShownToggle),
-            ("7.0.0", migratePreferencesIndexes),
-            ("6.43.0", migrateExceptions),
+            // before the next one, which reads index 3 as hidden
+            ("4.14.0", migrateMenubarIconHiddenAsTwo),
+            ("7.9.0", migrateMenubarIconWithNewShownToggle),
+            ("6.73.0", migratePreferencesIndexes),
+            ("6.42.0", migrateExceptions),
             ("6.28.1", migrateMinMaxWindowsWidthInRow),
             // AltTab's 6.27.1 login item step is left out: "No login item step" in PreferencesMigrationsSpecs.md
-            // "Show windows from:" got the "Active Space" option removed
-            ("6.23.0", migrateShowWindowsFrom),
             // nextWindowShortcut used to be able to have modifiers already present in holdShortcut; we remove these
             ("6.18.1", migrateNextWindowShortcuts),
             // dropdowns preferences used to store English text; now they store indexes
             ("6.18.1", migrateDropdownsFromTextToIndexes),
+            // "Show windows from:" got the "Active Space" option removed; after the one above, which writes its index
+            ("6.22.1", migrateShowWindowsFrom),
             // the "Hide menubar icon" checkbox was replaced with a dropdown of: icon1, icon2, hidden
             ("6.18.1", migrateMenubarIconFromCheckboxToDropdown),
             // "Show minimized/hidden/fullscreen windows" checkboxes were replaced with dropdowns
@@ -96,7 +138,7 @@ class PreferencesMigrations {
             // shortcuts were stored as key equivalents ("⌘", "⇥"); after every migration but the legacy icons' below,
             // because migrations above read them as strings
             ("10.4.0", migrateShortcutsFromKeyEquivalents),
-            // the legacy menubar icons 3, 4, 5 were removed; after the 7.8.0 migration, which reads index 3 as hidden
+            // the legacy menubar icons 3, 4, 5 were removed; after the 7.9.0 migration, which reads index 3 as hidden
             ("11.10.2", migrateLegacyMenubarIcons),
         ] {
             if shouldRun(versionInPlist, version) {
@@ -157,15 +199,24 @@ class PreferencesMigrations {
 
     // LanguagePreference enum dropped from 59 to 21 cases; stored indexes need remapping.
     // Removed languages map to systemDefault (0). Map below uses the pre-trim enum order.
+    // That order is 10.4.0's: until then AltTab added languages in the middle of the enum and left stored indexes as they
+    // were. Its dropdown also stored the language's code, alone in `AppleLanguages`, which tells what was chosen in any
+    // version. The dropdown never wrote a list of several, so one of those is left alone.
     static func migrateLanguagePreferenceIndex() {
         let oldToNew: [Int: Int] = [
             0: 0, 1: 1, 5: 2, 7: 3, 8: 4, 9: 5, 13: 6, 19: 7, 23: 8, 25: 9,
             30: 10, 31: 11, 32: 12, 38: 13, 42: 14, 44: 15, 52: 16, 54: 17,
             55: 18, 56: 19, 57: 20, 58: 21,
         ]
-        guard let stored = Self.defaults.string(forKey: "language"), let oldIndex = Int(stored) else { return }
-        let newIndex = oldToNew[oldIndex] ?? 0
+        // `LanguagePreference`'s codes, copied: main.swift runs this, and reading the enum would fix the process's language
+        let codes = ["id", "de", "en", "es", "fr", "it", "nl", "pl", "pt-BR", "sv", "vi", "tr", "ru", "he", "ar", "th", "ja", "zh-CN", "zh-TW", "zh-HK", "ko"]
+        guard let stored = Self.defaults.string(forKey: "language"), let oldIndex = Int(stored), oldIndex != 0 else { return }
+        // from the domain: `stringArray(forKey:)` would answer with the system's languages when it has none
+        let chosen = Self.defaults.persistentDomain(forName: Self.domainName)?["AppleLanguages"] as? [String]
+        guard let chosen, chosen.count == 1 else { return Self.defaults.set(String(oldToNew[oldIndex] ?? 0), forKey: "language") }
+        let newIndex = codes.firstIndex(of: chosen[0]).map { $0 + 1 } ?? 0
         Self.defaults.set(String(newIndex), forKey: "language")
+        if newIndex == 0 { Self.defaults.removeObject(forKey: "AppleLanguages") }
     }
 
     // gesture index moved from 3 (suffix "4") to 9 (suffix "10"); set shortcutCount for users who had a 3rd shortcut
@@ -202,8 +253,9 @@ class PreferencesMigrations {
     // allow showWindowlessApps to have the third value `show`, in addition to `hide` and `showAtTheEnd`
     // before: showAtTheEnd: 0, hide: 1
     // after: show: 0, hide: 1, showAtTheEnd: 2
+    // the gesture's slot, "4" in these versions, is at "10" by now (`migrateShortcutIndexes`), here and in the next one
     static func migrateShowWindowlessApps() {
-        for index in ["", "2", "3", "4"] {
+        for index in ["", "2", "3", "10"] {
             if let old = Self.defaults.string(forKey: "showWindowlessApps" + index) {
                 Self.defaults.set(old == "0" ? 2 : 1, forKey: "showWindowlessApps" + index)
             }
@@ -213,7 +265,7 @@ class PreferencesMigrations {
     // we moved from global to per-shortcut
     static func migrateHideWindowlessApps() {
         if let old = Self.defaults.string(forKey: "hideWindowlessApps") {
-            for index in ["", "2", "3", "4"] {
+            for index in ["", "2", "3", "10"] {
                 Self.defaults.set(old == "true" ? 1 : 0, forKey: "showWindowlessApps" + index)
             }
         }
@@ -231,7 +283,12 @@ class PreferencesMigrations {
         }
     }
 
-    /// Before 7.8.0, index 3 hid the icon. From 7.8.0 it was a legacy icon instead, and the
+    /// "Hidden" was the third choice in AltTab 4.14.0 alone. 4.15.0 put the coloured icon there and made it the fourth.
+    static func migrateMenubarIconHiddenAsTwo() {
+        if Self.defaults.string(forKey: "menubarIcon") == "2" { Self.defaults.set("3", forKey: "menubarIcon") }
+    }
+
+    /// Up to 7.9.0, index 3 hid the icon. From 11.9.0 it was a legacy icon instead, and the
     /// version gate keeps this migration from interpreting that icon as hidden.
     static func migrateMenubarIconWithNewShownToggle() {
         if let old = Self.defaults.string(forKey: "menubarIcon") {
@@ -244,15 +301,8 @@ class PreferencesMigrations {
 
     // we want to rely on preferences numbers to match the enum indexes. This migration realigns existing desyncs
     static func migratePreferencesIndexes() {
-        // migrate spacesToShow from 1 to 2. 1 was removed a while ago. 1=active => 2=>visible
-        ["", "2", "3", "4", "5"].forEach { suffix in
-            if let spacesToShow = Self.defaults.string(forKey: "spacesToShow" + suffix) {
-                if spacesToShow == "1" {
-                    Self.defaults.set("2", forKey: "spacesToShow" + suffix)
-                }
-            }
-        }
-        // migrate spacesToShow from 0 to 2 and 2 to 0. 0 used to be end, 2 used to be start; they got switch for the UI order
+        // spacesToShow is already an index: `testUpgradeFromAnyVersionKeepsVisibleSpacesVisible`
+        // migrate titleTruncation from 0 to 2 and 2 to 0. 0 used to be end, 2 used to be start; they got switch for the UI order
         ["", "2", "3", "4", "5"].forEach { suffix in
             if let spacesToShow = Self.defaults.string(forKey: "titleTruncation" + suffix) {
                 if spacesToShow == "0" {
@@ -266,20 +316,28 @@ class PreferencesMigrations {
     }
 
     static func migrateExceptions() {
-        var entries = [ExceptionEntry]()
-        if let old = Self.defaults.string(forKey: "dontShowBlacklist") {
-            entries.append(contentsOf: oldExceptionEntriesToNewOnes(old, .always, .none))
-        }
-        if let old = Self.defaults.string(forKey: "disableShortcutsBlacklist") {
-            let onlyFullscreen = Self.defaults.bool(forKey: "disableShortcutsBlacklistOnlyFullscreen")
-            entries.append(contentsOf: oldExceptionEntriesToNewOnes(old, .none, onlyFullscreen ? .whenFullscreen : .always))
-        }
-        if entries.count > 0 {
-            Self.defaults.set(Preferences.jsonEncode(entries), forKey: "exceptions")
-            ["dontShowBlacklist", "disableShortcutsBlacklist", "disableShortcutsBlacklistOnlyFullscreen"].forEach {
-                Self.defaults.removeObject(forKey: $0)
-            }
-        }
+        let keys = ["dontShowBlacklist", "disableShortcutsBlacklist", "disableShortcutsBlacklistOnlyFullscreen"]
+        guard keys.contains(where: { Self.defaults.object(forKey: $0) != nil }) else { return }
+        // AltTab stored each of the three only once it was changed: a missing one stands for its default, as in 6.42.0
+        let dontShow = Self.defaults.string(forKey: "dontShowBlacklist") ?? "com.McAfee.McAfeeSafariHost"
+        let disableShortcuts = Self.defaults.string(forKey: "disableShortcutsBlacklist") ?? """
+            com.realvnc.vncviewer
+            com.microsoft.rdc.macos
+            com.teamviewer.TeamViewer
+            org.virtualbox.app.VirtualBoxVM
+            com.parallels.
+            com.citrix.XenAppViewer
+            com.citrix.receiver.icaviewer.mac
+            com.nicesoftware.dcvviewer
+            com.vmware.fusion
+            com.apple.ScreenSharing
+            """
+        let onlyFullscreen = Self.defaults.object(forKey: "disableShortcutsBlacklistOnlyFullscreen") == nil
+            || Self.defaults.bool(forKey: "disableShortcutsBlacklistOnlyFullscreen")
+        let entries = oldExceptionEntriesToNewOnes(dontShow, .always, .none)
+            + oldExceptionEntriesToNewOnes(disableShortcuts, .none, onlyFullscreen ? .whenFullscreen : .always)
+        Self.defaults.set(Preferences.jsonEncode(entries), forKey: "exceptions")
+        keys.forEach { Self.defaults.removeObject(forKey: $0) }
     }
 
     static func oldExceptionEntriesToNewOnes(_ old: String, _ hide: ExceptionHidePreference, _ ignore: ExceptionIgnorePreference) -> [ExceptionEntry] {
@@ -331,8 +389,8 @@ class PreferencesMigrations {
     static func migrateShowWindowsFrom() {
         ["", "2"].forEach { suffix in
             if let spacesToShow = Self.defaults.string(forKey: "spacesToShow" + suffix) {
+                // "Visible Spaces" was the current Space of every screen, so only "Active Space" limits the screens
                 if spacesToShow == "2" {
-                    Self.defaults.set("1", forKey: "screensToShow" + suffix)
                     Self.defaults.set("1", forKey: "spacesToShow" + suffix)
                 } else if spacesToShow == "1" {
                     Self.defaults.set("1", forKey: "screensToShow" + suffix)
@@ -382,12 +440,11 @@ class PreferencesMigrations {
         migratePreferenceValue("screensToShow", ["All screens": "0", "Screen showing AltTab": "1"])
     }
 
+    /// AltTab wrote `menubarIcon` "3" here, for the 7.9.0 migration to read as hidden. That one has already run by now,
+    /// so this writes what it would have. A stored `menubarIcon` is a later choice than the checkbox.
     static func migrateMenubarIconFromCheckboxToDropdown() {
-        if let old = Self.defaults.string(forKey: "hideMenubarIcon") {
-            if old == "true" {
-                Self.defaults.set("3", forKey: "menubarIcon")
-            }
-        }
+        guard Self.defaults.string(forKey: "hideMenubarIcon") == "true", Self.defaults.string(forKey: "menubarIcon") == nil else { return }
+        Self.defaults.set("false", forKey: "menubarIconShown")
     }
 
     static func removeCrashPolicy() {
@@ -403,5 +460,21 @@ class PreferencesMigrations {
            let new = oldAndNew[old] {
             Self.defaults.set(new, forKey: preference)
         }
+    }
+}
+
+/// A settings file's values, for the migrations to read and write. A suite would also answer with the defaults the
+/// running app has registered, and the migrations would convert those as if the file held them.
+private final class SettingsFileDefaults: UserDefaults {
+    var values = [String: Any]()
+
+    // the inherited `string(forKey:)`, `set(_: Int…)` and the like go through these; `bool(forKey:)` would read "true" as false
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func removeObject(forKey key: String) { values[key] = nil }
+    override func persistentDomain(forName domainName: String) -> [String: Any]? { values }
+    override func bool(forKey key: String) -> Bool {
+        if let number = values[key] as? NSNumber { return number.boolValue }
+        return ["true", "yes", "1"].contains((values[key] as? String)?.lowercased())
     }
 }

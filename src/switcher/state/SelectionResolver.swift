@@ -29,7 +29,7 @@ struct SelectionInputs: Equatable {
 }
 
 /// Closing a window can bring another window of its app to the front before or after
-/// the close notification. Record successors at key-down so both orders select the
+/// the close notification. Record successors when the action starts so both orders select the
 /// same window. See `testActionHeirIsTheSameWhicheverOrderFocusAndRemovalArrive`.
 struct SelectionRemovalFallback: Equatable {
     let target: String
@@ -95,7 +95,9 @@ enum SelectionResolver {
         guard let first = i.list.firstIndex(where: \.visible) else { return .clearTargetAndHover }
         // Discovery and title updates can reorder the list after a keypress.
         if i.selectedTarget == nil || !i.userPickedSelection {
-            return i.searchActive ? .selectAt(first) : resetInitialPick(i)
+            guard i.searchActive else { return resetInitialPick(i) }
+            // No target: the query changed or the chosen result vanished. Forget that choice, or it would pin this pick.
+            return i.selectedTarget == nil ? .resetThenSelect(first) : .selectAt(first)
         }
         if let targetIndex = findTarget(i.list, i.selectedTarget) {
             return .selectAt(targetIndex)
@@ -106,7 +108,7 @@ enum SelectionResolver {
         return .selectAt(closest ?? i.list.lastIndex(where: \.visible) ?? first)
     }
 
-    /// The caller clears hover and any explicit choice before applying the initial pick.
+    /// The caller clears any explicit choice before applying the initial pick.
     static func initialPickIndex(_ i: SelectionInputs) -> Int? {
         if i.useLastFocusedRule, let idx = getLastFocusedOrderWindowIndex(i.list) {
             return idx

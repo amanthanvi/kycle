@@ -29,6 +29,8 @@ class FeedbackWindow: NSWindow {
     /// Tracks whether the visible content is the form (true) or the kind picker (false). Used to
     /// know whether issueTitle / body reflect the current user-visible input.
     private var formIsVisible = false
+    /// True from the confirmation until the browser opens. The window stays usable meanwhile, so it must not send twice.
+    private var isOpeningIssue = false
     /// Bumped before each Sparkle update check, and again on any window-state change that
     /// invalidates that check (close, reset, user navigating away). The completion closures
     /// captured by the check compare against this generation and no-op on mismatch — that
@@ -307,8 +309,9 @@ class FeedbackWindow: NSWindow {
     }
 
     private func checkEmptyFields() {
-        sendButton.isEnabled = !body.stringValue.isEmpty && !issueTitle.stringValue.isEmpty
-        sendButton.toolTip = sendButton.isEnabled ? "" : NSLocalizedString("Please fill in the form", comment: "")
+        let isFilled = !body.stringValue.isEmpty && !issueTitle.stringValue.isEmpty
+        sendButton.isEnabled = isFilled && !isOpeningIssue
+        sendButton.toolTip = isFilled ? "" : NSLocalizedString("Please fill in the form", comment: "")
     }
 
     // allow to close with the escape key
@@ -344,15 +347,25 @@ class FeedbackWindow: NSWindow {
         alert.addButton(withTitle: NSLocalizedString("Create GitHub issue", comment: ""))
         let cancelButton = alert.addButton(withTitle: NSLocalizedString("Cancel", comment: ""))
         cancelButton.keyEquivalent = "\u{1b}" // Escape
+        // Started here, the slow part of the profile is often ready by the time the user confirms.
+        var utilization = ""
+        let measurement = DispatchWorkItem { utilization = DebugProfile.resourcesUtilization() }
+        DispatchQueue.global(qos: .userInitiated).async(execute: measurement)
         alert.present(attachedTo: self) { [weak self] in
-            if $0 == .alertFirstButtonReturn { self?.openIssue(issue) }
+            guard let self, $0 == .alertFirstButtonReturn else { return }
+            isOpeningIssue = true
+            checkEmptyFields()
+            let form = contentView, fullBody = issue.bodyWasCut ? body.stringValue + "\n\n" : ""
+            measurement.notify(queue: .main) {
+                self.isOpeningIssue = false
+                self.copyToClipboard(fullBody + DebugProfile.make(resourcesUtilization: utilization))
+                NSWorkspace.shared.open(issue.url)
+                // Meanwhile the user may have closed the window, or started another report in it. A minimized window, or
+                // one of a hidden app, is not visible but still open.
+                let isOpen = self.isVisible || self.isMiniaturized || App.shared.isHidden
+                if isOpen && self.contentView === form { self.close() } else if self.formIsVisible { self.checkEmptyFields() }
+            }
         }
-    }
-
-    private func openIssue(_ issue: (url: URL, bodyWasCut: Bool)) {
-        copyToClipboard((issue.bodyWasCut ? body.stringValue + "\n\n" : "") + DebugProfile.make())
-        NSWorkspace.shared.open(issue.url)
-        close()
     }
 
     private func copyToClipboard(_ text: String) {

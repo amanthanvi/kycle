@@ -15,7 +15,7 @@ The marketing site for Kycle: one static page, with no build step and no server 
   and the view comparison share it. The S keys and the closing icon are transparent Blender renders.
 - `public/film/kycle-3.mp4` is the 1080p60 web encode of the third Blender cut. The poster
   (`public/img/film-3.webp`) and the 1200 × 630 social card (`public/img/og-4.jpg`) come from
-  the same 4K cover. The original social card and its source in `og/og.html` remain available.
+  the same 4K cover. The earlier card, `og-2.jpg`, stays for older link previews.
   The optional English captions in `public/film/kycle-3.vtt` describe the music and sound effects.
 - Music is an edited excerpt of "Dynasty" by EnV. The film and music are licensed under
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Keep the attribution and licence
@@ -91,8 +91,7 @@ How it was set up, in case it has to be done again:
   in the kycle.app zone. Adding them needs a token with Zone → DNS → Edit as well.
 
 Cloudflare Pages reads `public/_headers` and `public/_redirects`, and serves `public/404.html` for unknown
-paths, on its own. On a preview deployment of this rebuild, `/download`, the cache rules, the other headers
-and the 404 status all behaved as these files say.
+paths, on its own.
 
 ## Releasing
 
@@ -109,6 +108,6 @@ stylesheets with a four-hour lifetime even when Pages returned `max-age=0`. The 
 requires browsers to check for changes before reusing these files.
 
 If a changed file was served with a positive lifetime and no revalidation requirement, give it a fresh
-name. Update its references in `index.html`, `404.html`, `_headers` and the social card source together.
+name. Update its references in `index.html`, `404.html` and `_headers` together.
 Otherwise returning visitors can get the new HTML with an old script or stylesheet. Give changed media, images
 and fonts fresh names too. Media and images are cached for a week and the font for a year.

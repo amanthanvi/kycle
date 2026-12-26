@@ -84,8 +84,8 @@
       <p class="hero-lead">Hold <kbd class="key" data-key="Alt"><svg aria-hidden="true"><use href="#k-option"/></svg>Option</kbd> and tap <kbd class="key" data-key="Tab"><svg aria-hidden="true"><use href="#k-tab"/></svg>Tab</kbd> to switch windows on your Mac.</p>
       <div class="get" data-get>
         <div class="actions">
-          <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
-          <a class="btn btn-primary" href="/download" data-download><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></svg>Download for Mac</a>
+          <span class="share-slot"><button class="btn btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
+          <a class="btn" href="/download" data-download><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></svg>Download for Mac</a>
           <a class="btn btn-quiet watch" href="/film/kycle-3.mp4"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.35C3 1.32 4.08.71 5 1.23l9.17 5.64c.87.54.87 1.72 0 2.26L5 14.77C4.08 15.29 3 14.68 3 13.65Z"/></svg>Watch film <span>0:30</span></a>
         </div>
         <div class="get-notes">
@@ -143,22 +143,20 @@
           </div>
         </div>
         <div class="demo-bar">
-          <div class="demo-controls">
-            <div class="seg" role="radiogroup" aria-label="Style">
-              <button type="button" role="radio" aria-checked="true" data-style="thumbnails">Thumbnails</button>
-              <button type="button" role="radio" aria-checked="false" data-style="app-icons">App Icons</button>
-              <button type="button" role="radio" aria-checked="false" data-style="titles">Titles</button>
-            </div>
-            <div class="swatches" role="radiogroup" aria-labelledby="accent-label">
-              <span class="swatches-label" id="accent-label">Accent</span>
-              <button type="button" role="radio" aria-checked="true" data-accent="blue"><span class="swatch-name">Blue</span></button>
-              <button type="button" role="radio" aria-checked="false" data-accent="purple"><span class="swatch-name">Purple</span></button>
-              <button type="button" role="radio" aria-checked="false" data-accent="orange"><span class="swatch-name">Orange</span></button>
-              <button type="button" role="radio" aria-checked="false" data-accent="graphite"><span class="swatch-name">Graphite</span></button>
-            </div>
+          <div class="seg" role="radiogroup" aria-label="Style">
+            <button type="button" role="radio" aria-checked="true" data-style="thumbnails">Thumbnails</button>
+            <button type="button" role="radio" aria-checked="false" data-style="app-icons">App Icons</button>
+            <button type="button" role="radio" aria-checked="false" data-style="titles">Titles</button>
+          </div>
+          <div class="swatches" role="radiogroup" aria-labelledby="accent-label">
+            <span class="swatches-label" id="accent-label">Accent</span>
+            <button type="button" role="radio" aria-checked="true" data-accent="blue"><span class="swatch-name">Blue</span></button>
+            <button type="button" role="radio" aria-checked="false" data-accent="purple"><span class="swatch-name">Purple</span></button>
+            <button type="button" role="radio" aria-checked="false" data-accent="orange"><span class="swatch-name">Orange</span></button>
+            <button type="button" role="radio" aria-checked="false" data-accent="graphite"><span class="swatch-name">Graphite</span></button>
           </div>
         </div>
-        <figcaption class="caption" id="demo-caption"><span class="caption-text"><span class="js-only">Interactive demo with sample windows.</span><span class="nojs-only">Kycle with sample windows.</span></span> <span class="caption-keys"><a href="#shortcuts">Keyboard shortcuts</a></span></figcaption>
+        <figcaption class="caption"><span class="caption-text"><span class="js-only">Interactive demo with sample windows.</span><span class="nojs-only">Kycle with sample windows.</span></span> <span class="caption-keys"><a href="#shortcuts">Keyboard shortcuts</a></span></figcaption>
       </figure>
     </div>
   </section>
@@ -212,7 +210,7 @@
       <div class="card" role="group" aria-labelledby="keys-title">
         <dl class="keys-col">
           <div class="krow" data-keys="AltTab"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd></dt><dd>Select the next window</dd></div>
-          <div class="krow" data-keys="Backquote"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-grave"/></svg><span class="sr-only">key above Tab</span></kbd></dt><dd>Switch between the current app’s windows</dd></div>
+          <div class="krow" data-keys="Backquote IntlBackslash"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-grave"/></svg><span class="sr-only">key above Tab</span></kbd></dt><dd>Switch between the current app’s windows</dd></div>
           <div class="krow" data-keys="Shift"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-shift"/></svg><span class="sr-only">Shift</span></kbd></dt><dd>Select the previous window</dd></div>
           <div class="krow" data-keys="ArrowLeft ArrowRight ArrowUp ArrowDown"><dt><span class="arrows" role="img" aria-label="Arrow keys"><kbd class="key key-arrow"><svg><use href="#k-left"/></svg></kbd><span class="arrows-v"><kbd class="key key-arrow"><svg><use href="#k-up"/></svg></kbd><kbd class="key key-arrow"><svg><use href="#k-down"/></svg></kbd></span><kbd class="key key-arrow"><svg><use href="#k-right"/></svg></kbd></span></dt><dd>Move the selection in any direction</dd></div>
           <div class="krow" data-keys="AltUp Enter"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-return"/></svg><span class="sr-only">Return</span></kbd></dt><dd>Switch to the selected window</dd></div>
@@ -229,10 +227,8 @@
       </div>
       <p class="card-note">The second shortcut uses the key above <kbd class="key key-in"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd>, whatever your keyboard prints on&nbsp;it.</p>
       <div class="filters" id="filters">
-        <div>
-          <h3 class="h3" id="filters-title">Each shortcut can show different windows</h3>
-          <p class="body-2">Filter windows by app, Space and screen, and choose how minimized, hidden and <span class="cw">full-screen</span> windows appear. <a class="cw" href="https://github.com/amanthanvi/kycle#what-it-does">What else you can change</a></p>
-        </div>
+        <h3 class="h3">Each shortcut can show different windows</h3>
+        <p class="body-2">Filter windows by app, Space and screen, and choose how minimized, hidden and <span class="cw">full-screen</span> windows appear. <a class="cw" href="https://github.com/amanthanvi/kycle#what-it-does">What else you can change</a></p>
       </div>
     </div>
   </section>
@@ -248,8 +244,8 @@
         </ol>
         <div class="install-get" data-get>
           <div class="actions">
-            <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
-            <a class="btn btn-primary" href="/download" data-download>Download for Mac</a>
+            <span class="share-slot"><button class="btn btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
+            <a class="btn" href="/download" data-download>Download for Mac</a>
             <a class="btn-source" href="https://github.com/amanthanvi/kycle#build-from-source">Build it from source</a>
           </div>
           <div class="get-notes">
@@ -288,8 +284,7 @@
         </details>
         <details id="speed">
           <summary>How does Kycle handle lots of windows?</summary>
-          <p>With 200 synthetic windows, Kycle filtered searches 2 to 6 times faster than its earlier code on repeat opens.</p>
-          <p>The switcher appeared 1.3 to 1.5 times faster at the default 100&nbsp;ms delay and 5 to 7 times faster with the delay off.</p>
+          <p>With 200 synthetic windows and the 100&nbsp;ms delay off, the switcher appeared 5 to 7 times faster on repeat opens than Kycle’s earlier code.</p>
           <p><a href="https://github.com/amanthanvi/kycle/blob/main/docs/benchmark.md#results">How we measured performance</a></p>
         </details>
       </div>
@@ -302,8 +297,8 @@
       <h2 id="coda-title" class="coda-title">Kycle for Mac</h2>
       <div class="coda-get" data-get>
         <div class="actions">
-          <span class="share-slot"><button class="btn btn-primary btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
-          <a class="btn btn-primary" href="/download" data-download>Download for Mac</a>
+          <span class="share-slot"><button class="btn btn-share" type="button" data-share hidden><span class="share-label"><span class="share-send">Send to your Mac</span><span class="share-copy">Copy link for your Mac</span><span class="share-done"></span></span></button><span class="share-alt">On your Mac, go to kycle.app.</span></span>
+          <a class="btn" href="/download" data-download>Download for Mac</a>
         </div>
         <div class="get-notes">
           <p class="share-status" role="status" data-share-status></p>

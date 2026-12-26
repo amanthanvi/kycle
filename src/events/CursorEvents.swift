@@ -97,6 +97,7 @@ class CursorEvents {
         if button == CGMouseButton.left.rawValue {
             tile.activate()
         } else if button == CGMouseButton.center.rawValue {
+            Windows.commitToActionTarget(window, closesOneTab: !window.isWindowlessApp)
             window.isWindowlessApp ? window.application.quit() : window.close()
         }
     }

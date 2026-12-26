@@ -40,6 +40,16 @@ extension NSControl {
     }
 }
 
+extension RunLoop {
+    /// Runs `body` on the main run loop but outside any main-queue block, for what runs a loop of its own (an alert's modal
+    /// session, a menu's tracking). The main queue is serial: started from one of its blocks, that loop would hold it until
+    /// the user answers, and with it the switcher's display timer, key releases and every hop back to main. `.default`
+    /// also keeps a second alert waiting until the first one's loop has ended. Call it on the main thread.
+    static func performOutsideMainQueue(_ body: @escaping () -> Void) {
+        main.perform(inModes: [.default], block: body)
+    }
+}
+
 extension NSWindow {
     /// AppKit persists window frames in `UserDefaults` as space-separated numbers ("x y w h",
     /// optionally followed by the save-time screen "x y w h"). On restore it rejects any frame that

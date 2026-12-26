@@ -5,7 +5,7 @@ final class TileTitleView: FlippedView {
     static let searchHighlightBackgroundKey = NSAttributedString.Key("tileSearchHighlightBackground")
     private static let renderer = TextKitLayout()
     /// Two points on each side keep the text aligned with an unbordered NSTextFieldCell.
-    private static var inset: CGFloat { Appearance.glassTitleBackground == nil ? 2 : 6 }
+    static var inset: CGFloat { Appearance.glassTitleBackground == nil ? 2 : 6 }
 
     private struct LayoutKey: Hashable {
         let title: ExactText

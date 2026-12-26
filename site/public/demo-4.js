@@ -13,7 +13,7 @@
   const sticks = () => getComputedStyle(header).position === "sticky";
   const clearOfHeader = () => { root.style.scrollPaddingTop = sticks() ? `max(5rem, ${Math.round(header.getBoundingClientRect().height) + 19}px)` : ""; };
   clearOfHeader();
-  if (typeof ResizeObserver === "function") new ResizeObserver(clearOfHeader).observe(header);
+  new ResizeObserver(clearOfHeader).observe(header);
   addEventListener("resize", clearOfHeader); // a change of height can start or stop it sticking
 
   const openLinkedAnswer = (hash) => {
@@ -29,7 +29,7 @@
 
   const watch = document.querySelector(".watch");
   const film = document.querySelector(".film");
-  if (watch && film && typeof film.showModal === "function") {
+  if (typeof film.showModal === "function") {
     const player = film.querySelector("video");
     const message = film.querySelector(".film-error");
     watch.setAttribute("aria-haspopup", "dialog");
@@ -43,18 +43,18 @@
       message.hidden = true;
       player.poster = "/img/film-3.webp";
       player.src = watch.href;
-      player.play().catch((error) => {
-        // Playback restrictions leave the native play button available.
-        if (film.open && error.name !== "NotAllowedError" && error.name !== "AbortError") message.hidden = false;
-      });
+      player.play().catch(() => {}); // a blocked start leaves the native play button; a failed film fires "error"
     });
-    player.addEventListener("error", () => { message.hidden = !film.open; });
-    film.addEventListener("click", (event) => {
-      if (event.target !== film) return;
+    player.addEventListener("error", () => { message.hidden = false; });
+    const isOutside = ({ target, clientX: x, clientY: y }) => {
+      if (target !== film) return false;
       const box = film.getBoundingClientRect();
-      const { clientX: x, clientY: y } = event;
-      if (x < box.left || x > box.right || y < box.top || y > box.bottom) film.close();
-    });
+      return x < box.left || x > box.right || y < box.top || y > box.bottom;
+    };
+    // Selecting the credit can end outside the film, so a click there counts only if it also began there.
+    let pressedOutside = false;
+    film.addEventListener("pointerdown", (event) => { pressedOutside = isOutside(event); });
+    film.addEventListener("click", (event) => { if (pressedOutside && isOutside(event)) film.close(); });
     film.addEventListener("close", () => {
       if (film.open) return;
       player.pause();
@@ -96,7 +96,6 @@
   const hasSheet = typeof navigator.share === "function";
   const canShare = hasSheet || !!(navigator.clipboard && navigator.clipboard.writeText);
   const gets = [...document.querySelectorAll("[data-get]")];
-  // Each button holds both labels with their icons, so it is as wide as the longer one whichever it shows.
   if (!hasSheet) gets.forEach((g) => g.querySelector("[data-share]").classList.add("is-copy"));
   const applyTouch = () => {
     const on = touch.matches && canShare;
@@ -108,9 +107,7 @@
   gets.forEach((g) => {
     const share = g.querySelector("[data-share]");
     const status = g.querySelector("[data-share-status]");
-    // For eight seconds the button's label says how it went (as wide as its others at most, so nothing moves) and
-    // screen readers hear the whole sentence from the status line, which shows on screen only when nothing was
-    // copied: then it says where to go instead, over the notes under the buttons.
+    // Keep each label no wider than "Copy link for your Mac"; see .share-done and .share-status in the stylesheet.
     const done = share.querySelector(".share-done");
     let clearing = 0;
     const reset = () => { share.classList.remove("is-done"); done.textContent = ""; status.textContent = ""; status.classList.remove("is-shown"); };
@@ -211,14 +208,13 @@
       const w = iconsTitle.offsetWidth;
       const pad = parseFloat(getComputedStyle(panel).fontSize) * 0.9;
       const fit = (x) => Math.min(Math.max(x, pad), p.width - pad - w);
+      const r = selected.getBoundingClientRect();
+      iconsTitle.style.left = `${fit(r.left - p.left + r.width / 2 - w / 2)}px`;
       if (cut) {
-        const r = selected.getBoundingClientRect(), t = selected.querySelector(".thumb").getBoundingClientRect();
-        iconsTitle.style.left = `${fit(r.left - p.left + r.width / 2 - w / 2)}px`;
+        const t = selected.querySelector(".thumb").getBoundingClientRect();
         iconsTitle.style.top = `${t.bottom - p.top - iconsTitle.offsetHeight - pad / 3}px`;
         return;
       }
-      const r = selected.getBoundingClientRect();
-      iconsTitle.style.left = `${fit(r.left - p.left + r.width / 2 - w / 2)}px`;
       // Centred in the lane under the selected icon's row.
       const lane = parseFloat(getComputedStyle(list).rowGap) || 0;
       iconsTitle.style.top = `${r.bottom - p.top + Math.max(2, (lane - iconsTitle.offsetHeight) / 2)}px`;
@@ -307,8 +303,7 @@
       return !touch.matches && !plainTabSeen && !search.value && a !== search && (!a || a === document.body || hero.contains(a)) && (lineSeen() || seenShare() >= 0.4);
     };
 
-    // Show the shortcut only while the demo handles it. CSS reserves the keycaps’
-    // space when hidden so the button stays in place.
+    // Show the shortcut only while the demo handles it.
     const pillKeys = pill.querySelector(".pill-keys");
     const pillText = pill.querySelector(".pill-text");
     const applyPill = () => {
@@ -490,7 +485,7 @@
     };
 
     addEventListener("keydown", (e) => {
-      if (film?.open || e.isComposing || e.metaKey || e.ctrlKey) return;
+      if (film.open || e.isComposing || e.metaKey || e.ctrlKey) return;
       if (e.key === "Tab") {
         // With ⇧ held as well, ⇥ does nothing, as in the app: ⌥⇧⇥ is not the "next window" shortcut, and
         // stepping back is ⇧ on its own (below).
@@ -499,8 +494,7 @@
         return;
       }
       if (holding) {
-        // On a Mac Option changes the character produced by S, but the physical key stays KeyS.
-        if (e.code === "KeyS") { e.preventDefault(); beginSearch(); return; }
+        if (codeFor(e) === "KeyS") { e.preventDefault(); beginSearch(); return; }
         // ⇧ on its own selects the previous window, as in the app, and repeats while held.
         if (e.key === "Shift") { if (state === "open") { step(-1); keepClear(selected); } return; }
         if (e.key.startsWith("Arrow")) { e.preventDefault(); if (state === "open") { arrow(e.key); keepClear(selected); } return; }
@@ -520,9 +514,7 @@
     });
     addEventListener("keyup", (e) => {
       if (e.key !== "Alt" || !holding) return;
-      if (film?.open) { cancel(); return; }
-      holding = false;
-      clearTimeout(showTimer);
+      if (film.open) { cancel(); return; }
       switchTo(selected);
     });
     addEventListener("blur", () => { if (holding) cancel(); });
@@ -530,7 +522,7 @@
     list.addEventListener("keydown", (e) => {
       if (list.classList.contains("is-pointer")) { list.classList.remove("is-pointer"); refreshLine(); }
       if (e.isComposing || holding || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "s" || e.key === "S") { e.preventDefault(); beginSearch(); }
+      if (codeFor(e) === "KeyS") { e.preventDefault(); beginSearch(); }
       else if (e.key.startsWith("Arrow")) { e.preventDefault(); arrow(e.key); keepClear(selected); }
       else if (e.key === "Home" || e.key === "End") { e.preventDefault(); const v = visible(); select(e.key === "Home" ? v[0] : v[v.length - 1]); keepClear(selected); }
       else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); switchTo(selected); }
@@ -539,6 +531,12 @@
     // Focus can land between pointerdown and click. A longer keyboard hint would move the tile out
     // from under the pointer. Selection still waits for click so a swipe can scroll.
     list.addEventListener("pointerdown", () => list.classList.add("is-pointer"));
+    // A swipe that scrolls gives the list no focus, so there is no blur to clear the mark.
+    list.addEventListener("pointercancel", () => { if (document.activeElement !== list) list.classList.remove("is-pointer"); });
+    // Selecting the search text can end outside the switcher, so a click there closes it only if it also began there.
+    const isInside = (e) => e.target.closest(".switcher, .demo-search") !== null;
+    let pressedInside = false;
+    plate.addEventListener("pointerdown", (e) => { pressedInside = isInside(e); });
     plate.addEventListener("click", (e) => {
       if (e.target.closest(".desk-hit")) {
         returnFocus = pill;
@@ -552,7 +550,7 @@
       if (state !== "open") return;
       const t = e.target.closest(".tile");
       if (t) { switchTo(t); return; }
-      if (!e.target.closest(".switcher, .demo-search")) cancel();
+      if (!pressedInside && !isInside(e)) cancel();
     });
 
     // The app's own choices: style and accent. Changing one shows the switcher, so the change is visible.
@@ -589,7 +587,7 @@
     for (const button of document.querySelectorAll("[data-example]")) {
       button.hidden = false;
       button.addEventListener("click", () => {
-        if (film?.open) film.close();
+        if (film.open) film.close();
         const example = button.dataset.example;
         const typing = example === "launch";
         const style = typing ? "thumbnails" : example;
@@ -613,32 +611,37 @@
 
     // A narrower plate only shows four windows. Keep search results and keyboard focus in sync on rotation.
     let lastWidth = innerWidth;
-    const layout = new ResizeObserver((entries) => {
-      if (entries.some((e) => e.target === plate)) {
-        updateResults();
-        if (state === "closed") applyPill();
-        const focus = document.activeElement;
-        if (innerWidth !== lastWidth && plate.contains(focus)) keepClear(focus === list ? selected || search : focus);
-        lastWidth = innerWidth;
-      }
+    new ResizeObserver(() => {
+      updateResults();
+      if (state === "closed") applyPill();
+      const focus = document.activeElement;
+      if (innerWidth !== lastWidth && plate.contains(focus)) keepClear(focus === list ? selected || search : focus);
+      lastWidth = innerWidth;
       markCovered();
-    });
-    layout.observe(plate);
-    layout.observe(panel);
+    }).observe(plate);
     updateResults();
   }
 
   // Text typed in search is not a shortcut.
   const rows = [...document.querySelectorAll(".krow")];
   const heroCaps = [...document.querySelectorAll(".hero-lead [data-key]")];
-  // Each lit row has its own entry and timer: a new press replaces the entry, and a timer clears its row only
-  // if its entry is still the current one, so a row always goes out and a newer press is never cut short.
+  // Each lit row has its own timer, and a new press cancels it, so a row always goes out and a newer press is never
+  // cut short.
   const lit = new Map();
+  let layout;
+  navigator.keyboard?.getLayoutMap?.().then((map) => { layout = map; }, () => {});
   const codeFor = (e) => {
     // ⌥⇧⇥ does nothing in the app (or the demo), so it lights no row.
     if (e.key === "Tab") return e.altKey && !e.shiftKey ? "AltTab" : "";
     if (e.key === "Shift" || e.key === "Escape" || e.key === "Enter") return e.key;
-    return e.code;
+    // The letter the visitor's own layout has on the key; code only names the key's place on a US keyboard. Option
+    // changes key, and hides keyCode too where it types a symbol or starts an accent. Only Chrome's layout map sees
+    // through that, and only then is it asked: it dates from the page load.
+    const hidden = !e.keyCode || e.keyCode === 229 || (e.altKey && /^[!-~]$/.test(e.key));
+    const plain = e.keyCode >= 65 && e.keyCode <= 90 ? String.fromCharCode(e.keyCode) : "";
+    const letter = [e.altKey ? "" : e.key, plain, hidden ? layout?.get(e.code) : ""].find((c) => /^[a-z]$/i.test(c));
+    if (letter) return `Key${letter.toUpperCase()}`;
+    return /^Key/.test(e.code) && !hidden ? "" : e.code;
   };
   const rowsFor = (code) => rows.filter((r) => code && r.dataset.keys.split(" ").includes(code));
   const on = (code) => rowsFor(code).forEach((r) => {
@@ -652,7 +655,6 @@
     if (!entry) return;
     clearTimeout(entry.timer);
     entry.timer = setTimeout(() => {
-      if (lit.get(r) !== entry) return;
       r.classList.remove("is-lit");
       lit.delete(r);
     }, Math.max(0, Math.ceil(hold - (performance.now() - entry.since))));
@@ -661,11 +663,11 @@
   // Escape cancels the switch. Search also keeps the panel open on release of Option.
   let switching = false;
   addEventListener("keydown", (e) => {
-    if (film?.open || e.isComposing || e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement) return;
+    if (film.open || e.isComposing || e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement) return;
     heroCaps.forEach((k) => { if (k.dataset.key === e.key) k.classList.add("is-down"); });
     if (e.repeat) return;
     const code = codeFor(e);
-    if (e.key === "Alt" || e.key === "Escape" || e.code === "KeyS") switching = false;
+    if (e.key === "Alt" || e.key === "Escape" || code === "KeyS") switching = false;
     else if (code === "AltTab") switching = true;
     held.set(e.code, code);
     on(code);

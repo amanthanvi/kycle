@@ -2,9 +2,8 @@ import Cocoa
 
 /// A closure-bag that knows how to test a search query against one specific control's text and
 /// apply / clear the yellow search highlight on it. Produced by the `SettingsSearchHighlight`
-/// factories below (and a couple still living on `SettingsWindow` for controls whose highlight is
-/// tied to the window's sheet lifecycle), collected per-section by `SettingsSearchIndex`, and
-/// driven by `SettingsWindow.applySearch`.
+/// factories below (and those on `SettingsWindow` for the other controls), kept per section by
+/// `SettingsSectionSearchContent`, and driven by `SettingsWindow`.
 final class SettingsSearchHighlightTarget {
     private let matchRanges: (SettingsSearch) -> [Range<Int>]
     private let applyHighlight: ([Range<Int>]) -> Void
@@ -50,13 +49,12 @@ final class SettingsSearchHighlightTarget {
 }
 
 /// Search-highlight factories + rendering for the *text label* controls (`NSTextField` and
-/// `LightLabel`). Extracted from `SettingsWindow` so the row/label widgets that use them
-/// (`TableGroupView.makeText`, `SidebarListRow`) don't transitively depend on the whole settings
-/// window — which is what lets them be unit-tested in isolation.
+/// `LightLabel`). Apart from `SettingsWindow` so that the views that use them (`TableGroupView.makeText`,
+/// `SettingsTextField`) don't depend on the whole settings window, and can be unit-tested without it.
 ///
 /// The other `highlightTarget` overloads (popups, buttons, segmented controls, info popovers)
-/// stay on `SettingsWindow`: their highlight is a `CAShapeLayer` pill keyed to the live sheet
-/// windows the settings window manages, so they're genuinely coupled to it.
+/// stay on `SettingsWindow`: a button also stands for the text of the sheet it opens, and a segment for
+/// the text of its pane, which this file doesn't know.
 enum SettingsSearchHighlight {
     private static let highlightLayout = TextKitLayout()
     private static let roundedHighlightLayerName = "settingsSearchRoundedHighlight"
@@ -92,10 +90,14 @@ enum SettingsSearchHighlight {
         // the yellow boxes accurately (NSLayoutManager defaults to plain system font otherwise),
         // so we hand it a separate "layout" attributed string with the current font filled in.
         // It only computes positions and never touches the textField, so no display freezing.
+        //
+        // A field being edited is drawn by its field editor, which has the text as typed so far: it gets no highlight
+        // until the edit ends.
         var isHighlighted = false
         return SettingsSearchHighlightTarget({ query in
             query.ranges(in: textField.stringValue)
         }, { ranges in
+            guard textField.currentEditor() == nil else { return clearRoundedHighlights(from: textField) }
             let text = textField.stringValue
             let nsRanges = ranges.compactMap { characterRangeToNSRange($0, in: text) }
             let displayString = NSMutableAttributedString(string: text)
@@ -112,11 +114,12 @@ enum SettingsSearchHighlight {
             isHighlighted = true
         }, {
             guard isHighlighted else { return }
+            clearRoundedHighlights(from: textField)
+            isHighlighted = false
+            guard textField.currentEditor() == nil else { return }
             // Self-assigning stringValue clears the cell's attributedStringValue and switches the
             // textField back to plain rendering driven by `textColor` + `font`.
             textField.stringValue = textField.stringValue
-            clearRoundedHighlights(from: textField)
-            isHighlighted = false
         }, view: textField)
     }
 
@@ -156,6 +159,28 @@ enum SettingsSearchHighlight {
         ranges.compactMap { characterRangeToNSRange($0, in: text) }.forEach {
             attributed.addAttribute(.backgroundColor, value: Appearance.searchMatchHighlightColor, range: $0)
             attributed.addAttribute(.foregroundColor, value: Appearance.searchMatchForegroundColor, range: $0)
+        }
+    }
+
+    /// Where a segmented control draws each segment, in segment order: from the right in a right-to-left layout.
+    static func segmentRects(_ control: NSSegmentedControl) -> [CGRect] {
+        let segmentCount = control.segmentCount
+        if segmentCount <= 0 { return [] }
+        let widths = (0..<segmentCount).map { max(control.width(forSegment: $0), 0) }
+        let explicitWidthTotal = widths.reduce(0) {
+            $0 + ($1 > 0 ? $1 : 0)
+        }
+        let autoSegmentCount = widths.filter { $0 == 0 }.count
+        let autoSegmentWidth = autoSegmentCount > 0 ? max(control.bounds.width - explicitWidthTotal, 0) / CGFloat(autoSegmentCount) : 0
+        let rightToLeft = control.userInterfaceLayoutDirection == .rightToLeft
+        var currentX = control.bounds.minX
+        return widths.enumerated().map { index, width in
+            let resolvedWidth = width > 0 ? width : autoSegmentWidth
+            let isLastSegment = index == segmentCount - 1
+            let segmentWidth = isLastSegment ? max(control.bounds.maxX - currentX, 0) : resolvedWidth
+            defer { currentX += segmentWidth }
+            let x = rightToLeft ? control.bounds.minX + control.bounds.maxX - currentX - segmentWidth : currentX
+            return CGRect(x: x, y: control.bounds.minY, width: segmentWidth, height: control.bounds.height)
         }
     }
 

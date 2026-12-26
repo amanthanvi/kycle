@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// usage: pointer pos | screen | bounds <wid> | move <x> <y> | glide <x0> <y0> <x1> <y1> <seconds>
+// usage: pointer pos | bounds <wid> | move <x> <y> | glide <x0> <y0> <x1> <y1> <seconds>
 // Moves only; never clicks. `glide` eases between two points at 120 moves per second.
 let a = CommandLine.arguments
 func move(_ p: CGPoint) {
@@ -11,9 +11,6 @@ switch a[1] {
     case "pos":
         let p = CGEvent(source: nil)!.location
         print(Int(p.x), Int(p.y))
-    case "screen":
-        let b = CGDisplayBounds(CGMainDisplayID())
-        print(Int(b.width), Int(b.height))
     case "bounds":
         let info = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(a[2])!) as? [[String: Any]] ?? []
         guard let b = info.first?[kCGWindowBounds as String] as? [String: CGFloat] else { exit(1) }

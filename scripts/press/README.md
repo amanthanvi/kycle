@@ -23,9 +23,12 @@ DerivedData/Build/Products/Debug/Kycle.app/Contents/MacOS/Kycle --qa-pristine-pr
 Build first (`bash ai/build.sh`), then, with `PRESS_OUT` set to the output folder:
 
 - `stills.sh [switcher] [search] [settings] [hero] [hover]`: PNGs into `$PRESS_OUT/stills`, hero images into
-  `$PRESS_OUT/hero` (via `hero.sh`).
-- `clips.sh [clip …]`: `.mov` recordings into `$PRESS_OUT/clips`, 60 frames per second.
+  `$PRESS_OUT/hero`.
+- `clips.sh [clip …]`: `.mov` recordings into `$PRESS_OUT/clips`, 60 frames per second. An unknown name lists the clips.
 - `review.sh <clip.mov> …`: contact sheets of each clip's first, last, every 10th and every changed frame, for checking.
+
+`stills.sh` and `review.sh` need ImageMagick (`magick`), and `review.sh` also `ffmpeg`. Both capture scripts exit
+nonzero if a picture or clip failed.
 
 Both use `lib.sh`. Each burst on screen waits until the keyboard and mouse have been idle for 120 seconds,
 stays under about 30 seconds, and is redone if the idle time shows someone touched the Mac during it, if the
@@ -49,7 +52,7 @@ Tools (`tools/`, compiled into `$PRESS_WORK/bin`, default `/tmp/kycle-press/bin`
   transparent around it.
 - App Icons is clear glass, and `screencapture -l` leaves out what shows through it: it is taken from the
   screen over the dusk backdrop and masked with the window's own outline, so the outside stays transparent.
-- Hero images: the whole screen with the dark Thumbnails switcher over the dusk, cropped (`hero.sh`).
+- Hero images: the whole screen with the dark Thumbnails switcher over the dusk, cropped.
 
 Not recorded: the quick double tap that switches to the previous window. The demo windows are synthetic, so
 switching between them changes nothing on screen.

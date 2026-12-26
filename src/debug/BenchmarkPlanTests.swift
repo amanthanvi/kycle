@@ -42,6 +42,8 @@ final class BenchmarkPlanTests: XCTestCase {
     /// A typo must not silently measure the default scenario.
     func testRejectsUnknownFlag() {
         XCTAssertNil(parse("--bench-colour=red"))
+        XCTAssertNil(parse("--bench-"))
+        XCTAssertNil(parse("--bench-=hold"))
     }
 
     func testRejectsMalformedNumber() {

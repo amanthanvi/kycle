@@ -74,6 +74,7 @@ class GeneralTab {
     }
 
     @objc static func resetPreferences() {
+        ExceptionsTab.endEditing()
         let alert = NSAlert()
         alert.alertStyle = .critical
         alert.messageText = NSLocalizedString("Reset all settings?", comment: "Alert title, above “You can’t undo this action.”")
@@ -111,17 +112,19 @@ class GeneralTab {
     }
 
     private static func importSettings(from url: URL) {
-        guard let dict = NSDictionary(contentsOf: url) as? [String: Any] else {
+        guard let dict = NSDictionary(contentsOf: url) as? [String: Any], let domain = PreferencesMigrations.domain(importing: dict) else {
             let alert = NSAlert()
             alert.alertStyle = .critical
             alert.messageText = NSLocalizedString("Failed to import settings", comment: "")
             alert.present(attachedTo: SettingsWindow.shared) { _ in }
             return
         }
-        let filtered = dict.filter { Preferences.ownedKeys.contains($0.key) }
-        UserDefaults.standard.setPersistentDomain(filtered.merging(PreferencesMigrations.afterReplacingTheDomain) { $1 }, forName: App.bundleIdentifier)
+        UserDefaults.standard.setPersistentDomain(domain, forName: App.bundleIdentifier)
         CachedUserDefaults.cache.withLock { $0.removeAll() }
         Preferences.invalidateAllCache()
+        // the next launch reads these two back from `AppleLanguages` and from Sparkle's own keys
+        Preferences.language.applyToAppleLanguages()
+        PreferencesEvents.preferenceChanged("updatePolicy")
         let alert = NSAlert()
         alert.alertStyle = .informational
         alert.messageText = NSLocalizedString("Settings imported", comment: "")
@@ -130,13 +133,14 @@ class GeneralTab {
         let laterButton = alert.addButton(withTitle: NSLocalizedString("Later", comment: ""))
         laterButton.keyEquivalent = "\u{1b}" // Escape
         alert.present(attachedTo: SettingsWindow.shared) {
-            if $0 == .alertFirstButtonReturn { App.restart() }
+            if $0 == .alertFirstButtonReturn { App.restart() } else { ExceptionsTab.showStoredExceptions() }
         }
     }
 
     /// Attached to Settings when it is on screen, like this tab's alerts. The choice is handled on the next turn,
     /// once the panel has left, so an alert that follows can take its place as the sheet.
     private static func presentPanel(_ panel: NSSavePanel, _ onChoice: @escaping (URL) -> Void) {
+        ExceptionsTab.endEditing()
         let handle = { (response: NSApplication.ModalResponse) in
             guard response == .OK, let url = panel.url else { return }
             DispatchQueue.main.async { onChoice(url) }
