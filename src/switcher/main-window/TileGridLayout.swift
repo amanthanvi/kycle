@@ -7,13 +7,6 @@ struct TileGridLayout {
     let padding: CGFloat
     let isLeftToRight: Bool
 
-    init(tileHeight: CGFloat, widthMax: CGFloat, padding: CGFloat, isLeftToRight: Bool = true) {
-        self.tileHeight = tileHeight
-        self.widthMax = widthMax
-        self.padding = padding
-        self.isLeftToRight = isLeftToRight
-    }
-
     /// App Icons can borrow half a tile on either side for the title. At the physical
     /// edges of a row the title grows inward. The first column is on the right in RTL.
     struct RowEdges: Equatable {
@@ -116,9 +109,7 @@ struct TileGridLayout {
             let width = row.reduce(padding) { $0 + widths[$1] + padding }
             let offset = max(0, ((viewport - width) / 2).rounded())
             let shift = isLeftToRight ? offset : -crop - offset
-            if shift != 0 {
-                for index in row { origins[index].x += shift }
-            }
+            for index in row { origins[index].x += shift }
         }
         return Result(origins: origins, rows: rows, width: viewport, height: cursor.height)
     }

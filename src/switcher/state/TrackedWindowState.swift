@@ -144,9 +144,7 @@ struct TrackedWindow: Equatable {
     var storedWindowState: WindowState {
         WindowState(id: id, isPhantom: cgsPhantomLatch, isWindowlessApp: isWindowlessApp,
             isFullscreen: isFullscreen, isMinimized: isMinimized, isTabbed: false,
-            isOnAllSpaces: isOnAllSpaces, spaceIds: spaceIds, spaceIndexes: spaceIndexes,
-            lastFocusOrder: lastFocusOrder, creationOrder: creationOrder, title: title,
-            isMainWindow: isMainWindow)
+            spaceIds: spaceIds, title: title, isMainWindow: isMainWindow)
     }
 }
 

@@ -35,7 +35,6 @@ chosen font and icon metrics before filling the tiles.
 
 - **testTilesAdvanceByTheirOwnWidthPlusPadding** places two 40-point tiles at x = 5 and 50.
 - **testEmptyGridStillReservesOneRow** returns an empty range with a positive height.
-- **testSingleTileFillsTheGridExactly** fits a 90-point tile in 100 points including padding.
 
 ### Wrapping
 
@@ -47,7 +46,6 @@ chosen font and icon metrics before filling the tiles.
 ### Right to left
 
 - **testRtlPlacesTilesFromTheRightEdge** reverses the first row and centers the last tile.
-- **testRtlWrapsWhenTheLeadingEdgeWouldPassZero** keeps a tile that fits exactly at the left boundary.
 - **testShortRtlRowRemainsInsideTheShrunkenViewport** fits three tiles into a panel narrower than the screen.
 - **testRtlSearchMinimumWidthKeepsTheShortRowCenteredAndVisible** reserves 320 points for the field.
 
@@ -59,7 +57,7 @@ chosen font and icon metrics before filling the tiles.
 
 ### Centering and titles
 
-- **testCenteringMovesOnlyShortRowsInTheWritingDirection** checks rounding at half a point.
+- **testCenteringMovesOnlyShortRowsInTheWritingDirection** keeps a row that fits exactly in place, in both directions, and checks rounding at half a point.
 - **testEmptySearchWidthIsLimitedByTheScreen** caps the search minimum on a small screen.
 - **testAppIconTitlesGrowInwardAtPhysicalEdgesInEitherDirection** fits a long label and centers a short one.
 - **testSingleIconTitleCanUseTheSearchFieldsWidthAfterReflow** fits a long title below a lone icon.

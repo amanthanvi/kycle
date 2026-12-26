@@ -12,7 +12,6 @@ final class OnboardingPopover: AnchoredPopover, NSPopoverDelegate {
     #if DEBUG
     static func closeForQa() {
         guard let current else { return }
-        current.flow.cancel()
         current.releasePopover()
         current.close()
     }
@@ -75,7 +74,6 @@ final class OnboardingPopover: AnchoredPopover, NSPopoverDelegate {
     }
 
     private func releasePopover() {
-        guard Self.current === self else { return }
         Self.current = nil
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil

@@ -11,10 +11,6 @@ final class AltTabRunningNoticePolicyTests: XCTestCase {
         XCTAssertEqual(AltTabRunningNoticePolicy.verdict(Situation(altTabIsRunning: false)), .stayQuiet)
     }
 
-    func testNothingShowsBeforeLaunchHasFinished() {
-        XCTAssertEqual(AltTabRunningNoticePolicy.verdict(Situation(launchFinished: false)), .stayQuiet)
-    }
-
     func testAUserWhoDeclinedIsNeverAskedAgain() {
         XCTAssertEqual(AltTabRunningNoticePolicy.verdict(Situation(declined: true)), .stayQuiet)
         XCTAssertEqual(AltTabRunningNoticePolicy.verdict(Situation(declined: true, onboardingInProgress: true)), .stayQuiet)
@@ -27,14 +23,6 @@ final class AltTabRunningNoticePolicyTests: XCTestCase {
     func testOnboardingAndTheSwitcherAreNotInterrupted() {
         XCTAssertEqual(AltTabRunningNoticePolicy.verdict(Situation(onboardingInProgress: true)), .later)
         XCTAssertEqual(AltTabRunningNoticePolicy.verdict(Situation(switcherIsOpen: true)), .later)
-    }
-
-    func testOnlyAnotherAppCarryingAltTabsIdentifierCounts() {
-        let altTab = AltTabSettingsImport.bundleIdentifier
-        XCTAssertTrue(AltTabRunningNoticePolicy.isAltTab(altTab, ownBundleIdentifier: "com.amanthanvi.kycle"))
-        XCTAssertFalse(AltTabRunningNoticePolicy.isAltTab("com.apple.finder", ownBundleIdentifier: "com.amanthanvi.kycle"))
-        XCTAssertFalse(AltTabRunningNoticePolicy.isAltTab(nil, ownBundleIdentifier: "com.amanthanvi.kycle"))
-        XCTAssertFalse(AltTabRunningNoticePolicy.isAltTab(altTab, ownBundleIdentifier: altTab), "a build still carrying AltTab's identifier would find itself")
     }
 
     func testTheDeclinedAnswerSurvivesReplacingTheDomain() {

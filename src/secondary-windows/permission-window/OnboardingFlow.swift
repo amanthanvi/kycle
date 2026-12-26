@@ -21,7 +21,6 @@ final class OnboardingFlow {
     private enum Phase {
         case teaching
         case switching
-        case closing
         case finished
     }
 
@@ -51,15 +50,7 @@ final class OnboardingFlow {
     /// let the visible work commit before closing the popover and writing preferences.
     func switcherDidShowOrDismiss() {
         guard phase == .switching else { return }
-        phase = .closing
-        DispatchQueue.main.async { [weak self] in
-            guard let self, phase == .closing else { return }
-            phase = .finished
-            finish(.done)
-        }
-    }
-
-    func cancel() {
         phase = .finished
+        DispatchQueue.main.async { self.finish(.done) }
     }
 }

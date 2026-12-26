@@ -174,14 +174,24 @@ final class SettingsKeyViewLoopTests: XCTestCase {
         }
     }
 
+    func testNoNeighbourWhenTheSectionHasNoStopsOrOnlyTheCurrentStop() {
+        let section = NSView()
+        let button = NSButton()
+        section.addSubview(button)
+        for forward in [true, false] {
+            let empty = SettingsKeyViewLoop.neighbour(of: button, in: [], section: section, forward: forward)
+            let single = SettingsKeyViewLoop.neighbour(of: button, in: [button], forward: forward)
+            XCTAssertNil(empty)
+            XCTAssertNil(single)
+        }
+    }
+
     /// From a view outside the loop, or with no first responder, Tab starts at the first stop and Shift-Tab at the
-    /// last. A lone stop has nowhere to go.
+    /// last.
     func testFromOutsideTheLoopTabStartsAtAnEnd() {
         let (section, _, controls, _) = makeSection()
         let loop = loop(section)
         XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: NSButton(), in: loop, forward: true), searchField)
         XCTAssertIdentical(SettingsKeyViewLoop.neighbour(of: nil, in: loop, forward: false), controls[3])
-        XCTAssertNil(SettingsKeyViewLoop.neighbour(of: searchField, in: [searchField], forward: true))
-        XCTAssertNil(SettingsKeyViewLoop.neighbour(of: searchField, in: [], forward: true))
     }
 }

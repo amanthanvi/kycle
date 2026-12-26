@@ -35,7 +35,7 @@ enum SettingsKeyViewLoop {
     /// editor is inside the text field it edits; the innermost stop holding it counts. A view in `section` but in
     /// none of its stops (a click on a section's background focuses `TableGroupSetView`) sits just before the
     /// section's first stop. From a view outside the loop, or no view, Tab starts at the first stop and Shift-Tab at
-    /// the last. nil when there is nowhere to go.
+    /// the last. Returns nil when there is no other stop.
     static func neighbour(of current: NSView?, in loop: [NSView], section: NSView? = nil, forward: Bool) -> NSView? {
         guard !loop.isEmpty else { return nil }
         guard let current else { return forward ? loop.first : loop.last }

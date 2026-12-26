@@ -137,7 +137,6 @@ rule on the remaining list.
 
 - `testSearchBestMatchOnSearchChange` selects the top result for a new query.
 - `testSearchRestoreDefaultOnClear` restores the initial choice when search clears.
-- `testCyclingBeforeTheFirstFrameSupersedesAClearedSearch` preserves a move made after changing shortcuts and before the delayed panel opens.
 - `testTargetPreservedInSearchMode` preserves an explicit choice while the query stays the same.
 - `testBackgroundRetitleKeepsTheBestSearchResult` keeps the first result selected on a repaint.
 - `testFirstMatchAfterAnEmptySearchIsSelected` picks the new top result.

@@ -16,8 +16,8 @@ the field. The uniform row height locates the target row directly. The gap below
 tile belongs to that tile, as does the gap after it in the writing direction.
 
 The title margin expands the visible rectangle by one quarter of its height above
-and below. The width stays fixed. An empty viewport or a tile with no frame cannot
-intersect it. AppKit can also ask for an area ahead of a responsive scroll through
+and below. The width stays fixed. An empty viewport, as before layout, has no rows to
+visit. AppKit can also ask for an area ahead of a responsive scroll through
 `prepareContent(in:)`.
 
 Title preparation, search drawing and thumbnail capture priority visit only the rows in the
@@ -29,12 +29,10 @@ requested area. Only titles that are on screen need to draw in the same turn as 
 - **testTileWithinTheMarginIsNear** prepares titles up to a quarter of a viewport above and below.
 - **testTilePastTheMarginIsNotNear** excludes tiles just touching the outer margin.
 - **testWidthIsNotGrown** keeps the margin vertical.
-- **testZeroFrameIsNeverNear** excludes an unassigned tile even at the origin.
-- **testNothingIsNearAnEmptyViewport** skips drawing before layout.
-- `testDeepScrollVisitsOnlyRowsThatCanBeVisible` selects three rows near the end of 1,000 and covers a shrinking document.
+- `testDeepScrollVisitsOnlyRowsThatCanBeVisible` selects three rows near the end of 1,000, covers a shrinking document and finds none in an empty viewport.
 - `testVisibleRowsAgreeWithCheckingEveryFrame` compares full and bounded scans with and without a margin.
 - **testScrolledOffTilesUnderSearchOrOutsidePanelCannotBeHit** rejects points outside the visible document.
-- **testHitRowIncludesOnlyVisiblePartAndAssignsGapToPrecedingTile** checks row boundaries, top padding and an empty frame.
+- **testHitRowIncludesOnlyVisiblePartAndAssignsGapToPrecedingTile** checks row boundaries and top padding.
 
 The benchmark walk checks visible tiles, selection, hover, accessibility and scrolling
 through search, model changes, style changes and dismissal.

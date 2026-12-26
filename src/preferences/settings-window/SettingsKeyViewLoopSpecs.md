@@ -30,4 +30,4 @@ Mirrors `SettingsKeyViewLoopTests.swift` 1:1.
 - **testAContainerStopIsEnteredAndTheInnermostStopCounts** — a non-control stop is followed by the controls inside it; Shift-Tab from an inner control goes to the container.
 - **testFocusOnASectionsBackgroundSitsBeforeItsFirstStop** — from the section's `TableGroupSetView`, Tab goes to its first control and Shift-Tab to the sidebar; with no stops in the section, Tab goes to the search field.
 - **testTabAndShiftTabLeaveATextFieldBeingEdited** — in a window that sets no `nextKeyView`, a `SettingsTextField` being edited: Tab and Shift-Tab end the edit (its action fires) and the loop's next and previous stops are then being edited.
-- **testFromOutsideTheLoopTabStartsAtAnEnd** — from a view outside the loop Tab goes to the first stop; with no view Shift-Tab goes to the last; a lone stop or an empty loop has nowhere to go.
+- **testFromOutsideTheLoopTabStartsAtAnEnd** — from a view outside the loop Tab goes to the first stop; with no view Shift-Tab goes to the last.

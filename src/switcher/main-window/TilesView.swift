@@ -221,7 +221,6 @@ class TilesView {
     }
 
     private static func clearHover() {
-        guard SwitcherSession.current?.hoveredIndex != nil else { return }
         thumbnailOverView.resetHoveredWindow(redraw: false)
     }
 

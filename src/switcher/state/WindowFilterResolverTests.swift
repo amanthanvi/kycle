@@ -12,12 +12,11 @@ final class WindowFilterResolverTests: XCTestCase {
 
     private func ws(isPhantom: Bool = false, isWindowlessApp: Bool = false, isFullscreen: Bool = false,
                     isMinimized: Bool = false, isTabbed: Bool = false, isHeldVisibleForTab: Bool = false,
-                    isOnAllSpaces: Bool = false, spaceIds: [UInt64] = [], title: String = "Title") -> WindowState {
+                    spaceIds: [UInt64] = [], title: String = "Title") -> WindowState {
         WindowState(id: "w", isPhantom: isPhantom, isWindowlessApp: isWindowlessApp,
                     isFullscreen: isFullscreen, isMinimized: isMinimized, isTabbed: isTabbed,
                     isHeldVisibleForTab: isHeldVisibleForTab,
-                    isOnAllSpaces: isOnAllSpaces, spaceIds: spaceIds, spaceIndexes: [],
-                    lastFocusOrder: 0, creationOrder: 0, title: title)
+                    spaceIds: spaceIds, title: title)
     }
 
     private func appState(pid: pid_t = 0, bundleIdentifier: String? = nil, appIsHidden: Bool = false) -> ApplicationState {

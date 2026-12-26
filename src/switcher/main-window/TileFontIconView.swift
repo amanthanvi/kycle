@@ -92,7 +92,7 @@ class TileFontIconView: NSView {
     }
 
     func setFilledStar() {
-        replaceTextIfNeeded(rendering == .badge ? "" : Symbols.filledCircledAsterisk.rawValue)
+        replaceTextIfNeeded("")
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -106,10 +106,8 @@ class TileFontIconView: NSView {
     private func replaceTextIfNeeded(_ newText: String) {
         guard newText != text else { return }
         text = newText
-        if rendering == .badge {
-            cachedBadgeAttributedString = badgeAttributedText(newText)
-            cachedBadgeTextSize = cachedBadgeAttributedString!.size()
-        }
+        cachedBadgeAttributedString = badgeAttributedText(newText)
+        cachedBadgeTextSize = cachedBadgeAttributedString!.size()
         needsDisplay = true
     }
 

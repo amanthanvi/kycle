@@ -48,10 +48,7 @@ class App: NSApplication {
     }
 
     /// we put application code here which should be executed on init() and Preferences change
-    /// The switcher UI only exists once permissions are granted; a call that arrives before that bails
-    /// instead of resetting a UI that isn't built yet (`TilesView.reset` traps on `TilesPanel.shared`).
     static func resetPreferencesDependentComponents() {
-        guard TilesPanel.shared != nil else { return }
         TilesView.reset()
     }
 

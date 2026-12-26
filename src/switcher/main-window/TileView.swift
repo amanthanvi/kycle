@@ -247,7 +247,6 @@ final class TileView: FlippedView {
     /// NSToolTipManager can still call the label, status icons or indicator after a
     /// screen change. Keep those views alive and refresh their appearance in place.
     func reapplyAppearance() {
-        statusIcons.reapplyAppearance()
         windowlessIndicator?.reapplyAppearance()
         applyShadows()
         applyCurrentStyle(Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex))

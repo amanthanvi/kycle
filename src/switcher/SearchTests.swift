@@ -490,6 +490,7 @@ final class SearchTests: XCTestCase {
 
     func testSessionChangesCaseWithoutLosingTheSelection() {
         let search = Search()
+        XCTAssertEqual(search.update(""), .preserve)
         XCTAssertEqual(search.update("cd"), .reset)
         let lower = search.match("Chrome DevTools")
         XCTAssertEqual(search.update("C D"), .preserve)

@@ -8,6 +8,7 @@ struct TileViewport {
         bounds = includingMargin ? rect.insetBy(dx: 0, dy: -rect.height * 0.25) : rect
     }
 
+    /// Neither rectangle may be empty: `CGRect` counts an empty one inside the other as intersecting.
     func intersects(_ tile: CGRect) -> Bool {
         !tile.isEmpty && !bounds.isEmpty && bounds.intersects(tile)
     }
@@ -16,7 +17,7 @@ struct TileViewport {
     /// then test individual frames to exclude gaps and horizontally clipped tiles.
     func candidateRows(firstTile: CGRect, spacing: CGFloat, count: Int) -> Range<Int> {
         let stride = (firstTile.height + spacing).rounded(.down)
-        guard !bounds.isEmpty, !firstTile.isEmpty, stride >= 1 else { return 0..<0 }
+        guard !bounds.isEmpty, !firstTile.isEmpty, stride >= 1 else { return 0 ..< 0 }
         func position(_ y: CGFloat) -> CGFloat {
             min(CGFloat(count), max(0, (y - firstTile.minY) / stride))
         }

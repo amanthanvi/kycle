@@ -11,8 +11,7 @@ final class PhantomWindowDetectorTests: XCTestCase {
                     spaceIds: [UInt64] = []) -> WindowState {
         WindowState(id: "w", isPhantom: isPhantom, isWindowlessApp: false,
                     isFullscreen: false, isMinimized: isMinimized, isTabbed: isTabbed,
-                    isOnAllSpaces: false, spaceIds: spaceIds, spaceIndexes: [],
-                    lastFocusOrder: 0, creationOrder: 0, title: "Title")
+                    spaceIds: spaceIds, title: "Title")
     }
 
     private func appState(appIsHidden: Bool = false) -> ApplicationState {

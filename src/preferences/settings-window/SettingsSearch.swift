@@ -92,7 +92,6 @@ final class SettingsSearch {
 
     private static func minimumScore(_ queryLength: Int) -> Double {
         switch queryLength {
-        case 0...2: return 1
         case 3: return 0.74
         case 4: return 0.68
         case 5: return 0.64

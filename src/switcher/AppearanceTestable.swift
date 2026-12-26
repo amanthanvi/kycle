@@ -63,6 +63,8 @@ struct ThumbnailLayout {
 /// on the selected row, which has no picture to tint. Increase Contrast thickens both rings and adds an
 /// inner stroke to the selected one, which separates the ring from a thumbnail of the accent's own hue.
 /// Every ring is drawn inside the tile's `highlightFrame`, so none of this moves a tile or resizes the panel.
+/// The ring plus its inner stroke must stay within 5pt, the smallest `Appearance.edgeInsetsSize` (App Icons before
+/// macOS 26), or it covers the picture.
 struct TileHighlightStyle: Equatable {
     let ringWidth: CGFloat
     let ringAlpha: CGFloat

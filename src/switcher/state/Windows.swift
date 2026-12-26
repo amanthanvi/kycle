@@ -454,13 +454,9 @@ class Windows {
     }
 
     static func sort() {
-        if let search = SwitcherSession.current?.search, search.isActive {
-            var ranked = list.map { window in
-                let result = search.result(appName: window.application.localizedName, title: window.title)
-                return (window, SearchRank(relevance: result.relevance, lastFocusOrder: window.lastFocusOrder))
-            }
-            ranked.sort { $0.1 < $1.1 }
-            list = ranked.map { $0.0 }
+        if SwitcherSession.current?.search.isActive == true {
+            let ranked = list.map { ($0, SearchRank(relevance: $0.searchResult?.relevance ?? 0, lastFocusOrder: $0.lastFocusOrder)) }
+            list = ranked.sorted { $0.1 < $1.1 }.map { $0.0 }
             return
         }
         let shortcutIndex = SwitcherSession.activeShortcutIndex
