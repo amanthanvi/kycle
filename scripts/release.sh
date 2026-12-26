@@ -363,14 +363,6 @@ read_release() {
     RELEASE_ASSETS="$(sed 1d <<< "$details")" || return 1
 }
 
-# The note for a run that stops between starting to create the draft and knowing which release it is: gh release
-# create can fail after GitHub has made one, and until the listing gives a draft the address gh printed, the run
-# can't tell its draft from another's, so it says what to find out and gives no draft to delete. It can't say the
-# release isn't public either: anyone with write access can publish a draft.
-pending_note() {
-    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Otherwise find out what each draft for $TAG is and whose before deleting one or running --publish again: this run may have created one, but stopped before it could tell which."
-}
-
 # The note once the listing has given release $RELEASE_ID the address gh printed, until the publish request. $1: checked,
 # mismatch, or nothing before its assets are looked at. Only "checked" says to delete it: were GitHub to give two drafts
 # one address, the release could be another run's. Adds TAG_NOTE once the run may have created the tag.
@@ -451,7 +443,11 @@ publish_release() {
     fi
 
     step "Creating draft and uploading both assets"
-    pending_note
+    # The note for a run that stops between starting to create the draft and knowing which release it is: gh release
+    # create can fail after GitHub has made one, and until the listing gives a draft the address gh printed, the run
+    # can't tell its draft from another's, so it says what to find out and gives no draft to delete. It can't say the
+    # release isn't public either: anyone with write access can publish a draft.
+    FAILURE_NOTE="Look at $RELEASES_PAGE. If $TAG is published there, leave it in place and check it as docs/releasing.md, \"Publishing\", describes. Otherwise find out what each draft for $TAG is and whose before deleting one or running --publish again: this run may have created one, but stopped before it could tell which."
     # gh prints the new release's html_url on stdout, after the uploads, and nothing else there. From here on the draft
     # is addressed by the id of the one release for the tag that the listing gives that address. That GitHub never gives
     # two drafts one address is not observed (docs/releasing.md, "Publishing"), so the hash check below still requires
