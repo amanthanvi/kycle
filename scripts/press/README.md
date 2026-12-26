@@ -24,8 +24,11 @@ Build first (`bash ai/build.sh`), then, with `PRESS_OUT` set to the output folde
 
 - `stills.sh [switcher] [search] [settings] [hero] [hover]`: PNGs into `$PRESS_OUT/stills`, hero images into
   `$PRESS_OUT/hero`.
-- `clips.sh [clip …]`: `.mov` recordings into `$PRESS_OUT/clips`, 60 frames per second.
+- `clips.sh [clip …]`: `.mov` recordings into `$PRESS_OUT/clips`, 60 frames per second. An unknown name lists the clips.
 - `review.sh <clip.mov> …`: contact sheets of each clip's first, last, every 10th and every changed frame, for checking.
+
+`stills.sh` and `review.sh` need ImageMagick (`magick`), and `review.sh` also `ffmpeg`. Both capture scripts exit
+nonzero if a picture or clip failed.
 
 Both use `lib.sh`. Each burst on screen waits until the keyboard and mouse have been idle for 120 seconds,
 stays under about 30 seconds, and is redone if the idle time shows someone touched the Mac during it, if the

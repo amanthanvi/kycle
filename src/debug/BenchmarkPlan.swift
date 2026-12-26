@@ -47,7 +47,7 @@ struct BenchmarkSuiteOptions: Equatable {
     }
 
     private mutating func apply(_ arg: String) -> Bool {
-        let parts = arg.dropFirst("--bench-".count).split(separator: "=", maxSplits: 1).map(String.init)
+        let parts = arg.dropFirst("--bench-".count).split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
         let value = parts.count == 2 ? parts[1] : ""
         switch parts[0] {
             case "windows": return assignInt(value) { windowCount = $0 }

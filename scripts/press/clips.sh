@@ -79,14 +79,16 @@ shot_scroll() {
     pause 0.8
     cli --qa-scroll-by=400 >/dev/null || return 1
     pause 2.2
-    cli --qa-scroll-by=400 >/dev/null
+    cli --qa-scroll-by=400 >/dev/null || return 1
     pause 2.4
     CHECK=ok
 }
 
 # clip <name> <style> <theme 0|1> <backdrop> <seconds> <cursor> <shot> [settings surface] [look]
+# A take is recorded in $WORK and moved to the press folder once it is accepted.
 clip() {
     local name=$1 style=$2 theme=$3 backdrop=$4 seconds=$5 cursor=$6 shot=$7 surface=${8:-} look=${9:-}
+    [ -z "$WANTED" ] || [[ " $WANTED " = *" $name "* ]] || return 0
     local level=top
     [ -n "$surface" ] && level=normal
     for attempt in 1 2 3; do
@@ -98,8 +100,8 @@ clip() {
             shown_wid >/dev/null || { burst_end; continue; }
             pause 0.5
         fi
-        [ "$shot" = hover ] || still_idle || { burst_end; continue; }
-        record_start "$CLIPS/$name.mov" "$seconds" "$cursor" || { burst_end; continue; }
+        still_idle || { burst_end; continue; }
+        record_start "$WORK/$name.mov" "$seconds" "$cursor" || { burst_end; continue; }
         CHECK=""
         "shot_$shot"
         local idle_ok=1
@@ -109,11 +111,13 @@ clip() {
         burst_end
         if [ $idle_ok = 1 ] && [ $recorded = 0 ] && [ "${CHECK%% *}" = ok ]; then
             log "$name: $CHECK"
+            mv "$WORK/$name.mov" "$CLIPS/" || FAILED=1
             return 0
         fi
         log "$name: idle=$idle_ok recorded=$recorded check=$CHECK; redoing"
     done
     log "$name: FAILED"
+    FAILED=1
 }
 
 all() {
@@ -133,4 +137,9 @@ all() {
     for take in 1 2; do clip "hover-thumbnails-dark-take$take" thumbnails 1 dusk 7 1 hover; done
 }
 
-if [ $# -eq 0 ]; then all; else "$@"; fi
+WANTED=$*
+FAILED=0
+clips=$(clip() { echo "$1"; }; all)
+for name in "$@"; do grep -Fxq -- "$name" <<<"$clips" || { log "no clip is named $name; the clips:"; echo "$clips" >&2; exit 2; }; done
+all
+exit $FAILED

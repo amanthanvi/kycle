@@ -35,7 +35,7 @@ git_clone_commit() {
     local url="$1" commit="$2" dest="$3"
     echo "→ cloning $url and checking out ${commit:0:8}" >&2
     git clone "$url" "$dest" >&2
-    git -C "$dest" checkout --quiet "$commit" >&2
+    git -C "$dest" checkout --quiet "$commit" >&2 || return $?
     git -C "$dest" rev-parse HEAD
 }
 
