@@ -17,9 +17,14 @@ Up and Down use positions on screen. They skip closed tiles and empty rows, then
 resolve the chosen tile's destination in the current list. The highlight, scroll
 position and accessibility focus follow the tile bound to that window.
 
-A hover follows its window through a refresh. Closing that window removes the
-highlight and controls immediately. A keyboard move clears hover. The pointer must
-move to establish a new one.
+A hover follows its window through a refresh and ends when a filter hides that window.
+Closing the window removes the highlight and controls immediately. A keyboard move
+clears hover. The pointer must move to establish a new one.
+
+With "Select windows on mouse hover" off, the default, a hover marks a tile without
+choosing it. The default pick keeps settling underneath, and the hover stays where it is.
+A click on a tile's close, minimize, full screen or quit button, or a middle click, does hold
+the selection: closing or minimizing another window must not move it.
 
 ## Actions before a deferred repaint
 
@@ -34,13 +39,13 @@ Live QA case F-10 closes a background window and checks which window macOS focus
 1. Clearing search restores the initial pick. With no visible windows, clear the
    target and hover.
 2. While search is active, use the best visible result until the user picks another.
-   Editing the folded query resets that choice. Results arriving after an empty
-   search use the same rule.
+   Editing the folded query resets that choice, and so does a search that stops matching
+   anything. Results arriving after an empty search use the same rule.
 3. Otherwise recompute an untouched default as discovery settles. Keep an explicit
    choice if the window is still visible.
-4. A shortcut action can remove the selected window. Resolve the fallback recorded
-   at key-down so the order of focus and close notifications cannot change the
-   outcome. After closing a native tab, prefer a previously hidden sibling now
+4. An action on the selected window (a shortcut, a tile's button, a middle click) can
+   remove it. Resolve the fallback recorded when the action started, so the order of
+   focus and close notifications cannot change the outcome. After closing a native tab, prefer a previously hidden sibling now
    representing the same window. Then try the visible successors, followed by
    predecessors in reverse order. A later selection supersedes the fallback.
 5. If the target disappeared without an eligible fallback, use the nearest visible
@@ -136,6 +141,7 @@ rule on the remaining list.
 - `testTargetPreservedInSearchMode` preserves an explicit choice while the query stays the same.
 - `testBackgroundRetitleKeepsTheBestSearchResult` keeps the first result selected on a repaint.
 - `testFirstMatchAfterAnEmptySearchIsSelected` picks the new top result.
+- `testVanishedSearchChoiceDoesNotPinTheNextMatch` moves on to a better match after the chosen result vanished.
 
 ### Missing or shifted targets
 

@@ -465,8 +465,9 @@ class CachedUserDefaults {
         return getThenConvertOrReset(key, { s in Int(s) })
     }
 
+    /// A real boolean reads back as "0" or "1". `defaults write -bool` stores one, and so did closing a discovery tip.
     static func bool(_ key: String) -> Bool {
-        return getThenConvertOrReset(key, { s in Bool(s) })
+        return getThenConvertOrReset(key, { s in Bool(s) ?? ["0": false, "1": true][s] })
     }
 
     static func macroPref<A>(_ key: String, _ macroPreferences: [A]) -> A {

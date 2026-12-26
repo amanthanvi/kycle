@@ -184,9 +184,9 @@ through; after Return, those searches are also walked down the rows, wheeled, ho
 under. A second shortcut with its own style, size, theme and search on release takes part: the click and Escape
 leave it, Return the first. Right after Escape comes a reset, as a screen or appearance change makes, with the
 second shortcut's titles held back under its appearance. Then, on each shortcut, a reset while the switcher is up
-with `e` typed, made by changing that shortcut's size, so the tiles were filled at another font; the selection moved
-down the rows before anything repaints (in App Icons each move frames the selected tile's title), a keystroke, a
-scroll through and the rows again.
+with `e` typed, made by changing that shortcut's size, so its tiles are laid out again at another font; the selection
+moved down the rows (in App Icons each move frames the selected tile's title), a keystroke, a scroll through and the rows
+again.
 
 Then three settings changes, each followed by a summon, a scroll through, a search for `e`, the last window out of
 view with a match in its title retitled to its app's name and scrolled into view before the switcher repaints for
