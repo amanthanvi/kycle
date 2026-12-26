@@ -31,6 +31,7 @@ class ExceptionsTab {
 
     /// Also for exceptions replaced from outside this tab. An edit here writes the whole list, so it would undo that.
     static func showStoredExceptions() {
+        guard editorView != nil else { return }
         items = Preferences.exceptions
         selectedIndex = items.isEmpty ? -1 : 0
         refreshSidebarRows()
