@@ -11,7 +11,8 @@ Reading the list once per window cost about the square of the number of windows 
 
 ## Behavior
 
-- **One read per app at a time.** Windows that arrive during it wait for the next one.
+- **One read per app at a time.** Windows that arrive during it wait for the next one. Each batch belongs
+  to the process generation that requested it. Main accepts results only for the same live application.
 - **Taken once.** A window the app did not describe is not put back. `Applications.retryAcquisition` asks the
   WindowServer about it again first, which is where a closed window or a quit app stops.
 - **Silence quarantines the app.** `find` reports a timeout, and the scheduler moves the app to the retry lane
@@ -33,3 +34,9 @@ Mirrors `AwaitedWindowsTests.swift` 1:1.
 ### Windows that stop waiting
 - **testAClosedWindowIsForgotten** — a window removed from the switcher is dropped; its siblings stay.
 - **testAQuitAppIsForgotten** — a quit app leaves nothing behind.
+- **testAnOldReadCannotTakeTheNewProcessWindows** — the replacement keeps its batch after pid reuse.
+
+### Bounded retries
+- **testDuplicatesCannotSpendTheThreePendingRetries** — duplicate events share the outstanding retry.
+- **testRemovalAndReuseInvalidateDelayedRetries** — a completed or removed window, an exited process and
+  a missing inventory entry all retire their callbacks. Another app keeps its own retry.

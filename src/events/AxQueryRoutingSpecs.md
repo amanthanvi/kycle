@@ -16,7 +16,9 @@ keys) were removed when the AX event pipeline was deleted: WindowServer now owns
   is isolated on `scan`; everything else is an event-driven `firstTry`. `AXCallScheduler` has no throttle —
   it is a pure executor, so this is purely about *which lane*, never *when*.
 - **After a failure**: a timeout quarantines the app, and the call is retried unless its caller asks again
-  itself. Any call that returns normally lifts the quarantine, so a caller must not swallow a timeout.
+  itself. `AxCallReplies` records the actual AX result before a caller can catch an error. A caught
+  timeout affects routing without adding a second retry. Recovery needs a successful reply from an
+  attempt begun after the latest timeout. See `AXCallSchedulerSpecs.md`.
 
 ## Test scenarios
 

@@ -118,5 +118,8 @@ Mirrors `PublishedWindowsTests.swift` 1:1.
 - **testAListTheAppRefusedIsNotATimeout** — a permanent error came from an app that answers.
 - **testOneSilentLookupSkipsOnlyItsElement** — a busy app misses one deadline and answers the next; it is not
   frozen, and its other windows are found.
+- **testOnlyLookupTimesOut** — a single element can time out after the list arrived.
+- **testLastLookupTimesOutAfterAPartialAnswer** — retain earlier matches and report the final timeout.
+- **testARefusedLookupDoesNotClearATimeout** — an invalid element cannot prove recovery.
 - **testTwoSilentLookupsInARowStopTheRead** — an app that froze part way keeps what it already gave, and the
   worker does not wait 1s for every element left.

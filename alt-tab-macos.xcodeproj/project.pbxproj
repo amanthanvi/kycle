@@ -188,6 +188,8 @@
 		5E6010E10000000000000411 /* TextKitLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E6010E10000000000000412 /* TextKitLayoutTests.swift */; };
 		7D589F3A0C8DF93BA9E094C5 /* menubar-2.pdf in Resources */ = {isa = PBXBuildFile; fileRef = BC07818D6FCBEFC756C64296 /* menubar-2.pdf */; };
 		AA0C8A100000000000000001 /* AXCallScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0C8A000000000000000001 /* AXCallScheduler.swift */; };
+		AA0C8A200000000000000001 /* AXCallScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0C8A000000000000000001 /* AXCallScheduler.swift */; };
+		AA0C8A200000000000000002 /* AXCallSchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0C8A000000000000000002 /* AXCallSchedulerTests.swift */; };
 		AA0C8A1000000000000000B1 /* CGSCallScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0C8A0000000000000000B1 /* CGSCallScheduler.swift */; };
 		AA0C8A1000000000000000B2 /* ProcessCallScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0C8A0000000000000000B2 /* ProcessCallScheduler.swift */; };
 		AA0C8B000000000000000001 /* UsageStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0C8B000000000000000002 /* UsageStats.swift */; };
@@ -640,6 +642,7 @@
 		5FE2AF752EAE849F004A4AC5 /* xcbeautify */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.executable"; path = xcbeautify; sourceTree = "<group>"; };
 		69A2E38AF41E866D3CDE71BF /* OverrideClickResolver.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OverrideClickResolver.swift; sourceTree = "<group>"; };
 		AA0C8A000000000000000001 /* AXCallScheduler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXCallScheduler.swift; sourceTree = "<group>"; };
+		AA0C8A000000000000000002 /* AXCallSchedulerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXCallSchedulerTests.swift; sourceTree = "<group>"; };
 		AA0C8A0000000000000000B1 /* CGSCallScheduler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CGSCallScheduler.swift; sourceTree = "<group>"; };
 		AA0C8A0000000000000000B2 /* ProcessCallScheduler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProcessCallScheduler.swift; sourceTree = "<group>"; };
 		AA0C8B000000000000000002 /* UsageStats.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UsageStats.swift; sourceTree = "<group>"; };
@@ -1306,6 +1309,7 @@
 				DB0D731FD55E673C9F932A4E /* NativeCommandTabPolicySpecs.md */,
 				78A205E2FB3A3CB1E292F0ED /* NativeCommandTabPolicyTests.swift */,
 				AA0C8A000000000000000001 /* AXCallScheduler.swift */,
+				AA0C8A000000000000000002 /* AXCallSchedulerTests.swift */,
 				AA0C8A0000000000000000B1 /* CGSCallScheduler.swift */,
 				AA0C8A0000000000000000B2 /* ProcessCallScheduler.swift */,
 				D04BA5BB6FB4E7D8F7AD357C /* api-wrappers */,
@@ -2131,6 +2135,8 @@
 				5E9E570000000000000F1002 /* GestureTriggerKernel.swift in Sources */,
 				5E9E570000000000000F1102 /* GestureTriggerKernelTests.swift in Sources */,
 				5EA8E110000000000000F102 /* AxQueryRoutingTests.swift in Sources */,
+				AA0C8A200000000000000001 /* AXCallScheduler.swift in Sources */,
+				AA0C8A200000000000000002 /* AXCallSchedulerTests.swift in Sources */,
 				5C5A1100000000000000A003 /* WsEventRouting.swift in Sources */,
 				5C5A1100000000000000A102 /* WsEventRoutingTests.swift in Sources */,
 				5C5A1100000000000000B003 /* WsWindowState.swift in Sources */,

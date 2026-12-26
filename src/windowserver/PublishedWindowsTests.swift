@@ -142,6 +142,21 @@ final class PublishedWindowsTests: XCTestCase {
         XCTAssertFalse(answer.timedOut)
     }
 
+    func testOnlyLookupTimesOut() {
+        XCTAssertTrue(FakeApp([.failure(.appUnresponsive)]).find([10]).timedOut)
+    }
+
+    func testLastLookupTimesOutAfterAPartialAnswer() {
+        let answer = FakeApp([.success(10), .failure(.appUnresponsive)]).find([10, 11])
+        XCTAssertEqual(answer.found, [10: 0])
+        XCTAssertTrue(answer.timedOut)
+    }
+
+    func testARefusedLookupDoesNotClearATimeout() {
+        let app = FakeApp([.failure(.appUnresponsive), .failure(.noAnswer), .failure(.appUnresponsive), .failure(.noAnswer)])
+        XCTAssertTrue(app.find([10]).timedOut)
+    }
+
     func testTwoSilentLookupsInARowStopTheRead() {
         let frozen = FakeApp([.success(10)] + Array(repeating: .failure(.appUnresponsive), count: 50))
         let answer = frozen.find([10, 11])

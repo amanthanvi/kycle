@@ -216,6 +216,20 @@ class KeyRepeatTimer {
     }
 }
 
+// The test target has no app thread budget or run loops. Keep real bounded OperationQueues so tests
+// exercise parking, wake-up and lane selection inside AXCallScheduler.
+final class LabeledOperationQueue: OperationQueue, @unchecked Sendable {
+    init(_ label: String, _ qos: DispatchQoS, _ width: Int) {
+        super.init()
+        name = label
+        maxConcurrentOperationCount = width
+    }
+
+    func addOperationAfter(deadline: DispatchTime, block: @escaping @convention(block) () -> Void) {
+        DispatchQueue.global().asyncAfter(deadline: deadline) { [weak self] in self?.addOperation(block) }
+    }
+}
+
 class Logger {
     static func debug(_ message: @escaping () -> Any?, file: String = #file, function: String = #function, line: Int = #line, context: Any? = nil) {}
     static func info(_ message: @escaping () -> Any?, file: String = #file, function: String = #function, line: Int = #line, context: Any? = nil) {}

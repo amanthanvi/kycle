@@ -47,9 +47,9 @@ enum PublishedWindows {
     /// stops asking once every wid is found. First wins: the list is ordered `kAXWindows` first, so an app that
     /// names one wid twice with two different elements keeps its canonical window-list one.
     ///
-    /// A busy app can miss one deadline and answer the next, so a single silent lookup only skips its element.
-    /// Two in a row is an app that froze part way, and every further element would hold the worker for the
-    /// whole 1s messaging timeout.
+    /// One missed deadline can be transient. Give the next element a chance, but report the timeout until
+    /// an actual lookup succeeds. Two in a row end the scan so a frozen app costs at most two consecutive
+    /// messaging timeouts.
     static func find<Element>(_ wids: Set<CGWindowID>, list: () throws -> [Element],
                               wid: (Element) throws -> CGWindowID) -> Answer<Element> {
         var answer = Answer<Element>()
@@ -57,11 +57,13 @@ enum PublishedWindows {
         var previousTimedOut = false
         for element in elements where answer.found.count < wids.count {
             var timedOut = false
-            if let id = read({ try wid(element) }, &timedOut), wids.contains(id), answer.found[id] == nil {
-                answer.found[id] = element
+            if let id = read({ try wid(element) }, &timedOut) {
+                answer.timedOut = false
+                if wids.contains(id), answer.found[id] == nil { answer.found[id] = element }
+            } else if timedOut {
+                answer.timedOut = true
+                if previousTimedOut { break }
             }
-            answer.timedOut = timedOut && previousTimedOut
-            guard !answer.timedOut else { return answer }
             previousTimedOut = timedOut
         }
         return answer

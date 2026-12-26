@@ -28,11 +28,49 @@ enum AxQueryRouting {
     }
 }
 
+/// A scheduler block can consume AX errors itself (inventory, title reads and observer registration).
+/// Observe the underlying replies before the caller handles them. A normal return or a dead element
+/// alone says nothing about recovery. Only an actual reply after the last timeout can lift quarantine.
+///
+/// The binding lasts for the synchronous attempt, including on OperationQueue workers outside a Swift
+/// task. It is restored on throw and never carried into the worker's next operation.
+final class AxCallReplies: @unchecked Sendable {
+    @TaskLocal static var current: AxCallReplies?
+    let pid: pid_t?
+    let key: String
+    let generation: UInt64
+    private let lock = NSLock()
+    private var last: AXError?
+
+    init(pid: pid_t?, key: String, generation: UInt64) {
+        self.pid = pid
+        self.key = key
+        self.generation = generation
+    }
+
+    /// A partial window list can start attribute reads before the enclosing call has returned.
+    func timedOut(for target: pid_t?) -> Bool {
+        target != nil && target == pid && lastReply == .cannotComplete
+    }
+
+    @discardableResult
+    static func record(_ result: AXError) -> AXError {
+        guard result == .success || result == .cannotComplete, let replies = current else { return result }
+        replies.lock.lock()
+        replies.last = result
+        replies.lock.unlock()
+        return result
+    }
+
+    var lastReply: AXError? {
+        lock.lock()
+        defer { lock.unlock() }
+        return last
+    }
+}
+
 /// Why an AX call produced no answer. `AxQueryRouting.afterFailure` says what `AXCallScheduler` does about
 /// each. See `AXUIElement.throwIfNotSuccess`.
-///
-/// **Returning normally is an answer too: it lifts the app's quarantine.** A block that swallows a timeout
-/// therefore declares a frozen app healthy, and puts its next calls back on the lane everyone shares.
 enum AxError: Error {
     /// `.cannotComplete` — the messaging timeout expired on a busy app. Retryable.
     case appUnresponsive

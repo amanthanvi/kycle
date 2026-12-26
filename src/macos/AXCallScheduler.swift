@@ -33,7 +33,9 @@ class AXCallScheduler {
     private let lock = NSLock()
     private var keyStates = [String: KeyState]()
     private var nextGeneration: UInt64 = 0
-    private var unresponsivePids = Set<pid_t>()
+    // An older successful block must not clear a timeout that another worker observed in the meantime.
+    private var lastTimeout = [pid_t: UInt64]()
+    private var timeoutSequence: UInt64 = 0
     private var slots = CallSlots<() -> Void>(limit: AXCallScheduler.maxInFlightPerPid)
 
     private enum Phase {
@@ -42,11 +44,11 @@ class AXCallScheduler {
     }
 
     private struct KeyState {
+        let pid: pid_t?
         let generation: UInt64
         var phase: Phase = .executing
         var retryCount = 0
         var pendingBlock: (() throws -> Void)?
-        var pendingPid: pid_t?
         var pendingContext: String?
         var pendingScan = false
         var cancelRetries = false
@@ -77,16 +79,20 @@ class AXCallScheduler {
     /// throttling — coalesce at the call site if the input self-floods.
     func schedule(key: String, file: String = #fileID, function: String = #function, line: Int = #line, context: String = "", pid: pid_t? = nil, scan: Bool = false, block: @escaping () throws -> Void) {
         lock.lock()
-        guard var state = keyStates[key] else {
+        // A discovery can outlive the app. Do not recreate its window keys after quit cleanup.
+        if let parent = AxCallReplies.current, parent.pid == pid, keyStates[parent.key]?.generation != parent.generation {
+            lock.unlock()
+            return
+        }
+        guard var state = keyStates[key], state.pid == pid else {
             nextGeneration += 1
-            let state = KeyState(generation: nextGeneration)
+            let state = KeyState(pid: pid, generation: nextGeneration)
             keyStates[key] = state
             lock.unlock()
             submitToQueue(key: key, generation: state.generation, pid: pid, scan: scan, file: file, function: function, line: line, context: context, block: block)
             return
         }
         state.pendingBlock = block
-        state.pendingPid = pid
         state.pendingContext = context
         state.pendingScan = scan
         if state.phase == .retrying { state.cancelRetries = true }
@@ -116,18 +122,19 @@ class AXCallScheduler {
         lock.unlock()
     }
 
-    func removeUnresponsivePid(_ pid: pid_t) {
+    /// Observer and untracked-window keys have no common prefix. Invalidate every generation owned by
+    /// the process before dropping its parked calls, including calls still running when the pid is reused.
+    func removeCalls(for pid: pid_t) {
         lock.lock()
-        unresponsivePids.remove(pid)
+        for (key, state) in keyStates where state.pid == pid { keyStates[key] = nil }
+        lastTimeout[pid] = nil
         slots.forget(pid)
         lock.unlock()
     }
 
     private func queueForPid(_ pid: pid_t?, scan: Bool) -> LabeledOperationQueue {
-        // under the lock: `unresponsivePids` is mutated from worker threads on every call outcome, and an
-        // unsynchronized read of a Set being mutated is a crash, not merely a stale answer
         lock.lock()
-        let unresponsive = pid.map { unresponsivePids.contains($0) } ?? false
+        let unresponsive = pid.flatMap { lastTimeout[$0] } != nil
         lock.unlock()
         switch AxQueryRouting.pool(unresponsive: unresponsive, scan: scan) {
             case .firstTry: return axQueryFirstTryQueue
@@ -143,6 +150,11 @@ class AXCallScheduler {
         queue().addOperation { [self] in
             guard let pid else { return attempt() }
             lock.lock()
+            if lastTimeout[pid] != nil, OperationQueue.current !== axQueryRetryQueue {
+                lock.unlock()
+                enqueue(pid, on: { [self] in axQueryRetryQueue }, attempt)
+                return
+            }
             let starts = slots.start(pid, orPark: { [self] in enqueue(pid, on: queue, attempt) })
             lock.unlock()
             if starts { attempt() }
@@ -162,7 +174,8 @@ class AXCallScheduler {
     }
 
     private func submitToQueue(key: String, generation: UInt64, pid: pid_t?, scan: Bool, file: String, function: String, line: Int, context: String, block: @escaping () throws -> Void) {
-        enqueue(pid, on: { [self] in queueForPid(pid, scan: scan) }) { [self] in
+        let afterTimeout = AxCallReplies.current?.timedOut(for: pid) == true
+        enqueue(pid, on: { [self] in afterTimeout ? axQueryRetryQueue : queueForPid(pid, scan: scan) }) { [self] in
             attemptBlock(key: key, generation: generation, pid: pid, file: file, function: function, line: line, context: context, retryStartTime: DispatchTime.now().uptimeNanoseconds, block: block)
         }
     }
@@ -180,25 +193,28 @@ class AXCallScheduler {
             onComplete(key: key, generation: generation, file: file, function: function, line: line, resetRetryCount: false)
             return
         }
+        let previousTimeout = pid.flatMap { lastTimeout[$0] }
         lock.unlock()
+        let replies = AxCallReplies(pid: pid, key: key, generation: generation)
         var outcome: Error?
-        do { try block() } catch { outcome = error }
+        do { try AxCallReplies.$current.withValue(replies, operation: block) } catch { outcome = error }
+        let reply = replies.lastReply
         lock.lock()
         guard var state = keyStates[key], state.generation == generation else {
             lock.unlock()
             releaseSlot(pid)
             return
         }
-        guard let failure = outcome else {
-            if let pid { unresponsivePids.remove(pid) }
-            lock.unlock()
-            releaseSlot(pid)
-            onComplete(key: key, generation: generation, file: file, function: function, line: line)
-            return
+        let next = outcome.map(AxQueryRouting.afterFailure)
+        if let pid {
+            if next?.quarantine == true || reply == .cannotComplete {
+                timeoutSequence += 1
+                lastTimeout[pid] = timeoutSequence
+            } else if outcome == nil, reply == .success, previousTimeout != nil, lastTimeout[pid] == previousTimeout {
+                lastTimeout[pid] = nil
+            }
         }
-        let next = AxQueryRouting.afterFailure(failure)
-        if next.quarantine, let pid { unresponsivePids.insert(pid) }
-        guard next.retry else {
+        guard next?.retry == true else {
             lock.unlock()
             releaseSlot(pid)
             onComplete(key: key, generation: generation, file: file, function: function, line: line)
@@ -243,11 +259,10 @@ class AXCallScheduler {
             lock.unlock()
             return
         }
-        let pid = state.pendingPid
+        let pid = state.pid
         let context = state.pendingContext ?? ""
         let scan = state.pendingScan
         state.pendingBlock = nil
-        state.pendingPid = nil
         state.pendingContext = nil
         state.pendingScan = false
         state.cancelRetries = false
