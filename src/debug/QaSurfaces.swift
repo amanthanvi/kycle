@@ -332,12 +332,10 @@ enum QaSurfaces {
 
     // MARK: - opening
 
-    /// For what runs a loop of its own (an alert's modal session, a menu's tracking): a run-loop block rather
-    /// than a main-queue one. The main queue is serial, so a modal loop started from one of its blocks would
-    /// hold it, and every command after this one, which the CLI port hands to the main queue, would wait
-    /// for an alert nobody is there to dismiss.
+    /// The CLI port hands its commands to the main queue, so a modal loop started from one would hold back every
+    /// command after it, for an alert nobody is there to dismiss.
     private static func later(_ body: @escaping () -> Void) {
-        RunLoop.main.perform(inModes: [.default], block: body)
+        RunLoop.performOutsideMainQueue(body)
     }
 
     private static func settings(_ section: String) -> Target {

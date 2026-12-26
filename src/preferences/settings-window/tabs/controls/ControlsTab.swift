@@ -705,8 +705,10 @@ class ControlsTab {
         setNativeCommandTabEnabled(true, Array(result.enable))
     }
 
-    /// This instance's own state of the native hotkeys, from its live shortcuts.
+    /// This instance's own state of the native hotkeys, from its live shortcuts. A Kycle in recovery answers none of them
+    /// (`KeyboardEvents.stopForRecovery`), so it leaves both keys to macOS.
     static func nativeHotkeyResolution() -> (disable: Set<CGSSymbolicHotKey>, enable: Set<CGSSymbolicHotKey>) {
+        let shortcuts = StartupRecovery.isRecovering ? [:] : Self.shortcuts
         let snapshots = shortcuts.values.map { ShortcutSnapshot(modifiers: $0.shortcut.carbonModifierFlags, keyCode: $0.shortcut.carbonKeyCode) }
         let holdShortcutModifiers: [UInt32] = (0..<Preferences.holdShortcut.count).compactMap { i in
             shortcuts[Preferences.indexToName("holdShortcut", i)]?.shortcut.carbonModifierFlags

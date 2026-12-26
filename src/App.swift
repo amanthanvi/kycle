@@ -1,7 +1,6 @@
 import Cocoa
 import Darwin
 import ShortcutRecorder
-import Sparkle
 
 class App: NSApplication {
     /// Held for the process lifetime. `static let` is lazy, so `init` has to touch it or App Nap is never
@@ -30,7 +29,7 @@ class App: NSApplication {
     private static let launchInventoryGraceInMs = 400
     private static var pendingShowSettingsWindow = false
     static var sparkleDelegate: SparkleDelegate?
-    static var updaterController: SPUStandardUpdaterController?
+    static var updaterController: UpdaterController?
     private static var delayedDisplayTimer: DispatchSourceTimer?
     private static let switcherUiRepaintCoalescer = RepaintCoalescer()
 
@@ -145,7 +144,7 @@ class App: NSApplication {
 
     // periphery:ignore:parameters sender - NSMenuItem target/action signature
     @objc static func checkPermissions(_ sender: NSMenuItem) {
-        showPermissionsWindow()
+        PermissionsWindow.bringToFront()
     }
 
     @objc static func showFeedbackPanel() {
@@ -529,10 +528,7 @@ class App: NSApplication {
         AxObserverRegistry.shared.startRecoveryTicks()
         CliEvents.observe()
         App.sparkleDelegate = SparkleDelegate()
-        App.updaterController = SPUStandardUpdaterController(
-            startingUpdater: false,
-            updaterDelegate: App.sparkleDelegate!,
-            userDriverDelegate: nil)
+        App.updaterController = UpdaterController(delegate: App.sparkleDelegate!)
         #if DEBUG
         if !Preferences.qaPristine && !QaLifecycle.enabled {
             DispatchQueue.main.asyncAfter(deadline: .now() + 30) { App.updaterController?.startUpdater() }

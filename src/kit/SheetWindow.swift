@@ -27,6 +27,8 @@ class SheetWindow: NSWindow {
 
     convenience init() {
         self.init(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        // By default AppKit ignores a quit while a sheet is open, and a restart would leave two Kycles running.
+        preventsApplicationTerminationWhenModal = false
         makeDoneButton()
         setupView()
     }
@@ -75,13 +77,14 @@ class SheetWindow: NSWindow {
 
 extension NSAlert {
     /// Attaches the alert to `window`, or to the sheet already on it, when it is on screen; otherwise
-    /// the alert is app-modal.
+    /// the alert is app-modal, and the call returns before it opens.
     func present(attachedTo window: NSWindow?, _ completion: @escaping (NSApplication.ModalResponse) -> Void) {
-        guard let parent = Self.sheetParent(window) else { return completion(runModal()) }
+        guard let parent = Self.sheetParent(window) else { return RunLoop.performOutsideMainQueue { completion(self.runModal()) } }
         beginSheetModal(for: parent, completionHandler: completion)
     }
 
-    /// The same, for callers that need the answer before returning: the sheet runs its own modal loop.
+    /// The same, for callers that need the answer before returning: the sheet runs its own modal loop, so never call it
+    /// from a main-queue block (`RunLoop.performOutsideMainQueue`).
     /// An aborted loop (`NSApp.abortModal`) answers `.abort`, which no caller treats as a button.
     func runAttached(to window: NSWindow?) -> NSApplication.ModalResponse {
         guard let parent = Self.sheetParent(window) else { return runModal() }
