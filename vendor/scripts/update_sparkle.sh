@@ -7,15 +7,12 @@
 # (Sparkle, Autoupdate, Downloader, InstallerConnection, InstallerLauncher, InstallerStatus) plus
 # the ed25519 C library. The 23 public headers (and what consumers should import) live in
 # Sparkle.framework/Versions/B/Headers/ in the prebuilt release. We mirror all of this into a
-# single SPM target under vendor/Sparkle/Sources/Sparkle/, except internal headers that no vendored
-# source imports, directly or through another header.
+# single SPM target under vendor/Sparkle/Sources/Sparkle/.
 set -euo pipefail
 . "$(dirname "$0")/lib/common.sh"
 
 UPSTREAM_VERSION="2.10.1"
-# What the 2.10.1 tag (lightweight) points to: GitHub REST git/ref/tags/2.10.1.
 UPSTREAM_COMMIT="ab7d71291238df6e0492143b120c9b696a35f603"
-# GitHub REST release asset 673946481, `digest` from releases/tags/2.10.1; confirmed with shasum -a 256.
 RELEASE_SHA256="1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
 RELEASE_URL="https://github.com/sparkle-project/Sparkle/releases/download/${UPSTREAM_VERSION}/Sparkle-${UPSTREAM_VERSION}.tar.xz"
 GIT_URL="https://github.com/sparkle-project/Sparkle.git"
@@ -94,8 +91,7 @@ SPARKLE_LIB_SOURCES=(
 )
 
 require_update_flag "${1:-}" "$0" "refreshes $VENDOR_DEST to Sparkle $UPSTREAM_VERSION (source library + prebuilt helpers)"
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/sparkle.XXXXXXXX")"
-trap 'rm -rf "$TMP"' EXIT
+mktempdir
 
 echo "→ fetching Sparkle source @ $UPSTREAM_COMMIT"
 git init --quiet "$TMP/src"
@@ -112,9 +108,6 @@ PREBUILT_FW="$TMP/Sparkle.framework"
 
 DEST="$TMP/vendor"
 rebuild_dest "$DEST" Sources/Sparkle/include/Sparkle Sources/Sparkle/internal Sources/Sparkle/ed25519 Helpers bin
-if [ -d "$VENDOR_DEST/patches" ]; then
-    cp -R "$VENDOR_DEST/patches" "$DEST/"
-fi
 
 # Headers split:
 #   - The 23 public-API headers (from the prebuilt framework's Headers/) go in include/Sparkle/.
@@ -173,15 +166,8 @@ cp "$TMP/src/Sparkle/SUUpdatePermissionPrompt.xib"   "$DEST/Sources/Sparkle/"
 for locale in resources/l10n/*.lproj; do
     name="$(basename "$locale")"
     catalog="$VENDOR_DEST/Sources/Sparkle/$name"
-    case "$name" in
-        en.lproj) catalog="$TMP/src/Sparkle/Base.lproj" ;;
-        *)
-            if [ ! -d "$catalog" ]; then
-                catalog="$TMP/src/Sparkle/$name"
-                [[ "$name" != zh-*.lproj ]] || catalog="$TMP/src/Sparkle/${name/zh-/zh_}"
-            fi
-            ;;
-    esac
+    [ -d "$catalog" ] || catalog="$TMP/src/Sparkle/$name"
+    [ "$name" != en.lproj ] || catalog="$TMP/src/Sparkle/Base.lproj"
     cp -R "$catalog" "$DEST/Sources/Sparkle/$name"
 done
 
@@ -245,10 +231,8 @@ module Sparkle {
 }
 EOF
 
-# 9. Prebuilt helpers from the release tarball, which ships them ad-hoc signed with the hardened
-# runtime. They stay ad-hoc here, never signed with a Developer ID: whoever builds Kycle.app signs
-# them with their own identity at build time (scripts/copy_sparkle_helpers.sh), so the committed
-# copies carry nobody's identity.
+# 9. Prebuilt helpers from the release tarball, ad-hoc signed with the hardened runtime. Never sign them with a
+# Developer ID here: the committed copies must carry nobody's identity.
 cp -R "$PREBUILT_FW/Versions/B/Updater.app" "$DEST/Helpers/"
 cp    "$PREBUILT_FW/Versions/B/Autoupdate"  "$DEST/Helpers/"
 # Since Sparkle 2.10 the helper doesn't read our catalogs: its three strings are compiled in from upstream's
@@ -278,7 +262,7 @@ chmod +x "$DEST/bin/sign_update" "$DEST/Helpers/Autoupdate"
 #     docs/acknowledgments.md reproduces this text for the app to show: update it if the diff touches it.
 cp "$TMP/src/LICENSE" "$DEST/"
 
-apply_local_patches "$DEST"
+apply_local_patches "$DEST" "$VENDOR_DEST"
 
 # Write Package.swift (regenerated each update so the manifest stays in sync with the layout).
 cat > "$DEST/Package.swift" <<'EOF'
@@ -327,16 +311,13 @@ let package = Package(
                 .define("SPARKLE_BUILD_LEGACY_SUUPDATER", to: "0"),
                 .define("SPARKLE_BUILD_LEGACY_DSA_SUPPORT", to: "0"),
                 .define("SPARKLE_BUILD_PACKAGE_SUPPORT", to: "0"),
-                .define("SPARKLE_BUILD_LEGACY_DELTA_SUPPORT", to: "0"),
                 .define("SPARKLE_BUILD_BZIP2_DELTA_SUPPORT", to: "0"),
                 .define("GENERATE_APPCAST_BUILD_LEGACY_DSA_SUPPORT", to: "0"),
                 // String constants the library references at runtime. We don't embed XPC services.
                 .define("SPARKLE_BUNDLE_IDENTIFIER", to: "\"org.sparkle-project.Sparkle\""),
-                .define("CURRENT_PROJECT_VERSION", to: "\"2065\""),
                 .define("MARKETING_VERSION", to: "\"2.10.1\""),
                 .define("SPARKLE_RELAUNCH_TOOL_NAME", to: "\"Autoupdate\""),
                 .define("SPARKLE_INSTALLER_PROGRESS_TOOL_NAME", to: "\"Updater\""),
-                .define("SPARKLE_INSTALLER_PROGRESS_TOOL_BUNDLE_ID", to: "\"org.sparkle-project.Sparkle.Updater\""),
                 .define("SPARKLE_ICON_NAME", to: "\"AppIcon\""),
                 .define("INSTALLER_LAUNCHER_NAME", to: "\"Installer\""),
                 .define("INSTALLER_LAUNCHER_BUNDLE_ID", to: "\"org.sparkle-project.InstallerLauncher\""),

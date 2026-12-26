@@ -5,7 +5,6 @@ source "$(dirname "$0")/lib.sh"
 CLIPS="$OUT/clips"
 mkdir -p "$CLIPS"
 build_tools || exit 1
-STEP=${STEP:-0.45}
 
 # record_start <file> <seconds> <cursor 0|1>: starts recording the backdrop and the Debug build, and returns
 # once the first frame is in.
@@ -19,7 +18,6 @@ record_start() {
 }
 
 record_wait() {
-    while kill -0 "$RECORD_PID" 2>/dev/null; do pause 0.1; done
     wait "$RECORD_PID" 2>/dev/null
     local status=$?
     RECORD_PID=""
@@ -27,7 +25,7 @@ record_wait() {
     return $status
 }
 
-steps() { for _ in $(seq 1 "$1"); do cli --qa-step=leading >/dev/null; pause "$STEP"; done; }
+steps() { for _ in $(seq 1 "$1"); do cli --qa-step=leading >/dev/null; pause 0.45; done; }
 
 # Summon, step through five windows at a human pace, release.
 shot_cycle() {
@@ -40,7 +38,6 @@ shot_cycle() {
     cli --hide >/dev/null
 }
 
-# Summon, start searching, type the word one key at a time, select.
 shot_search() {
     pause 0.8
     open_switcher >/dev/null || return 1

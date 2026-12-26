@@ -25,53 +25,36 @@ grab_glass() {
         \( "$RAW/mask.png" -alpha extract \) -compose CopyOpacity -composite "$out"
 }
 
-# One launch per style and theme; a middle tile selected (the first summon selects the second tile).
-switcher_still() {
-    local style=$1 theme=$2 name
-    name="switcher-$(style_name "$style")-$(theme_name "$theme")"
+# A middle tile selected; the first summon selects the second tile.
+drive_switcher() {
+    open_switcher || return 1
+    for _ in 1 2 3 4; do cli --qa-step=leading >/dev/null; done
+    pause 0.8
+}
+
+drive_search() {
+    open_switcher || return 1
+    pause 0.5
+    cli --qa-search >/dev/null
+    pause 0.3
+    cli --qa-type=launch >/dev/null
+    pause 0.8
+}
+
+# still <switcher|search> <style> <theme> <tiles>: one launch per picture.
+still() {
+    local shot=$1 style=$2 theme=$3 tiles=$4 name wid check
+    name="$shot-$(style_name "$style")-$(theme_name "$theme")"
     for attempt in 1 2 3; do
         burst_start dusk top 25
         launch "$style" "$theme" || { burst_end; continue; }
-        local wid
-        wid=$(open_switcher) || { log "$name: no switcher"; burst_end; continue; }
-        for _ in 1 2 3 4; do cli --qa-step=leading >/dev/null; done
-        pause 0.8
-        local check
-        check=$(scene_check 12)
+        wid=$("drive_$shot") || { log "$name: no switcher"; burst_end; continue; }
+        check=$(scene_check "$tiles")
         still_idle || { log "$name: input during the burst; redoing"; burst_end; continue; }
         [ "${check%% *}" = ok ] || { log "$name: $check; redoing"; burst_end; continue; }
         grab_glass "$wid" "$STILLS/$name-on-dusk.png"
         [ "$style" = appIcons ] || grab_window "$wid" "$STILLS/$name.png"
-        if [ "$style" = thumbnails ]; then
-            screencapture -x "$RAW/hero-$(theme_name "$theme").png"
-            "$BIN/pointer" bounds "$wid" >"$RAW/hero-$(theme_name "$theme").bounds"
-        fi
-        burst_end
-        log "$name: $check"
-        return 0
-    done
-    log "$name: FAILED"
-}
-
-search_still() {
-    local theme=$1 name
-    name="search-thumbnails-$(theme_name "$theme")"
-    for attempt in 1 2 3; do
-        burst_start dusk top 25
-        launch thumbnails "$theme" || { burst_end; continue; }
-        open_switcher >/dev/null || { burst_end; continue; }
-        pause 0.5
-        cli --qa-search >/dev/null
-        pause 0.3
-        cli --qa-type=launch >/dev/null
-        pause 0.8
-        local check wid
-        check=$(scene_check 4)
-        wid=$(shown_wid)
-        still_idle || { burst_end; continue; }
-        [ "${check%% *}" = ok ] || { log "$name: $check; redoing"; burst_end; continue; }
-        grab_window "$wid" "$STILLS/$name.png"
-        grab_glass "$wid" "$STILLS/$name-on-dusk.png"
+        [ "$name" != switcher-thumbnails-dark ] || screencapture -x "$RAW/hero-dark.png"
         burst_end
         log "$name: $check"
         return 0
@@ -109,19 +92,34 @@ hover_still() {
     pause 0.5
     read -r x y w h <<<"$("$BIN/pointer" bounds "$wid")"
     still_idle || { burst_end; return 1; }
-    "$BIN/pointer" glide $((x + w / 2)) $((y + h / 2)) $((x + w * ${HOVER_FX:-69} / 100)) $((y + h * ${HOVER_FY:-50} / 100)) 0.4
+    "$BIN/pointer" glide $((x + w / 2)) $((y + h / 2)) $((x + w * 69 / 100)) $((y + h * 50 / 100)) 0.4
     pause 0.6
     grab_window "$wid" "$STILLS/hover-and-selection-thumbnails-dark.png"
     log "hover: $(scene_check 12)"
     burst_end
 }
 
+# The hero images, no text in either:
+# - 2880x1800: the whole screen, saved while the dark Thumbnails switcher was open over the dusk backdrop,
+#   cropped to 16:10.
+# - 1280x640 (the GitHub social preview): a 2:1 frame cannot hold the whole panel from that screen, so the
+#   panel as it looked over the dusk (stills/…-on-dusk.png) is set on the same dusk rendered at that size.
+hero() {
+    local w
+    mkdir -p "$OUT/hero"
+    w=$(magick identify -format %w "$RAW/hero-dark.png")
+    magick "$RAW/hero-dark.png" -gravity center -crop "${w}x$((w * 10 / 16))+0+0" +repage -resize 2880x1800! "$OUT/hero/hero-2880x1800.png"
+    "$BIN/backdrop" png dusk 1280 640 "$RAW/dusk-1280x640.png"
+    magick "$RAW/dusk-1280x640.png" \( "$STILLS/switcher-thumbnails-dark-on-dusk.png" -resize 1120x560 \) -gravity center -composite "$OUT/hero/hero-1280x640.png"
+    log "hero: 2880x1800 and 1280x640 from the dark switcher"
+}
+
 for part in $parts; do
     case $part in
-        switcher) for style in thumbnails appIcons titles; do for theme in 1 0; do switcher_still $style $theme; done; done ;;
-        search) for theme in 1 0; do search_still $theme; done ;;
+        switcher) for style in thumbnails appIcons titles; do for theme in 1 0; do still switcher $style $theme 12; done; done ;;
+        search) for theme in 1 0; do still search thumbnails $theme 4; done ;;
         settings) settings_stills dark; settings_stills light ;;
-        hero) "$(dirname "$0")/hero.sh" ;;
+        hero) hero ;;
         hover) hover_still ;;
     esac
 done

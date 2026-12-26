@@ -24,7 +24,6 @@ enum BenchmarkProbe {
     static var now: Double { CACurrentMediaTime() }
 
     static func install() {
-        guard observer == nil else { return }
         let activities = CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.exit.rawValue
         observer = CFRunLoopObserverCreateWithHandler(nil, activities, true, afterCommitOrder) { _, _ in fireWaiters() }
         CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
@@ -81,7 +80,10 @@ enum BenchmarkProbe {
     /// A draw without a redraw request is not waited for. Standalone AppKit experiments on macOS 27.2 drew a label
     /// after only its `frame.origin` changed, or after `layer.setNeedsDisplay()`; none of the 1,638 steps in the
     /// eight measured scenarios had a title draw after the endpoint.
+    /// A hidden title is not drawn (measured: none of the title draws in eight synthetic scenarios, 10 to 1000 windows
+    /// in all three styles, was of a hidden label), so it is not waited for.
     static func isDrawn(_ title: NSView) -> Bool {
+        if title.isHiddenOrHasHiddenAncestor { return true }
         let id = ObjectIdentifier(title)
         guard title.layer?.needsDisplay() == true else {
             mayRedraw.remove(id)

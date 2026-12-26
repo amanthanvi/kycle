@@ -16,9 +16,6 @@ UPSTREAM_SHA="$(git_clone_commit "$GIT_URL" "$UPSTREAM_COMMIT" "$TMP/src")"
 
 DEST="$TMP/vendor"
 rebuild_dest "$DEST" Sources/ShortcutRecorder/include/ShortcutRecorder
-if [ -d "$VENDOR_DEST/patches" ]; then
-    cp -R "$VENDOR_DEST/patches" "$DEST/"
-fi
 
 # Only the units Kycle reaches. Drops SRKeyBindingTransformer, SRKeyEquivalentTransformer,
 # SRKeyEquivalentModifierMaskTransformer, SRShortcutAction, SRShortcutController, and SRShortcutValidator.
@@ -62,6 +59,8 @@ if [ -d "$TMP/src/Resources" ]; then
             exit 1
         fi
     done
+    # Drop the messages of SRShortcutValidator, each with the comment above it and the blank line below.
+    perl -0pi -e 's{(/\*[^\n]*\*/\n)?"The \\"%\@\\" shortcut [^\n]*\n\n?}{}g' "$DEST"/Sources/ShortcutRecorder/*.lproj/ShortcutRecorder.strings
 fi
 
 # Patch SRBundle() to find the SPM-generated resource bundle. The vendored source uses
@@ -83,7 +82,7 @@ patch_sr_bundle
 # docs/acknowledgments.md reproduces this text for the app to show: update it if the diff touches it.
 cp "$TMP/src/LICENSE.txt" "$TMP/src/ATTRIBUTION.md" "$DEST/"
 
-apply_local_patches "$DEST"
+apply_local_patches "$DEST" "$VENDOR_DEST"
 
 # Write Package.swift (regenerated each update so the manifest stays in sync with the layout)
 cat > "$DEST/Package.swift" <<'EOF'

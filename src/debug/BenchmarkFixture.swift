@@ -7,7 +7,7 @@ import Cocoa
 /// What is synthetic and what stays real:
 /// - apps and windows: `Application` / `Window` objects as discovery would create them, on pids above
 ///   `PID_MAX` (99999) and wids far above anything the WindowServer has handed out, so neither can name a
-///   real process or surface. No real process is admitted to the model while the fixture is active.
+///   real process or surface. No real process is admitted to the model in a synthetic run.
 /// - thumbnails: drawn once per window at the exact pixel size a capture would be configured with, then
 ///   every capture hands out a NEW `CGImage` over those pixels from `BackgroundWork.screenshotsQueue`,
 ///   delivered through `Window.refreshThumbnail` on main, as a capture is. Drawing them again each time would
@@ -60,7 +60,6 @@ enum BenchmarkFixture {
         Logger.info { "benchmark fixture: \(apps.count) apps, \(plan.windows.count) windows" }
     }
 
-    /// The model admits no real process while the fixture is active (`Applications.findOrCreate`).
     static func refusesRealProcess(_ pid: pid_t) -> Bool {
         refusesRealProcesses && pid < firstPid
     }
