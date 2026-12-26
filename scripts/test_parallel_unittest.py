@@ -11,6 +11,7 @@ import tempfile
 import textwrap
 import time
 import unittest
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
@@ -219,12 +220,22 @@ class ParallelUnittestTests(unittest.TestCase):
         result = self.run_module('''
             class T(unittest.TestCase):
                 def test_ok(self): pass
-                @unittest.skip("no display")
+                @unittest.skip("jq isn't installed")
                 def test_skipped(self): pass
             ''')
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assert_counts(result, 2, 1, 1, 0)
-        self.assertIn('  skipped: T.test_skipped (no display)', result.stdout)
+        self.assertIn("  skipped: T.test_skipped (jq isn't installed)", result.stdout)
+
+    def test_a_passing_test_passes_the_run_where_colour_is_forced(self):
+        with mock.patch.dict(os.environ, FORCE_COLOR='1'):
+            for outranking in ('NO_COLOR', 'PYTHON_COLORS'):
+                os.environ.pop(outranking, None)
+            result = self.run_module('''
+                class T(unittest.TestCase):
+                    def test_ok(self): pass
+                ''')
+        self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_one_test_skipping_in_several_subtests_is_a_skip(self):
         result = self.run_module('''
