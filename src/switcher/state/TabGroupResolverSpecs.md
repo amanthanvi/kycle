@@ -399,6 +399,9 @@ and silence is not a verdict.
   ordered so a tabbed member comes first → the `!isTabbed` member is chosen visible, not the leading tabbed
   one. The hysteresis that stops the group's representative flipping (and its thumbnail flickering).
 
+- **testClustersNeedTheSameAppAndTheSameWholePointFrame** — the cluster key: same app, same size and same
+  position after rounding to whole points. Two unknown positions agree with each other, never with a known one.
+
 ### B. matchSiblings
 
 - **testMatchesInactiveSiblingByTitle** — active "git" with titles [git, lwouis] + a same-app Space-less
@@ -518,6 +521,10 @@ and silence is not a verdict.
   (`finderFocusedWindowWronglyTabbed`).
 - **testGroupIsNotRepresentedByAnUnrenderableIncomingTab** (real-world, rec11 — in `RealWorldScenariosTests`)
   — a 0×0 incoming tab can't be drawn; the outgoing, still-captured tab keeps the tile.
+
+- **testRepresentativeComparesLinksAsSetsForAnyMix** — 1,000 random groups against the definition itself: the
+  members' links agree as SETS (order and repeats ignored, nil counts as empty), then the most recently
+  focused drawable member wins.
 
 ### D2. dragOutVerdict
 

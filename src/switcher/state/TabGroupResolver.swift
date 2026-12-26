@@ -219,9 +219,8 @@ enum TabGroupResolver {
     private static func framePartitions(_ cluster: [TabWindow]) -> [[TabWindow]] {
         guard !cluster.contains(where: { $0.isFullscreen }) else { return [cluster] }
         guard !tabCountAccountsForEveryMember(cluster) else { return [cluster] }
-        return Dictionary(grouping: cluster) { (w: TabWindow) -> String in
-            guard let p = w.position else { return "-" }
-            return "\(Int(p.x.rounded())),\(Int(p.y.rounded()))"
+        return Dictionary(grouping: cluster) { (w: TabWindow) -> PositionKey? in
+            w.position.map { PositionKey(x: Int($0.x.rounded()), y: Int($0.y.rounded())) }
         }.values.map { $0 }
     }
 
@@ -313,13 +312,13 @@ enum TabGroupResolver {
         guard onScreen.count == 1, onScreen[0].tabCount == cluster.count else { return false }
         guard !cluster.contains(where: { isAnotherWindowsActiveTab($0, onScreen[0]) }) else { return false }
         let wids = Set(cluster.map { $0.wid })
-        var groups = Set<Set<CGWindowID>>()
+        var group: [CGWindowID]?
         for member in cluster {
-            guard let links = member.tabbedSiblingWids else { continue }
-            guard Set(links).isSubset(of: wids) else { return false }
-            groups.insert(Set(links))
+            guard let links = member.tabbedSiblingWids, links != group else { continue }
+            guard Set(links).isSubset(of: wids), group.map({ Set($0) == Set(links) }) ?? true else { return false }
+            group = links
         }
-        return groups.count <= 1
+        return true
     }
 
     /// Reports its own AXTabGroup, sits somewhere else, and belongs to no group here: a second tabbed
@@ -394,10 +393,12 @@ enum TabGroupResolver {
             // nothing to `spacesSpanned`, so this single-Space branch runs) — was folded into the first as a
             // tab (generative simulator, seed 3: two fullscreen windows of one app merged on enter-fullscreen).
             let foldSpace = members.compactMap { settledSpace($0) }.first
-            for m in members where m.wid != visible.wid && !background.contains(where: { $0.wid == m.wid })
+            var backgroundWids = Set(background.map { $0.wid })
+            for m in members where m.wid != visible.wid && !backgroundWids.contains(m.wid)
                 && (m.spaceIds.isEmpty || settledSpace(m) == foldSpace)
                 && !m.isOrderedIn  // the same rule as above: an on-screen window is nobody's background tab
                 && !isSplitViewPartner(m, visible: visible) {
+                backgroundWids.insert(m.wid)
                 background.append(m)
             }
         }
@@ -406,7 +407,10 @@ enum TabGroupResolver {
         // fullscreen — which is how a second fullscreen window annexed the first's tabs and, through the
         // membership union, its active too (rec26 live capture: a 14-member group across two real windows,
         // reproduced as `testSecondFullscreenWindowNeverSwallowsTheFirstsGroup`).
-        background = background.filter { !settledOnAnotherWindowsSpace($0, among: members, visible: visible) }
+        let widsElsewhere = members.filter { m in
+            m.wid != visible.wid && (genuineSettledSpace(m).map { !visible.spaceIds.contains($0) } ?? false)
+        }.map { $0.wid }
+        background = background.filter { !settledOnAnotherWindowsSpace($0, widsElsewhere: widsElsewhere, visible: visible) }
         // ...nor a tab whose SUCCESSOR is standing right here. This is the same "it belongs to another
         // window" rule as the line above, but keyed on the handover rather than the Space — and it reaches
         // the case that one cannot, where the two windows SHARE a Space (see `belongsToTheWindowThatReplacedIt`).
@@ -548,7 +552,8 @@ enum TabGroupResolver {
     /// hold at least one Space of its own: a brand-new tab is Space-less for a beat, and from nothing you can
     /// conclude nothing — that case is exactly `testFullscreenNewTabGroupsWithOldActiveOnSameSpace`, where
     /// the new tab must still claim the old active it is taking over from.
-    private static func settledOnAnotherWindowsSpace(_ candidate: TabWindow, among members: [TabWindow],
+    /// `widsElsewhere`: the cluster's members genuinely settled on a Space the visible is not on.
+    private static func settledOnAnotherWindowsSpace(_ candidate: TabWindow, widsElsewhere: [CGWindowID],
                                                      visible: TabWindow) -> Bool {
         guard !visible.spaceIds.isEmpty else { return false }
         // It just LEFT a Space the visible isn't on ⇒ it backgrounded inside a different window. This is the
@@ -557,10 +562,7 @@ enum TabGroupResolver {
         // fullscreen window because of it (generator seed 6, and the shape of the live rec26 mega-group).
         if let left = candidate.lastLeftSpaceId, !visible.spaceIds.contains(left) { return true }
         guard let links = candidate.tabbedSiblingWids, links.count > 1 else { return false }
-        return members.contains { m in
-            m.wid != visible.wid && m.wid != candidate.wid && links.contains(m.wid)
-                && (genuineSettledSpace(m).map { !visible.spaceIds.contains($0) } ?? false)
-        }
+        return widsElsewhere.contains { $0 != candidate.wid && links.contains($0) }
     }
 
     /// Does `candidate` belong to a DIFFERENT window in this cluster, because that window's tab is the one
@@ -609,15 +611,26 @@ enum TabGroupResolver {
     private static func isOrphanedTab(_ candidate: TabWindow, among members: [TabWindow],
                                       visible: TabWindow) -> Bool {
         guard let links = candidate.tabbedSiblingWids, links.count > 1 else { return false }
-        return !members.contains { $0.wid != visible.wid && links.contains($0.wid) && !$0.spaceIds.isEmpty }
+        return !members.contains { $0.wid != visible.wid && !$0.spaceIds.isEmpty && links.contains($0.wid) }
     }
 
     /// A rounded app + size key — the coarse cluster, refined by `framePartitions`. Position is not here
     /// because the fullscreen exemption is only decidable across a whole cluster (a new tab's `isFullscreen`
     /// lags), which a per-window key can't express.
-    private static func sizeKey(_ window: TabWindow) -> String {
+    private static func sizeKey(_ window: TabWindow) -> SizeKey {
         let s = window.size ?? .zero
-        return "\(window.pid)-\(Int(s.width.rounded()))x\(Int(s.height.rounded()))"
+        return SizeKey(pid: window.pid, width: Int(s.width.rounded()), height: Int(s.height.rounded()))
+    }
+
+    private struct SizeKey: Hashable {
+        let pid: pid_t
+        let width: Int
+        let height: Int
+    }
+
+    private struct PositionKey: Hashable {
+        let x: Int
+        let y: Int
     }
 
     /// True iff both windows have the same rounded size. Tabs of one window share their parent's frame, so a
@@ -916,8 +929,12 @@ enum TabGroupResolver {
     /// new group while the old group's members still list it); forcing one of those visible spuriously un-hid
     /// a background tab as a 2nd tile.
     static func groupRepresentative(_ members: [TabWindow]) -> CGWindowID? {
-        let links = Set(members.map { Set($0.tabbedSiblingWids ?? []) })
-        guard links.count == 1 else { return nil }
+        // Members of one group carry the same array, and comparing an array with itself is free. A set per member
+        // is not: that costs the square of the number of tabs.
+        guard let links = members.first.map({ $0.tabbedSiblingWids ?? [] }), members.allSatisfy({
+            let theirs = $0.tabbedSiblingWids ?? []
+            return theirs == links || Set(theirs) == Set(links)
+        }) else { return nil }
         let presentable = members.filter { isPresentable($0) }
         let candidates = presentable.isEmpty ? members : presentable
         return candidates.min { $0.lastFocusOrder < $1.lastFocusOrder }?.wid
