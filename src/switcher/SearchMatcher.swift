@@ -11,6 +11,46 @@ struct MatchResult: Equatable {
     let spans: [Range<Int>]
 }
 
+/// How the search reads one character. Each lookup is a bridged Foundation call per scalar, so none is made whose
+/// answer follows from another: letters of either case are alphanumeric, whitespace is not (`testCharacterSetsNest`).
+struct CharacterTraits {
+    let isAlphaNum, isUpper, isLower, isWhitespace: Bool
+    /// One character can fold to several, or to none.
+    let folded: [(letter: Character, isAlphaNum: Bool)]
+
+    init(_ c: Character) {
+        func all(_ set: CharacterSet) -> Bool { c.unicodeScalars.allSatisfy { set.contains($0) } }
+        isAlphaNum = all(.alphanumerics)
+        isUpper = isAlphaNum && all(.uppercaseLetters)
+        isLower = isAlphaNum && !isUpper && all(.lowercaseLetters)
+        isWhitespace = !isAlphaNum && all(.whitespacesAndNewlines)
+        folded = String(c).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .map { ($0, SearchText.isAlphaNum($0)) }
+    }
+
+    /// Titles repeat a small set of characters. The key is `ExactText` because É is an uppercase letter and
+    /// E with a combining accent is not, while the two are equal as `Character`s.
+    struct Cache {
+        private var traits = [ExactText: CharacterTraits]()
+        private let capacity: Int
+        var count: Int { traits.count }
+
+        init(capacity: Int = 4096) {
+            self.capacity = capacity
+        }
+
+        subscript(c: Character) -> CharacterTraits {
+            mutating get {
+                let key = ExactText(String(c))
+                if let known = traits[key] { return known }
+                let new = CharacterTraits(c)
+                if traits.count < capacity { traits[key] = new }
+                return new
+            }
+        }
+    }
+}
+
 struct SearchText {
     let original: String
     private(set) var chars = [Character]()
@@ -20,27 +60,40 @@ struct SearchText {
     private(set) var wordStarts = [Bool]()
 
     init(_ text: String) {
+        var cache = CharacterTraits.Cache()
+        self.init(text, &cache)
+    }
+
+    /// ASCII never reaches the cache.
+    init(_ text: String, _ cache: inout CharacterTraits.Cache) {
         original = text
         let capacity = min(text.utf8.count, 512)
         chars.reserveCapacity(capacity)
         offsets.reserveCapacity(capacity)
         wordStarts.reserveCapacity(capacity)
-        var previous: Character?
         var word: Int?
         var wholeWord: Int?
+        var afterAlphaNum = false
+        var afterLower = false
         for (index, c) in text.enumerated() {
-            defer { previous = c }
-            guard !Self.isWhitespace(c) else { continue }
-            let hardStart = Self.isAlphaNum(c) && !(previous.map(Self.isAlphaNum) ?? false)
-            let start = hardStart || (Self.isUpper(c) && previous.map(Self.isLower) == true)
             if let byte = c.asciiValue {
-                let folded = (65...90).contains(byte) ? Character(UnicodeScalar(byte + 32)) : c
-                append(folded, index, start, hardStart, &word, &wholeWord)
-            } else {
-                let folded = String(c).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
-                for (i, letter) in folded.enumerated() {
-                    append(letter, index, i == 0 && start, i == 0 && hardStart, &word, &wholeWord)
-                }
+                let upper = (65...90).contains(byte)
+                let lower = (97...122).contains(byte)
+                let alphaNum = upper || lower || (48...57).contains(byte)
+                defer { (afterAlphaNum, afterLower) = (alphaNum, lower) }
+                guard byte != 32, !(9...13).contains(byte) else { continue }
+                let hardStart = alphaNum && !afterAlphaNum
+                append(upper ? Character(UnicodeScalar(byte + 32)) : c, index, alphaNum,
+                       hardStart || (upper && afterLower), hardStart, &word, &wholeWord)
+                continue
+            }
+            let traits = cache[c]
+            defer { (afterAlphaNum, afterLower) = (traits.isAlphaNum, traits.isLower) }
+            guard !traits.isWhitespace else { continue }
+            let hardStart = traits.isAlphaNum && !afterAlphaNum
+            let start = hardStart || (traits.isUpper && afterLower)
+            for (i, folded) in traits.folded.enumerated() {
+                append(folded.letter, index, folded.isAlphaNum, i == 0 && start, i == 0 && hardStart, &word, &wholeWord)
             }
         }
         if let word { words.append(word..<chars.count) }
@@ -48,14 +101,13 @@ struct SearchText {
     }
 
     /// "GitHub" has two initials for an acronym but is a single word for typo correction.
-    private mutating func append(_ c: Character, _ index: Int, _ start: Bool, _ hardStart: Bool,
+    private mutating func append(_ c: Character, _ index: Int, _ alphaNum: Bool, _ start: Bool, _ hardStart: Bool,
                                  _ word: inout Int?, _ wholeWord: inout Int?) {
-        let separator = !Self.isAlphaNum(c)
-        if start || separator {
+        if start || !alphaNum {
             if let word { words.append(word..<chars.count) }
             word = start ? chars.count : nil
         }
-        if hardStart || separator {
+        if hardStart || !alphaNum {
             if let wholeWord { wholeWords.append(wholeWord..<chars.count) }
             wholeWord = hardStart ? chars.count : nil
         }
@@ -73,21 +125,6 @@ struct SearchText {
             return (48...57).contains(byte) || (65...90).contains(byte) || (97...122).contains(byte)
         }
         return c.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) }
-    }
-
-    private static func isUpper(_ c: Character) -> Bool {
-        if let byte = c.asciiValue { return (65...90).contains(byte) }
-        return c.unicodeScalars.allSatisfy { CharacterSet.uppercaseLetters.contains($0) }
-    }
-
-    private static func isLower(_ c: Character) -> Bool {
-        if let byte = c.asciiValue { return (97...122).contains(byte) }
-        return c.unicodeScalars.allSatisfy { CharacterSet.lowercaseLetters.contains($0) }
-    }
-
-    private static func isWhitespace(_ c: Character) -> Bool {
-        if let byte = c.asciiValue { return byte == 32 || (9...13).contains(byte) }
-        return c.unicodeScalars.allSatisfy { CharacterSet.whitespacesAndNewlines.contains($0) }
     }
 }
 
