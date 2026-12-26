@@ -130,6 +130,19 @@ class BenchTests(unittest.TestCase):
             crashing.add(apps[1])
             self.assertEqual(walk()["titles-10"][apps[1]]["vsFirst"], {"same": False, "missing": True})
 
+    def test_walk_keeps_distinct_digests_for_paths_with_the_same_flat_name(self):
+        apps = ["review/base.app", "review_base.app"]
+
+        def run_once(app, scenario, iterations, extra, timeout):
+            with open(os.path.join(extra[1].partition("=")[2], "steps.tsv"), "w") as f:
+                f.write(f"summon\t{apps.index(app)}\tb\tc\n")
+            return {"values": {}}
+
+        results = self.session(bench.walk, run_once, apps=",".join(apps), scenarios="titles-10", out=None)
+        comparison = results["titles-10"][apps[1]]["vsFirst"]
+        self.assertFalse(comparison["same"])
+        self.assertEqual(comparison["differingSteps"], 1)
+
     def test_a_crash_is_not_reported_as_a_timeout(self):
         class App:
             def __init__(self, returncode, hangs):

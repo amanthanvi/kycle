@@ -326,12 +326,10 @@ def walk(options):
     summary = {}
     for scenario in scenarios:
         dirs, reports = {}, {}
+        scenario_dir = os.path.join(out, scenario.replace("/", "_"))
+        os.makedirs(scenario_dir, exist_ok=True)
         for app in apps:
-            dirs[app] = os.path.join(out, scenario.replace("/", "_"), app.replace("/", "_"))
-            steps = os.path.join(dirs[app], "steps.tsv")
-            if os.path.exists(steps):  # from an earlier walk into the same folder
-                os.unlink(steps)
-            os.makedirs(dirs[app], exist_ok=True)
+            dirs[app] = tempfile.mkdtemp(prefix=f"{os.path.basename(app)[:40]}-", dir=scenario_dir)
             reports[app] = run_once(paths[app], scenario, 1, ["--bench-walk", f"--bench-digest-dir={dirs[app]}"], WALK_TIMEOUT)
             note = reports[app].get("error") or f"{reports[app].get('values', {}).get('walkSteps')} steps"
             print(f"[{time.time() - started:6.0f}s] walk {scenario} {app}: {note}", file=sys.stderr)
