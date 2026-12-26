@@ -102,7 +102,6 @@ body {
   font-family: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 1.0625rem;
   line-height: 1.55;
-  font-stretch: 100%;
   font-kerning: normal;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -132,7 +131,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 .key {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 1.75em; height: 1.6em; padding: 0 0.4em;
-  font: 500 0.8em/1 "Archivo", system-ui, sans-serif; font-stretch: 100%;
+  font: 500 0.8em/1 "Archivo", system-ui, sans-serif;
   color: var(--ink);
   background: var(--key-face);
   border: 1px solid var(--key-edge);
@@ -293,7 +292,7 @@ html:has(.film[open]) { overflow: hidden; }
 .film:focus-visible, .film :focus-visible { outline-color: #fff; }
 .film button:focus-visible { outline-offset: -5px; }
 .film video { display: block; width: 100%; aspect-ratio: 16/9; }
-.film p:not(.sr-only) { margin: 0; padding: 0.875rem 1rem; font-size: 0.875rem; color: #d2cedb; }
+.film p:not(.sr-only) { padding: 0.875rem 1rem; font-size: 0.875rem; color: #d2cedb; }
 .film-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .film-footer .credit { flex: 1 1 29rem; }
 .film-footer .example { margin: 0 1rem; color: #d2b8ff; font-size: 0.9375rem; }
@@ -309,10 +308,10 @@ html:has(.film[open]) { overflow: hidden; }
    status shows over the notes only when nothing was copied; screen readers hear it every time. */
 .get-notes { display: grid; }
 .get-notes > * { grid-area: 1 / 1; }
-.share-status { max-width: 32rem; margin: 0; font-size: 0.875rem; color: var(--ink); }
+.share-status { max-width: 32rem; font-size: 0.875rem; color: var(--ink); }
 .share-status.is-shown + * { visibility: hidden; }
 .install-get .get-notes { margin-top: var(--s4); }
-.meta { margin: 0; font-size: 0.875rem; color: var(--ink-2); max-width: 32rem; }
+.meta { font-size: 0.875rem; color: var(--ink-2); max-width: 32rem; }
 
 /* ===== The demo: a small desktop on the violet dusk, with the switcher over it ===== */
 .demo { margin: clamp(2.5rem, 5vh, 4.5rem) 0 0; container: demo / inline-size; }
@@ -369,8 +368,8 @@ html:has(.film[open]) { overflow: hidden; }
 .tile[hidden], .switcher .tiles[hidden] { display: none; }
 .tile mark { color: inherit; background: var(--chip); text-decoration: underline; text-underline-offset: 0.12em; }
 .stage { position: relative; flex: none; height: calc(var(--plate-h) - var(--bar)); }
-/* The list is readable while the script loads. Reserve the controls' space so it stays put when enhanced. */
 html:not(.js) .plate .dwin .wt { visibility: hidden; }
+/* The list is readable while the script loads. Reserve the controls' space so it stays put when enhanced. */
 html:not(.js) .demo-bar { visibility: hidden; overflow: hidden; }
 html:not(.js) .caption-text > .js-only { visibility: hidden; }
 html:not(.js) .caption-text > .nojs-only { visibility: visible; }
@@ -399,13 +398,21 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
    still the ring moves to the second tile shown: Kycle opens on the window after the front one. */
 @container demo (max-width: 720px) {
   .dwin:not([data-phone]):not(.is-front) { display: none; }
+  .tile:not([data-phone]) { display: none; }
+  /* Two by two: a tile is as wide as its picture, as in the app, and a longer title ends in an ellipsis. */
+  [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+  [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   html:not(.js) .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
   @media (forced-colors: active) { html:not(.js) .plate #t-budget { outline-color: Highlight; box-shadow: none; } }
 }
 @supports not (width: 1cqi) {
   @media (max-width: 819px) {
     .dwin:not([data-phone]):not(.is-front) { display: none; }
+    .tile:not([data-phone]) { display: none; }
+    [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
+    [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     html:not(.js) .plate #t-budget { outline: var(--ring) solid var(--accent); outline-offset: calc(-1 * var(--ring)); box-shadow: 0 0 0 1px var(--ring-edge); }
+    @media (forced-colors: active) { html:not(.js) .plate #t-budget { outline-color: Highlight; box-shadow: none; } }
   }
 }
 
@@ -479,9 +486,8 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 @media (hover: none) and (pointer: coarse) {
   .plate { --bar: 4.5rem; }
   .desk-hit { --pill-h: 3rem; }
-  .desk-hit .pill { font-size: 1rem; gap: 0.7rem; padding: 0 1.4rem; }
-  .desk-hit .pill .key { font-size: 0.92rem; }
-  .plate[data-state="closed"] .demo-head { padding-right: calc(0.75rem + 14.25rem + 1rem); }
+  .desk-hit .pill { font-size: 1rem; padding: 0 1.4rem; }
+  .plate[data-state="closed"] .demo-head { padding-right: calc(0.75rem + 9.6rem + 1rem); }
 }
 /* A dark, translucent capsule like a macOS HUD: white text stays above 4.5:1 over the lightest window behind it. */
 /* The capsule is the button (keyboard focus lands on it, never on the whole desktop); a click anywhere on the
@@ -564,7 +570,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 [data-style="app-icons"] .tile-title, [data-style="app-icons"] .thumb { display: none; }
 [data-style="app-icons"] .app-icon { width: 5.2em; height: 5.2em; }
 /* The glass is clear, so the title gets its own backing: 4.5:1 or more whatever is behind it. */
-.icons-title { display: none; position: absolute; margin: 0; padding: 0.1em 0.5em; border-radius: 0.4em; white-space: nowrap; font-size: 0.95em; font-weight: 600; line-height: 1.3; color: var(--chip-ink); background: var(--chip); pointer-events: none; }
+.icons-title { display: none; position: absolute; padding: 0.1em 0.5em; border-radius: 0.4em; white-space: nowrap; font-size: 0.95em; font-weight: 600; line-height: 1.3; color: var(--chip-ink); background: var(--chip); pointer-events: none; }
 [data-style="app-icons"] .icons-title:not([hidden]) { display: block; }
 /* Thumbnails on the narrowest phones: the same chip shows the selected title whole where the tile cuts it short. */
 [data-style="thumbnails"] .icons-title.is-cut:not([hidden]) { display: block; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 0.1em 0.45em rgb(0 0 0 / 0.2); }
@@ -599,14 +605,11 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 /* Plates from 601 to 720px: twelve thumbnails would need four rows, so the switcher lists the four windows a
    phone lists, two by two, as large as the stage allows. */
 @container demo (600px < width <= 720px) {
-  .tile:not([data-phone]) { display: none; }
   [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; }
   /* As tall as two rows allow, but never wider than two of the widest pictures (1.62:1) side by side, with the
      tiles' padding (1em each), the panel's (1.7em) and its margin (1.5rem): enlarged text raises the height
-     budget, not the room across. A title no wider than its picture, as on phones. */
+     budget, not the room across. */
   .thumb { --th: min(calc((var(--plate-h) - var(--bar) - 1.25rem - 7.16em) / 2), calc((100cqi - 1.5rem - 3.7em) / 3.24)); }
-  [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
-  [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   [data-style="titles"] .tile { padding-block: 0.36em; }
 }
 
@@ -620,13 +623,9 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
   .demo-search { flex: 1 1 10rem; max-width: 15rem; }
   .demo-search svg { display: none; }
   .switcher { max-width: calc(100% - 1rem); padding: 0.55em; border-radius: 1.4em; }
-  .tile:not([data-phone]) { display: none; }
   /* Two columns as wide as their pictures, so the glass hugs them when the height sets the pictures' size. */
   [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); justify-content: center; max-width: calc(100cqi - 2.1rem); }
   [data-style="thumbnails"] .tile { padding: 0.42em; }
-  /* Two by two: a tile is as wide as its picture, as in the app, and a longer title ends in an ellipsis. */
-  [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
-  [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .thumb { --th: min(calc((100cqi - 2.1rem - 4 * 0.84em) / 3.12), calc((var(--plate-h) - var(--bar) - 1.25rem - 6.24em) / 2)); }
   [data-style="app-icons"] .app-icon { width: 4.2em; height: 4.2em; }
   [data-style="titles"] .tiles { width: calc(100cqi - 3rem); }
@@ -650,28 +649,21 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
     .demo-status { flex-basis: 5.5rem; text-wrap: balance; }
     .demo-search { flex: 1 1 10rem; max-width: 15rem; }
   .demo-search svg { display: none; }
-    .tile:not([data-phone]) { display: none; }
     .switcher { --em: 12px; padding: 0.55em; }
     .thumb { --th: 5.2em; }
-    [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
-    [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
   /* Up to 819px wide, twelve thumbnails would need four rows, so these widths list the four windows a phone
      lists too, two by two and as large as the stage allows (the plate is the page width less its gutters). */
   @media (min-width: 641px) and (max-width: 819px) {
-    .tile:not([data-phone]) { display: none; }
     [data-style="thumbnails"] .tiles { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; }
     .thumb { --th: min(calc((var(--plate-h) - var(--bar) - 1.25rem - 7.16em) / 2), calc((100vw - 2 * var(--gutter) - 1.5rem - 3.7em) / 3.24)); }
-    [data-style="thumbnails"] .tile-head { width: 0; min-width: 100%; }
-    [data-style="thumbnails"] .tile-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
 }
 
 /* Under the plate: the label, and the app's own choices. */
 .demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s6); align-items: start; }
 .plate { grid-column: 1 / -1; }
-.demo-bar { grid-column: 2; grid-row: 2; margin-top: var(--s3); }
-.demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
+.demo-bar { grid-column: 2; grid-row: 2; margin-top: var(--s3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
 .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; gap: 2px; border: 1px solid var(--rule-2); border-radius: 0.65rem; background: var(--paper-2); }
 .seg button { min-height: 2.25rem; font: 500 0.875rem/1 "Archivo", system-ui, sans-serif; color: var(--ink-2); background: transparent; border: 1px solid transparent; border-radius: 0.45rem; padding: 0 0.8rem; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
 @media (hover: hover) { .seg button:hover { color: var(--ink); } }
@@ -850,26 +842,19 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
     .keys-col { display: grid; grid-row: 1 / span 6; grid-template-rows: subgrid; }
   }
 }
-/* Narrow screens stack the card; print keeps its two columns (the sheet is narrower than 820px). */
-@media screen and (max-width: 820px) {
-  .card { grid-template-columns: 1fr; }
-  .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
-  .keys-col-letters { display: grid; grid-template-columns: 1fr 1fr; }
-  .keys-col-letters .krow:nth-child(2) { border-top: 0; }
-  .keys-col-letters .krow:nth-child(even) { border-left: 1px solid var(--rule); }
-}
-@media screen and (max-width: 520px) {
-  .krow { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s3); padding: 0.7rem var(--s4); }
-  .krow dd { font-size: 0.9375rem; }
-  .keys-col-letters .krow { grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s2); padding: 0.7rem 0.75rem; align-items: start; }
-  .keys-col-letters .krow dd { font-size: 0.875rem; line-height: 1.4; padding-top: 0.1rem; }
-}
-/* The card also follows its own width measured in its own text size, so enlarged text stacks what no longer fits
+/* The card follows its own width measured in its own text size, so enlarged text stacks what no longer fits
    side by side, as a narrower screen does: the two columns (where 820px puts them at the default size), the tighter
    rows (520px), then the letter keys one to a row, then each key above its description. Print keeps two columns. */
 #shortcuts .wrap { container: shortcuts / inline-size; }
 @media screen {
-  @container shortcuts (width < 44.3em) {
+  /* The rule above again, for a card this wide in a window under 821px: with a small default text size. */
+  @container shortcuts (width >= 44.4em) {
+    @supports (grid-template-rows: subgrid) {
+      .card { grid-template-rows: repeat(6, auto); }
+      .keys-col { display: grid; grid-row: 1 / span 6; grid-template-rows: subgrid; }
+    }
+  }
+  @container shortcuts (width < 44.4em) {
     .card { grid-template-columns: 1fr; grid-template-rows: none; }
     .keys-col { display: block; grid-row: auto; grid-template-rows: none; }
     .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
@@ -877,7 +862,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
     .keys-col-letters .krow:nth-child(2) { border-top: 0; }
     .keys-col-letters .krow:nth-child(even) { border-left: 1px solid var(--rule); }
   }
-  @container shortcuts (width < 28.1em) {
+  @container shortcuts (width < 28.15em) {
     .krow { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s3); padding: 0.7rem var(--s4); }
     .krow dd { font-size: 0.9375rem; }
     .keys-col-letters .krow { grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s2); padding: 0.7rem 0.75rem; align-items: start; }
@@ -896,19 +881,17 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
     .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
   }
 }
-/* Browsers without container queries can't measure the card, so they can't tell enlarged text from a roomy card.
-   On screens up to 820px (where the card is stacked; in em, so a larger default text size counts too) they get the
-   one layout that can't clip at any text size: one column, each key above its description. */
+/* Without container queries, use the viewport width in em so larger text also stacks the card. */
 @supports not (width: 1cqi) {
   @media screen and (max-width: 51.25em) {
-    .keys-col-letters { grid-template-columns: 1fr; }
-    .keys-col-letters .krow:nth-child(2) { border-top: 1px solid var(--rule); }
-    .keys-col-letters .krow:nth-child(even) { border-left: 0; }
+    .card { grid-template-columns: 1fr; grid-template-rows: none; }
+    .keys-col { display: block; grid-row: auto; grid-template-rows: none; }
+    .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
     .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
   }
   @media screen and (max-width: 520px) {
-    .keys-col-letters .krow { padding: 0.7rem var(--s4); }
-    .keys-col-letters .krow dd { font-size: 0.9375rem; line-height: inherit; padding-top: 0; }
+    .krow { padding: 0.7rem var(--s4); }
+    .krow dd { font-size: 0.9375rem; }
   }
 }
 .filters { margin-top: clamp(2.5rem, 5vw, 3.5rem); }
@@ -992,7 +975,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
   .actions { flex-direction: column; align-items: stretch; width: 100%; }
   .actions .btn { width: 100%; }
   .actions .btn-source { align-self: flex-start; }
-  .demo-controls { width: 100%; justify-content: space-between; }
+  .demo-bar { justify-content: space-between; }
   .seg { flex: 1 1 100%; }
   .seg button { flex: 1; padding: 0 0.4rem; }
 }
