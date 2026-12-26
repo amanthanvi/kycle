@@ -189,6 +189,67 @@ final class AppearanceTests: XCTestCase {
         XCTAssertEqual(AppIconPixels().missing(icon: nil, placeholder: nil, drawsPlaceholder: true), AppIconPixels())
     }
 
+    private let p3 = CGColorSpace(name: CGColorSpace.displayP3)!
+    private let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
+
+    /// An icon converted for one display is slightly off on another, so differing screens leave icons as they are drawn.
+    func testAppIconsAreConvertedOnlyToAColorSpaceAllScreensShare() throws {
+        XCTAssertEqual(AppIconColors.shared(by: [p3]), p3)
+        XCTAssertEqual(AppIconColors.shared(by: [sRGB, sRGB]), sRGB)
+        XCTAssertNil(AppIconColors.shared(by: [p3, sRGB]))
+        XCTAssertNil(AppIconColors.shared(by: [p3, nil]))
+        XCTAssertNil(AppIconColors.shared(by: [nil]))
+        XCTAssertNil(AppIconColors.shared(by: []))
+        XCTAssertNil(AppIconColors.shared(by: [CGColorSpaceCreateDeviceGray()]), "icons cannot be drawn in it")
+        // a display's space is read again at each change: the same profile must not count as a new one
+        let profile = try XCTUnwrap(p3.copyICCData())
+        XCTAssertEqual(CGColorSpace(iccData: profile), CGColorSpace(iccData: profile))
+    }
+
+    /// The reference is what CoreAnimation does with an icon in device RGB: it draws it in the display's color space.
+    func testConvertedAppIconHasThePixelsTheDisplayShowed() throws {
+        var random = SystemRandomNumberGenerator()
+        for space in [p3, sRGB, CGColorSpace(name: CGColorSpace.adobeRGB1998)!] {
+            for _ in 0..<20 {
+                let icon = try randomIcon(64, &random), reference = try XCTUnwrap(AppIconColors.context(64, space))
+                reference.draw(icon, in: CGRect(x: 0, y: 0, width: 64, height: 64))
+                let converted = try XCTUnwrap(AppIconColors.converted(icon, to: space))
+                XCTAssertEqual(converted.colorSpace, space)
+                XCTAssertEqual(pixels(converted), pixels(try XCTUnwrap(reference.makeImage())))
+            }
+        }
+    }
+
+    func testMissingAppIconsIncludeThoseInAnotherColorSpace() throws {
+        var random = SystemRandomNumberGenerator()
+        let device = try randomIcon(56, &random), converted = try XCTUnwrap(AppIconColors.converted(device, to: p3))
+        let plain = AppIconPixels(icon: 56), wide = AppIconPixels(icon: 56, colorSpace: p3)
+        XCTAssertEqual(plain.width(device), 56)
+        XCTAssertNil(plain.width(converted))
+        XCTAssertEqual(wide.width(converted), 56)
+        XCTAssertNil(wide.width(device))
+        XCTAssertNil(AppIconPixels(icon: 56, colorSpace: sRGB).width(converted))
+        XCTAssertNil(plain.width(nil))
+        XCTAssertEqual(wide.missing(icon: wide.width(device), placeholder: nil, drawsPlaceholder: false), wide)
+        XCTAssertEqual(wide.missing(icon: wide.width(converted), placeholder: nil, drawsPlaceholder: false), AppIconPixels())
+    }
+
+    private func randomIcon(_ width: Int, _ random: inout SystemRandomNumberGenerator) throws -> CGImage {
+        let context = try XCTUnwrap(AppIconColors.context(width, CGColorSpaceCreateDeviceRGB()))
+        let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        for pixel in stride(from: 0, to: context.bytesPerRow * width, by: 4) {
+            let alpha = [0, 255, UInt8.random(in: 0...255, using: &random)].randomElement(using: &random)!
+            for channel in 0..<3 { bytes[pixel + channel] = UInt8.random(in: 0...alpha, using: &random) }
+            bytes[pixel + 3] = alpha
+        }
+        return try XCTUnwrap(context.makeImage())
+    }
+
+    private func pixels(_ image: CGImage) -> [UInt8] {
+        let data = image.dataProvider!.data! as Data
+        return (0..<image.height).flatMap { data[$0 * image.bytesPerRow..<$0 * image.bytesPerRow + image.width * 4] }
+    }
+
     func testAppIconRequestStartsOnceWhileItIsRendering() {
         let small = AppIconPixels(icon: 56, placeholder: 0), both = AppIconPixels(icon: 56, placeholder: 442)
         var request = AppIconRequest()
@@ -207,29 +268,37 @@ final class AppearanceTests: XCTestCase {
         XCTAssertTrue(request.start(AppIconPixels(icon: 28, placeholder: 0)))
         XCTAssertFalse(request.start(AppIconPixels()))
         XCTAssertFalse(request.finish(AppIconPixels(icon: 28, placeholder: 0)))
+        XCTAssertTrue(request.start(AppIconPixels(icon: 28, colorSpace: p3)))
+        XCTAssertTrue(request.start(AppIconPixels(icon: 28, colorSpace: sRGB)))
+        XCTAssertFalse(request.finish(AppIconPixels(icon: 28, colorSpace: p3)))
+        XCTAssertTrue(request.finish(AppIconPixels(icon: 28, colorSpace: sRGB)))
     }
 
-    /// Sizes change, windows gain and lose their screenshot, and renderings finish in any order. An app must end up
-    /// with the images of the last size, and none of the wrong width.
+    /// Sizes and color spaces change, windows gain and lose their screenshot, and renderings finish in any order. An app
+    /// must end up with the images of the last size and color space.
     func testAppIconsSettleOnTheLastSizeWhateverFinishesFirst() {
         var random = SystemRandomNumberGenerator()
         for _ in 0..<5_000 {
             var request = AppIconRequest(), wanted = AppIconPixels(icon: 56, placeholder: 442), draws = true
-            var held: (icon: Int?, placeholder: Int?) = (nil, nil), rendering = [AppIconPixels]()
+            typealias Image = (width: Int, colorSpace: CGColorSpace?)
+            var held: (icon: Image?, placeholder: Image?) = (nil, nil), rendering = [AppIconPixels]()
+            func width(_ image: Image?) -> Int? { image.flatMap { $0.colorSpace == wanted.colorSpace ? $0.width : nil } }
             func fetch() {
-                let missing = wanted.missing(icon: held.icon, placeholder: held.placeholder, drawsPlaceholder: draws)
+                let missing = wanted.missing(icon: width(held.icon), placeholder: width(held.placeholder), drawsPlaceholder: draws)
                 if request.start(missing) { rendering.append(missing) }
             }
             func finishOne() {
                 let rendered = rendering.remove(at: Int.random(in: 0..<rendering.count, using: &random))
                 guard request.finish(rendered) else { return }
-                if rendered.icon > 0 { held.icon = rendered.icon }
-                if rendered.placeholder > 0, draws { held.placeholder = rendered.placeholder }
+                if rendered.icon > 0 { held.icon = (rendered.icon, rendered.colorSpace) }
+                if rendered.placeholder > 0, draws { held.placeholder = (rendered.placeholder, rendered.colorSpace) }
             }
             fetch()
             for _ in 0..<Int.random(in: 1...12, using: &random) {
                 switch Int.random(in: 0..<4, using: &random) {
-                    case 0: wanted = [AppIconPixels(icon: 28, placeholder: 221), AppIconPixels(icon: 56, placeholder: 442), AppIconPixels(icon: 300, placeholder: 0)].randomElement(using: &random)!; fetch()
+                    case 0: wanted = [AppIconPixels(icon: 28, placeholder: 221), AppIconPixels(icon: 56, placeholder: 442), AppIconPixels(icon: 300, placeholder: 0)].randomElement(using: &random)!
+                        wanted.colorSpace = [nil, p3, sRGB].randomElement(using: &random)!
+                        fetch()
                     case 1: draws = true; fetch()
                     case 2: draws = false; held.placeholder = nil
                     default: if !rendering.isEmpty { finishOne() }
@@ -237,8 +306,8 @@ final class AppearanceTests: XCTestCase {
             }
             fetch()
             while !rendering.isEmpty { finishOne() }
-            XCTAssertEqual(held.icon, wanted.icon)
-            if draws, wanted.placeholder > 0 { XCTAssertEqual(held.placeholder, wanted.placeholder) }
+            XCTAssertEqual(width(held.icon), wanted.icon)
+            if draws, wanted.placeholder > 0 { XCTAssertEqual(width(held.placeholder), wanted.placeholder) }
             if !draws { XCTAssertNil(held.placeholder) }
         }
     }
