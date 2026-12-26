@@ -196,7 +196,7 @@ class DebugLogsWindow: NSPanel {
         guard isListening, emittedAt >= captureStartedAt else { return }
         entries.append((level, message))
         guard shouldShowEntry(level, message) else { return }
-        let prefix = textView.string.isEmpty ? "" : "\n"
+        let prefix = (textView.textStorage?.length ?? 0) == 0 ? "" : "\n"
         textView.textStorage?.append(attributedLine(prefix + message, level))
         if isAutoScrolling {
             scrollToBottom()
