@@ -35,4 +35,44 @@ enum PublishedWindows {
         }
         return result
     }
+
+    /// What one read of the list says about the windows waiting on it.
+    struct Answer<Element> {
+        var found = [CGWindowID: Element]()
+        /// The app stopped answering, so a wid missing from `found` says nothing about that window.
+        var timedOut = false
+    }
+
+    /// Match one list against every wid waiting on it. Naming an element's wid is a round trip each, so this
+    /// stops asking once every wid is found. First wins: the list is ordered `kAXWindows` first, so an app that
+    /// names one wid twice with two different elements keeps its canonical window-list one.
+    ///
+    /// One missed deadline can be transient. Give the next element a chance, but report the timeout until
+    /// an actual lookup succeeds. Two in a row end the scan so a frozen app costs at most two consecutive
+    /// messaging timeouts.
+    static func find<Element>(_ wids: Set<CGWindowID>, list: () throws -> [Element],
+                              wid: (Element) throws -> CGWindowID) -> Answer<Element> {
+        var answer = Answer<Element>()
+        guard let elements = read(list, &answer.timedOut) else { return answer }
+        var previousTimedOut = false
+        for element in elements where answer.found.count < wids.count {
+            var timedOut = false
+            if let id = read({ try wid(element) }, &timedOut) {
+                answer.timedOut = false
+                if wids.contains(id), answer.found[id] == nil { answer.found[id] = element }
+            } else if timedOut {
+                answer.timedOut = true
+                if previousTimedOut { break }
+            }
+            previousTimedOut = timedOut
+        }
+        return answer
+    }
+
+    private static func read<T>(_ call: () throws -> T, _ timedOut: inout Bool) -> T? {
+        do { return try call() } catch {
+            if case AxError.appUnresponsive = error { timedOut = true }
+            return nil
+        }
+    }
 }

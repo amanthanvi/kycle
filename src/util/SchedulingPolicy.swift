@@ -115,6 +115,48 @@ enum RetryPolicy {
     }
 }
 
+/// Which calls to one app may run now, and which wait for one of its running calls to finish
+/// (`AXCallScheduler.maxInFlightPerPid`).
+///
+/// **A call takes its slot when a worker starts it, not when it is queued.** Measured with four frozen apps
+/// holding every worker of one lane: three calls to a healthy app, queued behind them, held all its slots, and
+/// its new windows waited 1 to 8s for a call that had idle workers on another lane.
+struct CallSlots<Call> {
+    let limit: Int
+    private var running = [pid_t: Int]()
+    private var parked = [pid_t: [Call]]()
+
+    init(limit: Int) {
+        self.limit = limit
+    }
+
+    /// False when the app already has `limit` calls running: `call` is kept, and `finish` hands it back.
+    mutating func start(_ pid: pid_t, orPark call: Call) -> Bool {
+        guard running[pid] ?? 0 < limit else {
+            parked[pid, default: []].append(call)
+            return false
+        }
+        running[pid, default: 0] += 1
+        return true
+    }
+
+    /// The parked call to queue again, oldest first. It takes no slot until it starts, so it can be parked again.
+    mutating func finish(_ pid: pid_t) -> Call? {
+        let remaining = (running[pid] ?? 1) - 1
+        running[pid] = remaining > 0 ? remaining : nil
+        guard var waiting = parked[pid], !waiting.isEmpty else { return nil }
+        let next = waiting.removeFirst()
+        parked[pid] = waiting.isEmpty ? nil : waiting
+        return next
+    }
+
+    mutating func forget(_ pid: pid_t) {
+        // Already running calls still finish. Keep their slots until then, or a late finish
+        // can subtract one of a new process's calls after macOS reuses the pid.
+        parked[pid] = nil
+    }
+}
+
 /// May we brute-force this app's AX tree for the inactive tabs its AXTabGroup named but we hold no window for
 /// (`Applications.discoverInactiveTabs`)? An inactive tab appears in no CGS list, so this scan is the ONLY way
 /// to adopt one — and it is expensive (a full walk of the app's accessibility tree), so it can't simply run on

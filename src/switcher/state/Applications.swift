@@ -32,8 +32,9 @@ class Applications {
     static var failedAcquisitions = [CGWindowID: (pid: pid_t, situation: UInt64, attempts: Int)]()
     /// Re-asks made by `retryAcquisition`, per wid. Dropped on success, at the limit, and whenever the
     /// WindowServer stops listing the wid.
-    private static var acquisitionRetries = [CGWindowID: Int]()
-    private static let acquisitionRetryLimit = 3
+    private static var acquisitionRetries = AcquisitionRetries()
+    /// Windows waiting for `acquireAwaitedWindows` to read their app's list.
+    private static let awaitedWindows = AwaitedWindows()
     private struct PendingAxCreation {
         let pid: pid_t
         let element: AXUIElement
@@ -80,6 +81,11 @@ class Applications {
         failedAcquisitions[wid] = (pid, situation, attempts)
         guard SurfaceAcquisitionPolicy.hasGivenUp(attempts: attempts) else { return }
         Windows.dropUndescribedAttentionAdmission(wid)
+    }
+
+    static func forgetAwaitedWindow(_ wid: CGWindowID, _ pid: pid_t) {
+        awaitedWindows.forget(pid, wid)
+        acquisitionRetries.forget(wid)
     }
 
     static func forgetAcquisitionFailure(_ wid: CGWindowID) {
@@ -281,7 +287,7 @@ class Applications {
                 // Bound the failure table by the same enumeration that gates everything else here: a wid the
                 // WindowServer no longer lists can never be swept again, so its record is dead weight.
                 failedAcquisitions = failedAcquisitions.filter { allWids.contains($0.key) }
-                acquisitionRetries = acquisitionRetries.filter { allWids.contains($0.key) }
+                acquisitionRetries.retain(allWids)
                 // regular apps with no windows show as an icon placeholder. It's dropped when a real window
                 // arrives (Window.init) or when an existing window un-phantoms (Window.updateSpaces), so a
                 // window that recovers its Space after a fullscreen transition clears the stale placeholder
@@ -314,6 +320,11 @@ class Applications {
         }
     }
 
+    /// Main only. Another outstanding read can retain a terminated application across pid reuse.
+    private static func isCurrent(_ app: Application) -> Bool {
+        !app.isTerminated && list.contains { $0 === app }
+    }
+
     /// One inventory request per PROCESS, because every requested wid is tested by the same AXUIElementID
     /// sequence. The scheduler key also coalesces a newer inventory arriving while this process's traversal is
     /// in flight. Each unresolved wid keeps its own situation-keyed retry record; batching changes cost, not
@@ -327,6 +338,7 @@ class Applications {
                 let elements = WindowElementAcquisition.elements(for: rows, pid: pid,
                     route: .otherSpaceViaBruteForce)
                 DispatchQueue.main.async {
+                    guard isCurrent(app) else { return }
                     for request in batch {
                         guard elements[request.raw.wid] != nil else {
                             // Recorded against the situation the batch was ISSUED at, not the one current
@@ -404,7 +416,8 @@ class Applications {
             let spaceMembership: SpaceMembershipObservation = (isSelf || adoptedAsInactiveTab) ? .known([])
                 : CGSCallScheduler.windowSpaces(wid).map { .known($0) } ?? .unavailable
             DispatchQueue.main.async { [weak app] in
-                guard let app else { return }
+                guard let app, isCurrent(app) else { return }
+                acquisitionRetries.forget(wid)
                 // discovery always reads tabs (`isSelf` aside), so it teaches `TabReadPolicy` as much as the
                 // review pass does — and it is what settles a brand-new app's capability on its first window
                 if case .group = tabObservation {
@@ -883,26 +896,46 @@ class Applications {
         // here then kept a surface admission rejects on its subrole, e.g. Little Arc's `AXSystemDialog` (#6092).
         guard Windows.byWindowId[raw.wid]?.semanticSurface == nil,
               let app = findOrCreate(raw.pid) else { return }
-        AXCallScheduler.shared.schedule(key: "wid-\(raw.wid)-acquire", context: app.debugId, pid: raw.pid, scan: true) {
-            guard let element = WindowElementAcquisition.element(for: raw.wid, pid: raw.pid,
-                route: .currentSpaceViaApplicationWindows) else { return DispatchQueue.main.async { retryAcquisition(raw.wid) } }
-            DispatchQueue.main.async { acquisitionRetries[raw.wid] = nil }
-            addDiscoveredWindow(element, raw, app)
+        // Keyed by app, so windows it opens during a read share the next one. The scheduler keeps one pending
+        // call per key, which is enough: the row is added first, and that call takes every row added by then.
+        let process = ProcessGeneration(pid: raw.pid, generation: app.trackingGeneration)
+        awaitedWindows.add(raw, generation: process.generation)
+        AXCallScheduler.shared.schedule(key: "pid-\(raw.pid)-window-acquire", context: app.debugId, pid: raw.pid, scan: true) { [weak app] in
+            guard let app else { throw AxError.noAnswer }
+            try acquireAwaitedWindows(app, process)
         }
+    }
+
+    private static func acquireAwaitedWindows(_ app: Application, _ process: ProcessGeneration) throws {
+        let rows = awaitedWindows.take(process)
+        guard !rows.isEmpty else { throw AxError.noAnswer }
+        let answer = WindowElementAcquisition.published(Set(rows.map { $0.wid }), pid: process.pid)
+        DispatchQueue.main.async { [weak app] in
+            guard let app, isCurrent(app) else { return }
+            for row in rows {
+                if answer.found[row.wid] == nil, Windows.byWindowId[row.wid]?.semanticSurface == nil {
+                    retryAcquisition(row.wid, pid: process.pid)
+                } else {
+                    acquisitionRetries.forget(row.wid)
+                }
+            }
+        }
+        for row in rows {
+            if let element = answer.found[row.wid] { addDiscoveredWindow(element, row, app) }
+        }
+        guard !answer.timedOut else { throw AxError.timedOutCallerRetries }
     }
 
     /// An app describes a window it created a moment ago only once it has set it up. A window opened 7ms
     /// after its app launched read as unavailable 300ms later, and with no later event naming it, it stayed
     /// out of the switcher until the next summon. So the event-driven acquisition is asked again, a bounded
     /// number of times, for as long as the WindowServer lists the wid (`applyDiscoveredChain` stops there).
-    private static func retryAcquisition(_ wid: CGWindowID) {
-        let attempt = (acquisitionRetries[wid] ?? 0) + 1
-        guard attempt <= acquisitionRetryLimit else {
-            acquisitionRetries[wid] = nil
-            return
+    private static func retryAcquisition(_ wid: CGWindowID, pid: pid_t) {
+        guard let retry = acquisitionRetries.schedule(wid, pid: pid) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 * Double(retry.attempt)) {
+            guard acquisitionRetries.begin(retry, for: wid) else { return }
+            discoverWindow(wid)
         }
-        acquisitionRetries[wid] = attempt
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 * Double(attempt)) { discoverWindow(wid) }
     }
 
     // ≤1 inactive-tab brute-force scan per app per 3s, a frequency cap on top of the per-situation budget below.
@@ -1247,9 +1280,9 @@ class Applications {
             WindowSurfaceInventory.remove(pid: pid)
             AxObserverRegistry.shared.processExited(pid, generation: AttentionEngine.generation(of: pid))
             AttentionEngine.processExited(pid)
-            AXCallScheduler.shared.removeEntry(key: "pid-\(pid)")
-            AXCallScheduler.shared.removeEntries(withPrefix: "pid-\(pid)-")
-            AXCallScheduler.shared.removeUnresponsivePid(pid)
+            AXCallScheduler.shared.removeCalls(for: pid)
+            awaitedWindows.forget(pid)
+            acquisitionRetries.forget(pid: pid)
             appSawTabGroup[pid] = nil
             lastInactiveTabScan[pid] = nil
             inactiveTabScanCursor[pid] = nil

@@ -26,7 +26,7 @@ extension AXUIElement {
     /// `WindowAdmissionResolver` rightly rejects a surface with no window role — except the app never said it
     /// had none. Same lesson as `castSafely`'s `.axError` placeholders and the empty-Space rule, one level up.
     private func throwIfNotSuccess(_ result: AXError) throws -> Void {
-        if result == .success { return }
+        if AxCallReplies.record(result) == .success { return }
         throw result == .cannotComplete ? AxError.appUnresponsive : AxError.noAnswer
     }
 
@@ -42,7 +42,7 @@ extension AXUIElement {
     /// So the total tracks how many apps are subscribed, not how many notifications each one takes.
     func addNotification(_ axObserver: AXObserver, _ notification: String,
                          _ refcon: UnsafeMutableRawPointer? = nil) -> AXError {
-        AXObserverAddNotification(axObserver, self, notification as CFString, refcon)
+        AxCallReplies.record(AXObserverAddNotification(axObserver, self, notification as CFString, refcon))
     }
 
     @discardableResult
@@ -113,7 +113,7 @@ extension AXUIElement {
     func liveness(pid: pid_t) -> AXError {
         Self.onCorrectThread(pid: pid) {
             var value: CFTypeRef?
-            return AXUIElementCopyAttributeValue(self, kAXRoleAttribute as CFString, &value)
+            return AxCallReplies.record(AXUIElementCopyAttributeValue(self, kAXRoleAttribute as CFString, &value))
         }
     }
 
@@ -158,14 +158,14 @@ extension AXUIElement {
         AxChildrenTraversal.walk(pageSize: pageSize, mayRead: mayRead, count: {
             Self.onCorrectThread(pid: pid) {
                 var count: CFIndex = 0
-                guard AXUIElementGetAttributeValueCount(self, kAXChildrenAttribute as CFString, &count) == .success,
+                guard AxCallReplies.record(AXUIElementGetAttributeValueCount(self, kAXChildrenAttribute as CFString, &count)) == .success,
                       count >= 0 else { return nil }
                 return Int(count)
             }
         }, page: { offset, amount in
             Self.onCorrectThread(pid: pid) {
                 var values: CFArray?
-                guard AXUIElementCopyAttributeValues(self, kAXChildrenAttribute as CFString, offset, amount, &values) == .success,
+                guard AxCallReplies.record(AXUIElementCopyAttributeValues(self, kAXChildrenAttribute as CFString, offset, amount, &values)) == .success,
                       let elements = values as? [AXUIElement] else { return nil }
                 return elements
             }
