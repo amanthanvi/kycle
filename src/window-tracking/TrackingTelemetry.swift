@@ -263,6 +263,7 @@ extension AxObserverError {
         case .notificationUnsupported: return "notificationUnsupported"
         case .notImplemented: return "notImplemented"
         case .cannotComplete: return "cannotComplete"
+        case .timedOut: return "timedOut"
         case .invalidUIElement: return "invalidUIElement"
         case .apiDisabled: return "apiDisabled"
         case .invalidObserver: return "invalidObserver"
