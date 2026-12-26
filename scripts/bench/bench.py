@@ -32,7 +32,7 @@ WALK_TIMEOUT = 960
 
 def scenario_args(name):
     """`thumbnails-50` -> synthetic set of 50; `real-thumbnails` -> this Mac's windows; `launch` -> launch only.
-    A `@MS` suffix sets the "Show after" delay, e.g. `thumbnails-large@0`; `/nosearch` skips the search."""
+    A `@MS` suffix sets the "Delay before the switcher appears", e.g. `thumbnails-large@0`; `/nosearch` skips the search."""
     name, _, variant = name.partition("/")
     if variant == "nosearch":
         return scenario_args(name) + ["--bench-query="]
@@ -40,17 +40,19 @@ def scenario_args(name):
         raise SystemExit(f"unknown scenario variant {variant}")
     name, _, delay = name.partition("@")
     if delay:
-        return scenario_args(name) + [f"--bench-display-delay={int(delay)}"]
+        if not delay.isdigit():
+            raise SystemExit(f"unknown scenario {name}@{delay}: the delay is in milliseconds")
+        return scenario_args(name) + [f"--bench-display-delay={delay}"]
     if name == "launch":
         return ["--bench-windows=50", "--bench-exit-when-ready"]
     if name == "launch-real":
         return ["--bench-windows=0", "--bench-exit-when-ready"]
     kind, _, rest = name.partition("-")
-    if kind == "real":
+    if kind == "real" and rest in STYLES:
         return ["--bench-windows=0", f"--bench-style={rest}"]
-    if kind not in STYLES:
+    if kind not in STYLES or not (rest in SIZES or rest.isdigit()):
         raise SystemExit(f"unknown scenario {name}")
-    count = SIZES.get(rest, None) or int(rest)
+    count = SIZES.get(rest) or int(rest)
     if count < 1:
         raise SystemExit(f"{name}: a synthetic set needs at least one window (real-{kind} uses this Mac's windows)")
     return [f"--bench-windows={count}", f"--bench-style={kind}"]
@@ -61,8 +63,6 @@ DEFAULT_SCENARIOS = [f"{s}-{n}" for s in STYLES for n in SIZES] + ["real-thumbna
 
 def percentile(sorted_values, p):
     """Nearest-rank percentile: the smallest sample with at least p% of samples at or below it."""
-    if not sorted_values:
-        return None
     rank = max(1, -(-len(sorted_values) * p // 100))
     return sorted_values[int(rank) - 1]
 
@@ -119,11 +119,8 @@ def reset_settings():
         subprocess.call(["defaults", "delete", domain], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def stop(proc, executable):
-    """Only the process this driver started, and only once its executable is confirmed to be the build."""
-    comm = subprocess.run(["ps", "-o", "comm=", "-p", str(proc.pid)], capture_output=True, text=True).stdout.strip()
-    if os.path.realpath(comm) != os.path.realpath(executable):
-        return
+def stop(proc):
+    """Ends a run this driver started and has not reaped, so its pid cannot name another process."""
     proc.send_signal(signal.SIGTERM)
     try:
         proc.wait(10)
@@ -158,7 +155,7 @@ def run_once(app, scenario, iterations, extra=(), timeout=RUN_TIMEOUT):
             proc.wait(timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
-            stop(proc, executable)
+            stop(proc)
         finally:
             reset_settings()
     report = {"error": failure(proc.returncode, timed_out)}
@@ -167,7 +164,7 @@ def run_once(app, scenario, iterations, extra=(), timeout=RUN_TIMEOUT):
             report = json.load(f)
         os.unlink(output)
         report["load"] = [load_before, os.getloadavg()[0]]
-    keep_log(log, scenario, report)
+    keep_log(log, app, scenario, report)
     return report
 
 
@@ -176,13 +173,15 @@ def unusable(report):
     return any(k.startswith(("stalledAt", "screenUnavailable")) for k in report.get("timeouts", {}))
 
 
-def keep_log(log, scenario, report):
-    """The app's output (errors only, its default) is kept only for a run that went wrong."""
+def keep_log(log, app, scenario, report):
+    """The app's output (errors only, its default) is kept only for a run that went wrong. The log's own name is
+    unique, so builds failing the same scenario in the same second keep one each."""
     if "error" in report or unusable(report):
         logs = os.path.join(BENCH_DIR, "logs")
         os.makedirs(logs, exist_ok=True)
-        os.replace(log, os.path.join(logs, f"{time.strftime('%Y%m%d-%H%M%S')}-{scenario.replace('/', '_')}.log"))
-        report["log"] = "kept"
+        name = os.path.splitext(os.path.basename(app))[0]
+        report["log"] = os.path.join(logs, f"{time.strftime('%Y%m%d-%H%M%S')}-{name}-{scenario.replace('/', '_')}-{os.path.basename(log)}")
+        os.replace(log, report["log"])
     else:
         os.unlink(log)
 
@@ -222,8 +221,6 @@ NOT_COMPARED = {"visibleTiles", "windowsInModel", "searchResults", "staleTiles",
 
 def compare(results, apps):
     """Median and p95 ratios of the first app over each other one: >1 means the other one is faster/smaller."""
-    if len(apps) < 2:
-        return {}
     base = apps[0]
     out = {}
     for scenario, by_app in results.items():
@@ -251,16 +248,22 @@ def compare_digests(base, candidate):
     return rows
 
 
+def check_scenarios(scenarios):
+    """Exits on a mistyped name before the first run, not when its turn comes."""
+    for scenario in scenarios:
+        scenario_args(scenario)
+
+
 def run(options):
     apps = options.apps.split(",")
     paths = {a: app_path(a) for a in apps}
     scenarios = options.scenarios.split(",") if options.scenarios else DEFAULT_SCENARIOS
+    check_scenarios(scenarios)
     raw = {s: {a: [] for a in apps} for s in scenarios}
     started = time.time()
     for round_index in range(options.rounds):
         for scenario in scenarios:
-            iterations = options.launch_runs if scenario.startswith("launch") else options.iterations
-            repeats = iterations if scenario.startswith("launch") else 1
+            repeats = options.launch_runs if scenario.startswith("launch") else 1
             order = apps if round_index % 2 == 0 else list(reversed(apps))
             for _ in range(repeats):
                 for app in order:
@@ -317,23 +320,24 @@ def walk(options):
     apps = options.apps.split(",")
     paths = {a: app_path(a) for a in apps}
     scenarios = options.scenarios.split(",")
+    check_scenarios(scenarios)
     out = options.out or os.path.join(ROOT, "ai", "output", f"walk-{time.strftime('%Y%m%d-%H%M%S')}")
     started = time.time()
     summary = {}
     for scenario in scenarios:
         dirs, reports = {}, {}
+        scenario_dir = os.path.join(out, scenario.replace("/", "_"))
+        os.makedirs(scenario_dir, exist_ok=True)
         for app in apps:
-            dirs[app] = os.path.join(out, scenario.replace("/", "_"), app)
-            os.makedirs(dirs[app], exist_ok=True)
+            dirs[app] = tempfile.mkdtemp(prefix=f"{os.path.basename(app)[:40]}-", dir=scenario_dir)
             reports[app] = run_once(paths[app], scenario, 1, ["--bench-walk", f"--bench-digest-dir={dirs[app]}"], WALK_TIMEOUT)
             note = reports[app].get("error") or f"{reports[app].get('values', {}).get('walkSteps')} steps"
             print(f"[{time.time() - started:6.0f}s] walk {scenario} {app}: {note}", file=sys.stderr)
         base = read_steps(dirs[apps[0]])
-        summary[scenario] = {a: {"report": {k: v for k, v in reports[a].items() if k not in ("samples", "cold")},
-                                 "vsFirst": compare_steps(base, read_steps(dirs[a]),
-                                                          panel_not_key(reports[apps[0]]) | panel_not_key(reports[a]))}
-                             for a in apps[1:]}
-        summary[scenario][apps[0]] = {"report": {k: v for k, v in reports[apps[0]].items() if k not in ("samples", "cold")}}
+        summary[scenario] = {a: {"report": {k: v for k, v in reports[a].items() if k not in ("samples", "cold")}} for a in apps}
+        for a in apps[1:]:
+            summary[scenario][a]["vsFirst"] = compare_steps(base, read_steps(dirs[a]),
+                                                            panel_not_key(reports[apps[0]]) | panel_not_key(reports[a]))
     json.dump({"out": out, "apps": apps, "results": summary}, sys.stdout, indent=1, sort_keys=True)
     print()
 

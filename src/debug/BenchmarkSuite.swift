@@ -200,7 +200,6 @@ final class BenchmarkSuite {
     /// so the text system and the `textDidChange` path run exactly as they do for a key.
     private func search(_ remaining: [Character], _ then: @escaping () -> Void) {
         guard !remaining.isEmpty else { then(); return }
-        guard !TilesView.isSearchEditing else { type(remaining, then); return }
         TilesView.enableSearchEditing()
         after(0.05) { self.type(remaining, then) }
     }
@@ -262,11 +261,9 @@ final class BenchmarkSuite {
         viewportTiles().filter { !tileIsComplete($0, true) }.count
     }
 
-    /// No title in the viewport has a draw pending. A hidden one is not drawn (measured: none of the title draws in
-    /// eight synthetic scenarios, 10 to 1000 windows in all three styles, was of a hidden label), so it is not waited
-    /// for.
+    /// No title in the viewport has a draw pending.
     private func titlesDrawn() -> Bool {
-        viewportTiles().allSatisfy { $0.label.isHiddenOrHasHiddenAncestor || BenchmarkProbe.isDrawn($0.label) }
+        viewportTiles().allSatisfy { BenchmarkProbe.isDrawn($0.label) }
     }
 
     private static func canBeCaptured(_ window: Window) -> Bool {
@@ -361,7 +358,6 @@ final class BenchmarkSuite {
         values["footprintAtEndMB"] = footprint.current
         values["footprintPeakMB"] = footprint.peak
         let report: [String: Any] = [
-            "schema": 1,
             "scenario": ["windows": options.windowCount, "style": options.style.rawValue, "iterations": options.iterations,
                          "navigationSteps": options.navigationSteps, "query": options.query,
                          "mode": options.isSynthetic ? "synthetic" : "real",

@@ -49,24 +49,24 @@ def discovered_tests(module):
 
 def verdict(returncode, output):
     """unittest's own verdict on a single test: 'passed' or 'skipped' if it ran once and ended OK or OK (skipped=N), else None."""
-    lines = output.strip().splitlines()
     if returncode != 0 or 'Ran 1 test in' not in output:
         return None
-    last = lines[-1] if lines else ''
+    last = output.strip().splitlines()[-1]
     return 'passed' if last == 'OK' else 'skipped' if re.fullmatch(r'OK \(skipped=[1-9]\d*\)', last) else None
 
 
 def skip_reason(output):
     """The reason unittest's verbose line gives for a skipped test, or '' if it printed none. What the test printed first may sit between the '... ' and the word skipped."""
-    match = re.search(r"^(?:.*\.\.\. )?skipped '(.*)'$", output, re.MULTILINE)
-    return match.group(1) if match else ''
+    match = re.search(r"^(?:.*\.\.\. )?skipped (['\"])(.*)\1$", output, re.MULTILINE)
+    return match.group(2) if match else ''
 
 
 def run_one(path, name, timeout, scratch, running):
     """Returns (name, "passed", "skipped" or "failed", why it did not pass or its skip reason, its output)."""
     folder = tempfile.mkdtemp(dir=scratch)
-    process = subprocess.Popen([sys.executable, '-u', path, '-v', name], env={**os.environ, 'TMPDIR': folder}, stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
+    # PYTHON_COLORS outranks FORCE_COLOR, with which unittest (3.14 and later) would colour the lines that verdict reads.
+    process = subprocess.Popen([sys.executable, '-u', path, '-v', name], env={**os.environ, 'TMPDIR': folder, 'PYTHON_COLORS': '0'},
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
                                start_new_session=True)
     running.add(process)
     try:
@@ -94,7 +94,7 @@ def output_after_kill(process):
     except subprocess.TimeoutExpired as late:
         process.stdout.close()
         process.wait()
-        return late.output.decode(errors='replace') if isinstance(late.output, bytes) else late.output or ''
+        return (late.output or b'').decode(errors='replace')
 
 
 def kill_group(process):
@@ -129,18 +129,17 @@ def run_all(path, names):
         shutil.rmtree(scratch, ignore_errors=True)
     failed = sorted(name for name, (outcome, _, _) in results.items() if outcome == 'failed')
     skipped = sorted(name for name, (outcome, _, _) in results.items() if outcome == 'skipped')
-    missing = sorted(set(names) - set(results))
     print()
     for name in failed:
         print(f'\n{"=" * 70}\nFAILED {name}: {results[name][1]}\n{"-" * 70}\n{results[name][2]}')
     passed = len(results) - len(failed) - len(skipped)
     print(f'\nRan {len(results)} of {len(names)} tests in {time.monotonic() - started:.1f} s with {workers} workers: '
-          f'{passed} passed, {len(skipped)} skipped, {len(failed)} failed, {len(missing)} did not run')
+          f'{passed} passed, {len(skipped)} skipped, {len(failed)} failed')
     for name in skipped:
         print(f'  skipped: {name}' + (f' ({results[name][1]})' if results[name][1] else ''))
-    for name in failed + missing:
+    for name in failed:
         print(f'  not ok: {name}')
-    return 0 if passed + len(skipped) == len(names) and not missing else 1
+    return 0 if passed + len(skipped) == len(names) else 1
 
 
 def main(path):

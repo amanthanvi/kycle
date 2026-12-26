@@ -83,8 +83,8 @@ final class SettingsSearch {
             let extra = Double(tokenLength - queryLength)
             score = max(score, 0.86 - extra * 0.01)
             if prefixLength == queryLength { score = max(score, 0.92 - extra * 0.015) }
-            guard score >= minimumScore(queryLength) else { return nil }
-            return TokenMatch(score: score, ranges: [originalRange(from: exactRange, using: token)])
+            // Above any word that only resembles the query, however long this one is.
+            return TokenMatch(score: 1 + score, ranges: [originalRange(from: exactRange, using: token)])
         }
         guard score >= minimumScore(queryLength) else { return nil }
         return TokenMatch(score: score, ranges: originalRanges(from: lcsIndexes, using: token))

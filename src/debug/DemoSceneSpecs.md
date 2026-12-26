@@ -26,7 +26,6 @@ port while it is on screen.
 
 | Test | Expected result |
 |---|---|
-| `testWindowCount` | Between 9 and 14 windows. |
 | `testAppsInRangeAllUsed` | Every window points at an existing app and every app has a window. |
 | `testOwnIconPerApp` | No two apps share an icon. |
 | `testEveryPictureOnce` | Each kind of picture is used by exactly one window. |

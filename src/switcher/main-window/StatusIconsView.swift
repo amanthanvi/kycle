@@ -53,7 +53,7 @@ class StatusIconsView: FlippedView {
         icons[Self.spaceIdx].visible = hasSpace
         visibleCount = icons.count(where: { $0.visible })
         guard hasSpace else { return }
-        if let spaceIndex, !isOnAllSpaces, spaceIndex <= 30 {
+        if let spaceIndex, !isOnAllSpaces {
             setSpaceNumber(spaceIndex)
         } else {
             setSpaceStar()
@@ -66,7 +66,7 @@ class StatusIconsView: FlippedView {
     }
 
     private func setSpaceNumber(_ number: Int) {
-        icons[Self.spaceIdx].symbol = Self.symbolForSpace(number)
+        icons[Self.spaceIdx].symbol = number <= 30 ? Self.symbolForSpace(number) : Symbols.circledAsterisk.rawValue
         icons[Self.spaceIdx].tooltip = String(format: NSLocalizedString("Window is on Space %d", comment: ""), number)
     }
 

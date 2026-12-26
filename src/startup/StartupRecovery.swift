@@ -69,6 +69,7 @@ enum StartupRecovery {
         Logger.error { "Mandatory input unavailable: \(control)" }
         App.hideUi()
         KeyboardEvents.stopForRecovery()
+        ControlsTab.toggleNativeCommandTabIfNeeded()
         CursorEvents.stopForRecovery()
         TrackpadEvents.stopForRecovery()
         ScrollwheelEvents.stopForRecovery()

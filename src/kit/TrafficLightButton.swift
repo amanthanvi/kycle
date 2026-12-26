@@ -24,7 +24,9 @@ class TrafficLightButton: NSButton {
         fatalError("Class only supports programmatic initialization")
     }
 
+    /// A mouse click arrives through `CursorEvents`, an accessibility press through the button's own action.
     @objc func onClick() {
+        if let destination { Windows.commitToActionTarget(destination, closesOneTab: type == .close) }
         if (type == .fullscreen) {
             destination?.toggleFullscreen()
         } else if (type == .miniaturize) {

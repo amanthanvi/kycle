@@ -10,8 +10,8 @@ The feedback window never sends anything itself. On confirmation it opens the us
 - **No label or issue type**: GitHub supports `labels`, but its documentation says a URL using a parameter the user has no permission for returns a 404, and ordinary reporters can't label issues. A 404 would break the feature for exactly the people it is for, so the report kind is not in the link. (GitHub's `type` parameter for issue types is not documented at all.)
 - **Length**: GitHub answers HTTP 500 for new-issue URLs from ~6500 characters and 414 from ~8300 (measured, logged-out, because the sign-in redirect repeats the URL). `maxLength` is 5000. A body whose encoded form doesn't fit is cut on a character boundary (never inside an emoji, accent sequence or surrogate pair) and ends with `…`; `bodyWasCut` is then true. The title is never cut: the window's 256-unit title cap always leaves room for the body.
 - **Confirmation**: before opening the browser, the window says that the draft goes to GitHub when the page opens and is published only when the user submits it there. It never says nothing is sent before submitting: the link itself carries the draft.
-- **Clipboard**: the window copies `DebugProfile.make()` when the user confirms. When `bodyWasCut`, the full body is placed in front of it, and the confirmation says so.
-- **Draft**: the window keeps the draft after opening the browser (a closed tab would otherwise lose the text) and closes itself.
+- **Clipboard**: the window copies the debug profile (`DebugProfile.make`) once the user confirms, just before it opens the browser. Its CPU figure takes `top` over a second to measure, off the main thread, starting when the confirmation opens; Kycle keeps working meanwhile, and the form's button stays off from the confirmation until the browser opens. When `bodyWasCut`, the full body is placed in front of the profile, and the confirmation says so.
+- **Draft**: the window keeps the draft after opening the browser (a closed tab would otherwise lose the text) and closes itself, unless the user has started another report in it.
 
 ## Test scenarios
 

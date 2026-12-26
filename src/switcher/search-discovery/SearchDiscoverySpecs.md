@@ -49,6 +49,7 @@ The complete app icon occupies a 76-point slot with its own margin and shadow. A
 it from the bubble. The tail and body share one outline, mirrored in right-to-left layouts. Reuse the
 switcher's material and transparency behavior. Fit the headline and keyboard instruction on separate
 single lines up to 560 points or the screen limit. Keep the full spoken instruction when text truncates.
+VoiceOver names the keys in the app's language, as the onboarding popover does.
 
 - `testAppIconFillsTheMascotSlot`, `testBubbleTailHasOneClosedOutlineInBothDirections`
 - `testPanelTakesSwitcherBackgroundAndCloseButtonHovers`, `testNativeHintRendering`

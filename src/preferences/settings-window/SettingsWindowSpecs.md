@@ -12,6 +12,18 @@ or clear the search. VoiceOver receives the title once when results disappear. T
 centered on resize and leaves focus in the search field. Correcting a typo or clearing the field
 restores the last selected section if it matches.
 
+The Customize and Animations sheets highlight their row titles and menus too, until they close.
+
+### When the content changes during a search
+
+Recording a shortcut, adding or removing one, choosing another exception, opening a pane or switching the
+input source changes what Settings shows while a query is active. The highlights then follow the text. The
+pane does not scroll, the focus, the sidebar's selection and a field being edited stay as they are, "More actions" stays closed if it
+was closed by hand, and a section stays shown even if nothing in it matches any more; the next query decides
+again. A hidden section that now matches appears alone. The section at the top of the pane stays in place: if
+the new one goes above it, the pane scrolls by its height. What is below the new one moves down. If there were
+no results, it is selected.
+
 ### Bringing a match into view
 
 A search, a sidebar selection with the mouse or arrow keys, or a link within Settings scrolls to the
@@ -41,6 +53,15 @@ AppKit can select a different row from its margins. The selection change scrolls
 over the column scrolls to the same place again. A Command-click on the selected row keeps it selected.
 With no query, clicking the selected row does nothing. Return and Space do nothing in the sidebar.
 VoiceOver offers selection only, so choosing an already selected row sends no click.
+
+## Editing an exception
+
+What is typed for an exception is saved when the edit ends. Choosing, adding or removing an exception and closing
+the window end it first, so the text goes to the exception it was typed for. So do exporting, importing and
+resetting settings: the file has the text, and imported or default exceptions are not overwritten.
+
+After an import, the tab shows the imported exceptions even if Kycle restarts later. The other tabs keep the old
+values until Settings is opened again; each of their controls writes its own setting only.
 
 ## Keyboard
 

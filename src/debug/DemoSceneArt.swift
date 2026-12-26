@@ -105,8 +105,8 @@ private struct Pen {
     }
 
     /// A vertical gradient through `stops`, evenly spaced, over `r`.
-    func gradient(_ r: CGRect, _ stops: [UInt32], _ alpha: CGFloat = 1) {
-        let colors = stops.map { Pen.color($0, alpha) } as CFArray
+    func gradient(_ r: CGRect, _ stops: [UInt32]) {
+        let colors = stops.map { Pen.color($0) } as CFArray
         guard let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: nil) else { return }
         c.saveGState()
         c.clip(to: r)
@@ -125,9 +125,9 @@ private struct Pen {
         }
     }
 
-    func trafficLights(_ y: CGFloat, _ x: CGFloat = 22) {
+    func trafficLights(_ y: CGFloat) {
         [0xFF5F57, 0xFEBC2E, 0x28C840].enumerated().forEach { i, hex in
-            oval(CGPoint(x: x + CGFloat(i) * 20, y: y), 6.5, UInt32(hex))
+            oval(CGPoint(x: 22 + CGFloat(i) * 20, y: y), 6.5, UInt32(hex))
         }
     }
 
@@ -303,8 +303,9 @@ private enum Pictures {
         }
     }
 
-    static func toolbar(_ p: Pen, _ s: CGSize, _ hex: UInt32, _ height: CGFloat = 52) {
-        p.fill(CGRect(x: 0, y: 0, width: s.width, height: height), hex)
+    static func frame(_ p: Pen, _ s: CGSize, background: UInt32, toolbar: UInt32, _ height: CGFloat = 52) {
+        p.fill(CGRect(origin: .zero, size: s), background)
+        p.fill(CGRect(x: 0, y: 0, width: s.width, height: height), toolbar)
         p.fill(CGRect(x: 0, y: height - 1, width: s.width, height: 1), 0x000000, 0.08)
         p.trafficLights(height / 2)
     }
@@ -313,8 +314,7 @@ private enum Pictures {
 private enum Code {
     static func draw(_ p: Pen, _ s: CGSize, dark: Bool) {
         let side: CGFloat = 230
-        p.fill(CGRect(origin: .zero, size: s), dark ? 0x1E1F27 : 0xFFFFFF)
-        Pictures.toolbar(p, s, dark ? 0x2A2C36 : 0xF3F3F6)
+        Pictures.frame(p, s, background: dark ? 0x1E1F27 : 0xFFFFFF, toolbar: dark ? 0x2A2C36 : 0xF3F3F6)
         p.fill(CGRect(x: 0, y: 52, width: side, height: s.height - 78), dark ? 0x23242D : 0xF6F6F9)
         tree(p, side, dark)
         p.fill(CGRect(x: side, y: 52, width: s.width - side, height: 36), dark ? 0x25262F : 0xF0F0F4)
@@ -341,7 +341,7 @@ private enum Code {
         let palette: [UInt32] = [0xFF7AB2, 0x6BDFFF, 0xFFA14F, 0xD9C97C, 0xE0E0E8, 0xE0E0E8, 0xA78BFA]
         var random = Lcg(seed: 42)
         var y: CGFloat = 108
-        for (i, indent) in indents.enumerated() where y < s.height - 50 {
+        for (i, indent) in indents.enumerated() {
             p.round(CGRect(x: side + 16, y: y, width: i + 1 >= 10 ? 16 : 9, height: 8), 3, 0x6C7086, 0.6)
             if indent >= 0 { tokens(p, side + 64 + CGFloat(indent) * 28, y, &random, palette, comment: i % 11 == 6) }
             y += 22
@@ -367,7 +367,6 @@ private enum Code {
         var random = Lcg(seed: 7)
         for i in 0..<60 {
             let y = 100 + CGFloat(i) * 6
-            guard y < s.height - 40 else { return }
             p.fill(CGRect(x: s.width - 70 + CGFloat(random.next(12)), y: y, width: CGFloat(12 + random.next(40)), height: 3), 0xFFFFFF, 0.18)
         }
     }
@@ -386,14 +385,13 @@ private enum Code {
         }
         p.round(CGRect(x: x, y: 380, width: width, height: 120), 10, 0xF3F2F8)
         for i in 0..<4 { p.words(x + 20, 400 + CGFloat(i) * 22, CGFloat(160 + (i * 53) % 220), 8, [Ink.violet, Ink.teal, Ink.pink, Ink.violet][i], 0.75, 60 + i) }
-        for i in 0..<4 where 530 + CGFloat(i) * 20 < s.height - 50 { p.words(x, 530 + CGFloat(i) * 20, width - CGFloat(i == 3 ? 240 : 0), 8, Ink.greyText, 0.8, 80 + i) }
+        for i in 0..<4 { p.words(x, 530 + CGFloat(i) * 20, width - CGFloat(i == 3 ? 240 : 0), 8, Ink.greyText, 0.8, 80 + i) }
     }
 }
 
 private enum Web {
     static func chrome(_ p: Pen, _ s: CGSize) {
-        p.fill(CGRect(origin: .zero, size: s), 0xFFFFFF)
-        Pictures.toolbar(p, s, 0xF2F2F5)
+        Pictures.frame(p, s, background: 0xFFFFFF, toolbar: 0xF2F2F5)
         let pill = CGRect(x: s.width * 0.3, y: 12, width: s.width * 0.4, height: 28)
         p.round(pill, 14, 0xE3E3E9)
         p.oval(CGPoint(x: pill.minX + 18, y: pill.midY), 5, Ink.greyText, 0.7)
@@ -454,7 +452,6 @@ private enum Web {
         [0, 1, 2].forEach { p.round(CGRect(x: x + CGFloat($0) * 104, y: top + 44, width: 92, height: 24), 12, [Ink.amber, Ink.green, Ink.coral][$0], 0.2) }
         for i in 0..<8 {
             let y = top + 100 + CGFloat(i) * 26
-            guard y < s.height - 30 else { break }
             p.oval(CGPoint(x: x + 5, y: y + 4), 4, Ink.amber)
             p.words(x + 20, y, CGFloat(150 + (i * 41) % 120), 8, Ink.darkText, 0.75, 200 + i)
             p.oval(CGPoint(x: s.width * 0.45 + 12, y: y + 4), 11, Ink.coral, 0.9)
@@ -467,8 +464,7 @@ private enum Chat {
     static func draw(_ p: Pen, _ s: CGSize, dark: Bool) {
         let side: CGFloat = s.width < 800 ? 200 : 250
         let text = dark ? Ink.lightText : Ink.darkText
-        p.fill(CGRect(origin: .zero, size: s), dark ? 0x1C1C20 : 0xFFFFFF)
-        Pictures.toolbar(p, s, dark ? 0x26262B : 0xF6F6F8)
+        Pictures.frame(p, s, background: dark ? 0x1C1C20 : 0xFFFFFF, toolbar: dark ? 0x26262B : 0xF6F6F8)
         p.fill(CGRect(x: 0, y: 52, width: side, height: s.height - 52), dark ? 0x222227 : 0xF3F3F6)
         channels(p, side, dark)
         p.words(side + 24, 72, 150, 10, text, 0.9, 1)
@@ -505,13 +501,13 @@ private enum Chat {
             y += 22
             for line in 0..<count { p.words(side + 72, y + CGFloat(line) * 18, width * (line == count - 1 ? 0.6 : 1), 8, dark ? 0xB8BAC4 : 0x5A5D68, 0.8, 400 + i * 5 + line) }
             y += CGFloat(count) * 18
-            if count == 0 { y = attachment(p, side + 72, y, min(320, width), dark) }
+            if count == 0 { y = attachment(p, side + 72, y, min(320, width)) }
             if i == 2 { y = reactions(p, side + 72, y + 4, dark) }
             y += 18
         }
     }
 
-    private static func attachment(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ dark: Bool) -> CGFloat {
+    private static func attachment(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat) -> CGFloat {
         let card = CGRect(x: x, y: y + 2, width: width, height: width * 0.56)
         p.c.saveGState()
         p.clip(card, 10)
@@ -535,8 +531,7 @@ private enum Chat {
 
 private enum Sheet {
     static func draw(_ p: Pen, _ s: CGSize) {
-        p.fill(CGRect(origin: .zero, size: s), 0xFFFFFF)
-        Pictures.toolbar(p, s, 0xF3F3F6)
+        Pictures.frame(p, s, background: 0xFFFFFF, toolbar: 0xF3F3F6)
         (0..<9).forEach { p.round(CGRect(x: 120 + CGFloat($0) * 34, y: 17, width: 20, height: 18), 4, Ink.greyText, 0.35) }
         p.fill(CGRect(x: 0, y: 52, width: s.width, height: 32), 0xFFFFFF)
         p.round(CGRect(x: 12, y: 60, width: 26, height: 16), 4, Ink.green, 0.25)
@@ -592,8 +587,7 @@ private enum Sheet {
 
 private enum Photo {
     static func portrait(_ p: Pen, _ s: CGSize) {
-        p.fill(CGRect(origin: .zero, size: s), 0x161618)
-        Pictures.toolbar(p, s, 0x232326)
+        Pictures.frame(p, s, background: 0x161618, toolbar: 0x232326)
         let photo = CGRect(x: 0, y: 52, width: s.width, height: s.height - 52 - 92)
         lake(p, photo)
         filmstrip(p, s)
@@ -644,8 +638,7 @@ private enum Photo {
 
     static func album(_ p: Pen, _ s: CGSize) {
         let side: CGFloat = 210
-        p.fill(CGRect(origin: .zero, size: s), 0xFFFFFF)
-        Pictures.toolbar(p, s, 0xF5F5F7)
+        Pictures.frame(p, s, background: 0xFFFFFF, toolbar: 0xF5F5F7)
         p.fill(CGRect(x: 0, y: 52, width: side, height: s.height - 52), 0xEFEFF2)
         for i in 0..<10 {
             let y = 74 + CGFloat(i) * 28
@@ -667,7 +660,6 @@ private enum Photo {
         let height = width * 0.72
         for (i, colors) in palettes.enumerated() {
             let tile = CGRect(x: r.minX + CGFloat(i % columns) * (width + gap), y: r.minY + CGFloat(i / columns) * (height + gap), width: width, height: height)
-            guard tile.minY < r.maxY else { return }
             p.c.saveGState()
             p.clip(tile, 6)
             p.gradient(tile, [colors[0], colors[0], colors[1]])
@@ -680,15 +672,13 @@ private enum Photo {
 
 private enum Terminal {
     static func draw(_ p: Pen, _ s: CGSize) {
-        p.fill(CGRect(origin: .zero, size: s), 0x15161B)
-        Pictures.toolbar(p, s, 0x24262C, 40)
+        Pictures.frame(p, s, background: 0x15161B, toolbar: 0x24262C, 40)
         p.round(CGRect(x: s.width / 2 - 90, y: 16, width: 180, height: 8), 4, 0xFFFFFF, 0.35)
         let lines: [Line] = [.prompt(120), .output(260), .output(210), .output(300), .success(180), .blank, .prompt(90), .progress,
                              .output(240), .output(160), .success(220), .blank, .prompt(150), .output(330), .output(280), .output(190),
                              .success(140), .blank, .cursor]
         for (i, line) in lines.enumerated() {
             let y = 58 + CGFloat(i) * 20
-            guard y < s.height - 20 else { return }
             draw(line, p, y, i)
         }
     }
@@ -727,8 +717,7 @@ private enum Terminal {
 private enum Month {
     static func draw(_ p: Pen, _ s: CGSize) {
         let side: CGFloat = 220
-        p.fill(CGRect(origin: .zero, size: s), 0xFFFFFF)
-        Pictures.toolbar(p, s, 0xF6F6F8)
+        Pictures.frame(p, s, background: 0xFFFFFF, toolbar: 0xF6F6F8)
         let segment = CGRect(x: s.width / 2 - 130, y: 13, width: 260, height: 26)
         p.round(segment, 8, 0xE4E4E9)
         p.round(CGRect(x: segment.minX + 130, y: segment.minY + 2, width: 63, height: 22), 6, 0xFFFFFF)
@@ -778,7 +767,6 @@ private enum Month {
         let count = [1, 0, 2, 1, 0, 0, 1, 2, 1, 0, 3, 1, 0, 0, 1, 1, 2, 1, 2, 0, 0, 2, 0, 1, 3, 1, 0, 0, 1, 2, 0, 1, 1, 0, 0][day % 35]
         for i in 0..<count {
             let pill = CGRect(x: cell.minX + 6, y: cell.minY + 32 + CGFloat(i) * 22, width: cell.width - 12, height: 18)
-            guard pill.maxY < cell.maxY - 4 else { return }
             let color = colors[(day + i * 2) % colors.count]
             p.round(pill, 5, color, 0.18)
             p.round(CGRect(x: pill.minX, y: pill.minY, width: 4, height: pill.height), 2, color)
@@ -790,13 +778,11 @@ private enum Month {
 private enum Notes {
     static func draw(_ p: Pen, _ s: CGSize) {
         let list: CGFloat = 260
-        p.fill(CGRect(origin: .zero, size: s), 0xFFFFFF)
-        Pictures.toolbar(p, s, 0xF7F7F8)
+        Pictures.frame(p, s, background: 0xFFFFFF, toolbar: 0xF7F7F8)
         p.fill(CGRect(x: 0, y: 52, width: list, height: s.height - 52), 0xF7F7F8)
         p.fill(CGRect(x: list, y: 52, width: 1, height: s.height - 52), 0x000000, 0.08)
         for i in 0..<9 {
             let y = 64 + CGFloat(i) * 74
-            guard y < s.height - 60 else { break }
             if i == 1 { p.round(CGRect(x: 10, y: y, width: list - 20, height: 66), 8, Ink.coral, 0.2) }
             p.words(24, y + 14, CGFloat(110 + (i * 37) % 80), 9, Ink.darkText, 0.85, 800 + i)
             p.words(24, y + 32, list - 70, 7, Ink.greyText, 0.6, 820 + i)
@@ -812,7 +798,6 @@ private enum Notes {
         let ticked = [true, true, true, true, false, false, true, false, false, false]
         for (i, done) in ticked.enumerated() {
             let y = 160 + CGFloat(i) * 40
-            guard y < s.height - 40 else { return }
             let center = CGPoint(x: x + 11, y: y + 4)
             if done {
                 p.oval(center, 11, Ink.coral)

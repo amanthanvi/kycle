@@ -5,13 +5,14 @@ import XCTest
 /// Pins the `UserDefaults` transforms in `PreferencesMigrations`. These run on every app upgrade,
 /// so a regression here silently corrupts real users' settings — the highest-value safety net in
 /// the suite. Each test seeds the "old" keys in an isolated `UserDefaults` suite (injected via
-/// `PreferencesMigrations.defaults`), runs ONE migration, and asserts the resulting keys + removals; the two
-/// `testUpgradeFrom…` tests run the list (`updateToNewPreferences`) from 8.0.0 and from 7.0.0.
+/// `PreferencesMigrations.defaults`), runs ONE migration, and asserts the resulting keys + removals; the
+/// `testUpgradeFrom…` tests run the list (`updateToNewPreferences`) from the versions they name.
 /// `AltTabSettingsImportTests` runs `migratePreferences()`.
 ///
 /// Groups: A version gating · B grouping→per-shortcut · C language remap · D/E/F exceptions ·
 /// G/H show-windows dropdowns · I gestures · J cursor · K menubar · L/M sizes · N shortcuts ·
-/// O shortcut strings → archived storage · P dropdowns · Q crash policy · R legacy menubar icons.
+/// O shortcut strings → archived storage · P dropdowns · Q crash policy · R legacy menubar icons ·
+/// S visible Spaces · T settings file import · U title truncation · V apps with no window · W language.
 final class PreferencesMigrationsTests: XCTestCase {
     var defaults: UserDefaults!
     var suiteName: String!
@@ -21,10 +22,12 @@ final class PreferencesMigrationsTests: XCTestCase {
         suiteName = "com.amanthanvi.kycle.tests.migrations"
         defaults = TestDefaults.make(suiteName)
         PreferencesMigrations.defaults = defaults
+        PreferencesMigrations.domainName = suiteName
     }
 
     override func tearDown() {
         PreferencesMigrations.defaults = .standard
+        PreferencesMigrations.domainName = App.bundleIdentifier
         TestDefaults.tearDown(defaults, suiteName)
         super.tearDown()
     }
@@ -139,24 +142,55 @@ final class PreferencesMigrationsTests: XCTestCase {
 
     func testExceptionsFromDontShowBlacklistBecomesHideAlways() throws {
         defaults.set("com.foo", forKey: "dontShowBlacklist")
+        defaults.set("", forKey: "disableShortcutsBlacklist")
         PreferencesMigrations.migrateExceptions()
-        let entries = try decodeExceptions()
-        XCTAssertEqual(entries.count, 1)
-        XCTAssertEqual(entries[0].bundleIdentifier, "com.foo")
-        XCTAssertEqual(entries[0].hide, .always)
-        XCTAssertEqual(entries[0].ignore, .none)
+        XCTAssertEqual(try decodeExceptions(), [ExceptionEntry(bundleIdentifier: "com.foo", hide: .always, ignore: .none)])
         XCTAssertNil(defaults.string(forKey: "dontShowBlacklist"))
     }
 
+    /// "Only if the window is fullscreen" was on by default, and AltTab stored it only once changed.
     func testExceptionsFromDisableShortcutsOnlyFullscreenBecomesIgnoreWhenFullscreen() throws {
-        defaults.set("com.bar", forKey: "disableShortcutsBlacklist")
-        defaults.set(true, forKey: "disableShortcutsBlacklistOnlyFullscreen")
+        for (stored, expected) in [(nil, .whenFullscreen), (true, .whenFullscreen), (false, .always)] as [(Bool?, ExceptionIgnorePreference)] {
+            defaults.set("", forKey: "dontShowBlacklist")
+            defaults.set("com.bar", forKey: "disableShortcutsBlacklist")
+            defaults.set(stored, forKey: "disableShortcutsBlacklistOnlyFullscreen")
+            PreferencesMigrations.migrateExceptions()
+            XCTAssertEqual(try decodeExceptions(), [ExceptionEntry(bundleIdentifier: "com.bar", hide: .none, ignore: expected)], "\(stored as Any)")
+            XCTAssertNil(defaults.string(forKey: "disableShortcutsBlacklist"))
+        }
+    }
+
+    /// AltTab stored each list only once it was edited. The user saw the default of the other one.
+    func testAnExceptionListNeverEditedKeepsItsDefault() throws {
+        defaults.set("com.foo", forKey: "dontShowBlacklist")
         PreferencesMigrations.migrateExceptions()
-        let entries = try decodeExceptions()
-        XCTAssertEqual(entries[0].bundleIdentifier, "com.bar")
-        XCTAssertEqual(entries[0].hide, .none)
-        XCTAssertEqual(entries[0].ignore, .whenFullscreen)
-        XCTAssertNil(defaults.string(forKey: "disableShortcutsBlacklist"))
+        var entries = try decodeExceptions()
+        XCTAssertEqual(entries.filter { $0.hide == .always }.map(\.bundleIdentifier), ["com.foo"])
+        XCTAssertEqual(entries.filter { $0.ignore == .whenFullscreen }.count, 10)
+        XCTAssertTrue(entries.contains(ExceptionEntry(bundleIdentifier: "com.apple.ScreenSharing", hide: .none, ignore: .whenFullscreen)))
+        defaults.set("false", forKey: "disableShortcutsBlacklistOnlyFullscreen")
+        PreferencesMigrations.migrateExceptions()
+        entries = try decodeExceptions()
+        XCTAssertEqual(entries.filter { $0.hide == .always }.map(\.bundleIdentifier), ["com.McAfee.McAfeeSafariHost"])
+        XCTAssertEqual(entries.filter { $0.ignore == .always }.count, 10)
+    }
+
+    /// Emptied on purpose, both lists stay empty. With none of the three stored, Kycle's defaults apply.
+    func testEmptiedExceptionListsStayEmpty() throws {
+        PreferencesMigrations.migrateExceptions()
+        XCTAssertNil(defaults.string(forKey: "exceptions"))
+        defaults.set("", forKey: "dontShowBlacklist")
+        defaults.set("", forKey: "disableShortcutsBlacklist")
+        PreferencesMigrations.migrateExceptions()
+        XCTAssertEqual(try decodeExceptions(), [])
+    }
+
+    /// AltTab 6.43.0 stored one list, but left the old fullscreen key behind when it was the only one stored.
+    func testUpgradeFrom6_43KeepsTheEditedExceptions() throws {
+        defaults.set("false", forKey: "disableShortcutsBlacklistOnlyFullscreen")
+        defaults.set(#"[{"bundleIdentifier":"com.edited","hide":"0","ignore":"1"}]"#, forKey: "blacklist")
+        PreferencesMigrations.updateToNewPreferences("6.43.0")
+        XCTAssertEqual(try decodeExceptions().map(\.bundleIdentifier), ["com.edited"])
     }
 
     // MARK: - F. windowTitleContains String -> [String]
@@ -246,6 +280,23 @@ final class PreferencesMigrationsTests: XCTestCase {
         PreferencesMigrations.migrateMenubarIconWithNewShownToggle()
         XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "0")
         XCTAssertEqual(defaults.string(forKey: "menubarIconShown"), "false")
+    }
+
+    /// The checkbox's own version never had `menubarIcon`. AltTab 6.3.0 to 6.18.1 left the checkbox's key behind, so an
+    /// icon stored next to it is a later choice.
+    func testUpgradeFromTheHideCheckboxKeepsTheIconHidden() {
+        for (version, hide, icon, expectedIcon, expectedShown) in [
+            ("4.12.0", "true", nil, nil, "false"),
+            ("4.12.0", "false", nil, nil, nil),
+            ("6.18.1", "true", "3", "0", "false"),
+            ("6.18.1", "true", "1", "1", nil),
+            ("6.24.0", "true", "0", "0", nil),
+        ] as [(String, String, String?, String?, String?)] {
+            defaults.setPersistentDomain(["hideMenubarIcon": hide, "menubarIcon": icon].compactMapValues { $0 }, forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            XCTAssertEqual(defaults.string(forKey: "menubarIcon"), expectedIcon, "\(version), checkbox \(hide), icon \(icon ?? "unset")")
+            XCTAssertEqual(defaults.string(forKey: "menubarIconShown"), expectedShown, "\(version), checkbox \(hide), icon \(icon ?? "unset")")
+        }
     }
 
     // MARK: - L/M. Width / size splits
@@ -350,11 +401,149 @@ final class PreferencesMigrationsTests: XCTestCase {
         }
     }
 
-    func testUpgradeFromBefore7_8KeepsAHiddenIconHidden() {
-        defaults.set("3", forKey: "menubarIcon") // 3 meant "hidden"
-        PreferencesMigrations.updateToNewPreferences("7.0.0")
-        XCTAssertEqual(defaults.string(forKey: "menubarIcon"), "0")
-        XCTAssertEqual(defaults.string(forKey: "menubarIconShown"), "false")
+    /// 3 meant "hidden" from 4.15.0 to 7.9.0, and a legacy icon from 11.9.0. In 4.14.0 alone, 2 did.
+    func testUpgradeFromAnyVersionKeepsAHiddenIconHidden() {
+        for (version, stored, expected, expectedShown) in [
+            ("4.14.0", "2", "0", "false"), ("4.15.0", "2", "2", nil), ("7.0.0", "3", "0", "false"), ("7.8.0", "3", "0", "false"),
+            ("7.9.0", "3", "0", "false"), ("11.9.0", "3", "0", nil),
+        ] as [(String, String, String, String?)] {
+            defaults.setPersistentDomain(["menubarIcon": stored], forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            XCTAssertEqual(defaults.string(forKey: "menubarIcon"), expected, version)
+            XCTAssertEqual(defaults.string(forKey: "menubarIconShown"), expectedShown, version)
+        }
+    }
+
+    // MARK: - S. Visible Spaces
+
+    /// The dropdown stores a position, whatever the enum's raw value: "Visible Spaces" was 2 until 6.23.0 removed "Active Space", and is 1 since.
+    func testUpgradeFromAnyVersionKeepsVisibleSpacesVisible() {
+        for (version, stored, expected, expectedScreens) in [
+            ("6.22.1", "1", "1", "1"), ("6.22.1", "2", "1", nil), ("6.22.1", "0", "0", nil), ("6.23.0", "1", "1", nil),
+            ("6.24.0", "1", "1", nil), ("6.72.0", "1", "1", nil), ("7.0.0", "1", "1", nil), ("7.1.0", "1", "1", nil),
+            ("6.72.0", "0", "0", nil), ("10.0.0", "1", "1", nil), ("10.0.0", "2", "2", nil),
+        ] as [(String, String, String, String?)] {
+            defaults.setPersistentDomain(["spacesToShow": stored, "spacesToShow2": stored], forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            XCTAssertEqual(defaults.string(forKey: "spacesToShow"), expected, "\(version), stored \(stored)")
+            XCTAssertEqual(defaults.string(forKey: "spacesToShow2"), expected, "\(version), stored \(stored), shortcut 2")
+            XCTAssertEqual(defaults.string(forKey: "screensToShow"), expectedScreens, "\(version), stored \(stored)")
+        }
+    }
+
+    func testUpgradeFromTheTextActiveSpaceShowsOnlyItsScreen() {
+        defaults.set("Active space", forKey: "spacesToShow")
+        PreferencesMigrations.updateToNewPreferences("6.4.0")
+        XCTAssertEqual(defaults.string(forKey: "spacesToShow"), "1")
+        XCTAssertEqual(defaults.string(forKey: "screensToShow"), "1", "like the index the text stands for")
+    }
+
+    // MARK: - T. Settings file import
+
+    func testImportingAFileReplacesTheSettingsAndKeepsEverythingElse() {
+        defaults.setPersistentDomain([
+            "appearanceStyle": "2", "startAtLogin": "false", "preferencesVersion": App.version, "isFreshInstall": true,
+            "moveToApplicationsFolderAlertSuppress": true, "SUSkippedVersion": "12.0.9",
+        ], forName: suiteName)
+        let imported = PreferencesMigrations.domain(importing: ["appearanceStyle": "1", "SUSkippedVersion": "11.0.0", "NSWindow Frame SettingsWindow": "0 0 1 1"])
+        XCTAssertEqual(imported as NSDictionary?, [
+            "appearanceStyle": "1", "preferencesVersion": App.version, "isFreshInstall": false, AltTabSettingsImport.doneKey: true,
+            "moveToApplicationsFolderAlertSuppress": true, "SUSkippedVersion": "12.0.9",
+        ] as NSDictionary)
+    }
+
+    /// Importing one would replace every setting with nothing. An export always holds one: each launch stores the update policy.
+    func testAFileWithoutASettingIsRefused() {
+        for file in [[:], ["CFBundleName": "Unrelated"], ["preferencesVersion": "10.3.0", "crashPolicy": "2"]] {
+            XCTAssertNil(PreferencesMigrations.domain(importing: file), "\(file)")
+        }
+        XCTAssertNotNil(PreferencesMigrations.domain(importing: ["preferencesVersion": "10.1.0", "blacklist": "[]"]), "a setting only once migrated")
+    }
+
+    /// The running app reads the imported domain before it restarts, and deletes an index it cannot read.
+    func testAnImportedFilesLegacyMenubarIconIsMappedAtOnce() {
+        XCTAssertEqual(PreferencesMigrations.domain(importing: ["menubarIcon": "4"])?["menubarIcon"] as? String, "1")
+    }
+
+    /// AltTab stored the checkbox as "true", which `UserDefaults` reads as a true Bool.
+    func testAnOldFilesExceptionsKeepOnlyWhenFullscreen() throws {
+        let imported = PreferencesMigrations.domain(importing: ["preferencesVersion": "6.42.0", "dontShowBlacklist": "", "disableShortcutsBlacklist": "com.a.b", "disableShortcutsBlacklistOnlyFullscreen": "true"])
+        let entries = try JSONDecoder().decode([ExceptionEntry].self, from: Data(XCTUnwrap(imported?["exceptions"] as? String).utf8))
+        XCTAssertEqual(entries, [ExceptionEntry(bundleIdentifier: "com.a.b", hide: .none, ignore: .whenFullscreen)])
+    }
+
+    /// AltTab before 11.0.0 exported its whole domain, version stamp included. The running app has registered its
+    /// defaults, which every suite answers with; they are not the file's, so they must not be migrated with it.
+    func testAnOldFileTakesTheMigrationsAnUpgradeWouldHaveRun() throws {
+        let domain = UserDefaults.registrationDomain
+        let registered = UserDefaults.standard.volatileDomain(forName: domain)
+        defer {
+            UserDefaults.standard.removeVolatileDomain(forName: domain)
+            UserDefaults.standard.setVolatileDomain(registered, forName: domain)
+        }
+        UserDefaults.standard.register(defaults: ["menubarIcon": "5", "showAppsOrWindows": "0"])
+        let live = ["appearanceStyle": "2"]
+        defaults.setPersistentDomain(live, forName: suiteName)
+        let imported = try XCTUnwrap(PreferencesMigrations.domain(importing: ["preferencesVersion": "10.3.0", "language": "5", "holdShortcut": "⌘"]))
+        XCTAssertEqual(imported["language"] as? String, "2", "10.12.0 remaps the language index")
+        XCTAssertEqual(PreferencesMigrations.domain(importing: ["preferencesVersion": "10.1.0", "language": "54", "AppleLanguages": ["ko"]])?["language"] as? String, "21", "Korean, from the code")
+        XCTAssertEqual((imported["holdShortcut"] as? [String: Any])?["string"] as? String, "⌘", "10.4.0 turns a key-equivalent string into storage")
+        XCTAssertNil(imported["menubarIcon"], "a registered default is not in the file")
+        XCTAssertNil(imported["showAppsOrWindows2"], "a registered default is not in the file")
+        XCTAssertNil(imported["preferencesVersion"], "the file's stamp is not Kycle's")
+        XCTAssertEqual(defaults.persistentDomain(forName: suiteName) as? [String: String], live, "the live domain is not touched")
+        XCTAssertTrue(PreferencesMigrations.defaults === defaults)
+    }
+
+    // MARK: - U. Title truncation
+
+    /// 7.0.0 reversed the dropdown: "End" was 0 up to 6.73.0 and is 2 since.
+    func testUpgradeFromAnyVersionKeepsTheTitleTruncation() {
+        for (version, stored, expected) in [
+            ("6.72.0", "0", "2"), ("6.73.0", "0", "2"), ("6.73.0", "1", "1"), ("6.73.0", "2", "0"),
+            ("7.0.0", "0", "0"), ("7.0.0", "2", "2"), ("7.0.1", "2", "2"),
+        ] {
+            defaults.setPersistentDomain(["titleTruncation": stored], forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            XCTAssertEqual(defaults.string(forKey: "titleTruncation"), expected, "\(version), stored \(stored)")
+        }
+    }
+
+    // MARK: - V. Apps with no window
+
+    /// "Hide apps with no open window" became a dropdown in 7.26.0 (0 at the end, 1 hide), which 7.27.0 extended (0 show,
+    /// 1 hide, 2 at the end). The gesture's own setting was in slot 4 until 10.0.0 moved it to 10.
+    func testUpgradeFromAnyVersionKeepsAppsWithNoWindowWhereTheyWere() {
+        for (version, stored, expected) in [
+            ("7.25.0", ["hideWindowlessApps": "false"], ["": "2", "2": "2", "3": "2", "10": "2"]),
+            ("7.25.0", ["hideWindowlessApps": "true"], ["": "1", "2": "1", "3": "1", "10": "1"]),
+            ("7.26.0", ["showWindowlessApps": "0", "showWindowlessApps2": "1", "showWindowlessApps4": "0"], ["": "2", "2": "1", "10": "2"]),
+            ("7.27.0", ["showWindowlessApps": "0", "showWindowlessApps2": "2", "showWindowlessApps4": "0"], ["": "0", "2": "2", "10": "0"]),
+        ] {
+            defaults.setPersistentDomain(stored, forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            for suffix in ["", "2", "3", "10"] {
+                XCTAssertEqual(defaults.string(forKey: "showWindowlessApps" + suffix), expected[suffix], "\(version), \(stored), slot \(suffix)")
+            }
+            if version == "7.25.0" { XCTAssertNil(defaults.string(forKey: "shortcutCount"), "no third shortcut was stored") }
+        }
+    }
+
+    // MARK: - W. Language
+
+    /// AltTab added languages in the middle of its list until 10.4.0, so an index means another language in each version.
+    /// The code its dropdown stored next to the index does not move.
+    func testUpgradeFromAnyVersionKeepsTheLanguage() {
+        for (version, index, codes, expected, expectedCodes) in [
+            ("7.1.0", "8", ["fr"], "5", ["fr"]), ("10.1.0", "54", ["ko"], "21", ["ko"]), ("10.3.0", "43", ["ar"], "15", ["ar"]),
+            ("10.12.0", "25", ["pt-BR"], "9", ["pt-BR"]), ("10.12.0", "24", ["pt"], "0", nil), ("7.1.0", "32", ["cs"], "0", nil),
+            ("10.12.0", "0", ["de-DE", "en-US"], "0", ["de-DE", "en-US"]), ("10.12.0", "58", nil, "21", nil), ("11.0.0", "21", ["ko"], "21", ["ko"]),
+        ] as [(String, String, [String]?, String, [String]?)] {
+            defaults.setPersistentDomain(["language": index, "AppleLanguages": codes as Any?].compactMapValues { $0 }, forName: suiteName)
+            PreferencesMigrations.updateToNewPreferences(version)
+            XCTAssertEqual(defaults.string(forKey: "language"), expected, "\(version), \(index) \(codes ?? [])")
+            XCTAssertEqual(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"] as? [String], expectedCodes, "\(version), \(index) \(codes ?? [])")
+        }
     }
 
     // MARK: - Helpers

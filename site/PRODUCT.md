@@ -2,9 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Scope: the kycle.app marketing site in `site/`. Inferred from the owner's written brief and the
-repository (README.md, NOTICE.md, SECURITY.md, docs/design-direction.md, docs/benchmark.md, the
-v1.0.0 release notes); no interview was possible (this was built by a delegated agent). Items marked
+Scope: the kycle.app marketing site in `site/`. Written from the repository's documents; items marked
 (inferred) were not confirmed by the owner.
 
 ## Platform
@@ -60,17 +58,8 @@ tested on macOS 27 only.
 Updates and privacy. The site links to the update feed and the README’s Privacy section.
 It states that Kycle has no telemetry and the site has no analytics. Visitors can turn off
 scheduled update checks. The weekly interval comes from `SUScheduledCheckInterval` in
-`Info.plist` (604800 seconds). The README explains the rest. As it states,
-nothing about use leaves the Mac. By default Sparkle checks GitHub once a week and asks before installing; an optional mode downloads and
-installs updates on its own; with scheduled checks off, manual checks remain, and starting a bug report
-checks unless a check is running or has finished since Kycle launched (`src/secondary-windows/FeedbackWindow.swift`). Updates
-download from GitHub, which redirects the appcast request to its file host
-(release-assets.githubusercontent.com). "Create GitHub issue" opens GitHub in the browser with the report's
-title and as much of its text as fits in the address (`src/secondary-windows/FeedbackIssueUrl.swift` clips it), so GitHub receives it before the visitor submits.
-The app keeps timestamps of switcher and search use for the counts in its About window and its shortcut
-hints, and removes entries older than a year when it starts (`src/util/UsageStats.swift`). The site says it
-has no analytics either. Check the live domain for Cloudflare's injected script after each deploy
-(`site/README.md`).
+`Info.plist` (604800 seconds). For the rest, including the check a bug report can start, see the README's
+Privacy section, `SECURITY.md` and `SUPPORT.md`.
 
 ## Brand Commitments
 
@@ -80,28 +69,15 @@ has no analytics either. Check the live domain for Cloudflare's injected script 
   geometry ("Browser", "Lists"). Never draw a real app's icon or use its name.
 - Violet lives in artwork, not in controls (the app's rule; the site may use it more freely as a field).
 - Never use AltTab's logo or icon, never mock AltTab.
-- Copy follows pstack-unslop: no em dashes, sentence case, plain words, facts and numbers over feelings.
+- Copy: no em dashes, sentence case, plain words, facts and numbers over feelings.
   Spelling follows the README: "licence" (noun), "color", "minimize", "notarized".
 
 ## Evidence on Hand
 
-- Benchmark (pull request #18; `docs/benchmark.md#results` and the README after the docs pull request #25):
-  200 synthetic windows, every other preference at its default, against Kycle's code before the speed-up
-  (raw output: `comparison` → scenario → `cand` → metric → `ratioMedian`). First frame with "Delay before the
-  switcher appears" at zero and no search typed (`@0/nosearch`): 5.45 in Thumbnails, 6.14 in App Icons,
-  6.92 in Titles (the page says 5-7x). The default scenarios (100 ms delay, each run
-  also types a search): first frame 1.49 in Thumbnails, 1.44 in Titles, 1.34 in App Icons (the page says
-  1.3 to 1.5 times at the default 100 ms delay); search keystroke to filtered frame 1.97 in App Icons, 3.31 in
-  Thumbnails, 5.83 in Titles (2.0, 3.3 and 5.8, rounded to 2-6x). The setting's label in the app is
-  "Delay before the switcher appears"; nothing in the app calls it "Show after". Each figure is a ratio of
-  medians of the warm opens. On the first open after launch the first frame gained less in all three styles
-  (1.3 to 1.4 with no delay and no search, 1.1 to 1.2 at the default delay), while App Icons' search gained
-  more (2.97 against 1.97), as `docs/benchmark.md` and the README say. The page keeps each figure's
-  condition beside it, and its lead says what was measured (repeat opens against Kycle's own earlier code, with
-  200 synthetic windows), with the link to how it was measured under the figures; the rest of the terms (that
-  the filter figures come from the default-delay runs, the only ones that typed a search) are in `docs/benchmark.md`. The faster
-  build measured was commit 224d5218, 15 commits before the v1.0.0 tag (`apps` in the raw output), so the page
-  never ties the figures to a version.
+- Benchmark: [`docs/benchmark.md`](../docs/benchmark.md#results). The page may say 5 to 7 times faster to first
+  frame with the delay off and no search, and nothing about search or the default delay: those runs were timed
+  short. Always say beside it that it compares repeat opens with Kycle's own earlier code, with 200 synthetic
+  windows. Never tie it to a version: the faster build measured was commit 224d5218, 15 commits before the v1.0.0 tag.
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
   `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
   (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.
@@ -114,7 +90,7 @@ has no analytics either. Check the live domain for Cloudflare's injected script 
 3. Free means every feature, and say so plainly.
 4. The site keeps the app's promise: no trackers, no third-party requests.
 5. Few words: a sentence stays only if a visitor deciding to download needs it and the pictures, demo and
-   controls can't say it; 600 words or fewer for the page, no block over 25 (DESIGN.md, Words).
+   controls can't say it; 600 words or fewer for the page, no block over 25 (DESIGN.md, Writing).
 
 ## Accessibility & Inclusion
 

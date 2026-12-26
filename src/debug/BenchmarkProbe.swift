@@ -24,7 +24,6 @@ enum BenchmarkProbe {
     static var now: Double { CACurrentMediaTime() }
 
     static func install() {
-        guard observer == nil else { return }
         let activities = CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.exit.rawValue
         observer = CFRunLoopObserverCreateWithHandler(nil, activities, true, afterCommitOrder) { _, _ in fireWaiters() }
         CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
@@ -32,7 +31,8 @@ enum BenchmarkProbe {
     }
 
     /// `then` gets the time of this observer's first pass, from the end of the current turn on, at which `condition`
-    /// holds.
+    /// holds. A wait that `then` starts is checked in the same pass and gets the same time, so an action to be timed has
+    /// to start in a later turn than `then`.
     static func afterCommit(when condition: @escaping () -> Bool = { true }, _ then: @escaping (Double) -> Void) {
         waiters.append(Waiter(condition: condition, then: then))
     }
@@ -81,7 +81,10 @@ enum BenchmarkProbe {
     /// A draw without a redraw request is not waited for. Standalone AppKit experiments on macOS 27.2 drew a label
     /// after only its `frame.origin` changed, or after `layer.setNeedsDisplay()`; none of the 1,638 steps in the
     /// eight measured scenarios had a title draw after the endpoint.
+    /// A hidden title is not drawn (measured: none of the title draws in eight synthetic scenarios, 10 to 1000 windows
+    /// in all three styles, was of a hidden label), so it is not waited for.
     static func isDrawn(_ title: NSView) -> Bool {
+        if title.isHiddenOrHasHiddenAncestor { return true }
         let id = ObjectIdentifier(title)
         guard title.layer?.needsDisplay() == true else {
             mayRedraw.remove(id)
@@ -93,11 +96,12 @@ enum BenchmarkProbe {
     private static func fireWaiters() {
         guard !waiters.isEmpty else { return }
         let t = now
-        let pending = waiters
-        waiters.removeAll()
-        for waiter in pending {
-            if waiter.condition() { waiter.then(t) } else { waiters.append(waiter) }
+        var unmet = [Waiter]()
+        while !waiters.isEmpty {
+            let waiter = waiters.removeFirst()
+            if waiter.condition() { waiter.then(t) } else { unmet.append(waiter) }
         }
+        waiters = unmet
     }
 
     /// User + system CPU time of every thread of this process, in seconds.

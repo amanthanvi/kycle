@@ -1,10 +1,5 @@
 #!/bin/bash
 # Shared helpers for the press-kit captures. Sourced by stills.sh and clips.sh; see README.md.
-#
-# Every burst on screen starts only after the keyboard and mouse have been idle for 120 s, stays short, and
-# ends (also on failure or interruption) with nothing of ours left on screen: the switcher closed, the Debug
-# build and the backdrop quit by their exact PIDs, the pointer back where it was and the frontmost app back
-# in front.
 set -u
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 APP_BIN="$REPO/DerivedData/Build/Products/Debug/Kycle.app/Contents/MacOS/Kycle"
@@ -19,7 +14,7 @@ FRONT_PID=""
 POINTER_AT=""
 
 log() { echo "$(date +%H:%M:%S) $*" >&2; }
-pause() { python3 -I -c "import time,sys; time.sleep(float(sys.argv[1]))" "$1"; }
+pause() { sleep "$1"; }
 idle() { ioreg -c IOHIDSystem -d 4 | awk '/HIDIdleTime/ {print int($NF/1000000000); exit}'; }
 
 build_tools() {
@@ -77,12 +72,11 @@ burst_start() {
     BACKDROP_PID=$!
 }
 
-# launch <thumbnails|appIcons|titles> <0 light|1 dark|2 system> [extra args]: the Debug build over the demo scene.
+# launch <thumbnails|appIcons|titles> <0 light|1 dark|2 system>: the Debug build over the demo scene.
 launch() {
     local style=$1 theme=$2
-    shift 2
     "$APP_BIN" --qa-pristine-prefs --qa-no-menu --benchmark suite --bench-scene=demo --bench-style="$style" --bench-hold \
-        -appearanceTheme "$theme" -AppleAccentColor 4 "$@" >"$WORK/app.log" 2>&1 &
+        -appearanceTheme "$theme" -AppleAccentColor 4 >"$WORK/app.log" 2>&1 &
     KYCLE_PID=$!
     pause 0.3
     [ "$(ps -o comm= -p $KYCLE_PID)" = "$APP_BIN" ] || { log "unexpected executable for $KYCLE_PID"; return 1; }
@@ -90,10 +84,9 @@ launch() {
     pause 1.0
 }
 
-# Prints "ok" when the model holds exactly the demo scene and nothing real: every app and window on a
-# synthetic pid, the expected number of windows shown and, with the switcher open, of tiles.
+# scene_check <tiles>: prints "ok" when the model holds exactly the demo scene and nothing real: every app and
+# window on a synthetic pid, the 12 windows shown, and <tiles> tiles in the open switcher.
 scene_check() {
-    local tiles=${1:-}
     cli --qa-state | python3 -I -c '
 import json, sys
 s = json.load(sys.stdin)
@@ -101,8 +94,8 @@ real = [a for a in s["apps"] if a["pid"] < 200000] + [w for w in s["windows"] if
 shown = sum(1 for w in s["windows"] if w["shown"])
 tiles = len(s.get("tiles") or [])
 want = sys.argv[1]
-ok = not real and shown == 12 and (want == "" or tiles == int(want))
-print(("ok" if ok else "BAD") + f" real={len(real)} shown={shown} tiles={tiles}")' "$tiles"
+ok = not real and shown == 12 and tiles == int(want)
+print(("ok" if ok else "BAD") + f" real={len(real)} shown={shown} tiles={tiles}")' "$1"
 }
 
 # The switcher's window number, once it is drawn.

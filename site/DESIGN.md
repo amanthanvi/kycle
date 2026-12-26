@@ -74,7 +74,6 @@ rounded:
   frame: "16px"
   plate: "clamp(16px, 2vw, 24px)"
 spacing:
-  s1: "0.25rem"
   s2: "0.5rem"
   s3: "0.75rem"
   s4: "1rem"
@@ -82,7 +81,6 @@ spacing:
   s6: "2rem"
   s7: "3rem"
   s8: "4rem"
-  s9: "6rem"
   section: "clamp(3.5rem, 7vw, 6rem)"
 components:
   button-primary:
@@ -148,7 +146,7 @@ The film link also works without scripting. Respect reduced motion for in-page s
 
 Use sentence case and the same setting names as the app. Keep explanations short. Keep the
 page under 600 words, excluding legal notices, window contents and controls. Avoid claims about
-all windows, unqualified speed comparisons, analytics or support for untested macOS releases.
+all windows, unqualified speed comparisons or support for untested macOS releases.
 Use a consistent label for each action. The interface must still explain Kycle and provide the
 download when JavaScript is unavailable.
 
@@ -157,18 +155,14 @@ download when JavaScript is unavailable.
 ### Ruled cards
 - Strong Rule border, 14px radius, rows split by hairlines: the shortcut card, whose rows are six words or
   fewer and each read on its own.
-  A shortcut row lights in the spot ink at 16% while its key is held (at least 280ms), and its keys press
+  A shortcut row lights in the spot ink at 16% (24% in dark) while its key is held (at least 280ms), and its keys press
   down filled with the spot colour, legend in paper (Highlight in forced colours), so the press is plain to see. Each lit row has its
   own timer, so a row always goes out and a newer press is never cut short; ⌥⇧⇥ lights only ⇧, and letting go
   of ⌥ lights the Return row only after ⌥⇥ without Escape or S. Typing in search leaves the card alone. Side by side, the
-  card's two columns share its rows, so the hairlines run straight across the divider. The card also follows its
-  own width measured in its own text size, so enlarged text stacks what no longer fits side by side, as a narrower
-  screen does: the two columns (where 820px puts them at the default size), then the letter keys one to a row
-  in the top rows' key column, so the card keeps one indent (under 18em, which at the default size is the
-  narrowest phones), then each key above its description (under 16em). Browsers without container queries
-  can't measure the card, so on screens up to 820px (51.25em) they get the layout that can't clip at any text
-  size: one column, each key above its description; print keeps its two columns. No word of a description runs
-  past its row at any width with text at 100%, 150% or 200%.
+  card's two columns share its rows, so the hairlines run straight across the divider. Enlarged text stacks the card
+  as a narrower screen does, ending with each key above its description. Browsers without container queries get that
+  last layout on screens up to 820px. Print keeps two columns. No word of a description runs past its row at any
+  width with text at 100%, 150% or 200%.
 
 ### The demo
 - A desktop of the twelve windows from the app's demo scene (`src/debug/DemoScene.swift`), with their
@@ -177,23 +171,20 @@ download when JavaScript is unavailable.
   shadow, the others grey lights, a grey title and a light shadow. The title bar leaves room for the
   lights on the left only. On phones only the front window's title shows, because the windows overlap
   too much for the rest to read; wider, a title is hidden while anything covers or cuts part of it: a window
-  above, the open switcher, the capsule (where it sits on the desktop, as on narrow plates) or the edge of the
+  above, the capsule (where it sits on the desktop, as on narrow plates) or the edge of the
   desktop. With JavaScript disabled the switcher stays open as a still.
   Narrow screens show four windows and defer loading the other eight images. If the screen narrows
   after a switch, the chosen window stays in front. When it falls outside the shorter list, reopening
   selects the first available window. Windows are drawn
-  at 0.0174 of the plate's width per point (never under 0.17px), 0.03 on phones (never under 0.135px).
+  at 0.0174% of the plate's width per point (never under 0.17px), 0.03% on phones (never under 0.135px).
 - The switcher is open on arrival. It stays open until the visitor switches windows or closes it.
   The list and the selection are in the HTML. Each picture fills in as it arrives.
   While the script loads, the still retains the space for the controls. The caption describes a still
   picture until the controls work. With scripting turned off, the picture uses the space of the status
   line and the controls disappear. Download works in all three states.
 - The open switcher always sits inside the stage under the status line with at least 8px to spare, at every
-  width from 320 to 2560px and in every style: thumbnails are sized by the height left as well as the width,
-  Titles rows give up padding before the panel grows (under 900px tall, the icon gives up size first, so each
-  row is at least 24px and the ring stays 0.25em clear of the icon), and plates from 601 to 720px list the four windows a
-  phone lists, two by two, with thumbnails sized by the narrower of the height and width budgets, so they
-  fit with text at 200% too. Browsers without container queries get the same from 641 to 819px.
+  width from 320 to 2560px, in every style and with text at 200%. Plates from 601 to 720px list the four windows a
+  phone lists, two by two.
 - The switcher draws Thumbnails, App Icons and Titles from one markup, with the app's icons redrawn
   from `src/debug/DemoSceneArt.swift`. The ring jumps to the selection. A switch moves the chosen
   window to the front of the desktop and to the start of the list.

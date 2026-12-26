@@ -2,7 +2,7 @@
 
 ## Summary
 
-`LoginItem` owns "Start at login", which it implements as a launch agent (`~/Library/LaunchAgents/<bundle id>.plist`). At each launch it also takes over a legacy login item (the `LSSharedFileList` Login Items list) that opens this app: it removes the item and turns "Start at login" on, so the user still starts at login, through the launch agent. `LoginItemPolicy` decides which items are this app's, and whether a build manages login items at all.
+`LoginItem` owns "Start at login", which it implements as a launch agent (`~/Library/LaunchAgents/<bundle id>.plist`). At each launch it also takes over a legacy login item (the `LSSharedFileList` Login Items list) that opens this app: it removes the item and turns "Start at login" on, so the user still starts at login, through the launch agent. When the user changes "Start at login" while Kycle runs, such an item is removed too, but the choice just made stands: turning it off must not turn it back on. `LoginItemPolicy` decides which items are this app's, and whether a build manages login items at all.
 
 ## Behavior & edge cases
 

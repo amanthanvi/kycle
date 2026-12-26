@@ -5,7 +5,7 @@ import Foundation
 /// gets the same offer. Declining is stored under `declinedKey` and silences the notice for good.
 enum AltTabRunningNoticePolicy {
     /// Not an owned preference, so `Preferences.all` and the settings file never carry it. It survives "Reset
-    /// settings" and a settings file import through `PreferencesMigrations.afterReplacingTheDomain`.
+    /// settings" through `PreferencesMigrations.afterReplacingTheDomain`, and a settings file import like all but settings.
     static let declinedKey = "altTabRunningNoticeDeclined"
 
     enum Verdict: Equatable {

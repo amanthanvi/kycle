@@ -27,7 +27,7 @@ This skill's job is to keep the three in sync: every `func test…` ⇔ exactly 
 
 ## What counts as a triad
 
-Pair by base name in the **same folder**: `<Base>Tests.swift` ⇔ `<Base>Specs.md`. A `<Base>.swift` (or a kernel like `SelectionResolver.swift`, `SearchTestable.swift`) in the folder is the code under test, but a spec may legitimately cover several classes (e.g. `SearchDiscoverySpecs.md` documents `SearchDiscoveryHint`/`SearchDiscoveryPolicy`/`SearchDiscoveryPanel` too) — so a missing same-name `.swift` is a note, not an error.
+Pair by base name in the **same folder**: `<Base>Tests.swift` ⇔ `<Base>Specs.md`. A `<Base>.swift` (or a kernel like `SelectionResolver.swift`, `KeyRepeatTimerTestable.swift`) in the folder is the code under test, but a spec may legitimately cover several classes (e.g. `SearchDiscoverySpecs.md` documents `SearchDiscoveryHint`/`SearchDiscoveryPolicy`/`SearchDiscoveryPanel` too) — so a missing same-name `.swift` is a note, not an error.
 
 ## Workflow
 

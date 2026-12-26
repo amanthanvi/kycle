@@ -8,7 +8,7 @@ for clip in "$@"; do
     name=$(basename "$clip" .mov)
     dir="$WORK/review/$name"
     rm -rf "$dir" && mkdir -p "$dir/every" "$dir/change"
-    ffmpeg -v error -i "$clip" -vf "select='not(mod(n\,10))+eq(n\,0)',scale=480:-1" -fps_mode vfr "$dir/every/%03d.png"
+    ffmpeg -v error -i "$clip" -vf "select='not(mod(n\,10))',scale=480:-1" -fps_mode vfr "$dir/every/%03d.png"
     ffmpeg -v error -sseof -0.02 -i "$clip" -frames:v 1 -vf scale=480:-1 "$dir/every/zzz-last.png" -y
     ffmpeg -v error -i "$clip" -vf "select='gt(scene\,0.004)',scale=1000:-1" -fps_mode vfr -frame_pts 1 "$dir/change/%05d.png"
     magick montage "$dir"/every/*.png -tile 7x -geometry +2+2 -background '#333' "$WORK/review/$name-every.jpg"
