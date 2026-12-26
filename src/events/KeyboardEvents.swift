@@ -106,6 +106,11 @@ class KeyboardEvents {
         ModifierReleaseLog.setSwitchingChords(switchingChords())
     }
 
+    static func hasRegisteredHotKey(_ controlId: String) -> Bool {
+        guard let ref = eventHotKeyRefs[controlId] else { return false }
+        return ref != nil && hotKeyPressedEventHandler != nil && hotKeyReleasedEventHandler != nil
+    }
+
     private static func claimRecordedRelease(_ globalId: Int) -> Bool {
         guard let controlId = KeyboardEventsTestable.globalShortcutsIds.first(where: { $0.value == globalId })?.key,
               controlId.hasPrefix("nextWindowShortcut"), let control = ControlsTab.shortcuts[controlId],
