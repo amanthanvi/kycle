@@ -31,11 +31,18 @@ class ExceptionsTab {
 
     /// Also for exceptions replaced from outside this tab. An edit here writes the whole list, so it would undo that.
     static func showStoredExceptions() {
+        guard editorView != nil else { return }
         items = Preferences.exceptions
         selectedIndex = items.isEmpty ? -1 : 0
         refreshSidebarRows()
         refreshSelection()
         refreshCountButtons()
+    }
+
+    /// Ends an edit under way here, which saves it. To call before the settings are exported or replaced: the file would
+    /// lack the edit, and one ended later, as the window closes, writes the old exceptions back. Any other focus stays.
+    static func endEditing() {
+        editorView?.endEditing()
     }
 
     static func cleanup() {

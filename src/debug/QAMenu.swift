@@ -110,6 +110,7 @@ final class QAMenu: NSPanel {
         alert.addButton(withTitle: "Wipe")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        ExceptionsTab.endEditing()
         UserDefaults.standard.removePersistentDomain(forName: App.bundleIdentifier)
         UserDefaults.standard.removePersistentDomain(forName: "\(App.bundleIdentifier).usage")
     }
