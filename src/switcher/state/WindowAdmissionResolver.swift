@@ -112,6 +112,19 @@ enum WindowAdmissionResolver {
             (physical.level == normalLevel || physical.isSubstantial)
     }
 
+    /// Only main knows whether an existing window has attention evidence. With AX semantics in hand,
+    /// attention covers every discovery destination, so its refusal rules out both paths for this snapshot.
+    static func discoveryObservations(_ physical: PhysicalSurface, _ semantic: SemanticSurface,
+                                      isSelf: Bool, adoptedAsInactiveTab: Bool,
+                                      readTabs: () -> TabGroupObservation, readSpaces: () -> [UInt64]?)
+        -> (tabs: TabGroupObservation, spaces: SpaceMembershipObservation) {
+        let needsReads = !isSelf && resolve(physical, semantic, evidence: .attention).isDestination
+        let tabs = needsReads ? readTabs() : .unknown
+        guard !isSelf, !adoptedAsInactiveTab else { return (tabs, .known([])) }
+        guard needsReads, let spaces = readSpaces() else { return (tabs, .unavailable) }
+        return (tabs, .known(spaces))
+    }
+
     static func resolve(_ physical: PhysicalSurface, _ semantic: SemanticSurface?,
                         evidence: WindowAdmissionEvidence = .discovery,
                         describedSiblings: [PhysicalSurface] = []) -> SwitchDestinationDecision {

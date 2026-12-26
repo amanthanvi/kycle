@@ -43,6 +43,18 @@ giving either source universal authority.
 `100×50` is substantial. Native AppKit tabs are logical destinations handled by `TabGroupResolver`; WindowServer
 parentage intentionally says nothing about them because both active and background native tabs report parent zero.
 
+## Discovery reads
+
+After AX answers, refresh the WindowServer row even for a likely rejection (#6096). Use those same facts for
+the off-main read decision and final admission on main. Exact attention covers all discovery destinations,
+including mixed roles and subroles. A window already tracked on attention may need its first Space observation
+even when ordinary discovery alone would decline it.
+
+If neither channel can admit the surface, skip the AX tab and Space queries. Unknown tabs teach no capability,
+and unavailable membership differs from a completed empty query. Self and adopted inactive tabs retain known
+empty membership without a Space query. Only the latter can need a tab read. Final admission, eviction and
+discovery landing still run on main.
+
 ## Application boundary
 
 Window admission and application admission use the same evidence without conflating their permissions. Ordinary
