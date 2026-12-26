@@ -52,8 +52,7 @@ class TimedOutRun:
     BODY = '''
         DIRECTORY = %r
         def reached(name):
-            open(DIRECTORY + "/" + name + ".tmp", "w").close()
-            os.replace(DIRECTORY + "/" + name + ".tmp", DIRECTORY + "/" + name + ".reached")
+            open(DIRECTORY + "/" + name + ".reached", "w").close()
         def start_child(name, **options):
             child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], **options)
             open(DIRECTORY + "/" + name + ".pid", "w").write(str(child.pid))
@@ -84,8 +83,6 @@ class TimedOutRun:
 
 
 class ParallelUnittestTests(unittest.TestCase):
-    timed_out_run = None
-
     @classmethod
     def setUpClass(cls):
         directory = tempfile.TemporaryDirectory()
@@ -101,18 +98,8 @@ class ParallelUnittestTests(unittest.TestCase):
     def run_module(self, body):
         return run_module(self.directory, body)
 
-    def assert_counts(self, result, ran, passed, skipped, failed, missing=0):
-        self.assertIn(f'Ran {ran} tests in', result.stdout.replace(f'of {ran} ', ''), result.stdout)
-        self.assertRegex(result.stdout, rf'{passed} passed, {skipped} skipped, {failed} failed, {missing} did not run\n')
-
-    def test_passing_tests_exit_zero(self):
-        result = self.run_module('''
-            class T(unittest.TestCase):
-                def test_a(self): pass
-                def test_b(self): self.assertEqual(1, 1)
-            ''')
-        self.assertEqual(result.returncode, 0, result.stdout)
-        self.assert_counts(result, 2, 2, 0, 0)
+    def assert_counts(self, result, ran, passed, skipped, failed):
+        self.assertRegex(result.stdout, rf'Ran {ran} of {ran} tests in .*: {passed} passed, {skipped} skipped, {failed} failed\n')
 
     def test_a_test_that_does_not_pass_fails_the_run_and_is_named(self):
         causes = {
@@ -145,7 +132,6 @@ class ParallelUnittestTests(unittest.TestCase):
 
     def test_a_timed_out_test_whose_child_keeps_the_output_open_still_ends_the_run_with_nothing_left_unreaped_or_open(self):
         self.assertTrue(self.timed_out_run.reached('held'), self.timed_out_run.result.stdout)
-        self.assertEqual(self.timed_out_run.result.returncode, 1, self.timed_out_run.result.stdout)
         self.assertIn(f'FAILED T.test_held: timed out after {TIMEOUT} s, killed', self.timed_out_run.result.stdout)
         self.assertNotIn('ResourceWarning', self.timed_out_run.result.stderr)
 

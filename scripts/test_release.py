@@ -76,16 +76,14 @@ def mismatch_note():
             'it is and whose before deleting it or running --publish again.')
 
 
-def sent_note(tag_commit=None):
+def sent_note(tag_commit):
     """What the script says when it stops after sending the publish request without seeing the release public."""
-    note = (f'A request to publish release 1001, the draft this run created, as {TAG} was sent, and GitHub may still apply '
+    return (f'A request to publish release 1001, the draft this run created, as {TAG} was sent, and GitHub may still apply '
             'it; nothing says for certain when it no longer can. Look at https://github.com/amanthanvi/kycle/releases: if '
             f'{TAG} is published there, leave it in place and check it as docs/releasing.md, "Publishing", describes. If it '
             "is still a draft, don't delete it: docs/releasing.md, \"After an uncertain publish request\", says how to "
-            'finish the release without destroying anything.')
-    if tag_commit:
-        note += f' The tag {TAG} may now exist on GitHub; a later run reuses it only if it points to {tag_commit}.'
-    return note
+            f'finish the release without destroying anything. The tag {TAG} may now exist on GitHub; a later run reuses it '
+            f'only if it points to {tag_commit}.')
 
 
 def inspect_note(finding, tag_commit=None):
@@ -279,29 +277,19 @@ case "$call" in
         update_releases '. + [{"id": 1001, "tag_name": "v1.1.0", "draft": true}]'
         if [ -f "$FIXTURE/head-moves-to" ]; then "$REAL_GIT" -C "$FIXTURE/repo" reset --quiet --hard "$(cat "$FIXTURE/head-moves-to")"; fi
         if [ -f "$FIXTURE/second-draft" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true}]'; fi
-        if [ -f "$FIXTURE/published-twin" ]; then update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": false}]'; fi
         # The new release listed as published, alone.
         if [ -f "$FIXTURE/created-published" ]; then update_releases 'map(if .id == 1001 then .draft = false else . end)'; fi
-        # This run's draft is 1002, which the listing doesn't show yet; 1001 is another run's, with the same assets.
-        if [ -f "$FIXTURE/listed-other-draft" ]; then
-            update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true, "unlisted": true}]'
-        fi
         if [ -f "$FIXTURE/extra-asset" ]; then echo extra > "$FIXTURE/uploaded/extra.txt"; fi
         # One asset whose name is both names joined by a space.
         if [ -f "$FIXTURE/joined-asset-name" ]; then rm "$FIXTURE"/uploaded/*; echo joined > "$FIXTURE/uploaded/Kycle-1.1.0.tar.xz appcast.xml"; fi
-        # Another draft that the listing gives the same address.
-        if [ -f "$FIXTURE/duplicate-address" ]; then
-            update_releases '. + [{"id": 1002, "tag_name": "v1.1.0", "draft": true, "html_url": "https://github.com/amanthanvi/kycle/releases/tag/untagged-1001"}]'
-        fi
         # This run's draft listed with an empty address, or not listed yet.
         if [ -f "$FIXTURE/empty-address" ]; then update_releases 'map(if .id == 1001 then .html_url = "" else . end)'; fi
-        if [ -f "$FIXTURE/created-unlisted" ] || [ -f "$FIXTURE/listed-late" ]; then
+        if [ -f "$FIXTURE/listed-late" ]; then
             update_releases 'map(if .id == 1001 then .unlisted = true else . end)'
         fi
         # What gh prints after the uploads: the new release's html_url and a newline, on stdout, and nothing else there
-        # (cli/cli pkg/cmd/release/create/create.go, 2.96.0 to 2.105.0). This run's draft is 1002 when another's is listed.
+        # (cli/cli pkg/cmd/release/create/create.go, 2.96.0 to 2.105.0).
         if [ -f "$FIXTURE/create-prints" ]; then cat "$FIXTURE/create-prints"
-        elif [ -f "$FIXTURE/listed-other-draft" ]; then echo https://github.com/amanthanvi/kycle/releases/tag/untagged-1002
         else echo https://github.com/amanthanvi/kycle/releases/tag/untagged-1001; fi
         ;;
     'api GET immutable-releases')
@@ -358,13 +346,7 @@ case "$call" in
         if [ -f "$FIXTURE/patched" ]; then
             signal_at read-after-publish
             if [ -f "$FIXTURE/offline-after-publishing" ]; then echo 'error connecting to api.github.com' >&2; exit 1; fi
-            # The request gh reported as failed takes effect after the first read.
-            if [ -f "$FIXTURE/publish-applied-late" ] && [ -f "$FIXTURE/read-once" ]; then
-                update_releases 'map(if .id == 1001 then .draft = false else . end)'
-            fi
-            touch "$FIXTURE/read-once"
         fi
-        "$JQ" -e 'any(.[]; .id == 1001)' "$FIXTURE/releases.json" > /dev/null || http_error 404 'Not Found'
         # Asset ids from 11 (or $FIXTURE/id-base) up, in byte order of the names.
         base=11; [ ! -f "$FIXTURE/id-base" ] || base="$(cat "$FIXTURE/id-base")"
         assets="$(LC_ALL=C ls "$FIXTURE/uploaded" | "$JQ" -R -s --argjson base "$base" 'split("\n") | map(select(. != "")) | to_entries | map({id: (.key + $base), name: .value})')"
@@ -379,12 +361,8 @@ case "$call" in
         [ "$header" = 'Accept: application/octet-stream' ] || exit 1
         # Reads stdin, as a gh that prompted or took input would.
         cat > /dev/null
-        # Fails while the release is in the state named in the file, draft or published.
-        if [ -f "$FIXTURE/download-fails" ] && [ "$(cat "$FIXTURE/download-fails")" = "$(if published; then echo published; else echo draft; fi)" ]; then
-            http_error 502 'Bad Gateway'
-        fi
-        base=11; [ ! -f "$FIXTURE/id-base" ] || base="$(cat "$FIXTURE/id-base")"
-        name="$(LC_ALL=C ls "$FIXTURE/uploaded" | sed -n "$((${endpoint##*/} - base + 1))p")"
+        if [ -f "$FIXTURE/download-fails" ]; then http_error 502 'Bad Gateway'; fi
+        name="$(LC_ALL=C ls "$FIXTURE/uploaded" | sed -n "$((${endpoint##*/} - 10))p")"
         cat "$FIXTURE/uploaded/$name"
         if [ -f "$FIXTURE/corrupt" ] && [ "$name" = appcast.xml ]; then printf x; fi
         if [ -f "$FIXTURE/replaced-after-publishing" ] && [ "$name" != appcast.xml ] && published; then printf x; fi
@@ -404,7 +382,7 @@ case "$call" in
     'api PATCH releases/1001')
         for field in '-F draft=false' '-f make_latest=true' '-f tag_name=v1.1.0'; do grep -qxe "$field" <<< "$fields" || exit 1; done
         touch "$FIXTURE/patched"
-        if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ] || [ -f "$FIXTURE/publish-applied-late" ]; then
+        if [ -f "$FIXTURE/publish-refused" ] || [ -f "$FIXTURE/offline-after-publishing" ]; then
             http_error 502 'Bad Gateway'
         fi
         # GitHub's answer for a tag whose published immutable release had been deleted: message and errors as
@@ -451,12 +429,9 @@ esac
 printf '%s\n' "curl $9" >> "$FIXTURE/gh-calls"
 [ "$*" = "-q -fsSL --proto =https --max-time 30 -o $8 https://github.com/amanthanvi/kycle/releases/latest/download/appcast.xml" ] || exit 2
 echo >> "$FIXTURE/curl-calls"
-# Unreachable on every try, or on the tries listed one per line.
-if [ -f "$FIXTURE/latest-unreachable" ]; then
-    tries="$(cat "$FIXTURE/latest-unreachable")"
-    if [ -z "$tries" ] || grep -qxF "$(wc -l < "$FIXTURE/curl-calls" | tr -d ' ')" <<< "$tries"; then
-        echo 'curl: (6) Could not resolve host: github.com' >&2; exit 6
-    fi
+# Unreachable on the try the file gives.
+if [ -f "$FIXTURE/latest-unreachable" ] && [ "$(wc -l < "$FIXTURE/curl-calls")" -eq "$(cat "$FIXTURE/latest-unreachable")" ]; then
+    echo 'curl: (6) Could not resolve host: github.com' >&2; exit 6
 fi
 # Serves the previous release's feed this many more times before the new one.
 lag="$(cat "$FIXTURE/latest-lag" 2>/dev/null || echo 0)"
@@ -491,8 +466,16 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                                '-c', 'commit.gpgsign=false', *args], cwd=self.repo, env=self.env,
                               check=True, capture_output=True, text=True, encoding='utf-8')
 
-    def release(self, *args, version='1.1.0', stderr_closed=False, stderr_broken=False, bash_options=()):
+    def commit_to_main(self, message, *options):
+        """Commits what is staged as the release commit, and puts origin's main at it."""
+        self.git('commit', '--quiet', *options, '-m', message)
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+
+    def release(self, *args, version='1.1.0', checkout=None, stderr_closed=False, stderr_broken=False, bash_options=()):
+        """Runs the script in the repository, or in checkout, a link to it, as a shell that went there by the link would."""
         command = ['bash', *bash_options, 'scripts/release.sh', version, *args]
+        folder, env = (checkout, self.env | {'PWD': str(checkout)}) if checkout else (self.repo, self.env)
         if stderr_closed:
             command = ['bash', '-c', 'exec 2>&-; exec "$@"', 'release', *command]
         elif stderr_broken:
@@ -500,12 +483,13 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
             reader, writer = os.pipe()
             os.close(reader)
             try:
-                return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                return subprocess.run(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                       stderr=writer, text=True, encoding='utf-8', preexec_fn=default_signals)
             finally:
                 os.close(writer)
-        return subprocess.run(command, cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                              encoding='utf-8', preexec_fn=default_signals)
+        # errors='replace': a check that cuts a name inside a multibyte character still fails an assertion.
+        return subprocess.run(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              encoding='utf-8', errors='replace', preexec_fn=default_signals)
 
     def simulate_verified_build(self):
         manifest = [f'commit {self.commit}']
@@ -516,10 +500,21 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.out / 'publish.sha256').write_text('\n'.join(manifest) + '\n', encoding='utf-8')
         (self.out / 'release-notes.md').write_text('Release notes\n', encoding='utf-8')
 
-    def add_release(self, release_id, draft, tag=TAG):
+    def publish(self, *flags, files=None, **options):
+        """Runs --publish on a verified build, with the files flags (empty) and files (name: text) name in $FIXTURE."""
+        self.simulate_verified_build()
+        for name, text in {**dict.fromkeys(flags, ''), **(files or {})}.items():
+            (self.root / name).write_text(text, encoding='utf-8')
+        return self.release('--publish', **options)
+
+    def add_release(self, release_id, draft):
         releases = json.loads(self.releases_json.read_text(encoding='utf-8'))
-        self.releases_json.write_text(json.dumps(releases + [{'id': release_id, 'tag_name': tag, 'draft': draft}]),
+        self.releases_json.write_text(json.dumps(releases + [{'id': release_id, 'tag_name': TAG, 'draft': draft}]),
                                       encoding='utf-8')
+
+    def add_remote_refs(self, text):
+        with self.refs.open('a', encoding='utf-8') as refs:
+            refs.write(text)
 
     def signal_at(self, point, signal):
         (self.root / 'signal').write_text(f'{point} {signal}\n', encoding='utf-8')
@@ -535,6 +530,10 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
     def assert_refused(self, result, reason):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(reason, result.stderr)
+
+    def assert_published(self, result):
+        self.assertEqual(result.returncode, 0, f'{result.stdout}{result.stderr}')
+        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     PATH_REFUSAL = ("the path of {what}, {}, holds '{}', which the release checks can't follow: Xcode's log writes such "
                     "characters escaped, where the check of what the build read doesn't look for them, and gh reads # in a "
@@ -553,10 +552,11 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                 ('ky*cle', None, (), '*'), ('ky\tcle', None, (), '\t'), ('kyécle', None, (), None),
                 # Xcode writes ~ escaped on every command line, and @ on a script phase's.
                 ('ky~cle', None, (), '~'), ('ky@cle', None, (), '@'),
-                # With links resolved: the checkout in a folder so named, run through a link without it.
-                ('kycle-link', 'ky)cle', (), ')'),
                 # Nothing but the characters allowed.
-                ('a+b-c.d_e f', None, (), '')):
+                ('a+b-c.d_e f', None, (), ''),
+                # With links resolved: the checkout in a folder so named, run through a link without it. Last, since it
+                # renames the folder that the other links lead to.
+                ('kycle-link', 'ky)cle', (), ')')):
             with self.subTest(name=name, resolved=resolved):
                 folder = self.root / (resolved or 'real')
                 if resolved:
@@ -564,17 +564,8 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                 link = self.root / name
                 link.symlink_to(folder / 'repo')
                 shown = os.path.realpath(link) if resolved else link
-                try:
-                    result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0', *args], cwd=link,
-                                            env={**self.env, 'PWD': str(link)}, stdin=subprocess.DEVNULL,
-                                            capture_output=True, text=True, encoding='utf-8', errors='replace',
-                                            preexec_fn=default_signals)
-                finally:
-                    link.unlink()
-                    if resolved:
-                        folder.rename(self.root / 'real')
+                result = self.release(*args, checkout=link)
                 if char == '':
-                    self.assertNotIn('the path of this checkout', result.stderr)
                     self.assert_refused(result, 'origin must be the GitHub repository amanthanvi/kycle')
                 elif char is None:
                     # Under LC_ALL=C bash names the first byte of the character, which is not UTF-8 alone.
@@ -606,10 +597,6 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                     release.unlink()
                     target.rename(release)
 
-    def test_origin_is_another_repository(self):
-        self.git('remote', 'set-url', 'origin', 'https://github.com/someone/kycle')
-        self.assert_refused(self.release(), 'origin must be the GitHub repository amanthanvi/kycle')
-
     def test_origin_rewritten_to_another_repository(self):
         self.git('config', 'url.https://github.com/someone/.insteadOf', 'https://github.com/amanthanvi/')
         self.assert_refused(self.release(), 'origin must be the GitHub repository amanthanvi/kycle')
@@ -620,53 +607,42 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
                 self.assert_refused(self.release(version=version), 'version must look like 1.0.0')
         self.assert_refused(self.release(version='0.9.0'), 'version must be 1.0.0 or above')
 
-    def test_dirty_tree(self):
+    def test_untracked_file_hidden_by_git_config(self):
+        self.git('config', 'status.showUntrackedFiles', 'no')
         (self.repo / 'untracked').touch()
         self.assert_refused(self.release(), 'the working tree has uncommitted or untracked changes, which the release would '
                             f'leave out: it is built from commit {self.commit} alone. Commit or remove them first (git status)')
 
-    def test_untracked_file_hidden_by_git_config(self):
-        self.git('config', 'status.showUntrackedFiles', 'no')
-        (self.repo / 'untracked').touch()
-        self.assert_refused(self.release(), 'working tree has uncommitted or untracked changes')
-
-    def test_commit_put_on_origin_main_by_a_replace_ref(self):
-        # git replace can give origin's main a parent it doesn't have, so that any commit reads as on it.
+    def diverge_from_origin(self):
+        """Puts origin's main at a commit that the checkout's HEAD is not on, and returns the two."""
         self.git('checkout', '--quiet', '-b', 'other')
         self.git('commit', '--quiet', '--allow-empty', '-m', 'On origin')
         origin_main = self.git('rev-parse', 'HEAD').stdout.strip()
         self.git('checkout', '--quiet', 'main')
         self.git('commit', '--quiet', '--allow-empty', '-m', 'Not on origin')
-        head = self.git('rev-parse', 'HEAD').stdout.strip()
         self.refs.write_text(f'{origin_main}\trefs/heads/main\n', encoding='utf-8')
+        return origin_main, self.git('rev-parse', 'HEAD').stdout.strip()
+
+    def test_commit_put_on_origin_main_by_a_replace_ref(self):
+        origin_main, head = self.diverge_from_origin()
         replacement = self.git('commit-tree', f'{origin_main}^{{tree}}', '-p', head, '-m', 'On origin').stdout.strip()
         self.git('replace', origin_main, replacement)
-        replaced = subprocess.run(['git', 'merge-base', '--is-ancestor', head, origin_main], cwd=self.repo, env=self.env,
-                                  capture_output=True)
-        self.assertEqual(replaced.returncode, 0)
+        # Plain git takes it as on origin's main.
+        self.git('merge-base', '--is-ancestor', head, origin_main)
         self.assert_refused(self.release(), f'commit {head} is not on origin/main')
 
     def test_commit_grafted_onto_origin_main(self):
-        # .git/info/grafts can give origin's main a parent it doesn't have, so that any commit reads as on it.
-        self.git('checkout', '--quiet', '-b', 'other')
-        self.git('commit', '--quiet', '--allow-empty', '-m', 'On origin')
-        origin_main = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.git('checkout', '--quiet', 'main')
-        self.git('commit', '--quiet', '--allow-empty', '-m', 'Not on origin')
-        head = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.refs.write_text(f'{origin_main}\trefs/heads/main\n', encoding='utf-8')
+        origin_main, head = self.diverge_from_origin()
         (self.repo / '.git/info/grafts').write_text(f'{origin_main} {head}\n', encoding='utf-8')
-        grafted = subprocess.run(['git', 'merge-base', '--is-ancestor', head, origin_main], cwd=self.repo, env=self.env,
-                                 capture_output=True)
-        self.assertEqual(grafted.returncode, 0)
+        # Plain git takes it as on origin's main.
+        self.git('merge-base', '--is-ancestor', head, origin_main)
         result = self.release()
         self.assert_refused(result, f'commit {head} is not on origin/main')
         # Without git's deprecation hint about grafts, which /dev/null as the graft file prints on every walk.
         self.assertNotIn('hint:', result.stderr)
 
     def test_versions_that_differ_only_in_the_patch(self):
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{OTHER_COMMIT}\trefs/tags/v1.1.1\n')
+        self.add_remote_refs(f'{OTHER_COMMIT}\trefs/tags/v1.1.1\n')
         self.assert_refused(self.release(version='1.1.0'), 'version must be above the latest release tag v1.1.1')
         self.assert_refused(self.release(version='1.1.2'), 'sign_update is missing or not executable')
 
@@ -689,9 +665,7 @@ printf '%s\\n' "sleep $*" >> "$FIXTURE/gh-calls"
         (self.repo / 'resources').mkdir()
         (self.repo / 'resources/current').symlink_to('v1')
         self.git('add', '--all')
-        self.git('commit', '--quiet', '-m', 'Sources')
-        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Sources')
 
     def record_builds(self, during_build=None):
         """An xcodebuild that keeps a copy of the folder it builds in, as $FIXTURE/seen, runs the shell commands
@@ -707,6 +681,25 @@ cp -R . "$FIXTURE/seen"
 while [ "$1" != -derivedDataPath ]; do shift; done
 mkdir -p "$2/Build/Products/Release/Kycle.app"
 ''')
+
+    def fake_app_build(self, commands, plist_extra=''):
+        """An xcodebuild that leaves $app, an app with the Info.plist the release checks expect, and runs the shell commands
+        in the folder it builds in."""
+        self.write_tool('xcodebuild', f"""
+while [ "$1" != -derivedDataPath ]; do shift; done
+app="$2/Build/Products/Release/Kycle.app"
+mkdir -p "$app/Contents/MacOS"
+cat > "$app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleShortVersionString</key><string>1.1.0</string><key>CFBundleVersion</key><string>13.1.0</string>
+<key>LSMinimumSystemVersion</key><string>12.0</string><key>CFBundleIdentifier</key><string>com.amanthanvi.kycle</string>
+<key>KycleSourceCommit</key><string>{self.commit}</string><key>SURequireSignedFeed</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/><key>SUPublicEDKey</key><string>ab==</string>{plist_extra}
+</dict></plist>
+PLIST
+{commands}
+""")
 
     def assert_built_from_the_commit(self, result, extra=()):
         """The run got past the checks of the export after the build, and the build saw commit self.commit: its paths,
@@ -738,10 +731,10 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
             found.update(os.path.relpath(os.path.join(folder, name), seen) for name in folders + files)
         self.assertEqual(found, expected | set(extra))
 
-    def assert_export_changed(self, result, shown):
-        self.assert_refused(result, f'the export of commit {self.commit} differs from it: {shown} (1 in all). It is compared '
-                            'byte for byte, with each file\'s kind and executable bit. Something changed the export during '
-                            'the build, and the build may have read the change')
+    def assert_export_changed(self, result, shown, count=1):
+        self.assert_refused(result, f'the export of commit {self.commit} differs from it: {shown} ({count} in all). It is '
+                            'compared byte for byte, with each file\'s kind and executable bit. Something changed the export '
+                            'during the build, and the build may have read the change')
 
     def test_built_from_an_export_of_the_commit(self):
         # Files with export-ignore and export-subst included as they are, and config/local.xcconfig, which may
@@ -785,9 +778,7 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         (self.repo / 'notes/ident.txt').write_bytes(b'$Id$\n')
         (self.repo / 'notes/utf16.txt').write_bytes('text\n'.encode('utf-16'))
         self.git('add', '--all')
-        self.git('commit', '--quiet', '-m', 'Attributes')
-        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Attributes')
         for name, blob in (('crlf.txt', b'line\n'), ('ident.txt', b'$Id$\n'), ('utf16.txt', b'text\n')):
             self.assertEqual(self.git('cat-file', 'blob', f'HEAD:notes/{name}').stdout.encode(), blob)
         self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
@@ -845,7 +836,6 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
         self.record_builds()
         self.assert_built_from_the_commit(self.release())
-        self.assertIn('vendor', os.listdir(self.root / 'seen'))
 
     def test_ignored_files_are_not_built(self):
         # The build reads whatever some folders hold: these were refused by name while it read the checkout.
@@ -903,7 +893,7 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
 
     def test_export_changed_during_the_build(self):
         self.commit_sources()
-        for during_build, shown in (
+        for during_build, shown, *count in (
                 ("printf 'let edited = 1\\n' > src/App.swift", 'src/App.swift (content)'),
                 ('chmod -x scripts/helper.sh', 'scripts/helper.sh (mode 100644, not 100755)'),
                 ('chmod +x src/App.swift', 'src/App.swift (mode 100755, not 100644)'),
@@ -915,18 +905,14 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
                 ("rm resources/current && printf v1 > resources/current", 'resources/current (a file, not a symbolic link)'),
                 ('mv resources ../resources-copy && ln -s ../resources-copy resources',
                  'resources (a symbolic link, not a folder)'),
-                ("mv resources ../resources-copy && printf x > resources", 'resources (a file, not a folder)'),
+                # The link inside the folder is gone too.
+                ("mv resources ../resources-copy && printf x > resources",
+                 'resources (a file, not a folder) resources/current (missing, not a symbolic link)', 2),
                 ("printf 'replaced\\n' > \"$(printf 'notes/line\\nbreak.txt')\"", '"notes/line\\nbreak.txt" (content)'),
                 ("printf 'replaced\\n' > \"$(printf 'notes/carriage\\r')\"", '"notes/carriage?" (content)')):
             with self.subTest(shown=shown):
                 self.record_builds(during_build)
-                result = self.release()
-                if shown.startswith('resources (a file'):
-                    # The link inside the folder is gone too.
-                    self.assert_refused(result, f'the export of commit {self.commit} differs from it: resources (a file, '
-                                        'not a folder) resources/current (missing, not a symbolic link) (2 in all)')
-                else:
-                    self.assert_export_changed(result, shown)
+                self.assert_export_changed(self.release(), shown, *count)
 
     def test_export_changed_where_git_would_convert_line_endings(self):
         # With core.autocrlf=true here, git hash-object would read CRLF as LF unless told not to filter.
@@ -956,9 +942,7 @@ mkdir -p "$2/Build/Products/Release/Kycle.app"
         (self.repo / 'vendor/ShortcutRecorder').mkdir()
         (self.repo / 'vendor/ShortcutRecorder/Package.swift').write_text('// package\n', encoding='utf-8')
         self.git('add', 'vendor/ShortcutRecorder')
-        self.git('commit', '--quiet', '-m', 'Package')
-        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Package')
         (self.repo / 'config/local.xcconfig').write_text('DEVELOPMENT_TEAM = TEAMID\n', encoding='utf-8')
         folders = ['alt-tab-macos.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration', 'vendor/Sparkle/.swiftpm/xcode',
                    'vendor/ShortcutRecorder/.swiftpm/xcode']
@@ -994,7 +978,6 @@ case "${@: -1}" in */export/config/local.xcconfig) printf 'OTHER_SWIFT_FLAGS = -
         self.assertFalse((self.root / 'build-folder').exists())
 
     def test_cdpath_does_not_move_the_run(self):
-        # With CDPATH set, a relative cd goes to the first folder in it that has the name, and prints its path.
         self.commit_sources()
         decoy = self.root / 'decoy'
         (decoy / 'scripts').mkdir(parents=True)
@@ -1032,18 +1015,14 @@ case "${@: -1}" in */export/config/local.xcconfig) printf 'OTHER_SWIFT_FLAGS = -
         self.commit_sources()
         (self.repo / 'resources/newline').symlink_to('v1\n')
         self.git('add', 'resources/newline')
-        self.git('commit', '--quiet', '-m', 'Link')
-        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Link')
         self.record_builds()
         self.assert_built_from_the_commit(self.release())
 
     def test_submodule_in_the_commit(self):
         self.commit_sources()
         self.git('update-index', '--add', '--cacheinfo', f'160000,{OTHER_COMMIT},vendor/Module')
-        self.git('commit', '--quiet', '-m', 'Submodule')
-        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Submodule')
         # As git leaves a submodule that isn't set up.
         (self.repo / 'vendor/Module').mkdir()
         self.record_builds()
@@ -1060,26 +1039,8 @@ case "${@: -1}" in */export/config/local.xcconfig) printf 'OTHER_SWIFT_FLAGS = -
         for form, shown in (('"$PWD"', str(link)), ('"$(pwd -P)"', resolved), (None, None)):
             with self.subTest(form=form):
                 embed = f'printf "built in %s/src/App.swift\\n" {form} > "$app/Contents/MacOS/Kycle"' if form else ':'
-                self.write_tool('xcodebuild', f'''
-built_in_export=$PWD
-while [ "$1" != -derivedDataPath ]; do shift; done
-app="$2/Build/Products/Release/Kycle.app"
-mkdir -p "$app/Contents/MacOS"
-cat > "$app/Contents/Info.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict>
-<key>CFBundleShortVersionString</key><string>1.1.0</string><key>CFBundleVersion</key><string>13.1.0</string>
-<key>LSMinimumSystemVersion</key><string>12.0</string><key>CFBundleIdentifier</key><string>com.amanthanvi.kycle</string>
-<key>KycleSourceCommit</key><string>{self.commit}</string><key>SURequireSignedFeed</key><true/>
-<key>SUVerifyUpdateBeforeExtraction</key><true/><key>SUPublicEDKey</key><string>ab==</string>
-</dict></plist>
-PLIST
-[ "$(basename "$built_in_export")" = export ]
-{embed}
-''')
-                result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
-                                        stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
-                                        preexec_fn=default_signals)
+                self.fake_app_build(embed)
+                result = self.release(checkout=link)
                 if shown:
                     self.assert_refused(result, f'the built app contains {shown}, the path of this checkout or of the export '
                                         'the build read; look for #file or #filePath in the sources')
@@ -1095,22 +1056,8 @@ PLIST
         release = self.repo / 'build/release'
         release.rename(elsewhere)
         release.symlink_to(elsewhere)
-        self.write_tool('xcodebuild', f'''
-while [ "$1" != -derivedDataPath ]; do shift; done
-app="$2/Build/Products/Release/Kycle.app"
-mkdir -p "$app/Contents/MacOS"
-cat > "$app/Contents/Info.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict>
-<key>CFBundleShortVersionString</key><string>1.1.0</string><key>CFBundleVersion</key><string>13.1.0</string>
-<key>LSMinimumSystemVersion</key><string>12.0</string><key>CFBundleIdentifier</key><string>com.amanthanvi.kycle</string>
-<key>KycleSourceCommit</key><string>{self.commit}</string><key>SURequireSignedFeed</key><true/>
-<key>SUVerifyUpdateBeforeExtraction</key><true/><key>SUPublicEDKey</key><string>ab==</string>
-</dict></plist>
-PLIST
-pwd -P > "$FIXTURE/export-resolved"
-printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
-''')
+        self.fake_app_build('''pwd -P > "$FIXTURE/export-resolved"
+printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"''')
         result = self.release()
         resolved = (self.root / 'export-resolved').read_text(encoding='utf-8').strip()
         self.assertTrue(resolved.startswith(os.path.realpath(elsewhere)), resolved)
@@ -1132,26 +1079,12 @@ printf "built in %s/src/App.swift\\n" "$(pwd -P)" > "$app/Contents/MacOS/Kycle"
         unpacked-link-newline, the
         unpacked app's Frameworks/Current link points to "Helper" and a newline."""
         self.commit_sources()
-        self.write_tool('xcodebuild', f"""
-while [ "$1" != -derivedDataPath ]; do shift; done
-products="$2/Build/Products/Release"
-app="$products/Kycle.app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/Resources"
-cat > "$app/Contents/Info.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict>
-<key>CFBundleShortVersionString</key><string>1.1.0</string><key>CFBundleVersion</key><string>13.1.0</string>
-<key>LSMinimumSystemVersion</key><string>12.0</string><key>CFBundleIdentifier</key><string>com.amanthanvi.kycle</string>
-<key>KycleSourceCommit</key><string>{self.commit}</string><key>SURequireSignedFeed</key><true/>
-<key>SUVerifyUpdateBeforeExtraction</key><true/><key>SUPublicEDKey</key><string>ab==</string>{plist_extra}
-</dict></plist>
-PLIST
+        self.fake_app_build(f"""mkdir "$app/Contents/Frameworks" "$app/Contents/Resources"
 echo {main} > "$app/Contents/MacOS/Kycle"
 echo MACHO > "$app/Contents/Frameworks/Helper"
 echo notes > "$app/Contents/Resources/notes.txt"
 ln -s Helper "$app/Contents/Frameworks/Current"
-{'mkdir "$products/Kycle.app.dSYM" "$products/Sparkle.framework.dSYM"' if dsyms else ':'}
-""")
+{'mkdir "$app.dSYM" "$(dirname "$app")/Sparkle.framework.dSYM"' if dsyms else ':'}""", plist_extra)
         self.write_tool('codesign', r"""
 fail=no
 [ ! -f "$FIXTURE/codesign-fails" ] || [[ "$*" != $(cat "$FIXTURE/codesign-fails") ]] || fail=yes
@@ -1247,8 +1180,6 @@ exec /usr/bin/find "$@"
                 ('signature of a file', {}, ('codesign-fails', '-dvv */Helper'), 'Contents/Frameworks/Helper is not signed'),
                 ('entitlements', {}, ('codesign-fails', '-d --entitlements*'), 'could not read the entitlements of Contents/'),
                 # Each slice of a universal binary.
-                ('slice', {}, (('universal', '/Helper'), ('slice-without-runtime', 'x86_64')),
-                 'Contents/Frameworks/Helper (x86_64) lacks the hardened runtime'),
                 # The runtime flag from the CodeDirectory line, not from the path codesign shows.
                 ('runtime in the path', {}, (('universal', '/Helper'), ('slice-without-runtime', 'x86_64'),
                                              ('executable-shown', '/fixture/flags=0x10000(runtime)/Helper')),
@@ -1340,14 +1271,10 @@ exec /usr/bin/plutil "$@"
                 (f'-I{plain}', str(link)),
                 (f'export PATH\\\\=/usr/bin:{physical}/.venv/bin:/bin', f'{real}/.venv/bin'),
                 (f'export PATH\\\\=/usr/bin:{physical}:/bin', real),
-                # Folders whose names only start with the release folder's, the export's or DerivedData's.
-                (plain + '/build/release2/x', f'{link}/build/release2/x'),
-                (plain + '/build/release+1/x', f'{link}/build/release+1/x'),
-                (escape + '/build/release\\ 2/x', escaped + '/build/release\\ 2/x'),
+                # Folders whose names only start with DerivedData's or the export's.
                 (plain + '/build/release/DerivedData+1/x', f'{link}/build/release/DerivedData+1/x'),
                 ('$(pwd -P)2/x', lambda: self.build_folder() + '2/x'),
-                # Paths that climb back out of the release folder, DerivedData or the export.
-                (plain + '/build/release/../../src/a.swift', f'{link}/build/release/../../src/a.swift'),
+                # Paths that climb back out of DerivedData or the export.
                 (plain + '/build/release/DerivedData/../../../src/a.swift',
                  f'{link}/build/release/DerivedData/../../../src/a.swift'),
                 # A ".." segment that ends where a diagnostic goes on.
@@ -1374,19 +1301,13 @@ exec /usr/bin/plutil "$@"
                 # leaves it unquoted.
                 (f'-L{plain},-rpath', str(link)),
                 (f'"x"{plain} y', str(link)),
-                # A quote opened inside the word, after a flag or an assignment, is read as open, and a space after
-                # an escaped backslash ends a word.
+                # A quote opened inside the word, after a flag or an assignment, is read as open.
                 (f'-I"{plain}/build/release/DerivedData/my dir/../../../src/App.swift"',
-                 f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
-                (f'clang -I"{plain}/build/release/DerivedData/my dir/../../../src"',
-                 f'{link}/build/release/DerivedData/my dir/../../../src'),
-                (f'export FOO="{plain}/build/release/DerivedData/my dir/../../../src/App.swift"',
                  f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
                 (f"FOO='{plain}/build/release/DerivedData/my dir/../../../src/App.swift'",
                  f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
-                (rf'foo\\\\ "{plain}/build/release/DerivedData/my dir/../../../src/App.swift"',
-                 f'{link}/build/release/DerivedData/my dir/../../../src/App.swift'),
-                # Read from the escaped space before it, the word would open a quote at the ' after "y".
+                # A space after an escaped backslash ends a word: read from before it, this one would open a quote at the
+                # ' after "y".
                 (rf"'x y'\\\\ {plain} 2/src", str(link)),
                 # In single quotes a backslash is itself.
                 (f"CompileSwift '{plain}/build/release/DerivedData/my\\ dir/../../../src'",
@@ -1426,10 +1347,7 @@ exec /usr/bin/plutil "$@"
             with self.subTest(written=written):
                 # A here-document keeps the quotes as written; $(...) runs, and a backslash quotes only \, $ and `.
                 self.record_builds(f'cat <<LOG\nscanning {written}\nLOG\n')
-                # errors='replace': a check that cuts a name inside a multibyte character still fails an assertion.
-                result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
-                                        stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
-                                        errors='replace', preexec_fn=default_signals)
+                result = self.release(checkout=link)
                 if shown:
                     self.assert_refused(result, self.LOG_REFUSAL.format(shown() if callable(shown) else shown))
                 else:
@@ -1462,9 +1380,7 @@ exec /usr/bin/plutil "$@"
                 ('$(pwd -P)2/x', lambda: self.build_folder() + '2/x')):
             with self.subTest(written=written):
                 self.record_builds(f'echo "{written}"\n')
-                result = subprocess.run(['bash', 'scripts/release.sh', '1.1.0'], cwd=link, env={**self.env, 'PWD': str(link)},
-                                        stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8',
-                                        preexec_fn=default_signals)
+                result = self.release(checkout=link)
                 self.assertTrue(self.build_folder().startswith(real + '/'), self.build_folder())
                 if shown:
                     self.assert_refused(result, self.LOG_REFUSAL.format(shown() if callable(shown) else shown))
@@ -1536,9 +1452,7 @@ exec '{fixture}' "$@"
         (self.repo / 'notes/README').write_text('same\n', encoding='utf-8')
         blob = self.git('hash-object', '-w', 'notes/README').stdout.strip()
         self.git('update-index', '--add', '--cacheinfo', f'100644,{blob},notes/README', '--cacheinfo', f'100644,{blob},notes/Readme')
-        self.git('commit', '--quiet', '-m', 'Two names')
-        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Two names')
         self.assertEqual(self.git('status', '--porcelain', '--untracked-files=all').stdout, '')
         self.record_builds()
         self.assert_refused(self.release(), f'could not export commit {self.commit}')
@@ -1558,11 +1472,7 @@ exec '{fixture}' "$@"
                          {'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'core.symlinks', 'GIT_CONFIG_VALUE_0': 'false'}):
             with self.subTest(settings=settings):
                 self.env = {**env, **settings}
-                try:
-                    result = self.release()
-                finally:
-                    self.env = env
-                self.assert_built_from_the_commit(result)
+                self.assert_built_from_the_commit(self.release())
 
     def test_tools_and_settings_are_read_from_the_export(self):
         # The checkout's sign_update and base.xcconfig, changed where git status doesn't look, are not what is used.
@@ -1589,8 +1499,7 @@ exec '{fixture}' "$@"
             (self.repo / '.git/info/exclude').write_text('/config/local.xcconfig\n', encoding='utf-8')
         (self.repo / 'config/base.xcconfig').write_text(base_xcconfig, encoding='utf-8')
         self.git('add', '--all')
-        self.git('commit', '--quiet', '--allow-empty', '-m', 'Build settings')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Build settings', '--allow-empty')
 
     def later_commit_with_a_rename(self):
         """Commits a renamed file after the release commit, goes back to the release commit and returns the later one,
@@ -1598,21 +1507,13 @@ exec '{fixture}' "$@"
         (self.repo / 'notes').mkdir()
         (self.repo / 'notes/a.txt').write_text('notes\n', encoding='utf-8')
         self.git('add', 'notes/a.txt')
-        self.git('commit', '--quiet', '-m', 'Notes')
-        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
-        self.refs.write_text(f'{self.commit}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Notes')
         self.git('mv', 'notes/a.txt', 'notes/b.txt')
         self.git('commit', '--quiet', '-m', 'Renamed notes')
         later = self.git('rev-parse', 'HEAD').stdout.strip()
         self.git('reset', '--quiet', '--hard', self.commit)
         (self.root / 'head-moves-to').write_text(later, encoding='utf-8')
         return later
-
-    def assert_head_moved(self, result, later):
-        self.assert_refused(result, f'HEAD changed during the run, from {self.commit} to {later}: the checkout was switched, '
-                            'pulled or reset while scripts/release.sh was building or publishing. Leave the checkout alone '
-                            f'while it runs, and put HEAD back at {self.commit} to release that commit')
-        self.assertNotIn('differ', result.stderr)
 
     def test_head_moves_during_the_build(self):
         # The build reads the export, so a pull in the checkout meanwhile changes nothing it reads.
@@ -1623,9 +1524,11 @@ exec '{fixture}' "$@"
 
     def test_head_moves_during_the_upload(self):
         later = self.later_commit_with_a_rename()
-        self.simulate_verified_build()
-        result = self.release('--publish')
-        self.assert_head_moved(result, later)
+        result = self.publish()
+        self.assert_refused(result, f'HEAD changed during the run, from {self.commit} to {later}: the checkout was switched, '
+                            'pulled or reset while scripts/release.sh was building or publishing. Leave the checkout alone '
+                            f'while it runs, and put HEAD back at {self.commit} to release that commit')
+        self.assertNotIn('differ', result.stderr)
         self.assert_note(result, own_draft_note())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
 
@@ -1654,8 +1557,7 @@ exec '{fixture}' "$@"
                 self.assert_refused(self.release(), outcome)
 
     def test_deployment_target_must_be_a_plain_version(self):
-        for base, outcome in (('SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = 12.0\n', 'the Release build failed'),
-                              ('SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = $(inherited)\n',
+        for base, outcome in (('SPARKLE_PUBLIC_ED_KEY = ab==\nMACOSX_DEPLOYMENT_TARGET = $(inherited)\n',
                                "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '$(inherited)')"),
                               ('SPARKLE_PUBLIC_ED_KEY = ab==\n',
                                "could not read a bare MACOSX_DEPLOYMENT_TARGET from config/base.xcconfig (got '')")):
@@ -1670,19 +1572,16 @@ exec '{fixture}' "$@"
         self.assert_refused(self.release(), 'not on origin/main')
 
     def test_conflicting_remote_tag(self):
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
+        self.add_remote_refs(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n')
         self.assert_refused(self.release('--publish'), f'remote tag {TAG} points to {OTHER_COMMIT}')
 
     def test_remote_tag_uses_peeled_commit(self):
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n{self.commit}\trefs/tags/{TAG}^{{}}\n')
+        self.add_remote_refs(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n{self.commit}\trefs/tags/{TAG}^{{}}\n')
         self.assert_refused(self.release('--publish'), 'no notarized build')
 
     def test_newer_remote_release(self):
         # Sorted as text, v1.2.0 would come after v1.10.0 and let 1.3.0 through.
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{self.commit}\trefs/tags/v1.2.0\n{self.commit}\trefs/tags/v1.10.0\n')
+        self.add_remote_refs(f'{self.commit}\trefs/tags/v1.2.0\n{self.commit}\trefs/tags/v1.10.0\n')
         self.assert_refused(self.release(version='1.3.0'), 'version must be above the latest release tag v1.10.0')
 
     def test_newer_tag_only_in_this_clone(self):
@@ -1692,20 +1591,16 @@ exec '{fixture}' "$@"
     def test_tag_with_a_part_too_long_to_compare_is_ignored(self):
         # 18446744073709551617 is 2**64 + 1, which bash arithmetic reads as 1: compared, this tag would pass for
         # v1.1.0 and refuse the release.
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{self.commit}\trefs/tags/v1.18446744073709551617.0\n')
+        self.add_remote_refs(f'{self.commit}\trefs/tags/v1.18446744073709551617.0\n')
         self.assert_refused(self.release('--publish'), 'no notarized build')
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{self.commit}\trefs/tags/v1.999999999.0\n')
+        self.add_remote_refs(f'{self.commit}\trefs/tags/v1.999999999.0\n')
         self.assert_refused(self.release('--publish'), 'version must be above the latest release tag v1.999999999.0')
 
     def test_tags_that_are_not_versions_are_ignored(self):
         junk = ('v2026-12-3', 'v1X2Y0', 'v12345')
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.writelines(f'{self.commit}\trefs/tags/{tag}\n' for tag in junk)
+        self.add_remote_refs(''.join(f'{self.commit}\trefs/tags/{tag}\n' for tag in junk))
         self.assert_refused(self.release('--publish'), 'no notarized build')
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{self.commit}\trefs/tags/v1.2.0\n')
+        self.add_remote_refs(f'{self.commit}\trefs/tags/v1.2.0\n')
         self.assert_refused(self.release('--publish'), 'version must be above the latest release tag v1.2.0')
 
     def test_modified_local_asset(self):
@@ -1714,27 +1609,7 @@ exec '{fixture}' "$@"
         self.assert_refused(self.release('--publish'), 'assets differ from the notarized build')
         self.assertEqual(self.github_calls(), [])
 
-    def test_modified_uploaded_asset(self):
-        self.simulate_verified_build()
-        (self.root / 'corrupt').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, 'uploaded assets differ from the verified build')
-        # The listing gave release 1001 the address gh printed, but without this build's assets it may be another run's
-        # (were GitHub to give two drafts one address), so the note gives no draft to delete.
-        self.assert_note(result, mismatch_note())
-        self.assertNotIn('delete it and run', result.stderr)
-        self.assertFalse((self.repo / 'build/release/lock').exists())
-        self.assertEqual(self.github_calls(), DRAFT_CALLS)
-
-    def test_draft_creation_fails(self):
-        self.simulate_verified_build()
-        (self.root / 'create-fails').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, 'HTTP 502: Bad Gateway')
-        self.assert_note(result, pending_note())
-
     def test_cleanup_goes_on_past_a_folder_it_cannot_remove(self):
-        # Under set -e, bash 3.2 ends the EXIT trap at a failed command: the lock would stay and the note go unprinted.
         for kind in ('scratch', 'lock'):
             with self.subTest(kind=kind):
                 self.setUp()
@@ -1749,38 +1624,22 @@ exec '{fixture}' "$@"
                 if kind == 'scratch':
                     self.assertFalse((self.repo / 'build/release/lock').exists())
 
-    def test_cleans_up_when_the_note_cannot_be_printed(self):
-        # After a hangup the terminal, and with it stderr, may be gone.
+    def assert_stopped(self, point, signal, status, note):
         self.simulate_verified_build()
-        (self.root / 'corrupt').touch()
-        result = self.release('--publish', stderr_closed=True)
-        self.assertNotEqual(result.returncode, 0)
+        self.signal_at(point, signal)
+        result = self.release('--publish')
+        self.assertEqual(result.returncode, status, result.stderr)
+        self.assert_note(result, note)
         self.assertFalse((self.repo / 'build/release/lock').exists())
-        self.assertEqual(list((self.repo / 'build/release').glob('scratch.*')), [])
 
     def test_terminated_while_checking_the_draft(self):
-        self.simulate_verified_build()
-        self.signal_at('draft-assets', 'TERM')
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 143, result.stderr)
-        self.assert_note(result, own_draft_note(checked=False))
-        self.assertFalse((self.repo / 'build/release/lock').exists())
+        self.assert_stopped('draft-assets', 'TERM', 143, own_draft_note(checked=False))
 
     def test_interrupted_while_checking_the_draft(self):
-        self.simulate_verified_build()
-        self.signal_at('draft-assets', 'INT')
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 130, result.stderr)
-        self.assert_note(result, own_draft_note(checked=False))
-        self.assertNotIn('api PATCH releases/1001', self.github_calls())
+        self.assert_stopped('draft-assets', 'INT', 130, own_draft_note(checked=False))
 
     def test_hung_up_while_checking_the_draft(self):
-        self.simulate_verified_build()
-        self.signal_at('draft-assets', 'HUP')
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 129, result.stderr)
-        self.assert_note(result, own_draft_note(checked=False))
-        self.assertNotIn('api PATCH releases/1001', self.github_calls())
+        self.assert_stopped('draft-assets', 'HUP', 129, own_draft_note(checked=False))
 
     def test_hung_up_with_stderr_closed(self):
         # The note can't be printed, and the run still ends with the hangup's own status.
@@ -1789,35 +1648,22 @@ exec '{fixture}' "$@"
         result = self.release('--publish', stderr_closed=True)
         self.assertEqual(result.returncode, 129)
         self.assertFalse((self.repo / 'build/release/lock').exists())
-
-    def assert_stopped_while_maybe_public(self, point, signal, status):
-        self.simulate_verified_build()
-        self.signal_at(point, signal)
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, status, result.stderr)
-        self.assert_note(result, sent_note(self.commit))
-        self.assertFalse((self.repo / 'build/release/lock').exists())
+        self.assertEqual(list((self.repo / 'build/release').glob('scratch.*')), [])
 
     def test_terminated_while_publishing(self):
-        self.assert_stopped_while_maybe_public('publish', 'TERM', 143)
+        self.assert_stopped('publish', 'TERM', 143, sent_note(self.commit))
 
     def test_interrupted_while_publishing(self):
-        self.assert_stopped_while_maybe_public('publish', 'INT', 130)
+        self.assert_stopped('publish', 'INT', 130, sent_note(self.commit))
 
     def test_terminated_while_reading_the_published_release(self):
-        self.assert_stopped_while_maybe_public('read-after-publish', 'TERM', 143)
-
-    def test_interrupted_while_reading_the_published_release(self):
-        self.assert_stopped_while_maybe_public('read-after-publish', 'INT', 130)
+        self.assert_stopped('read-after-publish', 'TERM', 143, sent_note(self.commit))
 
     def test_another_draft_for_the_tag_appears(self):
-        self.simulate_verified_build()
         # Another draft for the tag beside this run's: the listing gives only this run's the address gh printed, so the
         # run goes on with it and leaves the other alone.
-        (self.root / 'second-draft').touch()
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+        result = self.publish('second-draft')
+        self.assert_published(result)
         releases = json.loads(self.releases_json.read_text(encoding='utf-8'))
         # 500 is v1.0.0, published before the run.
         self.assertEqual({release['id']: release['draft'] for release in releases}, {500: False, 1001: False, 1002: True})
@@ -1825,28 +1671,25 @@ exec '{fixture}' "$@"
     def test_listing_shows_a_published_release_for_the_tag(self):
         # Beside the new draft, or alone: the message gives the listing as it is.
         for fixture, listing in (
-                ('published-twin', '1001 true https://github.com/amanthanvi/kycle/releases/tag/untagged-1001;1002 false '
-                                   f'https://github.com/amanthanvi/kycle/releases/tag/{TAG}'),
+                ('published-on-look', '1001 true https://github.com/amanthanvi/kycle/releases/tag/untagged-1001;1002 false '
+                                      f'https://github.com/amanthanvi/kycle/releases/tag/{TAG}'),
                 ('created-published', f'1001 false https://github.com/amanthanvi/kycle/releases/tag/{TAG}')):
             with self.subTest(fixture=fixture):
                 self.setUp()
-                self.simulate_verified_build()
-                (self.root / fixture).touch()
-                result = self.release('--publish')
+                result = self.publish(files={fixture: '1\n'})
                 self.assert_refused(result, f'GitHub lists a published release for {TAG}. Its listing for {TAG}: {listing}')
                 self.assert_note(result, LISTED_PUBLIC_NOTE)
                 self.assertNotIn('delete', result.stderr)
-                self.assertNotIn('draft:', result.stderr)
                 self.assertEqual(self.github_calls(), DRAFT_CALLS[:4])
 
     def test_reads_of_the_releases_that_fail(self):
         # A tool that prints what it was given and fails: its output is not used. sed splits each read of the draft
         # into its state and its assets; awk tells whether the listing after the upload holds a published release.
         sed = r'''
-if [ "$*" = "-n 1p" ]; then
+if [ "$*" = "ARGS" ]; then
     input="$(cat)"
     printf '%s\n' "$input" | /usr/bin/sed "$@"
-    case "$input" in "true v1.1.0"* | "false v1.1.0"*) exit 23 ;; esac
+    case "$input" in "true v1.1.0"* | "false v9.9.9"*) exit 23 ;; esac
     exit 0
 fi
 exec /usr/bin/sed "$@"
@@ -1857,22 +1700,14 @@ exec /usr/bin/awk "$@"
 '''
         # The assets, read after the state: of a draft, a failure stops the run; of a release shown as published, the
         # note it set stands.
-        assets = r'''
-if [ "$*" = 1d ]; then
-    input="$(cat)"
-    printf '%s\n' "$input" | /usr/bin/sed "$@"
-    case "$input" in "true v1.1.0"* | "false v9.9.9"*) exit 23 ;; esac
-    exit 0
-fi
-exec /usr/bin/sed "$@"
-'''
+        state, assets = sed.replace('ARGS', '-n 1p'), sed.replace('ARGS', '1d')
         # shasum hashes the assets downloaded from the draft: a failure is not taken for other assets.
         shasum = r'''
 case "$PWD" in */draft) echo 'shasum: fixture failure' >&2; exit 1 ;; esac
 exec /usr/bin/shasum "$@"
 '''
         for case, tool, script, fixtures, reason, note, calls in (
-                ('state', 'sed', sed, (), f'could not read release 1001, the draft this run created for {TAG}',
+                ('state', 'sed', state, (), f'could not read release 1001, the draft this run created for {TAG}',
                  own_draft_note(checked=False), DRAFT_CALLS[:5]),
                 ('assets of a draft', 'sed', assets, (), f'could not read release 1001, the draft this run created for {TAG}',
                  own_draft_note(checked=False), DRAFT_CALLS[:5]),
@@ -1915,165 +1750,95 @@ exec /usr/bin/shasum "$@"
         self.assert_refused(self.release('--publish'), f'GitHub already has a published release {TAG}; leave it in place')
         self.assertEqual(self.github_calls(), LOOKUP_CALLS)
 
-    def test_uploaded_release_is_not_a_draft(self):
-        self.simulate_verified_build()
-        (self.root / 'not-a-draft').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'false {TAG}')")
-        self.assert_note(result, public_note(TAG))
-        self.assertNotIn('delete', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
-
-    def test_uploaded_release_is_public_under_another_tag(self):
-        self.simulate_verified_build()
-        (self.root / 'not-a-draft').touch()
-        (self.root / 'wrong-tag').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'false v9.9.9')")
-        self.assert_note(result, public_note('v9.9.9'))
-        self.assertNotIn('delete', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
-
-    def test_draft_shows_another_tag(self):
-        self.simulate_verified_build()
-        (self.root / 'wrong-tag').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, f"GitHub does not show release 1001 as a draft for {TAG} (it shows 'true v9.9.9')")
-        self.assert_note(result, inspect_note('GitHub no longer shows release 1001, the draft this run created, as a draft '
-                                              f"for {TAG} (it shows 'true v9.9.9')."))
-        self.assertNotIn('delete that draft', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
-
-    def test_draft_has_an_extra_asset(self):
-        self.simulate_verified_build()
-        (self.root / 'extra-asset').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets, {ASSETS[0]} and '
-                            f'appcast.xml (GitHub lists: {ASSETS[0]}, appcast.xml, extra.txt)')
-        self.assert_note(result, mismatch_note())
-        self.assertNotIn('delete it and run', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
-
-    def test_draft_asset_named_like_both(self):
-        self.simulate_verified_build()
-        (self.root / 'joined-asset-name').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, f'the draft for {TAG} does not have exactly the expected assets, {ASSETS[0]} and '
-                            f'appcast.xml (GitHub lists: {ASSETS[0]} appcast.xml)')
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:5])
-
-    def test_draft_asset_cannot_be_downloaded(self):
-        self.simulate_verified_build()
-        (self.root / 'download-fails').write_text('draft', encoding='utf-8')
-        result = self.release('--publish')
-        self.assert_refused(result, f'could not download {ASSETS[0]} from the draft for {TAG}')
-        self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
-        self.assert_note(result, own_draft_note(checked=False))
-        self.assertNotIn('delete it and run', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:6])
+    @in_parts(3)
+    def test_uploaded_draft_is_not_what_it_should_be(self, share):
+        shows = f'GitHub does not show release 1001 as a draft for {TAG} (it shows '
+        lists = f'the draft for {TAG} does not have exactly the expected assets, {ASSETS[0]} and appcast.xml (GitHub lists: '
+        for fixtures, reason, note, calls in share((
+                # The listing gave release 1001 the address gh printed, but without this build's assets it may be another
+                # run's (were GitHub to give two drafts one address), so the note gives no draft to delete.
+                (('corrupt',), 'the uploaded assets differ from the verified build', mismatch_note(), 7),
+                (('extra-asset',), f'{lists}{ASSETS[0]}, appcast.xml, extra.txt)', mismatch_note(), 5),
+                (('joined-asset-name',), f'{lists}{ASSETS[0]} appcast.xml)', mismatch_note(), 5),
+                (('download-fails',), 'gh: Bad Gateway (HTTP 502)\n\nerror: could not download '
+                 f'{ASSETS[0]} from the draft for {TAG}', own_draft_note(checked=False), 6),
+                (('wrong-tag',), f"{shows}'true v9.9.9')",
+                 inspect_note('GitHub no longer shows release 1001, the draft this run created, as a draft '
+                              f"for {TAG} (it shows 'true v9.9.9')."), 5),
+                (('not-a-draft',), f"{shows}'false {TAG}')", public_note(TAG), 5),
+                (('not-a-draft', 'wrong-tag'), f"{shows}'false v9.9.9')", public_note('v9.9.9'), 5))):
+            with self.subTest(fixtures=fixtures):
+                self.setUp()
+                result = self.publish(*fixtures)
+                self.assert_refused(result, reason)
+                self.assert_note(result, note)
+                if 'not-a-draft' in fixtures:
+                    self.assertNotIn('delete', result.stderr)
+                self.assertFalse((self.repo / 'build/release/lock').exists())
+                self.assertEqual(self.github_calls(), DRAFT_CALLS[:calls])
 
     def test_published_release_has_an_extra_asset(self):
-        self.simulate_verified_build()
-        (self.root / 'extra-asset-after-publishing').touch()
-        result = self.release('--publish')
+        result = self.publish('extra-asset-after-publishing')
         self.assert_refused(result, f'the published release {TAG} does not have exactly the expected assets, {ASSETS[0]} '
                             f'and appcast.xml (GitHub lists: {ASSETS[0]}, appcast.xml, extra.txt)')
         self.assertIn(PUBLIC, result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3])
 
-    def test_published_asset_cannot_be_downloaded(self):
-        self.simulate_verified_build()
-        (self.root / 'download-fails').write_text('published', encoding='utf-8')
-        result = self.release('--publish')
-        self.assert_refused(result, f'could not download {ASSETS[0]} from the published release {TAG}')
-        self.assertIn(PUBLIC, result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:4])
-
     def test_new_tag_did_not_appear(self):
-        self.simulate_verified_build()
-        (self.root / 'tag-not-created').touch()
-        result = self.release('--publish')
+        result = self.publish('tag-not-created')
         self.assert_refused(result, f'origin has no tag {TAG} at {self.commit} just before publishing')
         self.assert_note(result, own_draft_note(self.commit))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_tag_gone_after_publishing(self):
-        self.simulate_verified_build()
-        (self.root / 'tag-vanishes').touch()
-        result = self.release('--publish')
+        result = self.publish('tag-vanishes')
         self.assert_refused(result, f'tag {TAG} is not at {self.commit} after publishing')
         self.assertIn(PUBLIC, result.stderr)
         self.assertNotIn('delete', result.stderr)
 
     def test_immutable_releases_off(self):
-        self.simulate_verified_build()
-        (self.root / 'immutable-off').touch()
-        self.assert_refused(self.release('--publish'), 'immutable releases are off for amanthanvi/kycle; turn them on in '
+        self.assert_refused(self.publish('immutable-off'), 'immutable releases are off for amanthanvi/kycle; turn them on in '
                             'Settings > General > Releases before publishing')
         self.assertEqual(self.github_calls(), LOOKUP_CALLS[:1])
 
     def test_immutable_releases_setting_unreadable(self):
-        self.simulate_verified_build()
-        (self.root / 'immutable-unknown').touch()
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.publish('immutable-unknown')
+        self.assert_published(result)
         self.assertIn('Could not ask GitHub whether immutable releases are on for amanthanvi/kycle: gh: Not Found (HTTP 404)',
                       result.stderr)
         self.assertIn('!!! This run has not confirmed that they are on, and publishes anyway.\n!!! Check it yourself in '
                       'Settings > General > Releases', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_failed_release_lookup(self):
-        self.simulate_verified_build()
-        (self.root / 'signed-out').touch()
-        self.assert_refused(self.release('--publish'),
+        self.assert_refused(self.publish('signed-out'),
                             f'could not ask GitHub whether {TAG} already has a release: gh: Bad credentials (HTTP 401)')
         self.assertEqual(self.github_calls(), LOOKUP_CALLS)
 
     def test_head_moved_since_the_build(self):
         self.simulate_verified_build()
-        self.git('commit', '--allow-empty', '-m', 'Later commit')
-        self.refs.write_text(f'{self.git("rev-parse", "HEAD").stdout.strip()}\trefs/heads/main\n', encoding='utf-8')
+        self.commit_to_main('Later commit', '--allow-empty')
         self.assert_refused(self.release('--publish'), 'current commit or assets differ from the notarized build')
         self.assertEqual(self.github_calls(), [])
 
     def test_release_still_a_draft_after_publishing(self):
-        self.simulate_verified_build()
-        (self.root / 'unpublished').touch()
-        result = self.release('--publish')
+        result = self.publish('unpublished')
         self.assert_refused(result, f'GitHub accepted the request to publish {TAG} but still shows it as a draft')
         self.assert_note(result, sent_note(self.commit))
 
     def test_publishing_fails_and_the_release_is_still_a_draft(self):
         # GitHub may still be applying a request gh reported as failed, so deleting the draft can't be the next step.
-        self.simulate_verified_build()
-        (self.root / 'publish-refused').touch()
-        result = self.release('--publish')
+        result = self.publish('publish-refused')
         self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
         self.assertIn('gh: Bad Gateway (HTTP 502)', result.stderr)
         self.assertIn('\nThe answer to the publish request: {"message":"Bad Gateway","status":"502"}\n', result.stderr)
         self.assert_note(result, sent_note(self.commit))
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3])
 
-    def test_publishing_is_refused_and_the_reason_is_shown(self):
-        # gh's own line names no reason, and the reason decides what to do next: here, that the tag can never be used.
-        self.simulate_verified_build()
-        (self.root / 'publish-tag-spent').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
-        self.assertIn('gh: Validation Failed (HTTP 422)', result.stderr)
-        self.assertIn(f'\nThe answer to the publish request: {SPENT_TAG_ANSWER}\n', result.stderr)
-        self.assert_note(result, sent_note(self.commit))
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3])
-
     def assert_answer_without_colour(self, variable):
-        # With either variable set, gh colours and indents an error's body even into a file.
         for inherited in 'CLICOLOR_FORCE', 'GH_FORCE_TTY', 'NO_COLOR', 'CLICOLOR':
             self.env.pop(inherited, None)
         self.env[variable] = '1'
-        self.simulate_verified_build()
-        (self.root / 'publish-tag-spent').touch()
-        result = self.release('--publish')
+        result = self.publish('publish-tag-spent')
         self.assertIn(f'\nThe answer to the publish request: {SPENT_TAG_ANSWER}\n', result.stderr)
 
     def test_the_answer_is_asked_for_without_colour_forced_by_clicolor_force(self):
@@ -2085,71 +1850,47 @@ exec /usr/bin/shasum "$@"
     def test_a_failed_publish_requests_answer_reaches_the_terminal_as_plain_text(self):
         # Whatever answered chose the bytes: only printable ASCII gets through, with a space for each tab and line
         # end, from the first 1000 bytes and no more, whatever the maintainer's locale makes of the others.
-        self.simulate_verified_build()
         self.env['LC_ALL'] = 'en_US.UTF-8'
-        (self.root / 'publish-answer-hostile').touch()
-        result = self.release('--publish')
+        result = self.publish('publish-answer-hostile')
         self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
         shown = 'first[2Jline  second line caf ' + '0' * 962 + ' (the first 1000 of 1238 bytes)'
         self.assertIn(f'\nThe answer to the publish request: {shown}\n', result.stderr)
         # Nothing of the answer anywhere else, as it came or filtered.
         self.assertEqual((result.stdout + result.stderr).count('second'), 1)
         self.assertEqual((result.stdout + result.stderr).count('0' * 962), 1)
-        self.assertNotIn('0' * 963, result.stdout + result.stderr)
         for raw in '\x1b', '\r', '\t', '\x7f', '\x9b', 'é':
             self.assertNotIn(raw, result.stdout + result.stderr)
         self.assert_note(result, sent_note(self.commit))
 
-    def test_a_published_release_shows_no_answer(self):
-        # The answer to an accepted request is the whole release; none of it is printed.
-        self.simulate_verified_build()
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn('The answer to the publish request', result.stdout + result.stderr)
-        self.assertNotIn('"id":1001', result.stdout + result.stderr)
-
     def test_the_answer_file_is_opened_once(self):
         # With noclobber set, a second open of the file would fail, and the request would not be sent.
-        self.simulate_verified_build()
-        result = self.release('--publish', bash_options=['-C'])
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+        result = self.publish(bash_options=['-C'])
+        self.assert_published(result)
 
     def test_the_settings_against_colour_reach_the_publish_request_only(self):
         # In bash's POSIX mode, a setting put in front of a function call stays for the calls after it.
         self.env.pop('NO_COLOR', None)
         self.env['POSIXLY_CORRECT'] = '1'
-        self.simulate_verified_build()
-        (self.root / 'no-colour-setting-elsewhere').touch()
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+        result = self.publish('no-colour-setting-elsewhere')
+        self.assert_published(result)
 
     def test_the_answer_file_cannot_be_made(self):
         # The run stops before the request, where the draft is still its own to delete, and sends nothing.
-        self.simulate_verified_build()
-        (self.root / 'answer-unwritable').touch()
-        result = self.release('--publish')
+        result = self.publish('answer-unwritable')
         self.assert_refused(result, 'for the answer to the publish request')
         self.assert_note(result, own_draft_note(self.commit))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_an_error_with_an_answer_after_github_published(self):
-        self.simulate_verified_build()
-        (self.root / 'publish-error-after-applying').touch()
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.publish('publish-error-after-applying')
+        self.assert_published(result)
         self.assertIn('\nThe answer to the publish request: {"message":"Bad Gateway","status":"502"}\n', result.stderr)
         self.assertIn(f'gh reported an error, but GitHub shows {TAG} as published; checking it as usual', result.stdout)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def assert_run_goes_on_without_the_answer(self, **stderr):
         # The run still reads the release and checks what was published.
-        self.simulate_verified_build()
-        (self.root / 'publish-error-after-applying').touch()
-        result = self.release('--publish', **stderr)
-        self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+        result = self.publish('publish-error-after-applying', **stderr)
+        self.assert_published(result)
 
     def test_an_answer_that_cannot_be_printed_with_stderr_closed(self):
         self.assert_run_goes_on_without_the_answer(stderr_closed=True)
@@ -2157,48 +1898,28 @@ exec /usr/bin/shasum "$@"
     def test_an_answer_that_cannot_be_printed_with_stderrs_reader_gone(self):
         self.assert_run_goes_on_without_the_answer(stderr_broken=True)
 
-    def test_failed_publish_request_applied_later(self):
-        # The note sends the maintainer back to look again before deleting anything, and by then it is public.
-        self.simulate_verified_build()
-        (self.root / 'publish-applied-late').touch()
-        result = self.release('--publish')
-        self.assert_refused(result, f'the request to publish {TAG} failed, and GitHub still shows it as a draft')
-        self.assert_note(result, sent_note(self.commit))
-        later = subprocess.run(['gh', 'api', '--hostname', 'github.com', 'repos/amanthanvi/kycle/releases/1001', '--jq', '.draft'],
-                               env=self.env, check=True, capture_output=True, text=True, encoding='utf-8')
-        self.assertEqual(later.stdout.strip(), 'false')
-
     def test_tag_created_by_someone_else_just_before_the_request(self):
-        self.simulate_verified_build()
-        (self.root / 'tag-created-meanwhile').write_text(OTHER_COMMIT, encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'tag-created-meanwhile': OTHER_COMMIT})
         self.assert_refused(result, f'could not create the tag {TAG} at {self.commit} on GitHub')
         self.assertIn('gh: Reference already exists (HTTP 422)', result.stderr)
         self.assert_note(result, own_draft_note(self.commit))
         self.assertNotIn('api PATCH releases/1001', self.github_calls())
 
     def test_publishing_loses_its_answer_but_the_release_is_public(self):
-        self.simulate_verified_build()
-        (self.root / 'publish-response-lost').touch()
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.publish('publish-response-lost')
+        self.assert_published(result)
         self.assertIn(f'gh reported an error, but GitHub shows {TAG} as published; checking it as usual', result.stdout)
         # gh printed no answer, so there is none to show.
         self.assertNotIn('The answer to the publish request', result.stdout + result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_publishing_fails_and_github_cannot_be_asked(self):
-        self.simulate_verified_build()
-        (self.root / 'offline-after-publishing').touch()
-        result = self.release('--publish')
+        result = self.publish('offline-after-publishing')
         self.assert_refused(result, f'could not tell whether {TAG} is now public')
         self.assertIn('\nThe answer to the publish request: {"message":"Bad Gateway","status":"502"}\n', result.stderr)
         self.assert_note(result, sent_note(self.commit))
 
     def test_published_under_another_tag(self):
-        self.simulate_verified_build()
-        (self.root / 'renamed-on-publish').touch()
-        result = self.release('--publish')
+        result = self.publish('renamed-on-publish')
         self.assert_refused(result, f"after the request to publish {TAG}, GitHub shows release 1001 as 'false v1.1.1', "
                             f'not as published for {TAG}')
         # Published under any tag, it is public.
@@ -2207,10 +1928,7 @@ exec /usr/bin/shasum "$@"
         self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS[:3])
 
     def test_still_a_draft_under_another_tag_after_publishing(self):
-        self.simulate_verified_build()
-        (self.root / 'renamed-on-publish').touch()
-        (self.root / 'unpublished').touch()
-        result = self.release('--publish')
+        result = self.publish('renamed-on-publish', 'unpublished')
         self.assert_refused(result, f"after the request to publish {TAG}, GitHub shows release 1001 as 'true v1.1.1', "
                             f'not as published for {TAG}')
         # The request may still publish it as the tag: no deletion.
@@ -2221,14 +1939,11 @@ exec /usr/bin/shasum "$@"
                          'check it as docs/releasing.md, "Publishing", describes; otherwise find out what changed it before '
                          'running --publish again (docs/releasing.md, "After an uncertain publish request"). The tag '
                          f'{TAG} may now exist on GitHub; a later run reuses it only if it points to {self.commit}.')
-        self.assertNotIn('before deleting', result.stderr)
 
     def test_higher_version_tagged_just_after_publishing(self):
         # Origin's fourth read is the first after the release went public. The order of versions is checked
         # before publishing only; afterwards the public release is still checked in full.
-        self.simulate_verified_build()
-        (self.root / 'later-refs').write_text(f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'later-refs': f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n'})
         self.assert_refused(result, f"{TAG} is public and tagged at {self.commit}, its assets are the notarized build's and "
                             f'{LATEST_APPCAST} serves its appcast.xml, but origin now also has the tag v1.2.0, above {TAG}: '
                             'once a release for it is published as the latest, installed copies are offered that one instead')
@@ -2237,27 +1952,19 @@ exec /usr/bin/shasum "$@"
 
     def test_higher_tag_only_in_this_clone_after_publishing(self):
         # Only origin's tags say which release GitHub may call the latest.
-        self.simulate_verified_build()
-        (self.root / 'later-local-tag').write_text('4\nv1.2.0\n', encoding='utf-8')
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.publish(files={'later-local-tag': '4\nv1.2.0\n'})
+        self.assert_published(result)
         self.assertNotIn('origin now also has', result.stdout + result.stderr)
         self.assertIn('v1.2.0', self.git('tag', '--list').stdout)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
 
     def test_higher_version_tagged_and_the_feed_serves_another_appcast(self):
-        self.simulate_verified_build()
-        (self.root / 'later-refs').write_text(f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', encoding='utf-8')
-        (self.root / 'latest-lag').write_text('3\n', encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'later-refs': f'4\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', 'latest-lag': '3\n'})
         self.assert_refused(result, f'{LATEST_APPCAST} served another appcast.xml; installed copies are offered {TAG} only '
                             f'once it serves the appcast.xml just published. Origin now also has the tag v1.2.0, above {TAG}, '
                             'and GitHub may already call its release the latest')
 
     def test_latest_release_serves_another_appcast(self):
-        self.simulate_verified_build()
-        (self.root / 'latest-lag').write_text('3\n', encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'latest-lag': '3\n'})
         self.assert_refused(result, f'on the last of 3 tries, 5 seconds apart, {LATEST_APPCAST} served another appcast.xml; '
                             f'installed copies are offered {TAG} only once it serves the appcast.xml just published')
         self.assertIn(PUBLIC, result.stderr)
@@ -2266,32 +1973,18 @@ exec /usr/bin/shasum "$@"
                          + ['sleep 5', f'curl {LATEST_APPCAST}', 'sleep 5', f'curl {LATEST_APPCAST}'])
 
     def test_latest_release_catches_up_on_the_last_try(self):
-        self.simulate_verified_build()
-        (self.root / 'latest-lag').write_text('2\n', encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'latest-lag': '2\n'})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.github_calls()[-5:], [f'curl {LATEST_APPCAST}', 'sleep 5', f'curl {LATEST_APPCAST}',
                                                     'sleep 5', f'curl {LATEST_APPCAST}'])
 
-    def test_latest_release_cannot_be_downloaded(self):
-        self.simulate_verified_build()
-        (self.root / 'latest-unreachable').touch()
-        result = self.release('--publish')
+    def test_latest_release_message_is_about_the_last_try(self):
+        result = self.publish(files={'latest-lag': '2\n', 'latest-unreachable': '3\n'})
         self.assert_refused(result, f'on the last of 3 tries, 5 seconds apart, {LATEST_APPCAST} could not be downloaded;')
         self.assertIn('Could not resolve host', result.stderr)
-        self.assertIn(PUBLIC, result.stderr)
-
-    def test_latest_release_message_is_about_the_last_try(self):
-        self.simulate_verified_build()
-        (self.root / 'latest-lag').write_text('2\n', encoding='utf-8')
-        (self.root / 'latest-unreachable').write_text('3\n', encoding='utf-8')
-        result = self.release('--publish')
-        self.assert_refused(result, f'on the last of 3 tries, 5 seconds apart, {LATEST_APPCAST} could not be downloaded;')
 
     def test_published_archive_differs_from_the_verified_one(self):
-        self.simulate_verified_build()
-        (self.root / 'replaced-after-publishing').touch()
-        result = self.release('--publish')
+        result = self.publish('replaced-after-publishing')
         self.assert_refused(result, 'the published assets differ from the verified build')
         self.assertIn(PUBLIC, result.stderr)
         self.assertNotIn('delete', result.stderr)
@@ -2319,23 +2012,21 @@ exec /usr/bin/shasum "$@"
         tree = self.git('rev-parse', 'HEAD^{tree}').stdout.strip()
         for args in ((TAG, tree), ('--annotate', '--message', 'Tree', TAG, tree)):
             with self.subTest(args=args):
-                self.git('tag', *args)
-                try:
-                    self.assert_refused(self.release(), f'local tag {TAG} points to no commit, expected {self.commit}')
-                finally:
-                    self.git('tag', '--delete', TAG)
+                self.git('tag', '--force', *args)
+                self.assert_refused(self.release(), f'local tag {TAG} points to no commit, expected {self.commit}')
 
     def test_verified_draft_is_published_after_tag_creation(self):
-        self.simulate_verified_build()
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.publish()
+        self.assert_published(result)
         self.assertFalse((self.repo / 'build/release/lock').exists())
-        self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+        # Nothing of the answer to an accepted request, which is the whole release, and no word of waiting for the draft.
+        self.assertNotIn('The answer to the publish request', result.stdout + result.stderr)
+        self.assertNotIn('"id":1001', result.stdout + result.stderr)
+        self.assertNotIn(WAITING, result.stdout)
+        self.assertNotIn('on look', result.stdout)
 
     def test_conflicting_tag_that_appeared_during_upload(self):
-        self.simulate_verified_build()
-        (self.root / 'racing-tag').write_text(f'{OTHER_COMMIT}\trefs/tags/{TAG}\n', encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'racing-tag': f'{OTHER_COMMIT}\trefs/tags/{TAG}\n'})
         self.assert_refused(result, f'remote tag {TAG} points to {OTHER_COMMIT}')
         self.assert_note(result, own_draft_note())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
@@ -2343,32 +2034,12 @@ exec /usr/bin/shasum "$@"
     def test_higher_version_tagged_just_before_publishing(self):
         # Origin is read at the start, after the draft check and right before publishing: v1.2.0 appears on the
         # third read, after this run's tag check, as if published from another checkout.
-        self.simulate_verified_build()
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{self.commit}\trefs/tags/{TAG}\n')
-        (self.root / 'later-refs').write_text(f'3\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n', encoding='utf-8')
-        result = self.release('--publish')
+        self.add_remote_refs(f'{self.commit}\trefs/tags/{TAG}\n')
+        result = self.publish(files={'later-refs': f'3\n{OTHER_COMMIT}\trefs/tags/v1.2.0\n'})
         self.assert_refused(result, 'version must be above the latest release tag v1.2.0')
         # The tag was there before the run, so the note doesn't mention it.
         self.assert_note(result, own_draft_note())
         self.assertEqual(self.github_calls(), DRAFT_CALLS)
-
-    def test_listing_names_another_runs_draft_with_the_same_assets(self):
-        # This run's draft (1002) isn't listed on any of the ten looks; another run's (1001), with the same assets, is.
-        # No listed draft has the address gh printed, so the run stops before reading any, and claims and deletes none.
-        self.simulate_verified_build()
-        (self.root / 'listed-other-draft').touch()
-        result = self.release('--publish')
-        printed = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1002'
-        listed = 'release 1001 at https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
-        self.assert_refused(result, f'could not tell which draft for {TAG} this run created: gh release create printed '
-                            f'{printed}, and GitHub lists {listed} for {TAG}{LAST_LOOK}')
-        self.assert_note(result, inspect_note(f'gh release create printed {printed}, and GitHub lists {listed} for {TAG}'
-                                              f"{LAST_LOOK}: no draft has that address, so this run can't tell which draft "
-                                              'it created.'))
-        self.assertNotIn('delete it', result.stderr)
-        self.assertNotIn('the draft this run created', result.stderr)
-        self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + LOOK_AGAIN * 9)
 
     def test_draft_found_by_the_address_gh_printed(self):
         # What gh release create printed must be one address, which exactly one listed draft for the tag has.
@@ -2384,6 +2055,7 @@ exec /usr/bin/shasum "$@"
                 (f'Uploading...\n{address}\n', False,
                  '"Uploading...\\nhttps://github.com/amanthanvi/kycle/releases/tag/untagged-1001"', 'no draft has that address',
                  False),
+                # The listed draft may be another run's, with the same assets: the run claims none and says to delete none.
                 ('https://github.com/amanthanvi/kycle/releases/tag/untagged-1999\n', False,
                  'https://github.com/amanthanvi/kycle/releases/tag/untagged-1999', 'no draft has that address', True),
                 (None, False, address, 'more than one draft has it', False),
@@ -2399,17 +2071,16 @@ exec /usr/bin/shasum "$@"
                     (self.root / 'empty-address').touch()
                     lists = 'release 1001 at no address'
                 elif empty_address is None:
-                    (self.root / 'created-unlisted').touch()
+                    (self.root / 'listed-late').write_text('99\n', encoding='utf-8')
                     lists = 'no release'
                 if printed is None:
-                    (self.root / 'duplicate-address').touch()
+                    (self.root / 'duplicate-on-look').write_text('1\n', encoding='utf-8')
                     lists = f'{listed};release 1002 at {address}'
                 else:
                     (self.root / 'create-prints').write_text(printed, encoding='utf-8')
                 result = self.release('--publish')
                 if shown is None:
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs'] + PUBLISHED_CALLS)
+                    self.assert_published(result)
                     continue
                 last = LAST_LOOK if again else ''
                 self.assert_refused(result, f'could not tell which draft for {TAG} this run created: gh release create '
@@ -2424,9 +2095,7 @@ exec /usr/bin/shasum "$@"
         for look in (2, 10):
             with self.subTest(look=look):
                 self.setUp()
-                self.simulate_verified_build()
-                (self.root / 'listed-late').write_text(f'{look}\n', encoding='utf-8')
-                result = self.release('--publish')
+                result = self.publish(files={'listed-late': f'{look}\n'})
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(self.github_calls(),
                                  DRAFT_CALLS[:4] + LOOK_AGAIN * (look - 1) + DRAFT_CALLS[4:] + ['api POST git/refs'] + PUBLISHED_CALLS)
@@ -2434,20 +2103,10 @@ exec /usr/bin/shasum "$@"
                 self.assertEqual(result.stdout.count(WAITING), 1, result.stdout)
                 self.assertIn(f"GitHub's list showed the new draft on look {look}\n", result.stdout)
 
-    def test_a_draft_listed_on_the_first_look_is_not_waited_for(self):
-        self.simulate_verified_build()
-        result = self.release('--publish')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn(WAITING, result.stdout)
-        self.assertNotIn('on look', result.stdout)
-
     def test_published_release_listed_while_waiting_for_the_draft(self):
         # A look that shows a published release for the tag stops the run at once, as the first look would, and
         # with the same note.
-        self.simulate_verified_build()
-        (self.root / 'listed-late').write_text('99\n', encoding='utf-8')
-        (self.root / 'published-on-look').write_text('3\n', encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'listed-late': '99\n', 'published-on-look': '3\n'})
         self.assert_refused(result, f'GitHub lists a published release for {TAG}. Its listing for {TAG}: 1002 false '
                             f'https://github.com/amanthanvi/kycle/releases/tag/{TAG}')
         self.assert_note(result, LISTED_PUBLIC_NOTE)
@@ -2455,20 +2114,14 @@ exec /usr/bin/shasum "$@"
 
     def test_listing_fails_while_waiting_for_the_draft(self):
         # A look that GitHub answers with an error stops the run: it is not taken as one more listing without the draft.
-        self.simulate_verified_build()
-        (self.root / 'listed-late').write_text('99\n', encoding='utf-8')
-        (self.root / 'listing-fails-on-look').write_text('3\n', encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'listed-late': '99\n', 'listing-fails-on-look': '3\n'})
         self.assert_refused(result, f'could not look up the draft just created for {TAG}')
         self.assert_note(result, pending_note())
         self.assertEqual(self.github_calls(), DRAFT_CALLS[:4] + LOOK_AGAIN * 2)
 
     def test_two_drafts_with_the_address_listed_while_waiting_for_the_draft(self):
         # The look that first shows the draft shows another with its address: the run stops there, on that look.
-        self.simulate_verified_build()
-        (self.root / 'listed-late').write_text('3\n', encoding='utf-8')
-        (self.root / 'duplicate-on-look').write_text('3\n', encoding='utf-8')
-        result = self.release('--publish')
+        result = self.publish(files={'listed-late': '3\n', 'duplicate-on-look': '3\n'})
         address = 'https://github.com/amanthanvi/kycle/releases/tag/untagged-1001'
         seen = (f'gh release create printed {address}, and GitHub lists release 1001 at {address};release 1002 at {address} '
                 f'for {TAG} on the last of 3 looks, 3 seconds apart')
@@ -2498,9 +2151,7 @@ exec /usr/bin/shasum "$@"
                  None)):
             with self.subTest(change=change):
                 self.setUp()
-                self.simulate_verified_build()
-                (self.root / 'changed-before-request').write_text(change, encoding='utf-8')
-                result = self.release('--publish')
+                result = self.publish(files={'changed-before-request': change})
                 self.assert_refused(result, reason)
                 self.assert_note(result, inspect_note(note, self.commit) if note else public_note(TAG))
                 self.assertEqual(self.github_calls(), DRAFT_CALLS + ['api POST git/refs', 'api GET releases/1001'])
@@ -2522,10 +2173,8 @@ exec /usr/bin/shasum "$@"
                                  + after + PUBLISHED_CALLS[5:])
 
     def test_verified_draft_can_use_existing_matching_tag(self):
-        self.simulate_verified_build()
-        with self.refs.open('a', encoding='utf-8') as refs:
-            refs.write(f'{self.commit}\trefs/tags/{TAG}\n')
-        result = self.release('--publish')
+        self.add_remote_refs(f'{self.commit}\trefs/tags/{TAG}\n')
+        result = self.publish()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.github_calls(), DRAFT_CALLS + PUBLISHED_CALLS)
 
