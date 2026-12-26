@@ -2091,7 +2091,7 @@ exec /usr/bin/shasum "$@"
 
     def test_draft_listed_a_few_seconds_after_it_was_created(self):
         # GitHub's listing can lack the new draft right after `gh release create` (docs/releasing.md, "What
-        # publishing 1.0.1 showed"). The run reads the listing again until a draft has the printed address, and goes on.
+        # a rehearsal showed"). The run reads the listing again until a draft has the printed address, and goes on.
         for look in (2, 10):
             with self.subTest(look=look):
                 self.setUp()

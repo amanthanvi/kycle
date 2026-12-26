@@ -2,7 +2,7 @@
 
 The SVG files are the editable artwork. Each opens independently with English text and embedded JPEG pictures. Window frames, app-icon silhouettes, switchers and lettering remain vector. No build step or raster conversion is needed to edit them.
 
-The visual reference was upstream AltTab's separate website repository, which Kycle does not have and which does not appear to be public, so the following paths and commits cannot be resolved here: its `docs/design/vector-assets/scenes.mjs` and `reference-shapes.json` at commit `41bd90f3d0f11fbedbaa5485734269265f6e0f90`, including the compact App Icons spacing from `fab3b2880413b4f5a894144adf360bde1cec53a8`. Compositions are adapted to native card sizes and omit that website's menu bar. Repeated paths, icon groups and images use local `<defs>` / `<use>` references. These preserve native placement without the symbol viewports that differ between native and browser renderers.
+The compositions follow the illustrations on upstream AltTab's website, adapted to native card sizes and without its menu bar. Repeated paths, icon groups and images use local `<defs>` / `<use>` references. These preserve native placement without the symbol viewports that differ between native and browser renderers.
 
 - `settings-*`: all three style cards and the matching Customize examples. Used by Settings.
 - `permission-*`: Device Control and Screen Recording explanations.

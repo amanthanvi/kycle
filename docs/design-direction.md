@@ -90,37 +90,21 @@ document records how the ring was chosen.
 
 ## Switcher selection: build spec
 
-**Status:** built, except the semibold selected title (see the table) and the VoiceOver wording (see
-"Accessibility"). The ring, hover and Increase Contrast treatment are `TileHighlightStyle` (in
-`AppearanceTestable.swift`), drawn by `TileUnderLayer`. Measured with `ai/bench.sh` against the build
-before it (2 rounds, 200 selection moves and 40 summons per scenario, synthetic windows): selection
-moves did not get slower in any style (medians 0.02–0.15 ms in both builds), first-frame medians moved
-by up to 3.5 ms in both directions with no consistent sign while the machine was heavily loaded, and
-every scenario drew the same layout. It refines the selection-ring proposal (commit `aa887c8a`). Window
-contents in any mock-up are placeholders.
+**Status:** built, except the semibold selected title in Thumbnails and Titles. The ring, hover and Increase
+Contrast treatment are `TileHighlightStyle` (in `AppearanceTestable.swift`), drawn by `TileUnderLayer`, and
+`src/switcher/AppearanceSpecs.md` has their values.
 
-### What changes
+### The selected tile
 
-Before this change the selected tile got a 20% accent fill behind its whole cell plus a 3pt accent
-border (2pt in Titles), drawn by the shared `TileUnderLayer.focusedLayer`. The fill tinted the thumbnail exactly where
-the user was looking, and the look was AltTab's. Kycle's selection is the offset ring used in
-Settings, with no fill:
+A fill behind the tile would tint the thumbnail exactly where the user is looking, so the selection is the offset
+ring used in Settings, with no fill:
 
 | Property | Thumbnails | App Icons | Titles |
 |---|---|---|---|
-| Ring frame | the cell's `highlightFrame`, unchanged | `highlightFrame` (icon plus `edgeInsetsSize` above and below), unchanged | the row's `highlightFrame`, unchanged |
 | Ring width | 3 | 3 | 2 |
 | Gap to content | `edgeInsetsSize` (12) minus the ring width = 9 | 5 or 6 minus the ring width = 2 or 3, plus the icon's own transparent margin | 7 minus the ring width = 5 |
-| Corner radius | `cellCornerRadius`, unchanged | `cellCornerRadius`, unchanged | `cellCornerRadius`, unchanged |
 | Fill | none | none | 8% accent, kept: a row of text has no picture to tint, and the fill helps the eye run along the row |
 | Selected title | unchanged (not built) | semibold on macOS 26 and later (already) | unchanged (not built) |
-| Unselected thumbnails | 100% opacity (see "Dimming", not built by default) | — | — |
-
-Hover keeps today's treatment at lower strength: ring at 70% accent, 1.5pt (1pt in Titles), no fill.
-
-The ring is the existing `focusedLayer` with `backgroundColor` cleared: no new geometry.
-`highlightFrame` and every size in `Appearance` stay as they are, so tile layout and the panel size do
-not move. Increase Contrast's inner stroke is one sublayer of `focusedLayer`, hidden otherwise.
 
 The semibold selected title was built and measured, then left out: the title's attributed string
 carries its own font, so changing the weight rebuilds two titles per selection move, and that doubled
@@ -129,20 +113,12 @@ moves per scenario). It would also truncate the selected title sooner, the one t
 
 ### Colours per appearance
 
-- Ring: `NSColor.controlAccentColor` in light and dark, resolved once per summon with
-  `performAsCurrentDrawingAppearance` on the panel's appearance (`Appearance.updateHighlight`), so a
-  selection move only assigns colours.
-- Graphite is the exception. It has no hue, and as a mid grey it measured 1.5:1 against the light panel,
-  weaker than the old filled look. An accent that close to grey (`TileHighlightStyle.isGrey`) is replaced
-  by `labelColor`: the ring at 60%, the Titles fill at 8%. Seen on the live material: a dark grey ring on
-  the light panel, a light grey ring on the dark one.
+- Graphite has no hue, and as a mid grey it measured 1.5:1 against the light panel, so it takes `labelColor`.
+  `src/switcher/AppearanceSpecs.md` has that rule and Increase Contrast.
 - Measured on the live material (macOS 27, Thumbnails, panel over a dark desktop), ring against the
-  panel: dark panel #202020 — blue 4.0:1, orange 6.2:1, Graphite 4.9:1; light panel #B9B9B9 — blue
-  2.3:1, orange 1.3:1, Graphite 1.5:1. On a #ECECEC stand-in for the light panel over a light desktop:
-  blue 3.9:1, orange 2.2:1, Graphite 2.4:1. The Graphite figures are from before the rule above. Dark
-  clears the 3:1 floor with every accent; light does not with the warm accents, which still read by hue.
-- Increase Contrast: ring width +1 (4, 3 in Titles), and a 1pt inner stroke in `labelColor` at 35% so
-  the ring separates from a thumbnail of the same hue as the accent.
+  panel: dark panel #202020 — blue 4.0:1, orange 6.2:1; light panel #B9B9B9 — blue 2.3:1, orange 1.3:1. On a
+  #ECECEC stand-in for the light panel over a light desktop: blue 3.9:1, orange 2.2:1. Dark clears the 3:1 floor
+  with every accent; light does not with the warm accents, which still read by hue.
 - Reduce Transparency: no change; the ring does not depend on the material.
 
 ### Readable titles on clear glass

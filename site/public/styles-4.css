@@ -47,7 +47,7 @@
   --wrap: 70rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
   --section: clamp(3.5rem, 7vw, 6rem);
-  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4rem; --s9: 6rem;
+  --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4rem;
   color-scheme: light dark;
   scrollbar-color: var(--rule-2) var(--paper);
 }
@@ -82,7 +82,6 @@
     --ring-edge: rgb(255 255 255 / 0.5);
     --blue: #0a84ff;
     --purple: #a550a7;
-    --orange: #f7821b;
     --graphite: #a0a0a5;
   }
 }
@@ -94,8 +93,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-to
   html { scroll-padding-top: calc(6.75rem + 19px); }
 }
 @media (min-width: 861px) and (max-width: 33em) { html { scroll-padding-top: calc(9.5rem + 19px); } }
-/* Clicks on the page's own links ease; arriving at an address with a section in it jumps straight there, because
-   the script sets is-loaded only a frame after the page has loaded. */
+/* The script adds is-loaded a frame after load, so arriving at a section link jumps instead of scrolling. */
 @media (prefers-reduced-motion: no-preference) { html.is-loaded { scroll-behavior: smooth; } }
 body {
   margin: 0;
@@ -117,7 +115,6 @@ a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 
 p { margin: 0; }
 p, dd, figcaption { text-wrap: pretty; }
 h1, h2, h3 { margin: 0; text-wrap: balance; }
-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em; }
 .nw { white-space: nowrap; }
 /* A compound word, and a file name, moves to the next line whole rather than break at its hyphen; only one wider
    than a whole line (very large text on a phone) breaks, so the page never scrolls sideways. */
@@ -125,7 +122,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .file { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; letter-spacing: -0.01em; }
 
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sr-only, .swatch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 50%; top: 0.5rem; z-index: 20; transform: translate(-50%, -200%); background: var(--btn); color: var(--btn-ink); padding: var(--s2) var(--s4); min-height: 2.75rem; display: inline-flex; align-items: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
 .skip:focus { transform: translate(-50%, 0); }
 
@@ -148,10 +145,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
 .key + .key { margin-left: 0.18em; }
 .key svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .key.is-down { transform: translateY(1px); border-bottom-width: 1px; background: var(--paper-2); border-color: var(--spot); color: var(--spot-ink); transition-duration: 0ms; }
-.key-xl { font-size: 0.68em; min-width: 1.46em; height: 1.36em; padding: 0 0.3em; border-radius: 0.22em; border-bottom-width: 0.07em; vertical-align: 0.07em; box-shadow: 0 0.04em 0.1em var(--key-shadow); }
-.key-xl svg { stroke-width: 2.2; width: 0.92em; height: 0.92em; }
-.key-xl.is-down { transform: translateY(0.05em); border-bottom-width: 1px; }
-.key-in { font-size: 0.78em; min-width: 1.6em; height: 1.45em; vertical-align: 0.06em; }
+.key-in { font-size: 0.86em; min-width: 1.6em; height: 1.45em; vertical-align: 0.06em; }
 .key-word { font-size: 0.68em; font-weight: 600; letter-spacing: 0.01em; padding: 0 0.55em; }
 
 /* Header */
@@ -203,14 +197,13 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em
   .btn-quiet:hover { background: var(--paper-2); border-color: var(--ink-2); }
 }
 
-.btn[hidden] { display: none; }
 /* Building from source is for the few: a plain link beside the buttons (under them on a phone), with a 44px target. */
 .btn-source { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
 /* The share button holds both of its labels in one place and shows one ("Copy link for your Mac" where there is no
    share sheet), so its width never changes when the script picks. */
 .share-label { display: inline-grid; justify-items: center; }
-.share-label > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 0.55rem; }
+.share-label > span { grid-area: 1 / 1; display: inline-flex; align-items: center; }
 .share-copy, .btn-share.is-copy .share-send { visibility: hidden; }
 .btn-share.is-copy .share-copy { visibility: inherit; }
 /* For eight seconds after a tap the button says how it went, in a third label that is never wider than "Copy link
@@ -312,9 +305,8 @@ html:has(.film[open]) { overflow: hidden; }
 }
 @media (max-height: 30rem) { .film { width: 66vw; } }
 
-/* The line that says how "Send to your Mac" went shares one place with the notes under the buttons. Screen readers
-   hear the whole of it; on screen the button's own label says how it went, and only when nothing was copied does the
-   line show, saying where to go instead, over the notes for eight seconds, so a tap moves nothing on the page. */
+/* The share status and the notes under the buttons share one grid place, so a tap moves nothing on the page. The
+   status shows over the notes only when nothing was copied; screen readers hear it every time. */
 .get-notes { display: grid; }
 .get-notes > * { grid-area: 1 / 1; }
 .share-status { max-width: 32rem; margin: 0; font-size: 0.875rem; color: var(--ink); }
@@ -512,7 +504,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 
 /* ===== The switcher, matched to the app (docs/design-direction.md and the press-kit captures) ===== */
 .switcher {
-  --accent: var(--blue);
+  --accent: var(--c);
   --ring: 0.19em;
   position: absolute; inset: 0; z-index: 40; margin: auto;
   width: fit-content; height: fit-content;
@@ -528,10 +520,6 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
   backdrop-filter: blur(28px) saturate(1.8);
 }
 .plate[data-state="closed"] .switcher { visibility: hidden; }
-.switcher[data-accent="purple"] { --accent: var(--purple); }
-.switcher[data-accent="orange"] { --accent: var(--orange); }
-/* Graphite has no hue; the app draws the ring in the label colour at 60% instead. */
-.switcher[data-accent="graphite"] { --accent: var(--graphite); }
 
 .tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; max-width: 62em; border-radius: 1.1em; }
 .tiles:focus { outline: 2px solid var(--spot-ink); outline-offset: 0.4em; }
@@ -624,8 +612,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 
 /* Narrow plates: fewer, larger windows, titles at 12px or more. */
 @container demo (max-width: 600px) {
-  .plate { --em: 12px; --pt: max(0.135px, 0.03cqi); --plate-h: clamp(21rem, 99cqi, 27rem); border-radius: 14px; }
-  .plate { --bar: 3.6rem; }
+  .plate { --em: 12px; --pt: max(0.135px, 0.03cqi); --bar: 3.6rem; --plate-h: clamp(21rem, 99cqi, 27rem); border-radius: 14px; }
   .desk-hit { inset: 0; place-items: start center; padding: 0; }
   .desk-hit .pill { margin-top: -0.25rem; padding-inline: 0.75rem; min-width: 0; max-width: calc(100% - 16px); }
   .demo-head, .plate[data-state="closed"] .demo-head { padding: 0.4rem 0.75rem; font-size: 0.875rem; gap: 0.5rem; }
@@ -684,7 +671,6 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 .demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s6); align-items: start; }
 .plate { grid-column: 1 / -1; }
 .demo-bar { grid-column: 2; grid-row: 2; margin-top: var(--s3); }
-.demo-bar[hidden] { display: none; }
 .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
 .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; gap: 2px; border: 1px solid var(--rule-2); border-radius: 0.65rem; background: var(--paper-2); }
 .seg button { min-height: 2.25rem; font: 500 0.875rem/1 "Archivo", system-ui, sans-serif; color: var(--ink-2); background: transparent; border: 1px solid transparent; border-radius: 0.45rem; padding: 0 0.8rem; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
@@ -696,14 +682,14 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 .swatches button::before { content: ""; position: absolute; inset: 0.4rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
 .swatches button[aria-checked="true"]::after { content: ""; position: absolute; inset: 0.1rem; border-radius: 50%; border: 2px solid var(--ink); }
 .swatches button:focus-visible { outline-offset: 0; border-radius: 50%; }
-.swatch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-accent="blue"] { --c: var(--blue); }
 [data-accent="purple"] { --c: var(--purple); }
 [data-accent="orange"] { --c: var(--orange); }
+/* Graphite has no hue; the app draws the ring in the label colour at 60% instead. */
 [data-accent="graphite"] { --c: var(--graphite); }
 .caption { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--s4); margin-top: var(--s3); font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); max-width: 34rem; }
 @container demo (width < 54rem) {
-  .demo-bar { grid-row: 2; grid-column: 1 / -1; }
+  .demo-bar { grid-column: 1 / -1; }
   .caption { grid-row: 3; grid-column: 1 / -1; }
 }
 /* The demo's words and the still picture's share one place as wide and as tall as the longer, so the caption keeps
@@ -716,12 +702,12 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 .caption-keys { display: none; }
 @media (max-width: 860px) { .caption-keys { display: block; } }
 .caption-keys a { color: var(--ink); }
-.demo-bar:not([hidden]) + .caption { padding-top: 0.45rem; }
+.demo-bar + .caption { padding-top: 0.45rem; }
 @media (max-width: 960px) {
   .demo { grid-template-columns: minmax(0, 1fr); }
   .demo-bar { grid-column: 1; }
   .caption { grid-row: 3; max-width: none; }
-  .demo-bar:not([hidden]) + .caption { padding-top: 0; }
+  .demo-bar + .caption { padding-top: 0; }
 }
 
 /* Sections */
@@ -730,14 +716,11 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 .hero + .section { border-top: none; }
 /* The cap at 12vw only matters with enlarged text on narrow screens, where it keeps whole words on a line. */
 .h2 { font-size: min(clamp(1.75rem, 1.25rem + 1.7vw, 2.5rem), 12vw); line-height: 1.12; font-weight: 660; font-stretch: 106%; letter-spacing: -0.022em; max-width: 34ch; overflow-wrap: break-word; }
-/* The demo caption supplies its own still-picture text before enhancement. */
-.nojs-only { display: none; }
 .h3 { font-size: 1.125rem; line-height: 1.3; font-weight: 640; font-stretch: 104%; letter-spacing: -0.008em; }
 .lead { margin-top: var(--s4); max-width: 37rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink); }
 .lead .key { font-size: 0.74em; }
 .body-2 { margin-top: var(--s4); max-width: 35rem; color: var(--ink-2); }
 
-/* The two product illustrations share a baseline with their copy. */
 .feature {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr);
@@ -817,14 +800,14 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 .steps li::before { content: counter(step); font-weight: 700; font-stretch: 112%; color: var(--spot-ink); font-variant-numeric: tabular-nums; }
 /* With text at 150% or 200% on a narrow screen, the number goes above its step, so the file name has the whole line. */
 @media (max-width: 14.5em) { .steps li { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; } }
-.spec { margin-top: var(--s7); width: 100%; border-collapse: collapse; font-size: 1rem; }
+.spec { width: 100%; border-collapse: collapse; font-size: 1rem; }
 .spec caption { text-align: left; padding-bottom: var(--s3); }
 .spec th, .spec td { text-align: left; vertical-align: top; padding: 0.9rem 0; border-top: 1px solid var(--rule); }
 .spec tr:last-child th, .spec tr:last-child td { border-bottom: 1px solid var(--rule); }
 .spec th { width: 30%; padding-right: var(--s6); font-weight: 600; hyphens: auto; overflow-wrap: break-word; }
 .spec td { color: var(--ink-2); }
 /* The name macOS 27 gives the same permission, small at the end of its row, where the description's column has room. */
-.perm-alt { display: block; margin-top: 0.2rem; font-size: 0.8125rem; line-height: 1.4; font-weight: 400; color: var(--ink-2); hyphens: manual; }
+.perm-alt { display: block; margin-top: 0.2rem; font-size: 0.8125rem; line-height: 1.4; }
 /* Beside the steps (from 60em, as .install), a label keeps to one line: Screen Recording would take two from 960 to
    1100px. Narrower, the table has the page's width and the label fits, or with enlarged text it may wrap. */
 @media (min-width: 60em) { .perms th { white-space: nowrap; } }
@@ -839,7 +822,6 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
   .install .perms th { white-space: normal; }
   .install-main { grid-column: 1 / -1; }
 }
-.perms { margin-top: 0; }
 .install-get { margin-top: var(--s6); }
 
 /* The shortcut card */
@@ -860,9 +842,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 .arrows-v { display: inline-flex; flex-direction: column; gap: 2px; }
 .key-arrow { font-size: 0.62em; min-width: 1.75em; height: 1.45em; padding: 0; border-radius: 0.28em; vertical-align: 0; }
 .key-arrow svg { width: 1.1em; height: 1.1em; stroke-width: 2.4; }
-.arrows > .key-arrow { height: 1.45em; }
 .card-note { margin-top: var(--s3); max-width: 40rem; font-size: 0.875rem; color: var(--ink-2); }
-.card-note .key-in { font-size: 0.86em; }
 /* Side by side, both columns share the card's six rows, so a taller row (the arrows) keeps the hairlines in line. */
 @media print, (min-width: 821px) {
   @supports (grid-template-rows: subgrid) {
@@ -992,12 +972,12 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 @media (hover: hover) { .foot-links a:hover { text-decoration: underline; text-decoration-color: var(--link-line); } }
 .foot-legal { grid-column: 1 / -1; padding-top: var(--s5); border-top: 1px solid var(--rule); }
 .foot-legal p { max-width: 40rem; }
-@media (max-width: 640px) { .foot-grid { grid-template-columns: 1fr; } .foot-links { gap: 0 var(--s5); } }
+@media (max-width: 640px) { .foot-grid { grid-template-columns: 1fr; } }
 
 /* Touch screens: the demo and the card speak to fingers. */
 @media (hover: none) and (pointer: coarse) {
   /* Links inside sentences get a 44px tall tap area without moving the lines (1.1em is Archivo's content height). */
-  p a, dd a, .caption-keys a { padding-block: max(0.8rem, calc(22px - 0.55em)); }
+  p a, .caption-keys a { padding-block: max(0.8rem, calc(22px - 0.55em)); }
   /* A link kept whole (.cw) is an inline-block, whose padding would make its line taller: margins take it back. */
   p a.cw { margin-block: calc(-1 * max(0.8rem, calc(22px - 0.55em))); }
   .seg button { min-height: 2.75rem; }
@@ -1009,9 +989,8 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
   .hero-lead { margin-top: var(--s3); }
   .get { margin-top: 1.4rem; }
   .demo { margin-top: 2rem; }
-  .get, .coda-get, .install-get { width: 100%; }
   .actions { flex-direction: column; align-items: stretch; width: 100%; }
-  .actions .btn { width: 100%; min-height: 3rem; }
+  .actions .btn { width: 100%; }
   .actions .btn-source { align-self: flex-start; }
   .demo-controls { width: 100%; justify-content: space-between; }
   .seg { flex: 1 1 100%; }
@@ -1024,9 +1003,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
     .switcher[data-style="app-icons"]:has(.tiles:focus-visible:not(.is-pointer))::after { content: ""; position: absolute; inset: -7px; border: 7px solid Canvas; border-radius: calc(1.85em + 7px); pointer-events: none; }
   }
   .tile.is-selected { outline-color: Highlight; box-shadow: none; }
-  .switcher, .key, .seg button[aria-checked="true"] { forced-color-adjust: auto; }
   .seg button[aria-checked="true"] { border-color: Highlight; color: Highlight; }
-  .swatches button::before { forced-color-adjust: none; }
   .swatches button[aria-checked="true"]::after { display: none; }
   .swatch-name { position: static; width: auto; height: auto; clip-path: none; font-size: 0.75rem; }
   .swatches button { width: auto; height: auto; min-height: 2rem; padding: 0 0.5rem; border-radius: 0.4rem; border: 1px solid ButtonText; }
