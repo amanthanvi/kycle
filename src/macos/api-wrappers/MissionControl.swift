@@ -102,7 +102,7 @@ class MissionControl {
     private static func overlayState() -> MissionControlState {
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [CGWindow] ?? []
         let surfaces = windows.map { MissionControlOverlay.Surface(ownerName: $0.ownerName(), layer: $0.layer(), bounds: $0.bounds()) }
-        switch MissionControlOverlay.gesture(surfaces, screenSizes: displaySizes()) {
+        switch MissionControlOverlay.gesture(surfaces, screenSizes: displaySizes) {
         case .missionControl: return .showAllWindows
         case .appExpose: return .showFrontWindows
         case .showDesktop: return .showDesktop
