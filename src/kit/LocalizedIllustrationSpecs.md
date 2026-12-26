@@ -73,7 +73,7 @@ instructions and interactive controls provide the meaning without narrating exam
 
 All example window names and page content have entries in all 21 app
 language tables. Short examples must fit without truncation in every authored text slot.
-Safari branding, physical keycap legends and numeric Space labels are language-independent.
+Numeric Space labels are language-independent.
 The coverage test reads the shipped language tables and checks every compiled text node.
 
 Highlighted titles are translated as complete phrases, so word order can vary by language.

@@ -20,7 +20,7 @@ class ControlsTab {
 
     /// UI lookup: for any recorder currently displayed in Settings, its (control, label string).
     /// Populated by `TriggerBinding.bind` and by `LabelAndControl.makeLabelWithRecorder` (used in
-    /// the always-displayed sheets). With the recycled editor we only keep entries for the
+    /// `ControlsInlineGroups`' rows). With the recycled editor we only keep entries for the
     /// currently-bound shortcut; operations on other shortcuts go through `Preferences` directly.
     static var shortcutControls = [String: (CustomRecorderControl, String)]()
 

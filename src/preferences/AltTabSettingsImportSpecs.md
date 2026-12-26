@@ -6,7 +6,7 @@ Most people installing Kycle are switching from AltTab and have tuned its shortc
 
 ## Behavior & edge cases
 
-- **Trigger.** Kycle's own domain has no `preferencesVersion`, no owned preference and no `altTabImportDone` marker, and AltTab's domain exists and is not empty. Owned keys without a version stamp (settings loaded from a file in Settings, which keeps only owned keys) count as Kycle preferences and block the import.
+- **Trigger.** Kycle's own domain has no `preferencesVersion`, no owned preference and no `altTabImportDone` marker, and AltTab's domain exists and is not empty. Owned keys without a version stamp (preferences written with `defaults write` or `defaults import` before the first launch) count as Kycle preferences and block the import.
 - **Once.** The import writes `altTabImportDone = true`, and every later launch has a `preferencesVersion`. "Reset settings" removes Kycle's domain and then writes the marker again, so a reset lands on Kycle's defaults instead of re-importing AltTab's. The QA menu's "mock fresh install" removes the marker too, so it does replay the import.
 - **Interrupted import.** AltTab's raw values are staged with `altTabImportDone = false`; a launch that dies before the final write imports again on the next launch instead of keeping raw, unmigrated values. If AltTab's domain is gone or empty by then, the staged values are discarded and the launch is a fresh install: they are never stamped with Kycle's version. Only a domain marked as staged is discarded; a first launch's own machine state stays.
 - **Already stamped by 1.0.0.** Kycle 1.0.0 stamped such staged values with its version instead. They are not recovered: a domain with a version stamp never reaches the import, and clearing it now could discard what the user has changed since.
@@ -30,9 +30,7 @@ Most people installing Kycle are switching from AltTab and have tuned its shortc
 
 Mirrors `AltTabSettingsImportTests.swift` 1:1. Each test runs `PreferencesMigrations.migratePreferences()` end to end.
 
-- **testWithoutAltTabKycleStartsAsAFreshInstall** — no AltTab domain → fresh install, only bookkeeping written.
-- **testCurrentAltTabSettingsAreAdoptedWithoutItsMachineState** — an 11.10.2 domain: owned values and `AppleLanguages` are kept; `SU*`, `NS*`, `MSAppCenter*`, `crashPolicy`, legacy keys, `searchDiscovery.*`, `settingsWindowShownOnFirstLaunch` and AltTab's bookkeeping are dropped; Kycle's version is stamped, `isFreshInstall` is false, the marker is set.
-- **testAltTabsScreenRecordingAnswerIsNotAdopted** — `screenRecordingPermissionSkipped` records AltTab's answer to a per-app macOS permission, so it is left behind and Kycle asks for itself.
+- **testCurrentAltTabSettingsAreAdoptedWithoutItsMachineState** — an 11.10.2 domain: owned values and `AppleLanguages` are kept; `SU*`, `NS*`, `MSAppCenter*`, `crashPolicy`, legacy keys, `searchDiscovery.*`, `settingsWindowShownOnFirstLaunch`, `screenRecordingPermissionSkipped` and AltTab's bookkeeping are dropped; Kycle's version is stamped, `isFreshInstall` is false, the marker is set.
 - **testANewerAltTabStillHasItsDroppedMenubarIconMapped** — an 11.12.0 domain is above every migration threshold, and its legacy menu bar icon 4 still becomes 1.
 - **testAKycleInstallFromBeforeTheIconsWereDroppedHasItsIconMapped** — settings already stamped with Kycle's own version take no versioned migration, and a stored legacy icon 5 still becomes 2 at launch.
 - **testOldAltTabSettingsTakeTheMigrationsAnUpgradeWouldHaveRun** — a 10.3.0 domain: the shortcut string becomes storage (10.4.0), the language index is remapped (10.12.0), grouping becomes per-shortcut (10.13.0), `crashPolicy` is gone.
@@ -44,7 +42,6 @@ Mirrors `AltTabSettingsImportTests.swift` 1:1. Each test runs `PreferencesMigrat
 - **testTheUpdatePolicyIsMirroredToSparkle** — imported `updatePolicy` `0` writes both Sparkle keys `false`, overriding AltTab's own Sparkle key.
 - **testExistingKyclePreferencesAreNeverReplaced** — a Kycle domain with a version stamp is left as is.
 - **testSettingsImportedFromAFileAreNotReplaced** — owned keys without a version stamp block the import.
-- **testResetSettingsDoesNotImportAgain** — the marker alone blocks the import.
 - **testAfterAResetTheNextLaunchIsNotAFirstLaunch** — the bookkeeping written after "Reset settings" or a settings file import (`PreferencesMigrations.afterReplacingTheDomain`) blocks both the import and the onboarding replay.
 - **testTheImportHappensOnce** — a second launch ignores later changes to AltTab's domain.
 - **testALaunchThatDiedMidImportImportsAgain** — a staged domain (`altTabImportDone = false`) is replaced by a complete import.

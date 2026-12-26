@@ -57,14 +57,6 @@ its brightness. The selected title and empty message use a local white or black
 background at 76% opacity. Increase Contrast makes it opaque. Match backgrounds use
 the panel's system yellow at 84% opacity, or 100% with Increase Contrast.
 
-| | Thumbnails, App Icons | Titles |
-|---|---|---|
-| Selected ring | 3pt accent | 2pt accent |
-| Selected fill | none | 8% accent |
-| Hovered ring | 1.5pt, 70% accent | 1pt, 70% accent |
-| Hovered fill | none | none |
-| Increase Contrast | every ring +1pt; the selection adds a 1pt inner stroke | same |
-
 - **testSelectedTileHasRingWithoutFillExceptInTitles** — the selected tile gets a 3pt ring and no fill (2pt and an 8% fill in Titles).
 - **testHoveredTileHasThinnerWeakerRingWithoutFill** — hover is a 1.5pt ring (1pt in Titles) at 70% of the accent, with no fill.
 - **testIncreaseContrastWidensRingsAndAddsInnerStrokeToSelection** — Increase Contrast widens every ring by 1pt and adds a 1pt inner stroke to the selection only.

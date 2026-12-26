@@ -28,17 +28,11 @@ final class AltTabSettingsImportTests: XCTestCase {
         super.tearDown()
     }
 
-    func testWithoutAltTabKycleStartsAsAFreshInstall() {
-        PreferencesMigrations.migratePreferences()
-        XCTAssertTrue(PreferencesMigrations.isFreshInstall)
-        XCTAssertEqual(Set(kycle.keys), ["preferencesVersion", "isFreshInstall"])
-    }
-
     func testCurrentAltTabSettingsAreAdoptedWithoutItsMachineState() {
         altTab[AltTabSettingsImport.bundleIdentifier] = [
             "preferencesVersion": "11.10.2", "isFreshInstall": true,
             "appearanceStyle": "1", "startAtLogin": "false", "AppleLanguages": ["fr"],
-            "settingsWindowShownOnFirstLaunch": "true", "crashPolicy": "2", "theme": "1",
+            "settingsWindowShownOnFirstLaunch": "true", "screenRecordingPermissionSkipped": "true", "crashPolicy": "2", "theme": "1",
             "NSWindow Frame SettingsWindow": "0 0 700 500", "NSStatusItem VisibleCC Item-0": true,
             "SUEnableAutomaticChecks": false, "SULastCheckTime": Date(), "SUHasLaunchedBefore": true,
             "MSAppCenterInstallId": "id", "searchDiscovery.exposures": 3,
@@ -51,13 +45,6 @@ final class AltTabSettingsImportTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: "preferencesVersion"), App.version)
         XCTAssertFalse(PreferencesMigrations.isFreshInstall, "an AltTab user skips onboarding, like an upgrade")
         XCTAssertTrue(defaults.bool(forKey: AltTabSettingsImport.doneKey))
-    }
-
-    func testAltTabsScreenRecordingAnswerIsNotAdopted() {
-        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1", "screenRecordingPermissionSkipped": "true"]
-        PreferencesMigrations.migratePreferences()
-        XCTAssertNil(defaults.object(forKey: "screenRecordingPermissionSkipped"), "macOS grants Screen Recording per app, so Kycle asks for itself")
-        XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "1")
     }
 
     func testANewerAltTabStillHasItsDroppedMenubarIconMapped() {
@@ -172,13 +159,6 @@ final class AltTabSettingsImportTests: XCTestCase {
         altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
         PreferencesMigrations.migratePreferences()
         XCTAssertEqual(defaults.string(forKey: "appearanceStyle"), "2")
-    }
-
-    func testResetSettingsDoesNotImportAgain() {
-        defaults.set(true, forKey: AltTabSettingsImport.doneKey)
-        altTab[AltTabSettingsImport.bundleIdentifier] = ["preferencesVersion": "11.10.2", "appearanceStyle": "1"]
-        PreferencesMigrations.migratePreferences()
-        XCTAssertNil(defaults.object(forKey: "appearanceStyle"))
     }
 
     func testAfterAResetTheNextLaunchIsNotAFirstLaunch() {

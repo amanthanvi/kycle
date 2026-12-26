@@ -32,9 +32,8 @@ Preview mode leaves history untouched. There is no polling, network traffic or t
 The tip keeps keyboard focus in the switcher. A left press on the tip and its release both go to AppKit,
 even if the pointer leaves the tip. Releasing a switcher click over the tip cancels the action.
 The tile beneath the bubble cannot receive hover, selection or a middle click through it.
-Changing shortcuts keeps the session and lets only the active shortcut's release commit the selection.
 
-- `testPanelDoesNotTakeFocusAndCloseButtonIsAccessible`, `testHintClickAndDragDoNotDismissTheSwitcher`
+- `testPanelDoesNotTakeFocusAndCloseButtonIsAccessible`
 
 ## Layout
 
@@ -52,8 +51,8 @@ switcher's material and transparency behavior. Fit the headline and keyboard ins
 single lines up to 560 points or the screen limit. Keep the full spoken instruction when text truncates.
 VoiceOver names the keys in the app's language, as the onboarding popover does.
 
-- `testAppIconFitsTheMascotSlotWithoutClipping`, `testBubbleTailHasOneClosedOutlineInBothDirections`
+- `testAppIconFillsTheMascotSlot`, `testBubbleTailHasOneClosedOutlineInBothDirections`
 - `testPanelTakesSwitcherBackgroundAndCloseButtonHovers`, `testNativeHintRendering`
-- `testTipUsesEqualBodyInsets`, `testTipInsetsKeepCloseControlInsideBodyAndClearOfText`
+- `testTipInsetsKeepCloseControlInsideBodyAndClearOfText`
 - `testPanelFitsCustomShortcutAndNarrowScreenInBothThemes`, `testBubbleHugsShortContentAndCapsLongContent`
 - `testLongTipKeepsTwoSingleLinesAndFullAccessibleInstructions`

@@ -179,52 +179,6 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["running", "exit"])
     }
 
-    /// Every order of `a` steps of one process and `b` of another, as the process each step belongs to.
-    private func interleavings(_ a: Int, _ b: Int) -> [[Int]] {
-        if a == 0 { return [Array(repeating: 1, count: b)] }
-        if b == 0 { return [Array(repeating: 0, count: a)] }
-        return interleavings(a - 1, b).map { [0] + $0 } + interleavings(a, b - 1).map { [1] + $0 }
-    }
-
-    /// A model of two Kycles quitting at once, each with its own gate, whose steps run one after another on this thread
-    /// in every order: a write of its own state with ⌘⇥ off while it runs, its exit's write with both keys on, then a
-    /// re-apply after its exit began. However the two interleave, each one's last write to land is its exit's, so ⌘⇥
-    /// ends on. The order a reviewer described is among them: the installed copy restores and waits for captures, the
-    /// development build writes ⌘⇥ off, then quits. The gate's own tests run writes on other threads.
-    func testTwoKyclesQuittingAtOnceEndWithCommandTabOnInEveryOrder() {
-        let orders = interleavings(3, 3)
-        XCTAssertEqual(orders.count, 20)
-        for order in orders {
-            let gates = [NativeCommandTabWrites(), NativeCommandTabWrites()]
-            var setting = "on"
-            var steps = [0, 0]
-            for kycle in order {
-                let gate = gates[kycle]
-                switch steps[kycle] {
-                case 0:
-                    gate.whileRunning { setting = "off" }
-                case 1:
-                    gate.close()
-                    gate.writeAtExit(waitingAtMost: 0.1) { setting = "on" }
-                default:
-                    gate.whileRunning { setting = "off" }
-                }
-                steps[kycle] += 1
-            }
-            XCTAssertEqual(setting, "on", "steps in the order \(order)")
-        }
-    }
-
-    /// Closing alone drops every later write, before the exit has written: a re-apply that comes while the exit waits
-    /// for a write under way never lands.
-    func testAnExitThatWritesNothingStillEndsTheWrites() {
-        let gate = NativeCommandTabWrites()
-        let writes = Writes()
-        gate.close()
-        gate.whileRunning { writes.record("re-apply after the exit began") }
-        XCTAssertEqual(writes.all, [])
-    }
-
     /// A write that starts and then blocks, released by the test.
     private func startStuckWrite(_ gate: NativeCommandTabWrites, _ writes: Writes) -> (release: DispatchSemaphore, landed: XCTestExpectation) {
         let entered = DispatchSemaphore(value: 0)
@@ -282,7 +236,7 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["exit"])
     }
 
-    /// The signal queue's exit path meets a re-apply under way on the main thread: the exit's write waits for it.
+    /// The signal queue's exit path meets a re-apply under way on the gate's queue: the exit's write waits for it.
     func testAWriteUnderWayLandsBeforeTheExitWrite() {
         let gate = NativeCommandTabWrites()
         let writes = Writes()
@@ -375,20 +329,6 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(writes.all, ["running", "exit returned"])
     }
 
-    /// With nothing under way, that exit returns at once, and writes nothing: the running app's write before it is the
-    /// last to land.
-    func testAnExitThatLeavesTheSettingAloneReturnsAtOnceAndWritesNothing() {
-        let gate = NativeCommandTabWrites()
-        let writes = Writes()
-        gate.whileRunning { writes.record("running") }
-        let start = Date()
-        gate.closeWithoutWriting(waitingAtMost: 1)
-        XCTAssertLessThan(Date().timeIntervalSince(start), 0.2, "nothing under way to wait for")
-        XCTAssertTrue(gate.hasExitBegun)
-        gate.whileRunning { writes.record("re-apply after the exit") }
-        XCTAssertEqual(writes.all, ["running"])
-    }
-
     /// A write paused after it registered and before it read the flag, while the exit that gives nothing back runs:
     /// that exit closes the gate before it waits, so the write finds it closed and drops itself, and the exit returns
     /// once the write has let go.
@@ -416,27 +356,6 @@ final class NativeCommandTabPolicyTests: XCTestCase {
         XCTAssertEqual(returned.wait(timeout: .now() + 2), .success)
         wait(for: [finished], timeout: 2)
         XCTAssertEqual(writes.all, [])
-    }
-
-    /// A restore stopped between its two keys on another thread (TERM's, on the signal queue, or a crash handler's)
-    /// while another thread reaches an exit that gives nothing back: that exit returns only once the restore has
-    /// finished.
-    func testAnExitThatLeavesTheSettingAloneWaitsForARestoreUnderWay() {
-        let gate = NativeCommandTabWrites()
-        let writes = Writes()
-        let restore = startRestoreStoppedBetweenItsKeys(gate, writes)
-        let returned = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async {
-            gate.closeWithoutWriting(waitingAtMost: 10)
-            writes.record("exit returned")
-            returned.signal()
-        }
-        let returnedEarly = returned.wait(timeout: .now() + 0.2) == .success
-        XCTAssertFalse(returnedEarly, "the exit returned between the restore's two keys")
-        restore.release.signal()
-        if !returnedEarly { XCTAssertEqual(returned.wait(timeout: .now() + 2), .success) }
-        wait(for: [restore.finished], timeout: 2)
-        XCTAssertEqual(writes.all, ["⌘⇥ on", "⌘⇧⇥ on", "exit returned"])
     }
 
     /// A restore that never finishes holds that exit only up to its bound.

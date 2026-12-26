@@ -17,10 +17,7 @@ if Preferences.qaPristine || QaLifecycle.enabled { AltTabSettingsImport.readDoma
 #endif
 AltTabSettingsImport.adoptLanguageBeforeItIsFixed(.standard, App.bundleIdentifier)
 
-// The crash handlers below run on the thread that faulted, which may have stopped anywhere, even inside the one-time
-// initialisation of a global or a static: Swift runs it on the first read, under a once-lock the interrupted thread
-// then holds, so a handler that read one first would wait there before any bound applies. What the restore executes
-// for the first time, not only what it reads, runs here once, before any handler is installed.
+// Before the crash handlers below: one could hang on a once-lock the stopped thread holds (see its comment).
 prepareNativeCommandTabRestore()
 
 // - SIGTRAP, SIGILL: if the app crashes in swift code (an unexpected nil, an index out of range, an overflow,
@@ -28,8 +25,7 @@ prepareNativeCommandTabRestore()
 // - SIGKILL: if we stop the app using SIGKILL (e.g. stopping from IntelliJ, or from the terminal), there is no chance to intercept it
 // - SIGSEGV, SIGBUS, SIGABRT (a bad memory access; `abort()`, which is also how a failed forced cast `as!` ends, not
 //   with a trap) have no handler: they end the process without the cleanup below. An uncaught NSException already
-//   runs the cleanup (below) and then aborts, so a SIGABRT handler would run the cleanup a second time; that is left
-//   for a change of its own
+//   runs the cleanup (below) and then aborts, so a SIGABRT handler would run the cleanup a second time
 //
 // SIGTRAP and SIGILL are handled in the handler itself because they are SYNCHRONOUS: the thread is stopped ON the
 // trapping instruction, so a queued handler would never get a turn. The process is going down either way there, so
@@ -99,11 +95,9 @@ func printStackTrace() {
     }
 }
 
-/// What must happen however the process ends, once the native command+tab came back: in-flight captures finish.
-/// Every caller restores the setting first (`restoreNativeCommandTabOnExit`), before the capture wait below: from then
-/// on nothing else in the process writes the setting, so a re-apply during that wait cannot switch command+tab off
-/// again (`NativeCommandTabWrites`). A crash handler restores before it builds this call's arguments too, since that
-/// allocates; the signal queue's `emergencyExit` is not a signal handler.
+/// What must happen however the process ends: in-flight captures finish and the stapled ticket is put back. Every
+/// caller gives command+tab back first (`restoreNativeCommandTabOnExit`), not this function: the capture wait can last
+/// five seconds (`NativeCommandTabWrites`), and building this call's arguments allocates, which a crash handler must do last.
 fileprivate func emergencyCleanup(_ logs: Any?...) {
     print(logs)
     printStackTrace()

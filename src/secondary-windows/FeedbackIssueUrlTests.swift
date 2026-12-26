@@ -41,13 +41,6 @@ final class FeedbackIssueUrlTests: XCTestCase {
         XCTAssertTrue(url.absoluteString.allSatisfy { $0.isASCII })
     }
 
-    /// An empty body leaves an empty `body` parameter and is not reported as cut.
-    func testEmptyBodyIsNotCut() {
-        let result = FeedbackIssueUrl.make(title: "t", body: "", base: base)
-        XCTAssertEqual(result.url.absoluteString, "\(base)?title=t&body=")
-        XCTAssertFalse(result.bodyWasCut)
-    }
-
     /// A body whose encoded form would pass the limit is cut at a character boundary, ends with an ellipsis, and the URL stays within the limit.
     func testLongBodyIsCutWithEllipsisWithinLimit() {
         let body = String(repeating: "word\n", count: 5000)

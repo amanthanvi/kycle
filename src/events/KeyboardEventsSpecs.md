@@ -31,8 +31,6 @@ the resulting actions.
   itself settles a delayed shortcut release. It neither acts on those keys nor sends them to the target.
   Keys that macOS delivers to another app are outside AltTab's local monitor. A new summon or an AltTab
   secondary window ends the dismissal state so their own input works normally.
-  An Escape discarded this way still closes the blocked-feature gate, which takes no focus and so can
-  leave AltTab receiving the key meant for it.
 
 ## Test scenarios
 

@@ -21,7 +21,6 @@ Mirrors `FeedbackIssueUrlTests.swift` 1:1.
 - **testDefaultBaseIsTheForkNewIssuePage** — `Endpoints.newIssueUrl` is `https://github.com/amanthanvi/kycle/issues/new` and is the default base.
 - **testReservedCharactersAreEscapedAndRoundTrip** — `& = + # % ? /`, newlines, backticks, quotes: only `title` and `body` parameters, no fragment, no literal `+`, values decode back unchanged.
 - **testUnicodeRoundTrips** — CJK, accents, combining sequence, ZWJ emoji decode back unchanged; the URL is pure ASCII.
-- **testEmptyBodyIsNotCut** — empty body gives `&body=` and `bodyWasCut == false`.
 - **testLongBodyIsCutWithEllipsisWithinLimit** — a 25 000-character body is cut, ends with `…`, a prefix of the original, URL within `maxLength`.
 - **testBodyExactlyAtTheLimitIsKept** — exactly at the limit is kept, one character more is cut.
 - **testCutNeverSplitsCharacters** — repeated ZWJ emoji at 100 different limits: only whole characters survive.

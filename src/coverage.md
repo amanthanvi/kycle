@@ -9,7 +9,6 @@ unit-tested (Humble Object pattern), so it doesn't appear here; that's by design
 
 | Line coverage | File |
 |---:|---|
-| 0% (0/6) | `src/kit/text/DynamicColorTextField.swift` |
 | 2% (14/664) | `src/preferences/settings-window/TableGroupView.swift` |
 | 18% (34/191) | `src/kit/text/LightLabel.swift` |
 | 49% (19/39) | `src/macos/api-wrappers/HelperExtensionsTestable.swift` |
@@ -27,7 +26,6 @@ unit-tested (Humble Object pattern), so it doesn't appear here; that's by design
 | 93% (109/117) | `src/switcher/ATShortcut.swift` |
 | 93% (28/30) | `src/util/UsageStatsTestable.swift` |
 | 96% (48/50) | `src/switcher/state/WindowOrderResolver.swift` |
-| 98% (391/397) | `src/switcher/SearchTestable.swift` |
 | 100% (40/40) | `src/switcher/state/ExceptionMatcher.swift` |
 | 100% (48/48) | `src/switcher/state/SearchModeResolver.swift` |
 | 100% (50/50) | `src/switcher/state/WindowFilterResolver.swift` |

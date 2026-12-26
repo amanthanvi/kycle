@@ -57,7 +57,7 @@ enum AltTabSettingsImport {
         }
         defaults.setPersistentDomain(source.filter { !bookkeepingKeys.contains($0.key) }.merging([doneKey: false]) { $1 }, forName: domainName)
         if let version = source["preferencesVersion"] as? String { migrate(version) }
-        let kept = keptKeys(ownedKeys)
+        let kept = ownedKeys.subtracting(excludedOwnedKeys).union(extraKeys)
         var imported = (defaults.persistentDomain(forName: domainName) ?? [:]).filter { kept.contains($0.key) }
         let restored = restoreDowngradedChoices(&imported)
         mirrorUpdatePolicyToSparkle(&imported)
@@ -89,10 +89,6 @@ enum AltTabSettingsImport {
     private static func isFirstLaunch(_ existing: [String: Any], _ ownedKeys: Set<String>) -> Bool {
         if existing[doneKey] as? Bool == false { return true }
         return existing[doneKey] == nil && existing["preferencesVersion"] == nil && !existing.keys.contains(where: ownedKeys.contains)
-    }
-
-    private static func keptKeys(_ ownedKeys: Set<String>) -> Set<String> {
-        ownedKeys.subtracting(excludedOwnedKeys).union(extraKeys)
     }
 
     /// A remembered choice is restored only over the value the gate wrote: a different value is one the user

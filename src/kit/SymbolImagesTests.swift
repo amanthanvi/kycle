@@ -20,7 +20,7 @@ final class SymbolImagesTests: XCTestCase {
     // MARK: - Availability
 
     /// CoreGlyphs records the release that introduced each symbol name; every name the app looks up must
-    /// predate macOS 12.0, the deployment target. Space numbers go up to 30 (`TileView`).
+    /// predate macOS 12.0, the deployment target. Space numbers go up to 30 (`StatusIconsView`).
     func testEverySymbolExistsOnMacOS12() throws {
         let plist = URL(fileURLWithPath: "/System/Library/CoreServices/CoreGlyphs.bundle/Contents/Resources/name_availability.plist")
         guard let data = try? Data(contentsOf: plist) else { throw XCTSkip("CoreGlyphs' availability table isn't readable on this macOS") }
@@ -118,8 +118,6 @@ final class SymbolImagesTests: XCTestCase {
 
     private struct Alpha {
         var total = 0.0
-        var left = 0.0
-        var right = 0.0
         var top = 0.0
         var bottom = 0.0
         var centroid = NSPoint.zero
@@ -163,7 +161,6 @@ final class SymbolImagesTests: XCTestCase {
             for x in 0..<width {
                 let a = Double(data[row * bytesPerRow + x * 4 + 3])
                 result.total += a
-                if x < width / 2 { result.left += a } else if x >= width - width / 2 { result.right += a }
                 if row < height / 2 { result.top += a } else if row >= height - height / 2 { result.bottom += a }
                 sumX += a * (Double(x) + 0.5)
                 sumY += a * (Double(height - row) - 0.5)

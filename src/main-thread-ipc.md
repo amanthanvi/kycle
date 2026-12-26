@@ -115,7 +115,7 @@ no unbounded stall of the #5981 kind; the summon and the dismissal are where the
 | `Window.focus` — `launchApplication` / `NSRunningApplication.activate` | LaunchServices | dismissal with focus, windowless-app branch | not measured | unavoidable; it *is* the requested action |
 | `Windows.updatesBeforeShowing` — `Spaces.refresh` | SkyLight | summon, only mid-Space-transition | 0.1ms p50 (#5864) | already bounded to the topology read |
 | `NSScreen.withActiveMenubar` — `CGSCopyActiveMenuBarDisplayIdentifier` | WindowServer | summon | one call, hoisted out of the per-screen predicate | fine as is |
-| `Applications.findOrCreate` — `NSRunningApplication(processIdentifier:)`, `ApplicationDiscriminator` | LaunchServices, Carbon process IPC | new-pid path on main; `refreshBadges_` while open | — | already memoised per pid; the LaunchServices lookup is AppKit-cached |
+| `Applications.findOrCreate` — `NSRunningApplication(processIdentifier:)`, `ApplicationDiscriminator` | LaunchServices, Carbon process IPC | new-pid path on main | — | already memoised per pid; the LaunchServices lookup is AppKit-cached |
 
 ## Every switcher interaction, swept
 
@@ -158,29 +158,24 @@ These do IPC and are allowed to block: nothing the user is mid-gesture for waits
   (`ScreenRecordingPermission.status`) is a cached static.
 - `ExceptionsTab` — `NSWorkspace.icon(forFile:)`, `urlForApplication`, `runningApplications`, `Bundle(url:)`
   (LaunchServices + disk). Settings UI.
-- `MoveToApplicationsFolder.isApplicationRunning` — `runningApplications` (LaunchServices). Launch only: a Release
-  copy outside every Applications folder or nested in another app (`isInApplicationsFolder`,
-  `isNestedInAnotherApp`), once the user has chosen "Move" and a copy is already in /Applications, to tell whether
-  that copy runs.
+- `MoveToApplicationsFolder.isApplicationRunning` — `runningApplications` (LaunchServices). Release builds, launch
+  only, after the user chose "Move" and a copy is already in /Applications.
 - `Applications.addInitialRunningApplications` — `runningApplications` (LaunchServices). Launch only, once the
   permissions are granted (`Applications.initialDiscovery`).
-- `NSWorkspace.shared.open` for the support URL (LaunchServices). Menu actions.
+- `NSWorkspace.shared.open` for About and Feedback links, the feedback issue and System Settings panes
+  (LaunchServices). Clicks.
 - `Application.fetchAppIcon`, `Applications.updateAppIcons` — `NSRunningApplication.icon` (IconServices).
   Already on `screenshotsQueue`, which the class's documented thread safety makes correct rather than lucky.
   Measured at 56ms for the first `bundleURL` + `isHidden` + `icon` read of a process, so it must stay there.
 - Thumbnail capture — `CGSHWCaptureWindowList` / `SLSHWCaptureWindowListToIOSurfaceProxying` (WindowServer,
   then replayd). Already on `screenshotsQueue`; ~50–60 per summon.
-- `setNativeCommandTabEnabled` — `CGSSetSymbolicHotKeyEnabled` (WindowServer). Every write of the native ⌘⇥
-  setting made while running (at launch, a shortcut changed in Settings, the start of recovery, the re-apply after AltTab or another
-  Kycle quits) is computed on main and made on one serial queue (`NativeCommandTabWrites`), which keeps them
-  in the order main asked for them. The re-apply's LaunchServices reads run off main before it, on the queue of
-  the quit watcher that calls for it, which also registers there and reads the apps running when it starts
-  (`runningApplications`). The exit paths write on the thread they run on: a quit (`applicationWillTerminate`)
-  on the main thread, TERM, INT and HUP on the signal queue, a crash on the thread that crashed.
+- `setNativeCommandTabEnabled` — `CGSSetSymbolicHotKeyEnabled` (WindowServer). Off main on one serial queue while
+  running; each exit path writes on the thread it runs on, so a normal quit writes on main. The quit watcher's
+  LaunchServices reads run off main too (`NativeCommandTabPolicySpecs.md`).
 - `UserDefaults` (cfprefsd). Reads go through `CachedUserDefaults`; there is no `synchronize()` in the tree.
 - `LiquidGlass.canUsePrivateLook` — a `static let` that instantiates `NSGlassEffectView()`. First touched at
   launch through `TilesPanel.init` → `TilesView.initialize`, so the cost is pre-paid, not paid mid-gesture.
-- `NSPasteboard` — the Debug window's copy button, and drag-type registration.
+- `NSPasteboard` — copying in the Debug and Feedback windows, and drag-type registration.
 - `NSSpellChecker`, `NSCursor`, `NSToolTipManager`: not called on main outside the above.
 
 ## Finding the next one

@@ -113,10 +113,8 @@ private func writeNativeCommandTab(_ isEnabled: Bool, _ hotkeys: [CGSSymbolicHot
 
 /// For the exit paths (`applicationWillTerminate`, main.swift's handlers): the setting outlives the process, so every
 /// exit of every Kycle, development or installed, gives command+tab back to macOS; a Kycle that keeps running writes
-/// its own state again when it sees this one gone (`NativeCommandTabPolicy.reapplyCauses`). Nothing else this process
-/// writes after it goes through (`NativeCommandTabWrites`). The wait for a write under way ends at `bound`; the exit's
-/// own write is the one call made without a bound: it is what gives command+tab back. It writes nothing once
-/// `endNativeCommandTabWritesWithoutRestoring` began, since that may already be ending the process.
+/// its own state again when it sees this one gone (`NativeCommandTabPolicy.reapplyCauses`). Nothing this process writes
+/// later goes through; the bounds and the order are in `NativeCommandTabWrites.writeAtExit`.
 func restoreNativeCommandTabOnExit(isCrashing: Bool) {
     let bound = isCrashing ? NativeCommandTabWrites.crashWait : NativeCommandTabWrites.quitWait
     nativeCommandTabWrites.close()
@@ -125,9 +123,8 @@ func restoreNativeCommandTabOnExit(isCrashing: Bool) {
 
 /// For an `exit` made before this Kycle has registered its shortcuts (`MoveToApplicationsFolder`, a rejected benchmark
 /// launch): it has claimed nothing, and after `MoveToApplicationsFolder` a Kycle in /Applications runs or is about to
-/// and may claim command+tab, so this turns no key on. It only stops this process's writes and waits, at most
-/// `quitWait`, for one under way (a re-apply queued while the "Move to Applications" alert was open, or a restore on
-/// another thread), so that the process does not end between its two keys.
+/// and may claim command+tab, so this turns no key on. A write under way can be a re-apply queued while the "Move to
+/// Applications" alert was open (`NativeCommandTabWrites.closeWithoutWriting`).
 func endNativeCommandTabWritesWithoutRestoring() {
     nativeCommandTabWrites.closeWithoutWriting(waitingAtMost: NativeCommandTabWrites.quitWait)
 }
@@ -138,9 +135,9 @@ private let allNativeHotkeys = CGSSymbolicHotKey.allCases
 /// Runs, from main.swift before the crash handlers are installed, what `restoreNativeCommandTabOnExit` executes for the
 /// first time, not only what it reads. A global or a static is initialised on its first read, under a once-lock; in a
 /// Debug build (`-Onone`) the loop over the keys instantiates its iterator's type metadata on its first run, which
-/// allocates. A crash handler, which runs on a thread stopped anywhere, must not be the one to do either. So this reads
-/// the bounds and runs the restore's own path, without closing the gate, waiting or calling WindowServer, which reads
-/// the gate, the list of keys and the benchmark flag.
+/// allocates. A crash handler must do neither: the thread it interrupted may hold that lock, and the handler would wait
+/// there before any bound applies. So this reads the bounds and runs the restore's own path, without closing the gate,
+/// waiting or calling WindowServer, which reads the gate, the list of keys and the benchmark flag.
 func prepareNativeCommandTabRestore() {
     _ = NativeCommandTabWrites.quitWait
     _ = NativeCommandTabWrites.crashWait

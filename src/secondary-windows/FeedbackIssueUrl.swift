@@ -4,9 +4,8 @@ import Foundation
 /// the URL's query string: GitHub receives the title and body when the browser opens the page, and publishes the
 /// issue only once the user submits it there. The debug profile is too long for that and goes to the clipboard.
 enum FeedbackIssueUrl {
-    /// Measured against github.com: a new-issue URL of up to ~6400 characters is served, ~6500 answers HTTP 500
-    /// and ~8300 answers 414. Logged-out users are redirected to a sign-in page that carries the URL again, which
-    /// is why it is far below the 8 KB a browser accepts.
+    /// GitHub answers HTTP 500 for new-issue URLs from ~6500 characters and 414 from ~8300 (measured logged out, where the
+    /// sign-in redirect repeats the URL).
     static let maxLength = 5000
     static let ellipsis = "…"
     private static let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")

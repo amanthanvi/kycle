@@ -15,8 +15,6 @@ another query with the same title, font, width and truncation mode.
   the ellipsis. A match crossing the cut colors the visible part and the ellipsis.
 - Empty text or zero available width produces no highlights. With room for only an
   ellipsis, any match colors it.
-- A tile outside the viewport uses the title, ranges and width from its last layout when
-  it scrolls into view, even if the model has already received a different title.
 
 ## Test scenarios
 

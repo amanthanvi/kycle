@@ -72,8 +72,7 @@ cue, and the window's only exit was the red close button — which quit the app 
 - `testHeaderConfirmsOnlyWhenBothGranted` — the header confirms with both granted; a skipped Screen Recording keeps the request.
 - `testPrimaryActionGrantsUntilCompleteThenCloses` — the main button grants while a step is live and closes once complete.
 
-The completed Screen Recording badge uses the same orange as “Skipped” when waived;
-allowed permissions retain green checkmarks.
+A completed badge is orange when Screen Recording was skipped and green when allowed.
 
 ## Deferred permission window
 
@@ -98,8 +97,7 @@ The start action sets the startup latch before closing the window and continuing
 - An old presentation cannot reopen the startup window after startup, including after revocation;
   post-startup recovery remains a separate path.
 - A held window (Accessibility read as not granted during a recovery episode, see
-  `src/startup/StartupRecoverySpecs.md`) is not queued, and a grant still starts; once the hold ends,
-  the window shows.
+  `src/startup/StartupRecoverySpecs.md`) is not queued, and a grant still starts.
 - All 216 sequences of three results from the six supported permission combinations. For each,
   explore every runnable next action: the next result, the oldest main-queue callback, or a
   coalesced permission-check retry. This covers 1,616 complete schedules without timers. Once

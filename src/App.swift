@@ -10,7 +10,7 @@ class App: NSApplication {
     static let bundleIdentifier = Bundle.main.bundleIdentifier!
     static let bundleURL = Bundle.main.bundleURL
     static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as! String
-    /// The build number (12.x): what the updater and the preference migrations compare. Not for display.
+    /// The build number (public major + 12, so 1.x is 13.x): what the updater and the preference migrations compare. Not for display.
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as! String
     /// The version users see (1.x).
     static let displayVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? version
@@ -588,13 +588,11 @@ extension App: NSApplicationDelegate {
         // Same reasoning as the queues above: a preference the user never changed lives only in the
         // registration domain, so reading one before `registerDefaults()` traps on the force-unwrap in
         // `CachedUserDefaults.getThenConvertOrReset`. The "move to /Applications" modal below drains the
-        // main queue, so any queued work that reads a preference (e.g. `DebugProfile` reads `showOnScreen` /
-        // `appearanceStyle`) would trap there. Migrations must keep running before
+        // main queue, so any queued work that reads a preference (e.g. the command+tab re-apply started below, which
+        // reads the hold shortcut) would trap there. Migrations must keep running before
         // `registerDefaults()` (they read raw plist values), which `initialize()` already guarantees.
         // This only touches UserDefaults + TIS (main-thread), so it depends on nothing below.
         Preferences.initialize()
-        // As early as it can be: a re-apply reads preferences (the hold shortcut). Before the alert below, which a copy
-        // can sit on for as long as the user leaves it.
         RunningApplicationsEvents.observeQuitsForNativeCommandTab()
         #if DEBUG
         BenchmarkRunner.prepareIfNeeded()
@@ -630,8 +628,6 @@ extension App: NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        // the native command+tab setting outlives the process: give it back to macOS; another Kycle still running
-        // writes its own state again when it sees this one gone
         restoreNativeCommandTabOnExit(isCrashing: false)
         // usage counters are appended in memory and written back on a debounce; land the pending ones
         UsageStats.flushNow()

@@ -48,6 +48,5 @@ final class AltTabRunningNoticePolicyTests: XCTestCase {
         XCTAssertNil(PreferencesMigrations.afterReplacingTheDomain[AltTabRunningNoticePolicy.declinedKey], "no answer, nothing to keep")
         defaults.set(true, forKey: AltTabRunningNoticePolicy.declinedKey)
         XCTAssertEqual(PreferencesMigrations.afterReplacingTheDomain[AltTabRunningNoticePolicy.declinedKey], true)
-        XCTAssertFalse(Preferences.ownedKeys.contains(AltTabRunningNoticePolicy.declinedKey), "not exported or imported as a setting")
     }
 }

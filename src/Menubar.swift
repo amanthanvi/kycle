@@ -126,9 +126,6 @@ class Menubar {
     }
 
     static func menubarIconCallback(_: NSControl?) {
-        // Preference changes can arrive before the menu is initialized. A hidden icon, however,
-        // must still allow preference changes to recreate the status item.
-        guard isInitialized else { return }
         applyMenubarIconPreferences()
         if let menubarIconDropdown = GeneralTab.menubarIconDropdown {
             menubarIconDropdown.isEnabled = Preferences.menubarIconShown

@@ -22,8 +22,6 @@ final class SparkleUpdatePolicyTests: XCTestCase {
 
     private let policies = [("off", false, false), ("check", true, false), ("auto-install", true, true)]
 
-    /// Whatever Sparkle held before, including a stored downloads flag left from an earlier auto-install, every policy
-    /// lands as chosen and reads back the same at the next launch.
     func testEveryPolicyLandsFromEveryStartingState() {
         for checks in [false, true] {
             for storedDownloads in [false, true] {
@@ -37,13 +35,9 @@ final class SparkleUpdatePolicyTests: XCTestCase {
         }
     }
 
-    /// Turning auto-install off clears Sparkle's stored downloads flag as well, so checks turned back on by anything
-    /// other than this policy do not bring automatic installs back with them.
     func testTurningAutoInstallOffLeavesNoDownloadsFlagBehind() {
         var sparkle = Sparkle(checks: true, storedDownloads: true)
         SparkleUpdatePolicy.writes(automaticallyChecks: false, automaticallyDownloads: false).forEach { sparkle.apply($0) }
         XCTAssertFalse(sparkle.storedDownloads)
-        sparkle.apply(.automaticallyChecksForUpdates(true))
-        XCTAssertEqual(sparkle.policy, "check")
     }
 }

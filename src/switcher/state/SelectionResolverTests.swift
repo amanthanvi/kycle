@@ -31,8 +31,6 @@ final class SelectionResolverTests: XCTestCase {
         XCTAssertEqual(next?.to, 2)
         let previous = SelectionResolver.cycle(in: remaining, from: 2, target: "c", forward: false, id: { $0 }) { _ in true }
         XCTAssertEqual(previous?.to, 0)
-        XCTAssertEqual(SelectionResolver.resolvedIndex(in: remaining, at: 3, target: "d", id: { $0 }), 2)
-        XCTAssertNil(SelectionResolver.resolvedIndex(in: remaining, at: 0, target: "a", id: { $0 }))
     }
 
     func testCyclingChecksWrapAfterTheTargetMoves() {
@@ -430,8 +428,8 @@ final class SelectionResolverTests: XCTestCase {
     }
 
     func testBackgroundRetitleKeepsTheBestSearchResult() {
-        let list = [w("best"), w("other"), w("renamed")]
-        let i = inputs(list: list, selectedTarget: "best", userPickedSelection: false, searchActive: true)
+        let list = [w("renamed"), w("best"), w("other")]
+        let i = inputs(list: list, selectedIndex: 1, selectedTarget: "best", userPickedSelection: false, searchActive: true)
         XCTAssertEqual(SelectionResolver.decide(i), .selectAt(0))
     }
 

@@ -250,7 +250,7 @@ final class BenchmarkSuite {
 
     private func tileIsComplete(_ tile: TileView, _ fresh: Bool) -> Bool {
         guard let window = tile.destination else { return false }
-        if !tile.label.isHidden && tile.label.stringValue.isEmpty { return false }
+        if !tile.label.isHidden && tile.label.attributedStringValue.length == 0 { return false }
         if !tile.appIcon.isHidden && tile.appIcon.contents == nil && window.icon != nil { return false }
         guard !tile.thumbnail.isHidden, Self.canBeCaptured(window) else { return true }
         guard let image = Self.image(window.thumbnail), (tile.thumbnail.contents as AnyObject?) === image else { return false }
