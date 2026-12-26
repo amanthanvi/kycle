@@ -1,14 +1,15 @@
 import Cocoa
 
 class SystemAppearanceEvents {
-    static func observe() {
-        DistributedNotificationCenter.default.addObserver(self, selector: #selector(handleEvent), name: NSNotification.Name("AppleInterfaceThemeChangedNotification"), object: nil)
-    }
+    private static var observation: NSKeyValueObservation?
 
-    @objc private static func handleEvent(_ notification: Notification) {
-        Logger.debug { notification.name.rawValue }
-        Logger.info { UserDefaults.standard.string(forKey: "AppleInterfaceStyle") ?? "Light" }
-        // fix layout issues by resetting components
-        App.resetPreferencesDependentComponents()
+    /// `Appearance` reads this property, so observe the property itself. Nothing documents that it has already
+    /// changed when `AppleInterfaceThemeChangedNotification` arrives.
+    static func observe() {
+        observation = NSApplication.shared.observe(\.effectiveAppearance) { app, _ in
+            Logger.info { app.effectiveAppearance.name.rawValue }
+            // fix layout issues by resetting components
+            App.resetPreferencesDependentComponents()
+        }
     }
 }

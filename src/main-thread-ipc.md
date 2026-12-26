@@ -171,7 +171,7 @@ These do IPC and are allowed to block: nothing the user is mid-gesture for waits
 - Thumbnail capture — `CGSHWCaptureWindowList` / `SLSHWCaptureWindowListToIOSurfaceProxying` (WindowServer,
   then replayd). Already on `screenshotsQueue`; ~50–60 per summon.
 - `setNativeCommandTabEnabled` — `CGSSetSymbolicHotKeyEnabled` (WindowServer). Every write of the native ⌘⇥
-  setting made while running (at launch, a shortcut changed in Settings, the re-apply after AltTab or another
+  setting made while running (at launch, a shortcut changed in Settings, the start of recovery, the re-apply after AltTab or another
   Kycle quits) is computed on main and made on one serial queue (`NativeCommandTabWrites`), which keeps them
   in the order main asked for them. The re-apply's LaunchServices reads run off main before it, on the queue of
   the quit watcher that calls for it, which also registers there and reads the apps running when it starts

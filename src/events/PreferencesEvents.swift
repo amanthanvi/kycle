@@ -57,7 +57,7 @@ class PreferencesEvents {
         guard !Preferences.qaPristine && !QaLifecycle.enabled else { return }
         #endif
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            LoginItem.applyCurrentPreference()
+            LoginItem.applyCurrentPreference(atLaunch: true)
         }
     }
 
@@ -65,9 +65,10 @@ class PreferencesEvents {
         if !initialized {
             if key == "startAtLogin" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    LoginItem.applyCurrentPreference()
+                    LoginItem.applyCurrentPreference(atLaunch: false)
                 }
             }
+            if key == "updatePolicy" { applyUpdatePolicyPreference() }
             return
         }
         SearchDiscoveryHint.shared.cancel()
@@ -75,7 +76,7 @@ class PreferencesEvents {
         switch key {
         case "menubarIcon", "menubarIconShown": applyMenubarPreferencesIfReady()
         case "nextWindowGesture": TrackpadEvents.toggle(Preferences.nextWindowGesture != .disabled)
-        case "startAtLogin": LoginItem.applyCurrentPreference()
+        case "startAtLogin": LoginItem.applyCurrentPreference(atLaunch: false)
         case "updatePolicy": applyUpdatePolicyPreference()
         case let k where preferencesRequiringUiReset.contains(k): App.resetPreferencesDependentComponents()
         case let k where isOverrideKey(k) || isPerShortcutGroupingKey(k): App.resetPreferencesDependentComponents()
@@ -91,11 +92,18 @@ class PreferencesEvents {
     private static func applyUpdatePolicyPreference() {
         GeneralTab.policyLock = true
         let policy = Preferences.updatePolicy
-        SparkleUpdatePolicy.writes(automaticallyChecks: policy != .manual, automaticallyDownloads: policy == .autoInstall).forEach {
-            switch $0 {
-            case .automaticallyChecksForUpdates(let on): App.updaterController?.updater.automaticallyChecksForUpdates = on
-            case .automaticallyDownloadsUpdates(let on): App.updaterController?.updater.automaticallyDownloadsUpdates = on
+        if let updater = App.updaterController?.updater {
+            SparkleUpdatePolicy.writes(automaticallyChecks: policy != .manual, automaticallyDownloads: policy == .autoInstall).forEach {
+                switch $0 {
+                case .automaticallyChecksForUpdates(let on): updater.automaticallyChecksForUpdates = on
+                case .automaticallyDownloadsUpdates(let on): updater.automaticallyDownloadsUpdates = on
+                }
             }
+        } else {
+            // Settings opens from the menu bar while `StartupRecovery` waits, when there is no updater. The next launch
+            // reads the policy back from Sparkle's keys, so it is written there.
+            UserDefaults.standard.set(policy != .manual, forKey: "SUEnableAutomaticChecks")
+            UserDefaults.standard.set(policy == .autoInstall, forKey: "SUAutomaticallyUpdate")
         }
         GeneralTab.policyLock = false
     }

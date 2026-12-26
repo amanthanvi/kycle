@@ -42,6 +42,14 @@ final class TableGroupViewTests: XCTestCase {
         XCTAssertEqual(named.accessibilityLabel(), "Record")
     }
 
+    /// The "More actions" row: its disclosure button already says the label's text.
+    func testARowTitleIsReadUnlessItIsSilenced() {
+        let label = TableGroupView.makeText("More actions")
+        XCTAssertTrue(label.isAccessibilityElement())
+        label.setAccessibilityElement(false)
+        XCTAssertFalse(label.isAccessibilityElement())
+    }
+
     func testRowControlsKeepALabelOfTheirOwn() {
         let table = TableGroupView(width: 300)
         let toggle = NSSwitch()

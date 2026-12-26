@@ -122,7 +122,9 @@ final class SearchDiscoveryHint {
         let recordsHistory = session.searchDiscovery.recordsHistory
         hint.onDismiss = { [weak self] in
             self?.cancel()
-            if recordsHistory { Preferences.set("showSearchHint", false) }
+            guard recordsHistory else { return }
+            Preferences.set("showSearchHint", "false")
+            ControlsInlineGroups.searchHintSwitch?.setSilently(.off)
         }
         guard let frame = prepareFrame(hint, shortcut) else { return }
         hint.setFrame(frame, display: false)
@@ -198,7 +200,7 @@ final class SearchDiscoveryHint {
         }
         material?.updateAppearance(cornerRadius: 0)
         let size = panel.prepare(shortcut: label,
-                                 spokenShortcut: shortcut.readableStringRepresentation(isASCII: false),
+                                 spokenShortcut: SearchDiscoveryShortcut.spoken(shortcut),
                                  dark: Appearance.currentTheme == .dark,
                                  highContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
                                  maxWidth: screen.visibleFrame.width - 16,
@@ -311,7 +313,7 @@ final class SearchDiscoveryHint {
                 title: title,
                 instruction: NSLocalizedString("Keep holding %@ then press %@", comment: ""),
                 holdLabel: holdLabel,
-                holdSpoken: hold.readableStringRepresentation(isASCII: false)
+                holdSpoken: SearchDiscoveryShortcut.spoken(hold)
             )
         }
         return nil

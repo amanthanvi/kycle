@@ -145,10 +145,6 @@ class Preferences {
     static let gestureIndex = maxShortcutCount
 
     static func initialize() {
-        #if DEBUG
-        // QA runs start from their own fixtures; the developer's AltTab settings must not leak into them.
-        if qaPristine || QaLifecycle.enabled { AltTabSettingsImport.readDomain = { _ in nil } }
-        #endif
         PreferencesMigrations.removeCorruptedPreferences()
         PreferencesMigrations.migratePreferences()
         registerDefaults()
@@ -465,8 +461,9 @@ class CachedUserDefaults {
         return getThenConvertOrReset(key, { s in Int(s) })
     }
 
+    /// A real boolean reads back as "0" or "1". `defaults write -bool` stores one, and so did closing a discovery tip.
     static func bool(_ key: String) -> Bool {
-        return getThenConvertOrReset(key, { s in Bool(s) })
+        return getThenConvertOrReset(key, { s in Bool(s) ?? ["0": false, "1": true][s] })
     }
 
     static func macroPref<A>(_ key: String, _ macroPreferences: [A]) -> A {

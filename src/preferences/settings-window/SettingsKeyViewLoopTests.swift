@@ -1,4 +1,5 @@
 import XCTest
+import Carbon.HIToolbox.Events
 
 final class SettingsKeyViewLoopTests: XCTestCase {
     /// Stands in for AppKit's `canBecomeKeyView`, which reads the keyboard navigation setting. It accepts every
@@ -59,16 +60,18 @@ final class SettingsKeyViewLoopTests: XCTestCase {
         window.contentView?.addSubview(searchField)
         searchField.stringValue = "Windows"
         XCTAssertTrue(window.makeFirstResponder(field))
-        func find(_ modifiers: NSEvent.ModifierFlags = .command, recording: Bool = false) throws -> Bool {
+        func find(_ modifiers: NSEvent.ModifierFlags = .command, recording: Bool = false, characters: String = "f", ignoringModifiers: String = "f", keyCode: Int = kVK_ANSI_F) throws -> Bool {
             let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0,
-                windowNumber: window.windowNumber, context: nil, characters: "f", charactersIgnoringModifiers: "f", isARepeat: false, keyCode: 3))
+                windowNumber: window.windowNumber, context: nil, characters: characters, charactersIgnoringModifiers: ignoringModifiers, isARepeat: false, keyCode: UInt16(keyCode)))
             return SettingsKeyViewLoop.focusSearch(for: event, in: searchField, recordingShortcut: recording)
         }
         XCTAssertFalse(try find([], recording: false))
         XCTAssertFalse(try find([.command, .option]))
         XCTAssertFalse(try find(recording: true))
+        // "Dvorak – QWERTY ⌘": the key that types "f" types "y" with Command. (Space stands for it: no layout has "f" there.)
+        XCTAssertFalse(try find(characters: "y", ignoringModifiers: "f", keyCode: kVK_Space))
         XCTAssertNotNil(field.currentEditor())
-        XCTAssertTrue(try find())
+        XCTAssertTrue(try find(characters: "f", ignoringModifiers: "а"), "the Russian layout")
         let editor = try XCTUnwrap(searchField.currentEditor() as? NSTextView)
         XCTAssertEqual(editor.selectedRange(), NSRange(location: 0, length: 7))
         editor.setSelectedRange(NSRange(location: 2, length: 0))

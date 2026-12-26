@@ -10,4 +10,13 @@ enum SearchDiscoveryShortcut {
               !key.isEmpty else { return nil }
         return prefix + key.uppercased()
     }
+
+    /// For VoiceOver. `readableStringRepresentation` names the modifiers in English in every language, leaves a
+    /// trailing hyphen on modifiers alone, and renders Tab as ⇥.
+    static func spoken(_ shortcut: Shortcut) -> String {
+        let modifiers = LiteralModifierFlagsTransformer.shared.transformedValue(NSNumber(value: shortcut.modifierFlags.rawValue)) ?? ""
+        guard shortcut.keyCode != .none else { return modifiers }
+        let key = shortcut.keyCode == .tab ? "Tab" : LiteralKeyCodeTransformer.shared.transformedValue(NSNumber(value: shortcut.carbonKeyCode)) ?? shortcut.description
+        return modifiers.isEmpty ? key : modifiers + " " + key
+    }
 }

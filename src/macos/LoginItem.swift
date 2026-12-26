@@ -30,12 +30,13 @@ enum LoginItem {
     #endif
 
     /// Reconcile the launchd plist on disk with `Preferences.startAtLogin`. Writes the plist when
-    /// enabled; removes it when disabled. Also takes over this app's legacy `LSSharedFileList` login item.
+    /// enabled; removes it when disabled. Also removes this app's legacy `LSSharedFileList` login item, and `atLaunch`
+    /// turns the preference on for it; after a change of the preference, the user's choice stands.
     /// A development build does none of it (`LoginItemPolicySpecs.md`).
-    static func applyCurrentPreference() {
+    static func applyCurrentPreference(atLaunch: Bool) {
         guard LoginItemPolicy.managesLoginItems(isDevelopmentBuild: isDevelopmentBuild) else { return }
         var preferenceEnabled = Preferences.startAtLogin
-        if (LoginItem.self as AvoidDeprecationWarnings.Type).removeLoginItemIfPresent() && !preferenceEnabled {
+        if (LoginItem.self as AvoidDeprecationWarnings.Type).removeLoginItemIfPresent() && atLaunch && !preferenceEnabled {
             preferenceEnabled = true
             Preferences.set("startAtLogin", "true", false)
         }

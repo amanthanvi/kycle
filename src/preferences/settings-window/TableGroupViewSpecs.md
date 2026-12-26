@@ -25,4 +25,5 @@ Mirrors `TableGroupViewTests.swift` 1:1.
 - **testLastVisibleRowGetsTheRoundedCorners** — with the last row hidden, the one above it is rounded at the bottom.
 - **testShowingRowsAgainRestoresTheCorners** — shown again, the last row is rounded and the middle one square.
 - **testRowControlsWithoutANameTakeTheRowTitle** — an unnamed switch reads as its row; a titled button keeps its title.
+- **testARowTitleIsReadUnlessItIsSilenced** — VoiceOver reads a row's title, except one silenced because a control in the row says the same.
 - **testRowControlsKeepALabelOfTheirOwn** — a control that already has a label keeps it.

@@ -22,6 +22,7 @@ final class TileView: FlippedView {
     var visibleWindowlessIndicator: WindowlessAppIndicator? { windowlessIndicator?.isHidden == false ? windowlessIndicator : nil }
     private var fullTitle = ""
     private var measuredTitleWidth: CGFloat?
+    private var toolTipArea: CGSize?
     private var lastAccessibilityHelp: String?
 
     private var pendingTitle: TileTitle?
@@ -61,7 +62,7 @@ final class TileView: FlippedView {
     func mouseMoved() {
         if !label.isHidden {
             showPendingTitle()
-            label.toolTip = fullTitleWidth() > label.frame.width ? fullTitle : nil
+            updateTitleToolTip()
         }
         selectFromMouse()
     }
@@ -130,7 +131,6 @@ final class TileView: FlippedView {
 
     func fill(_ element: Window, layout: Layout) {
         destination = element
-        if label.toolTip != nil { label.toolTip = nil }
         applyCurrentStyle(layout.style)
         updateImages(element, layout)
         updatePositions(layout)
@@ -141,7 +141,10 @@ final class TileView: FlippedView {
             windowTitle: layout.titles == .appName ? nil : element.title, result: result)
         pendingTitle = title
         measuredTitleWidth = nil
-        if ExactText(title.text) != ExactText(fullTitle) {
+        let isNewTitle = ExactText(title.text) != ExactText(fullTitle)
+        // The tile under the pointer keeps its tooltip, and `updateTitleToolTip` renews it after the layout.
+        if label.toolTip != nil, isNewTitle || SwitcherSession.current?.hoveredTarget != element.id { label.toolTip = nil }
+        if isNewTitle {
             fullTitle = title.text
             setAccessibilityLabel(fullTitle)
         }
@@ -168,6 +171,18 @@ final class TileView: FlippedView {
         let width = TileTitleView.size(of: fullTitle).width
         measuredTitleWidth = width
         return width
+    }
+
+    /// Runs again on every refresh under the pointer, so it leaves an unchanged tooltip alone. AppKit keeps the area the
+    /// label had when the tooltip was set, and only clearing it first renews that area (measured on macOS 27.2).
+    func updateTitleToolTip() {
+        guard !label.isHidden else { return }
+        let text = fullTitleWidth() > label.frame.width ? fullTitle : nil
+        guard label.toolTip != text || (text != nil && toolTipArea != label.frame.size) else { return }
+        if label.toolTip != nil { label.toolTip = nil }
+        guard let text else { return }
+        label.toolTip = text
+        toolTipArea = label.frame.size
     }
 
     func refreshBadge() {
@@ -280,8 +295,8 @@ final class TileView: FlippedView {
         let frame = NSRect(x: bounds.x, y: appIcon.frame.maxY + padding * 2, width: bounds.width,
             height: TilesView.layoutCache.labelHeight)
         if label.frame != frame { label.frame = frame }
-        label.toolTip = titleWidth > bounds.width ? fullTitle : nil
         label.isHidden = false
+        updateTitleToolTip()
         showPendingTitle()
         // Commit the one visible title with the selection ring, without waiting for
         // AppKit's next view update (one refresh later on macOS 27).

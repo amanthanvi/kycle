@@ -268,6 +268,7 @@
 		BF0CBBBB0000000000001001 /* OnActionExtensionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CBBBB0000000000000001 /* OnActionExtensionTests.swift */; };
 		BF0CEEEE0000000000001001 /* PersistedWindowFrameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CEEEE0000000000000001 /* PersistedWindowFrameTests.swift */; };
 		BF0CDDDD0000000000001001 /* ProcessLivenessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CDDDD0000000000000001 /* ProcessLivenessTests.swift */; };
+		AD0C4C500000000000001001 /* ModalLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0C4C500000000000000001 /* ModalLoopTests.swift */; };
 		BF0CAC000000000000001001 /* MissionControlOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CAC000000000000000001 /* MissionControlOverlay.swift */; };
 		BF0CAC000000000000001002 /* MissionControlOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CAC000000000000000001 /* MissionControlOverlay.swift */; };
 		BF0CAC000000000000001003 /* MissionControlOverlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CAC000000000000000002 /* MissionControlOverlayTests.swift */; };
@@ -391,6 +392,7 @@
 		DC8CF4F01C999497352736F1 /* OverrideClickResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B4409E4B3D98C491503CE5D /* OverrideClickResolverTests.swift */; };
 		DD6771EE8ACE714C2599FEB7 /* OverrideClickResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69A2E38AF41E866D3CDE71BF /* OverrideClickResolver.swift */; };
 		E70C8A2200000000000SP002 /* SparkleDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70C8A1100000000000SP001 /* SparkleDelegate.swift */; };
+		E70C8A2200000000000UC002 /* UpdaterController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70C8A1100000000000UC001 /* UpdaterController.swift */; };
 		F00DCAFE0000000000001002 /* Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DCAFE0000000000000002 /* Search.swift */; };
 		F00DCAFE0000000000001003 /* SearchMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DCAFE0000000000000003 /* SearchMatcher.swift */; };
 		F00DCAFE0000000000001102 /* Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DCAFE0000000000000002 /* Search.swift */; };
@@ -722,6 +724,7 @@
 		BF0CBBBB0000000000000001 /* OnActionExtensionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnActionExtensionTests.swift; sourceTree = "<group>"; };
 		BF0CEEEE0000000000000001 /* PersistedWindowFrameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistedWindowFrameTests.swift; sourceTree = "<group>"; };
 		BF0CDDDD0000000000000001 /* ProcessLivenessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLivenessTests.swift; sourceTree = "<group>"; };
+		AD0C4C500000000000000001 /* ModalLoopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModalLoopTests.swift; sourceTree = "<group>"; };
 		BF0CAC000000000000000001 /* MissionControlOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionControlOverlay.swift; sourceTree = "<group>"; };
 		BF0CAC000000000000000002 /* MissionControlOverlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissionControlOverlayTests.swift; sourceTree = "<group>"; };
 		D04BA0000000000000DCFFF1 /* DynamicColorTextField.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DynamicColorTextField.swift; sourceTree = "<group>"; };
@@ -857,6 +860,7 @@
 		4EE137CE03B3D43117A84342 /* SectionTile.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SectionTile.swift; sourceTree = "<group>"; };
 		D04BB102A1B2C3D4E5F60011 /* InputSourceEvents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InputSourceEvents.swift; sourceTree = "<group>"; };
 		E70C8A1100000000000SP001 /* SparkleDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SparkleDelegate.swift; sourceTree = "<group>"; };
+		E70C8A1100000000000UC001 /* UpdaterController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdaterController.swift; sourceTree = "<group>"; };
 		F00DCAFE0000000000000002 /* Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Search.swift; sourceTree = "<group>"; };
 		F00DCAFE0000000000000003 /* SearchMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchMatcher.swift; sourceTree = "<group>"; };
 		5A1100000000000000010001 /* TrackingTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingTypes.swift; sourceTree = "<group>"; };
@@ -1124,6 +1128,7 @@
 			isa = PBXGroup;
 			children = (
 				E70C8A1100000000000SP001 /* SparkleDelegate.swift */,
+				E70C8A1100000000000UC001 /* UpdaterController.swift */,
 				3F9B638CE7C1DF9BD655C52B /* ObjCExceptionCatcher.h */,
 				E7DD4D4CA23EE28B22048CE6 /* ObjCExceptionCatcher.m */,
 			);
@@ -1561,6 +1566,7 @@
 				BF0CBBBB0000000000000001 /* OnActionExtensionTests.swift */,
 				BF0CEEEE0000000000000001 /* PersistedWindowFrameTests.swift */,
 				BF0CDDDD0000000000000001 /* ProcessLivenessTests.swift */,
+				AD0C4C500000000000000001 /* ModalLoopTests.swift */,
 				BF0C8363D45FECB8D6F8DCD5 /* LightweightTimer.swift */,
 				BF0C8C5C0FF5D567BF190DE5 /* ApplicationServices.HIServices.framework.swift */,
 				BF0C8B94D7994AB9007F6391 /* SkyLight.framework.swift */,
@@ -2147,6 +2153,7 @@
 				BF0CBBBB0000000000001001 /* OnActionExtensionTests.swift in Sources */,
 				BF0CEEEE0000000000001001 /* PersistedWindowFrameTests.swift in Sources */,
 				BF0CDDDD0000000000001001 /* ProcessLivenessTests.swift in Sources */,
+				AD0C4C500000000000001001 /* ModalLoopTests.swift in Sources */,
 				BF0CAC000000000000001002 /* MissionControlOverlay.swift in Sources */,
 				BF0CAC000000000000001003 /* MissionControlOverlayTests.swift in Sources */,
 				DC8CF4F01C999497352736F1 /* OverrideClickResolverTests.swift in Sources */,
@@ -2431,6 +2438,7 @@
 				99F5209AE313A62122C9EE12 /* SectionTile.swift in Sources */,
 				D04BA00000000000C0DE0002 /* SettingsSearch.swift in Sources */,
 				E70C8A2200000000000SP002 /* SparkleDelegate.swift in Sources */,
+				E70C8A2200000000000UC002 /* UpdaterController.swift in Sources */,
 				AECF000000000000000000A2 /* Endpoints.swift in Sources */,
 				6E800CF06EE430DCCF9CE47B /* ObjCExceptionCatcher.m in Sources */,
 				D04BAA16F21AC41A23DDA63D /* ControlsTab.swift in Sources */,

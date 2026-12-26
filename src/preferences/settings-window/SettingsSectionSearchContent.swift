@@ -1,7 +1,7 @@
 import Cocoa
 
-/// A section keeps the controls built with it. Controls and Exceptions rebuild their sidebar rows
-/// independently, so those rows must be replaced together after every rebuild.
+/// A section keeps the controls built with it. The sidebar rows and editors of Controls and Exceptions
+/// change their text afterwards, so those views must be replaced together after every change.
 final class SettingsSectionSearchContent {
     private let baseStrings: [String]
     private let baseTargets: [SettingsSearchHighlightTarget]
@@ -19,7 +19,10 @@ final class SettingsSectionSearchContent {
         }
     }
 
+    /// The outgoing targets are cleared first: their views can still be shown, with other text, and nothing else
+    /// would remove the highlight.
     func setDynamic(strings: [String], targets: [SettingsSearchHighlightTarget]) {
+        dynamicTargets.forEach { $0.clear() }
         dynamicStrings = strings
         dynamicTargets = targets
     }
@@ -38,7 +41,7 @@ final class SettingsSectionSearchContent {
     /// Where the section's first match sits, to bring into view when the section is picked during a search: the
     /// highlighted view that comes first in reading order. Hidden views do not count, so call this after
     /// `highlightMatches`, which shows the rows behind a disclosure it opens; nor do views no longer in `section`, which a
-    /// target outlives when the rows it highlighted are rebuilt. A shown control matched without a highlight of its own (a
+    /// target outlives from a rebuild of its rows to the refresh that follows. A shown control matched without a highlight of its own (a
     /// plain button) counts through its place (`SettingsSearchHighlight.targetOrPlace`).
     func firstMatch(_ query: SettingsSearch, in section: NSView, rightToLeft: Bool) -> NSView? {
         let views = highlightTargets.filter { $0.hasMatch(query) }.compactMap(\.view)
@@ -113,6 +116,12 @@ final class SettingsSectionSearchContent {
 
     func highlightMatches(_ query: SettingsSearch) {
         highlightTargets.forEach { $0.updateHighlight(query) }
+    }
+
+    /// After `setDynamic`. The base is left alone: its text is the same, and one of its targets opens a disclosure that
+    /// may have been closed by hand since the search.
+    func highlightDynamicMatches(_ query: SettingsSearch) {
+        dynamicTargets.forEach { $0.updateHighlight(query) }
     }
 
     func clearHighlights() {

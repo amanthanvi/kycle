@@ -9,13 +9,11 @@ private struct SettingsSectionDefinition {
     /// highlight targets as the section's factories build their widgets. The closure is invoked
     /// exactly once, in `addSection`.
     let builder: () -> NSView
-    /// Optional hook for sections whose searchable content includes sidebar rows that are rebuilt
-    /// *after* the initial build. When set, `addSection` skips
-    /// `SidebarListRow`s in the build-time walk — they'd otherwise be captured as base targets that
-    /// go stale on the next rebuild — and this closure re-registers the current rows into the
-    /// section's *dynamic* search content (at build time, and again after each rebuild via
-    /// `refreshSectionSearchContent`). nil for sections with no such rows.
-    let registerDynamicSearchContent: (() -> Void)?
+    /// The views whose text changes *after* the initial build: sidebar rows, and the editor beside them. `addSection`
+    /// leaves them out of the section's fixed base, where their strings and targets would go stale, and
+    /// `refreshSectionSearchContent` publishes them as they are then, as the section's *dynamic* search content (at
+    /// build time, and again after each change). nil for sections with no such views.
+    let dynamicSearchViews: (() -> [NSView])?
 }
 
 private final class SettingsSection {
@@ -25,9 +23,8 @@ private final class SettingsSection {
     let container: NSView
     let anchor: NSView
     let search: SettingsSectionSearchContent
-    /// See `SettingsSectionDefinition.registerDynamicSearchContent`. Re-run inside a fresh indexed
-    /// scope by `refreshSectionSearchContent` to refresh this section's dynamic search content.
-    let registerDynamicSearchContent: (() -> Void)?
+    /// See `SettingsSectionDefinition.dynamicSearchViews`.
+    let dynamicSearchViews: (() -> [NSView])?
     let interSectionSpacingConstraint: NSLayoutConstraint
     let bottomSpacingConstraint: NSLayoutConstraint
     let titleTopConstraint: NSLayoutConstraint
@@ -38,7 +35,7 @@ private final class SettingsSection {
          _ container: NSView,
          _ anchor: NSView,
          _ search: SettingsSectionSearchContent,
-         _ registerDynamicSearchContent: (() -> Void)?,
+         _ dynamicSearchViews: (() -> [NSView])?,
          _ interSectionSpacingConstraint: NSLayoutConstraint,
          _ bottomSpacingConstraint: NSLayoutConstraint,
          _ titleTopConstraint: NSLayoutConstraint) {
@@ -48,7 +45,7 @@ private final class SettingsSection {
         self.container = container
         self.anchor = anchor
         self.search = search
-        self.registerDynamicSearchContent = registerDynamicSearchContent
+        self.dynamicSearchViews = dynamicSearchViews
         self.interSectionSpacingConstraint = interSectionSpacingConstraint
         self.bottomSpacingConstraint = bottomSpacingConstraint
         self.titleTopConstraint = titleTopConstraint
@@ -201,6 +198,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     private var lastContentScrollY: CGFloat?
     private var isProgrammaticScrollInProgress = false
     private var searchQuery = SettingsSearch("")
+    private static var scheduledSearchContentRefreshes = Set<String>()
 
     convenience init() {
         // Leading pad is the title-to-divider gap; trailing pad is the card-outer-edge-to-window
@@ -254,9 +252,9 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         setupContentPane()
         sectionDefinitions().forEach { addSection($0) }
         refreshControlsFromSettings()
-        // Publish each section's dynamic search content (its rebuilt-after-build sidebar rows) now
+        // Publish each section's dynamic search content (its sidebar rows and editor) now
         // that the section objects exist. Uses `self` directly — `SettingsWindow.shared` isn't
-        // assigned until `init` finishes, so ControlsTab's own refresh calls no-op until then.
+        // assigned until `init` finishes, so the refreshes the tabs ask for while building do nothing.
         sections.forEach { refreshSectionSearchContent($0.id) }
         applySearch(searchQuery)
     }
@@ -454,10 +452,10 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
 
     private func sectionDefinitions() -> [SettingsSectionDefinition] {
         [
-            SettingsSectionDefinition(id: "appearance", title: NSLocalizedString("Appearance", comment: ""), symbol: .paintpalette, builder: AppearanceTab.initTab, registerDynamicSearchContent: nil),
-            SettingsSectionDefinition(id: "controls", title: NSLocalizedString("Controls", comment: ""), symbol: .command, builder: ControlsTab.initTab, registerDynamicSearchContent: ControlsTab.registerSidebarRowsSearchContent),
-            SettingsSectionDefinition(id: "general", title: NSLocalizedString("General", comment: ""), symbol: .gearshape, builder: GeneralTab.initTab, registerDynamicSearchContent: nil),
-            SettingsSectionDefinition(id: "exceptions", title: NSLocalizedString("Exceptions", comment: ""), symbol: .handRaised, builder: ExceptionsTab.initTab, registerDynamicSearchContent: ExceptionsTab.registerSidebarRowsSearchContent),
+            SettingsSectionDefinition(id: "appearance", title: NSLocalizedString("Appearance", comment: ""), symbol: .paintpalette, builder: AppearanceTab.initTab, dynamicSearchViews: nil),
+            SettingsSectionDefinition(id: "controls", title: NSLocalizedString("Controls", comment: ""), symbol: .command, builder: ControlsTab.initTab, dynamicSearchViews: ControlsTab.dynamicSearchViews),
+            SettingsSectionDefinition(id: "general", title: NSLocalizedString("General", comment: ""), symbol: .gearshape, builder: GeneralTab.initTab, dynamicSearchViews: nil),
+            SettingsSectionDefinition(id: "exceptions", title: NSLocalizedString("Exceptions", comment: ""), symbol: .handRaised, builder: ExceptionsTab.initTab, dynamicSearchViews: ExceptionsTab.dynamicSearchViews),
         ]
     }
 
@@ -520,11 +518,11 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         sectionsStack.addArrangedSubview(container)
         container.widthAnchor.constraint(equalTo: sectionsStack.widthAnchor).isActive = true
         // Walk first for controls built outside the factories. The section keeps the first target per
-        // view, and replaces separately indexed sidebar rows as a group when the tab rebuilds them.
-        let skipSidebarRows = definition.registerDynamicSearchContent != nil
-        var (searchableStrings, highlightTargets) = collectSearchContent(sectionTitle, sectionView, skipSidebarRows: skipSidebarRows)
+        // view. The dynamic views are left out: `refreshSectionSearchContent` replaces them as a group.
+        let dynamicViews = definition.dynamicSearchViews?() ?? []
+        var (searchableStrings, highlightTargets) = collectSearchContent(sectionTitle, sectionView, skipping: dynamicViews)
         searchableStrings.append(contentsOf: builder.strings)
-        highlightTargets.append(contentsOf: builder.targets)
+        highlightTargets.append(contentsOf: builder.targets.filter { target in !dynamicViews.contains { target.view?.isDescendant(of: $0) == true } })
         let search = SettingsSectionSearchContent(strings: Array(Set(searchableStrings)), targets: highlightTargets)
         let section = SettingsSection(definition.id,
                                       definition.title,
@@ -532,27 +530,64 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
                                       container,
                                       sectionTitle,
                                       search,
-                                      definition.registerDynamicSearchContent,
+                                      definition.dynamicSearchViews,
                                       interSectionSpacingConstraint,
                                       spacerHeightConstraint,
                                       titleTopConstraint)
         sections.append(section)
     }
 
-    /// Re-publish a section's dynamic search content (its sidebar rows) into the index. A section's
-    /// rows are rebuilt *outside* the build-time `indexed { }` scope (e.g. ControlsTab's
-    /// `refreshShortcutRows` from the +/- buttons, a recorder edit, or an input-source change), so
-    /// the rows' own `registerSearchContent` no-ops there. This re-opens a
-    /// scope, re-registers the *current* rows, and swaps them into the section wholesale — no stale
-    /// targets for removed rows, and freshly-added rows become searchable. Re-applies the active
-    /// query so rebuilt rows light up immediately. Called once per section at the end of
-    /// `setupView`, then by the owning tab after every rebuild.
+    /// For a tab that changed the text or the views of its `dynamicSearchViews`. A change often comes in several steps
+    /// (rows, selection, editor), and app names resolve one by one, off-main: the requests of one main-loop turn share
+    /// a single refresh.
+    static func scheduleSearchContentRefresh(_ id: String) {
+        guard shared != nil, scheduledSearchContentRefreshes.insert(id).inserted else { return }
+        DispatchQueue.main.async {
+            scheduledSearchContentRefreshes.remove(id)
+            shared?.refreshSectionSearchContent(id)
+        }
+    }
+
+    /// Re-publish a section's dynamic search content from its views as they are now, and highlight them for the active
+    /// query. The user is working in Settings when this runs, not searching: the section at the top of the pane, the focus
+    /// and the sidebar's selection stay, and a section that no longer matches is hidden by the next query only. A hidden
+    /// section that now matches is shown.
     func refreshSectionSearchContent(_ id: String) {
-        guard let section = sections.first(where: { $0.id == id }),
-              let register = section.registerDynamicSearchContent else { return }
-        let (_, builder) = SettingsSearchIndex.indexed { register() }
-        section.search.setDynamic(strings: builder.strings, targets: builder.targets)
-        if !searchQuery.isEmpty { applySearch(searchQuery) }
+        guard let section = sections.first(where: { $0.id == id }), let views = section.dynamicSearchViews?() else { return }
+        var strings = [String]()
+        var targets = [SettingsSearchHighlightTarget]()
+        views.forEach { collectSearchContent($0, &strings, &targets, skipping: []) }
+        section.search.setDynamic(strings: strings, targets: targets)
+        guard !searchQuery.isEmpty else { return }
+        if !visibleSections.contains(where: { $0 === section }) {
+            guard section.search.matches(searchQuery) else { return }
+            reveal(section)
+        }
+        sectionsDocumentView.layoutSubtreeIfNeeded()
+        section.search.highlightDynamicMatches(searchQuery)
+    }
+
+    /// Shows a section the query had hidden, without judging the others again. The section at the top of the pane stays
+    /// where it is on screen, also when the new one goes above it; what is below the new one moves down. With no section
+    /// shown before, the new one is selected.
+    private func reveal(_ section: SettingsSection) {
+        func titleY(_ section: SettingsSection) -> CGFloat { section.anchor.convert(section.anchor.bounds, to: sectionsDocumentView).minY }
+        sectionsDocumentView.layoutSubtreeIfNeeded()
+        let current = sectionAtCurrentScrollPosition(0)
+        let oldTitleY = current.map(titleY)
+        visibleSections = sections.filter { candidate in candidate === section || visibleSections.contains { $0 === candidate } }
+        section.container.isHidden = false
+        updateVisibleSectionsSpacing()
+        isProgrammaticScrollInProgress = true
+        defer { isProgrammaticScrollInProgress = false }
+        sidebarTableView.insertRows(at: IndexSet(visibleSections.indices.filter { visibleSections[$0] === section }))
+        noResultsView?.removeFromSuperview()
+        noResultsView = nil
+        guard let current, let oldTitleY else { return selectSection(section, scroll: false) }
+        sectionsDocumentView.layoutSubtreeIfNeeded()
+        let y = rightScrollView.contentView.bounds.minY + titleY(current) - oldTitleY
+        rightScrollView.contentView.scroll(to: NSPoint(x: 0, y: y))
+        rightScrollView.reflectScrolledClipView(rightScrollView.contentView)
     }
 
     private func updateVisibleSectionsSpacing() {
@@ -565,26 +600,22 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         }
     }
 
-    private func collectSearchContent(_ sectionTitle: LightLabel, _ root: NSView, skipSidebarRows: Bool) -> ([String], [SettingsSearchHighlightTarget]) {
+    private func collectSearchContent(_ sectionTitle: LightLabel, _ root: NSView, skipping dynamicViews: [NSView]) -> ([String], [SettingsSearchHighlightTarget]) {
         var textValues = [String]()
         var highlightTargets = [SettingsSearchHighlightTarget]()
         textValues.append(sectionTitle.stringValue)
         if let target = SettingsSearchHighlight.highlightTarget(sectionTitle) {
             highlightTargets.append(target)
         }
-        collectSearchContent(root, &textValues, &highlightTargets, skipSidebarRows: skipSidebarRows)
+        collectSearchContent(root, &textValues, &highlightTargets, skipping: dynamicViews)
         return (textValues, highlightTargets)
     }
 
     private func collectSearchContent(_ root: NSView,
                                       _ textValues: inout [String],
                                       _ highlightTargets: inout [SettingsSearchHighlightTarget],
-                                      skipSidebarRows: Bool) {
-        // Sections that rebuild their sidebar rows after construction publish those rows as dynamic
-        // search content (see `refreshSectionSearchContent`). Skipping `SidebarListRow`s here keeps
-        // targets for since-removed rows out of the section's fixed base — that staleness was the
-        // "typing 'sho' no longer highlights Shortcut N" bug.
-        if skipSidebarRows, root is SidebarListRow { return }
+                                      skipping dynamicViews: [NSView]) {
+        if dynamicViews.contains(where: { $0 === root }) { return }
         if let textField = root as? NSTextField {
             let value = textField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             if !value.isEmpty {
@@ -592,6 +623,13 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
                 if let target = SettingsSearchHighlight.highlightTarget(textField) {
                     highlightTargets.append(target)
                 }
+            }
+            return // While it is edited, the window's field editor is inside it.
+        } else if let label = root as? LightLabel {
+            // The factories register theirs only while the section is built, not for a pane opened later.
+            textValues.append(label.stringValue)
+            if let target = SettingsSearchHighlight.highlightTarget(label) {
+                highlightTargets.append(target)
             }
         } else if let popUpButton = root as? NSPopUpButton {
             let value = popUpButton.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -643,7 +681,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
                 highlightTargets.append(place)
             }
         }
-        root.subviews.forEach { collectSearchContent($0, &textValues, &highlightTargets, skipSidebarRows: skipSidebarRows) }
+        root.subviews.forEach { collectSearchContent($0, &textValues, &highlightTargets, skipping: dynamicViews) }
     }
 
     static func highlightTarget(_ popUpButton: NSPopUpButton) -> SettingsSearchHighlightTarget? {
@@ -741,7 +779,7 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         control.layoutSubtreeIfNeeded()
         guard !segmentIndexes.isEmpty else { return }
         control.wantsLayer = true
-        let segmentRects = segmentedControlSegmentRects(control)
+        let segmentRects = SettingsSearchHighlight.segmentRects(control)
         segmentIndexes.forEach {
             guard segmentRects.indices.contains($0) else { return }
             // Inset only vertically. A horizontal inset visibly shrinks the highlight rect — for
@@ -759,36 +797,18 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         }
     }
 
-    private static func segmentedControlSegmentRects(_ control: NSSegmentedControl) -> [CGRect] {
-        let segmentCount = control.segmentCount
-        if segmentCount <= 0 { return [] }
-        let widths = (0..<segmentCount).map { max(control.width(forSegment: $0), 0) }
-        let explicitWidthTotal = widths.reduce(0) {
-            $0 + ($1 > 0 ? $1 : 0)
-        }
-        let autoSegmentCount = widths.filter { $0 == 0 }.count
-        let autoSegmentWidth = autoSegmentCount > 0 ? max(control.bounds.width - explicitWidthTotal, 0) / CGFloat(autoSegmentCount) : 0
-        var currentX = control.bounds.minX
-        return widths.enumerated().map { index, width in
-            let resolvedWidth = width > 0 ? width : autoSegmentWidth
-            let isLastSegment = index == segmentCount - 1
-            let segmentWidth = isLastSegment ? max(control.bounds.maxX - currentX, 0) : resolvedWidth
-            defer { currentX += segmentWidth }
-            return CGRect(x: currentX, y: control.bounds.minY, width: segmentWidth, height: control.bounds.height)
-        }
-    }
-
     private static func applyControlHighlight(to view: NSView) {
         clearControlHighlight(from: view)
         view.layoutSubtreeIfNeeded()
         guard view.bounds.width > 0, view.bounds.height > 0 else { return }
         view.wantsLayer = true
-        let layer = noAnimation { CAShapeLayer() }
+        let layer = noAnimation { CALayer() }
         layer.name = controlHighlightLayerName
-        layer.fillColor = Appearance.searchMatchHighlightColor.cgColor
-        let rect = view.bounds.insetBy(dx: -controlHighlightInset, dy: -controlHighlightInset)
-        let cornerRadius = min(max(rect.height * 0.35, controlHighlightMinCornerRadius), controlHighlightMaxCornerRadius)
-        layer.path = CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
+        layer.backgroundColor = Appearance.searchMatchHighlightColor.cgColor
+        layer.frame = view.bounds.insetBy(dx: -controlHighlightInset, dy: -controlHighlightInset)
+        layer.cornerRadius = min(max(layer.frame.height * 0.35, controlHighlightMinCornerRadius), controlHighlightMaxCornerRadius)
+        // A menu is as wide as its choice (`PopupButtonLikeSystemSettings`), which can change under the highlight.
+        layer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         view.layer?.insertSublayer(layer, at: 0)
     }
 
@@ -908,6 +928,10 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             if let target = SettingsSearchHighlight.highlightTarget(textField) {
                 targets.append(target)
             }
+        } else if let label = root as? LightLabel {
+            if let target = SettingsSearchHighlight.highlightTarget(label) {
+                targets.append(target)
+            }
         } else if let popUpButton = root as? NSPopUpButton {
             if let target = SettingsWindow.highlightTarget(popUpButton) {
                 targets.append(target)
@@ -926,10 +950,10 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
         }
     }
 
+    /// The targets go with the highlights: they hold the sheet's controls, and the sheet may be replaced before it is
+    /// opened again (`AppearanceTab.toggleCustomizeStyleButton`).
     private func clearSheetHighlights(_ sheet: SheetWindow) {
-        let key = ObjectIdentifier(sheet)
-        guard let targets = sheetHighlightTargets[key] else { return }
-        targets.forEach { $0.clear() }
+        sheetHighlightTargets.removeValue(forKey: ObjectIdentifier(sheet))?.forEach { $0.clear() }
     }
 
     // periphery:ignore:parameters notification - NotificationCenter selector signature
@@ -1144,6 +1168,7 @@ extension SettingsWindow: NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        makeFirstResponder(nil) // Ends an edit under way, which saves it; AppKit does not when a window closes.
         // Defer to the next runloop tick: tearing down view trees, removing observers,
         // and dropping the last strong ref to `self` while AppKit is still inside its own
         // close machinery causes objc_release crashes on re-entry.

@@ -438,7 +438,25 @@ final class SelectionResolverTests: XCTestCase {
     func testFirstMatchAfterAnEmptySearchIsSelected() {
         let list = [w("best"), w("other")]
         let i = inputs(list: list, selectedTarget: nil, searchActive: true)
-        XCTAssertEqual(SelectionResolver.decide(i), .selectAt(0))
+        XCTAssertEqual(SelectionResolver.decide(i), .resetThenSelect(0))
+    }
+
+    /// D4. The chosen result vanishes, another window matches, then a better one does.
+    func testVanishedSearchChoiceDoesNotPinTheNextMatch() {
+        var target: String? = "chosen", picked = true
+        func refresh(_ list: [SelectionWindow]) -> SelectionDecision {
+            let decision = SelectionResolver.decide(inputs(list: list, selectedTarget: target, userPickedSelection: picked, searchActive: true))
+            switch decision {
+            case .clearTargetAndHover: target = nil
+            case .resetThenSelect(let index): (target, picked) = (list[index].id, false)
+            case .selectAt(let index): target = list[index].id
+            case .resetWithoutSelection: (target, picked) = (nil, false)
+            }
+            return decision
+        }
+        XCTAssertEqual(refresh([w("chosen", visible: false)]), .clearTargetAndHover)
+        XCTAssertEqual(refresh([w("next"), w("chosen", visible: false)]), .resetThenSelect(0))
+        XCTAssertEqual(refresh([w("better"), w("next"), w("chosen", visible: false)]), .selectAt(0))
     }
 
     // MARK: - E. Edge cases
