@@ -142,24 +142,55 @@ final class PreferencesMigrationsTests: XCTestCase {
 
     func testExceptionsFromDontShowBlacklistBecomesHideAlways() throws {
         defaults.set("com.foo", forKey: "dontShowBlacklist")
+        defaults.set("", forKey: "disableShortcutsBlacklist")
         PreferencesMigrations.migrateExceptions()
-        let entries = try decodeExceptions()
-        XCTAssertEqual(entries.count, 1)
-        XCTAssertEqual(entries[0].bundleIdentifier, "com.foo")
-        XCTAssertEqual(entries[0].hide, .always)
-        XCTAssertEqual(entries[0].ignore, .none)
+        XCTAssertEqual(try decodeExceptions(), [ExceptionEntry(bundleIdentifier: "com.foo", hide: .always, ignore: .none)])
         XCTAssertNil(defaults.string(forKey: "dontShowBlacklist"))
     }
 
     /// "Only if the window is fullscreen" was on by default, and AltTab stored it only once changed.
     func testExceptionsFromDisableShortcutsOnlyFullscreenBecomesIgnoreWhenFullscreen() throws {
         for (stored, expected) in [(nil, .whenFullscreen), (true, .whenFullscreen), (false, .always)] as [(Bool?, ExceptionIgnorePreference)] {
+            defaults.set("", forKey: "dontShowBlacklist")
             defaults.set("com.bar", forKey: "disableShortcutsBlacklist")
             defaults.set(stored, forKey: "disableShortcutsBlacklistOnlyFullscreen")
             PreferencesMigrations.migrateExceptions()
             XCTAssertEqual(try decodeExceptions(), [ExceptionEntry(bundleIdentifier: "com.bar", hide: .none, ignore: expected)], "\(stored as Any)")
             XCTAssertNil(defaults.string(forKey: "disableShortcutsBlacklist"))
         }
+    }
+
+    /// AltTab stored each list only once it was edited. The user saw the default of the other one.
+    func testAnExceptionListNeverEditedKeepsItsDefault() throws {
+        defaults.set("com.foo", forKey: "dontShowBlacklist")
+        PreferencesMigrations.migrateExceptions()
+        var entries = try decodeExceptions()
+        XCTAssertEqual(entries.filter { $0.hide == .always }.map(\.bundleIdentifier), ["com.foo"])
+        XCTAssertEqual(entries.filter { $0.ignore == .whenFullscreen }.count, 10)
+        XCTAssertTrue(entries.contains(ExceptionEntry(bundleIdentifier: "com.apple.ScreenSharing", hide: .none, ignore: .whenFullscreen)))
+        defaults.set("false", forKey: "disableShortcutsBlacklistOnlyFullscreen")
+        PreferencesMigrations.migrateExceptions()
+        entries = try decodeExceptions()
+        XCTAssertEqual(entries.filter { $0.hide == .always }.map(\.bundleIdentifier), ["com.McAfee.McAfeeSafariHost"])
+        XCTAssertEqual(entries.filter { $0.ignore == .always }.count, 10)
+    }
+
+    /// Emptied on purpose, both lists stay empty. With none of the three stored, Kycle's defaults apply.
+    func testEmptiedExceptionListsStayEmpty() throws {
+        PreferencesMigrations.migrateExceptions()
+        XCTAssertNil(defaults.string(forKey: "exceptions"))
+        defaults.set("", forKey: "dontShowBlacklist")
+        defaults.set("", forKey: "disableShortcutsBlacklist")
+        PreferencesMigrations.migrateExceptions()
+        XCTAssertEqual(try decodeExceptions(), [])
+    }
+
+    /// AltTab 6.43.0 stored one list, but left the old fullscreen key behind when it was the only one stored.
+    func testUpgradeFrom6_43KeepsTheEditedExceptions() throws {
+        defaults.set("false", forKey: "disableShortcutsBlacklistOnlyFullscreen")
+        defaults.set(#"[{"bundleIdentifier":"com.edited","hide":"0","ignore":"1"}]"#, forKey: "blacklist")
+        PreferencesMigrations.updateToNewPreferences("6.43.0")
+        XCTAssertEqual(try decodeExceptions().map(\.bundleIdentifier), ["com.edited"])
     }
 
     // MARK: - F. windowTitleContains String -> [String]
@@ -436,7 +467,7 @@ final class PreferencesMigrationsTests: XCTestCase {
 
     /// AltTab stored the checkbox as "true", which `UserDefaults` reads as a true Bool.
     func testAnOldFilesExceptionsKeepOnlyWhenFullscreen() throws {
-        let imported = PreferencesMigrations.domain(importing: ["preferencesVersion": "6.43.0", "disableShortcutsBlacklist": "com.a.b", "disableShortcutsBlacklistOnlyFullscreen": "true"])
+        let imported = PreferencesMigrations.domain(importing: ["preferencesVersion": "6.42.0", "dontShowBlacklist": "", "disableShortcutsBlacklist": "com.a.b", "disableShortcutsBlacklistOnlyFullscreen": "true"])
         let entries = try JSONDecoder().decode([ExceptionEntry].self, from: Data(XCTUnwrap(imported?["exceptions"] as? String).utf8))
         XCTAssertEqual(entries, [ExceptionEntry(bundleIdentifier: "com.a.b", hide: .none, ignore: .whenFullscreen)])
     }
