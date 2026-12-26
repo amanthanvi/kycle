@@ -429,7 +429,10 @@ class App: NSApplication {
         }
         KeyRepeatTimer.startRepeatingKeyNextWindow()
         let prioritizedIds = TilesView.windowIdsInViewport()
-        WindowThumbnails.refreshAsync(Windows.list, .refreshOnlyThumbnailsAfterShowUi, prioritizedIds: prioritizedIds)
+        let selectedWindow = Windows.selectedWindow()
+        let windows = CaptureOrder.arrange(Windows.list, isSelected: { $0 === selectedWindow },
+            isInView: { $0.cgWindowId.map { prioritizedIds.contains($0) } ?? false })
+        WindowThumbnails.refreshAsync(windows, .refreshOnlyThumbnailsAfterShowUi, prioritizedIds: prioritizedIds)
         #if DEBUG
         let shownSession = SwitcherSession.current
         // CoreAnimation cannot commit the first frame until this main-runloop turn ends.
