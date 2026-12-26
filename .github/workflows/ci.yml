@@ -1,9 +1,43 @@
 name: CI
 
+# A change to only the files excluded below starts no run: neither the app, its tests nor the release script reads
+# them. The last pattern that matches a file decides, so the four Markdown files the app bundles come back at the end.
+# `!*.md` covers the top folder only, not the specs in `src/`. Keep the two lists the same. GitHub looks at the first
+# 300 changed files only: start the workflow by hand for a bigger pull request that has no run.
 on:
   push:
     branches: [main]
+    paths:
+      - '**'
+      - '!site/**'
+      - '!docs/**'
+      - '!*.md'
+      - '!.claude/**'
+      - '!.github/ISSUE_TEMPLATE/**'
+      - '!.github/pull_request_template.md'
+      - '!.github/dependabot.yml'
+      - '!package.json'
+      - '!package-lock.json'
+      - 'docs/acknowledgments.md'
+      - 'docs/contributors.md'
+      - 'LICENCE.md'
+      - 'NOTICE.md'
   pull_request:
+    paths:
+      - '**'
+      - '!site/**'
+      - '!docs/**'
+      - '!*.md'
+      - '!.claude/**'
+      - '!.github/ISSUE_TEMPLATE/**'
+      - '!.github/pull_request_template.md'
+      - '!.github/dependabot.yml'
+      - '!package.json'
+      - '!package-lock.json'
+      - 'docs/acknowledgments.md'
+      - 'docs/contributors.md'
+      - 'LICENCE.md'
+      - 'NOTICE.md'
   workflow_dispatch:
 
 permissions:
@@ -50,7 +84,17 @@ jobs:
       - name: Set up local code-signing identity
         run: scripts/codesign/setup_ci_pr.sh
       - name: Release script tests
-        run: python3 scripts/test_parallel_unittest.py && python3 scripts/test_release.py
+        run: |
+          # These tests read only the four scripts. On a pull request that changes none of them they are left to the
+          # run on main. GITHUB_SHA is then the merge commit, compared here with the target branch, its first parent.
+          # If the fetch or the comparison fails, the tests run.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git fetch --quiet --depth=2 origin "$GITHUB_SHA" \
+              && git diff --quiet "$GITHUB_SHA^1" "$GITHUB_SHA" -- .github/workflows/ci.yml scripts/release.sh \
+              scripts/test_release.py scripts/parallel_unittest.py scripts/test_parallel_unittest.py; then
+            echo 'Not run: this pull request changes neither the release script nor its tests.'
+            exit 0
+          fi
+          python3 scripts/test_parallel_unittest.py && python3 scripts/test_release.py
       - name: Build the app (Debug)
         run: |
           set -o pipefail
