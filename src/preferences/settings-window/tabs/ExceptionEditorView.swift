@@ -316,15 +316,12 @@ class ExceptionEditorView: NSView {
 
     private func resolveHeaderAsync(for bundleId: String) {
         resolvedHeaderBundleId = nil // The header shows a placeholder until then.
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let info = AppDisplayInfo.resolve(bundleId: bundleId)
-            DispatchQueue.main.async {
-                guard let self, self.entry.bundleIdentifier == bundleId else { return }
-                self.headerIconView.image = info.icon
-                self.headerNameLabel.stringValue = info.name
-                self.resolvedHeaderBundleId = bundleId
-                self.onHeaderResolved?()
-            }
+        AppDisplayInfo.lookups.request(bundleId) { [weak self] info in
+            guard let self, entry.bundleIdentifier == bundleId else { return }
+            headerIconView.image = info.icon
+            headerNameLabel.stringValue = info.name
+            resolvedHeaderBundleId = bundleId
+            onHeaderResolved?()
         }
     }
 
