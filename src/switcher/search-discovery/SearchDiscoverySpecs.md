@@ -20,6 +20,13 @@ Using a feature suppresses its own tip. The search counter records a started sea
 
 ## Timing and input
 
+Each session consumes its one opportunity before deciding whether to queue the delayed check.
+Skip that check only after three or more exposures or confirmed use of both features. Unknown usage
+can resolve and cooldown can expire during the delay. Previews always keep the check.
+The third tip can still refresh while visible.
+
+- `testUnknownOrSingleFeatureUseKeepsHintCheck`, `testExhaustedTipsSkipHintCheckButConsumeOpportunity`
+
 Wait one second after opening and 500 ms after navigation. Onboarding, menus, modal or permission UI,
 Settings, feedback, active Search and a locked screen block the tip. Dismissal, preference changes,
 screen or Space changes and feature use cancel it. Rendering follows the visible switcher work.

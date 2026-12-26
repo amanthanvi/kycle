@@ -88,6 +88,7 @@ final class SearchDiscoveryHint {
         session.searchDiscovery.previewsExtraShortcut = previewExtraShortcut
         previewNextSession = false
         #endif
+        guard session.searchDiscovery.shouldQueueHintCheck(history: history) else { return }
         // Start on the next turn, after the transaction revealing the switcher can commit.
         DispatchQueue.main.async { [weak session] in
             guard let session, session === SwitcherSession.current else { return }

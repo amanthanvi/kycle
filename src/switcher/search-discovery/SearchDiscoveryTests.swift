@@ -77,6 +77,7 @@ final class SearchDiscoveryTests: XCTestCase {
 
     func testCooldownBoundaryAndClockRollback() {
         let history = SearchDiscoveryPolicy.History(hasSearched: false, exposures: 1, lastExposure: now)
+        XCTAssertTrue(SearchDiscoveryPolicy.Opportunity().shouldQueueHintCheck(history: history))
         XCTAssertFalse(history.canPresent(at: now.addingTimeInterval(-1)))
         XCTAssertFalse(history.canPresent(at: now.addingTimeInterval(SearchDiscoveryPolicy.cooldown - 1)))
         XCTAssertTrue(history.canPresent(at: now.addingTimeInterval(SearchDiscoveryPolicy.cooldown)))
@@ -85,9 +86,11 @@ final class SearchDiscoveryTests: XCTestCase {
     func testThirdExposureRemainsVisibleButNeverRepeats() {
         var history = SearchDiscoveryPolicy.History(hasSearched: false, exposures: 2,
                                                     lastExposure: now.addingTimeInterval(-SearchDiscoveryPolicy.cooldown))
+        XCTAssertTrue(SearchDiscoveryPolicy.Opportunity().shouldQueueHintCheck(history: history))
         XCTAssertTrue(history.canPresent(at: now))
         history.recordExposure(at: now)
         XCTAssertTrue(context.isEligible(history: history))
+        XCTAssertFalse(SearchDiscoveryPolicy.Opportunity().shouldQueueHintCheck(history: history))
         XCTAssertFalse(history.canPresent(at: now.addingTimeInterval(10 * SearchDiscoveryPolicy.cooldown)))
         XCTAssertEqual(history.exposures, 3)
     }
@@ -105,6 +108,37 @@ final class SearchDiscoveryTests: XCTestCase {
         opportunity.cancel()
         XCTAssertFalse(opportunity.schedule())
         XCTAssertFalse(opportunity.isReady(current: opportunity, now: 100))
+    }
+
+    func testUnknownOrSingleFeatureUseKeepsHintCheck() {
+        let opportunity = SearchDiscoveryPolicy.Opportunity()
+        XCTAssertTrue(opportunity.shouldQueueHintCheck(history: .init()))
+        for otherUsage: Bool? in [nil, false] {
+            var searched = SearchDiscoveryPolicy.History(hasSearched: true)
+            searched.hasUsedExtraShortcut = otherUsage
+            XCTAssertTrue(opportunity.shouldQueueHintCheck(history: searched))
+            var usedExtra = SearchDiscoveryPolicy.History(hasSearched: otherUsage)
+            usedExtra.hasUsedExtraShortcut = true
+            XCTAssertTrue(opportunity.shouldQueueHintCheck(history: usedExtra))
+        }
+    }
+
+    func testExhaustedTipsSkipHintCheckButConsumeOpportunity() {
+        var history = SearchDiscoveryPolicy.History(hasSearched: true)
+        history.hasUsedExtraShortcut = true
+        let opportunity = SearchDiscoveryPolicy.Opportunity()
+        XCTAssertTrue(opportunity.schedule())
+        XCTAssertFalse(opportunity.shouldQueueHintCheck(history: history))
+        XCTAssertFalse(opportunity.schedule())
+        let overLimit = SearchDiscoveryPolicy.History(exposures: SearchDiscoveryPolicy.maximumExposures + 1)
+        XCTAssertFalse(opportunity.shouldQueueHintCheck(history: overLimit))
+        #if DEBUG
+            let preview = SearchDiscoveryPolicy.Opportunity()
+            XCTAssertTrue(preview.schedule())
+            preview.isPreview = true
+            XCTAssertTrue(preview.shouldQueueHintCheck(history: overLimit))
+            XCTAssertFalse(SearchDiscoveryPolicy.Opportunity().shouldQueueHintCheck(history: overLimit))
+        #endif
     }
 
     #if DEBUG
