@@ -368,6 +368,7 @@ html:has(.film[open]) { overflow: hidden; }
 .tile[hidden], .switcher .tiles[hidden] { display: none; }
 .tile mark { color: inherit; background: var(--chip); text-decoration: underline; text-underline-offset: 0.12em; }
 .stage { position: relative; flex: none; height: calc(var(--plate-h) - var(--bar)); }
+html:not(.js) .plate .dwin .wt { visibility: hidden; }
 /* The list is readable while the script loads. Reserve the controls' space so it stays put when enhanced. */
 html:not(.js) .demo-bar { visibility: hidden; overflow: hidden; }
 html:not(.js) .caption-text > .js-only { visibility: hidden; }
@@ -880,15 +881,12 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
     .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
   }
 }
-/* Browsers without container queries can't measure the card, so they can't tell enlarged text from a roomy card.
-   On screens up to 820px (where the card is stacked; in em, so a larger default text size counts too) they get the
-   one layout that can't clip at any text size: one column, each key above its description. */
+/* Without container queries, use the viewport width in em so larger text also stacks the card. */
 @supports not (width: 1cqi) {
-  @media screen and (max-width: 820px) {
-    .card { grid-template-columns: 1fr; }
-    .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
-  }
   @media screen and (max-width: 51.25em) {
+    .card { grid-template-columns: 1fr; grid-template-rows: none; }
+    .keys-col { display: block; grid-row: auto; grid-template-rows: none; }
+    .keys-col + .keys-col { border-left: 0; border-top: 1px solid var(--rule); }
     .krow, .keys-col-letters .krow { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); align-items: start; }
   }
   @media screen and (max-width: 520px) {
