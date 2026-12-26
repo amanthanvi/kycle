@@ -33,6 +33,16 @@ final class TileViewportTests: XCTestCase {
         XCTAssertTrue(empty.candidateRows(firstTile: first, spacing: 1, count: 1000).isEmpty)
     }
 
+    func testAnEmptyTileOrSubPointStrideCannotBeVisitedOrHit() {
+        let viewport = TileViewport(CGRect(x: 0, y: 0, width: 500, height: 500))
+        let point = CGPoint(x: 10, y: 10)
+        XCTAssertFalse(viewport.intersects(CGRect(origin: point, size: .zero)))
+        for first in [CGRect.zero, CGRect(x: 0, y: 0, width: 100, height: 0.5)] {
+            XCTAssertTrue(viewport.candidateRows(firstTile: first, spacing: 0, count: 5).isEmpty)
+            XCTAssertNil(viewport.hitRow(at: point, firstTile: first, spacing: 0))
+        }
+    }
+
     func testVisibleRowsAgreeWithCheckingEveryFrame() {
         let tiles = (0..<45).map { CGRect(x: 4, y: 1 + 33 * $0, width: 280, height: 32) }
         for offset in stride(from: -400, through: 1600, by: 7) {
