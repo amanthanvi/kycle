@@ -73,7 +73,14 @@ class GeneralTab {
         updatesPolicyDropdown?.selectItem(at: CachedUserDefaults.intFromMacroPref("updatePolicy", UpdatePolicyPreference.allCases))
     }
 
+    /// Ends an edit under way in Exceptions, which saves it. To call before the settings are exported or replaced: the file
+    /// would lack the edit, and one ended later, as the window closes to restart, writes the old exceptions back.
+    private static func endEditing() {
+        SettingsWindow.shared?.makeFirstResponder(nil)
+    }
+
     @objc static func resetPreferences() {
+        endEditing()
         let alert = NSAlert()
         alert.alertStyle = .critical
         alert.messageText = NSLocalizedString("Reset all settings?", comment: "Alert title, above “You can’t undo this action.”")
@@ -132,13 +139,14 @@ class GeneralTab {
         let laterButton = alert.addButton(withTitle: NSLocalizedString("Later", comment: ""))
         laterButton.keyEquivalent = "\u{1b}" // Escape
         alert.present(attachedTo: SettingsWindow.shared) {
-            if $0 == .alertFirstButtonReturn { App.restart() }
+            if $0 == .alertFirstButtonReturn { App.restart() } else { ExceptionsTab.showStoredExceptions() }
         }
     }
 
     /// Attached to Settings when it is on screen, like this tab's alerts. The choice is handled on the next turn,
     /// once the panel has left, so an alert that follows can take its place as the sheet.
     private static func presentPanel(_ panel: NSSavePanel, _ onChoice: @escaping (URL) -> Void) {
+        endEditing()
         let handle = { (response: NSApplication.ModalResponse) in
             guard response == .OK, let url = panel.url else { return }
             DispatchQueue.main.async { onChoice(url) }

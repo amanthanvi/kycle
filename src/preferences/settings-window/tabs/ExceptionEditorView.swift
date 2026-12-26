@@ -3,6 +3,8 @@ import Cocoa
 class ExceptionEditorView: NSView {
     private var entry: ExceptionEntry = ExceptionEntry(bundleIdentifier: "", hide: .none, ignore: .none, windowTitleContains: nil)
     private var onChange: ((ExceptionEntry) -> Void)?
+    /// The app's name, resolved off-main, replaced the bundle ID in the header.
+    var onHeaderResolved: (() -> Void)?
     /// Last bundle ID for which the header (icon + name) has been fully resolved. Used to avoid
     /// the placeholder-then-fetch flash when binding to a different entry that happens to share
     /// the same bundle ID, or when refreshing for non-bundle-id edits.
@@ -34,8 +36,18 @@ class ExceptionEditorView: NSView {
         refreshFromEntry()
     }
 
+    /// Shows no entry. The last one's text goes too: hidden views are searched like the others, and its app's name may
+    /// still be on its way.
     func clear() {
+        bind(to: ExceptionEntry(bundleIdentifier: "", hide: .none, ignore: .none)) { _ in }
         outerStack.isHidden = true
+    }
+
+    /// Ends an edit under way, which saves it in the entry shown. To call before another entry is: `bind` replaces the text
+    /// being edited, and ends the edit of a pattern once the entry has changed.
+    func endEditing() {
+        guard let window, let text = window.firstResponder as? NSText, text.isDescendant(of: self) else { return }
+        window.makeFirstResponder(nil)
     }
 
     private func setupLayout() {
@@ -227,6 +239,7 @@ class ExceptionEditorView: NSView {
         removeButton.imagePosition = .imageOnly
         removeButton.target = self
         removeButton.action = #selector(removePatternTapped(_:))
+        LabelAndControl.setOverrideSymbolButtonTooltip(removeButton, NSLocalizedString("Remove", comment: "Name of the − button under a list (VoiceOver, tooltip)"))
         removeButton.widthAnchor.constraint(equalToConstant: 18).isActive = true
         removeButton.heightAnchor.constraint(equalToConstant: 18).isActive = true
 
@@ -302,6 +315,7 @@ class ExceptionEditorView: NSView {
     }
 
     private func resolveHeaderAsync(for bundleId: String) {
+        resolvedHeaderBundleId = nil // The header shows a placeholder until then.
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let info = AppDisplayInfo.resolve(bundleId: bundleId)
             DispatchQueue.main.async {
@@ -309,6 +323,7 @@ class ExceptionEditorView: NSView {
                 self.headerIconView.image = info.icon
                 self.headerNameLabel.stringValue = info.name
                 self.resolvedHeaderBundleId = bundleId
+                self.onHeaderResolved?()
             }
         }
     }

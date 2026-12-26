@@ -20,17 +20,22 @@ class ExceptionsTab {
     private static var sidebarSection: SidebarListContainer?
     private static var editorView: ExceptionEditorView!
     private static var countButtons: NSSegmentedControl?
-    private static var searchContentRefreshScheduled = false
 
     static func initTab() -> NSView {
+        editorView = ExceptionEditorView()
+        editorView.onHeaderResolved = scheduleSearchContentRefresh
+        let view = makeContainer()
+        showStoredExceptions()
+        return view
+    }
+
+    /// Also for exceptions replaced from outside this tab. An edit here writes the whole list, so it would undo that.
+    static func showStoredExceptions() {
         items = Preferences.exceptions
         selectedIndex = items.isEmpty ? -1 : 0
-        editorView = ExceptionEditorView()
-        let view = makeContainer()
         refreshSidebarRows()
         refreshSelection()
         refreshCountButtons()
-        return view
     }
 
     static func cleanup() {
@@ -214,6 +219,7 @@ class ExceptionsTab {
     }
 
     private static func addException(_ bundleId: String) {
+        editorView.endEditing()
         if let existing = items.firstIndex(where: { $0.bundleIdentifier == bundleId }) {
             selectedIndex = existing
             refreshSelection()
@@ -228,6 +234,7 @@ class ExceptionsTab {
     }
 
     private static func removeSelected() {
+        editorView.endEditing()
         guard selectedIndex >= 0, selectedIndex < items.count else { return }
         items.remove(at: selectedIndex)
         savePreferences()
@@ -245,19 +252,13 @@ class ExceptionsTab {
         Preferences.set("exceptions", items)
     }
 
-    static func registerSidebarRowsSearchContent() {
-        rows.forEach { $0.registerSearchContent() }
+    /// See `SettingsWindow.refreshSectionSearchContent`.
+    static func dynamicSearchViews() -> [NSView] {
+        rows as [NSView] + [editorView].compactMap { $0 }
     }
 
-    /// Rows resolve their app name one by one, off-main. Each would re-index the section, and re-run an active
-    /// search, so the requests of one main-loop turn share a single refresh.
     private static func scheduleSearchContentRefresh() {
-        guard !searchContentRefreshScheduled else { return }
-        searchContentRefreshScheduled = true
-        DispatchQueue.main.async {
-            searchContentRefreshScheduled = false
-            SettingsWindow.shared?.refreshSectionSearchContent("exceptions")
-        }
+        SettingsWindow.scheduleSearchContentRefresh("exceptions")
     }
 
     private static func refreshSidebarRows() {
@@ -304,16 +305,17 @@ class ExceptionsTab {
         let entry = items[index]
         let bundleId = entry.bundleIdentifier
         let summary = summaryString(for: entry)
+        scheduleSearchContentRefresh()
         // Already resolved for this bundle ID: just refresh the summary, leave icon/title alone.
         // Avoids the placeholder-then-resolve flash on edits that don't change app identity.
         if row.resolvedToken == bundleId {
             row.setSummary(summary)
-            scheduleSearchContentRefresh()
             return
         }
         // BundleId changed (or first paint): show a synchronous placeholder, then resolve async.
         row.setIcon(AppDisplayInfo.genericIcon, size: iconSize)
         row.setContent(bundleId, summary)
+        row.markResolved(token: nil)
         DispatchQueue.global(qos: .userInitiated).async { [weak row] in
             let info = AppDisplayInfo.resolve(bundleId: bundleId)
             DispatchQueue.main.async {
@@ -331,6 +333,7 @@ class ExceptionsTab {
 
     private static func selectIndex(_ index: Int) {
         guard index >= 0, index < items.count else { return }
+        editorView.endEditing()
         selectedIndex = index
         refreshSelection()
         refreshCountButtons()
@@ -354,6 +357,7 @@ class ExceptionsTab {
         } else {
             editorView.clear()
         }
+        scheduleSearchContentRefresh()
     }
 
     private static func refreshCountButtons() {

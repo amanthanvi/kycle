@@ -11,8 +11,7 @@ import Cocoa
 ///   1. `SettingsSearchHighlight.highlightTarget(_:)` must turn a label into a *working*
 ///      `SettingsSearchHighlightTarget` — one that reports a match and applies the highlight to
 ///      the matched range. (Tier A: the factory + target in isolation.)
-///   2. The widget factories (`TableGroupView.makeText`, and `SidebarListRow.registerSearchContent`
-///      for the sidebar) must *register* that target into the active `SettingsSearchIndex.Builder`,
+///   2. The widget factories (`TableGroupView.makeText`) must *register* that target into the active `SettingsSearchIndex.Builder`,
 ///      so a section's search actually drives it. (Tier B: factory ⇄ index wiring.)
 ///
 /// The sidebar rows feed `NSTextField` labels into `highlightTarget`; the rounded-section rows
@@ -90,13 +89,59 @@ final class SettingsSearchHighlightTests: XCTestCase {
             "a non-matching query must clear the LightLabel's highlight ranges")
     }
 
+    // MARK: - Tier A: what else can stand under a highlight
+
+    private func boxes(_ view: NSView) -> [CGRect] {
+        (view.layer?.sublayers ?? []).compactMap { ($0 as? CAShapeLayer)?.path?.boundingBox }
+    }
+
+    /// The Exceptions editor's fields are highlighted like labels, and a refresh can arrive while one is being edited (an
+    /// app name resolved, the input source changed). The boxes would stay under text that moves as it is typed, so they
+    /// go when the edit starts, and the refresh touches neither the edit nor the field until it ends.
+    func testAFieldBeingEditedHasNoHighlightAndKeepsItsEdit() throws {
+        _ = NSApplication.shared
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 100), styleMask: [], backing: .buffered, defer: true)
+        let field = SettingsTextField(string: "com.apple.finder")
+        field.frame = NSRect(x: 0, y: 0, width: 300, height: 22)
+        window.contentView?.addSubview(field)
+        let query = SettingsSearch("apple")
+        let target = SettingsSearchHighlight.highlightTarget(field)!
+        target.updateHighlight(query)
+        let first = try XCTUnwrap(boxes(field).first)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        XCTAssertEqual(boxes(field), [], "the edit starts")
+        let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        editor.setSelectedRange(NSRange(location: 0, length: 0))
+        editor.insertText("wide.", replacementRange: editor.selectedRange())
+        SettingsSearchHighlight.highlightTarget(field)!.updateHighlight(query)
+        XCTAssertEqual(boxes(field), [], "a refresh during the edit")
+        target.clear()
+        XCTAssertIdentical(field.currentEditor(), editor)
+        XCTAssertEqual(editor.string, "wide.com.apple.finder")
+        XCTAssertEqual(editor.selectedRange(), NSRange(location: 5, length: 0))
+        window.makeFirstResponder(nil)
+        SettingsSearchHighlight.highlightTarget(field)!.updateHighlight(query)
+        XCTAssertGreaterThan(try XCTUnwrap(boxes(field).first).minX, first.minX + 10, "back once the edit ended, where the match is now")
+    }
+
+    /// The segments of a segmented control are numbered from its leading edge, which is the right one in Arabic and Hebrew.
+    func testSegmentRectsFollowTheLayoutDirection() {
+        let control = NSSegmentedControl(labels: ["Filtering", "Appearance", "Ordering"], trackingMode: .selectOne, target: nil, action: nil)
+        control.frame = NSRect(x: 0, y: 0, width: 200, height: 24)
+        control.setWidth(60, forSegment: 0)
+        control.setWidth(40, forSegment: 1)
+        control.setWidth(0, forSegment: 2)
+        control.userInterfaceLayoutDirection = .leftToRight
+        XCTAssertEqual(SettingsSearchHighlight.segmentRects(control).map { [$0.minX, $0.maxX] }, [[0, 60], [60, 100], [100, 200]])
+        control.userInterfaceLayoutDirection = .rightToLeft
+        XCTAssertEqual(SettingsSearchHighlight.segmentRects(control).map { [$0.minX, $0.maxX] }, [[140, 200], [100, 140], [0, 100]])
+    }
+
     // MARK: - Tier B: factory ⇄ index registration wiring
 
     /// `TableGroupView.makeText` is the row-title factory for every rounded settings section. It
     /// must, as a side effect of construction, push its string + a highlight target into whatever
-    /// `SettingsSearchIndex.Builder` is active. This is the same inline-registration contract that
-    /// `SidebarListRow.registerSearchContent` relies on — and whose absence was the sidebar
-    /// search regression. If `makeText` ever stops registering, this fails.
+    /// `SettingsSearchIndex.Builder` is active. If `makeText` ever stops registering, this fails.
     func testMakeTextRegistersStringAndTargetInActiveBuilder() {
         let (label, builder) = SettingsSearchIndex.indexed {
             TableGroupView.makeText("Order windows by")

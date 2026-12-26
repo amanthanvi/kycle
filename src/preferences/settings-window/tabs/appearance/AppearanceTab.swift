@@ -188,6 +188,8 @@ class ShowHideIllustratedView {
         return TableGroupSetView(originalViews: [table], padding: 0)
     }
 
+    /// The closures must not capture `self` or a row whole: both hold the control that holds the closure, and the sheet
+    /// would outlive its window.
     private func setupItems() {
         var hideStatusIcons = ShowHideRowInfo()
         hideStatusIcons.rowId = "hideStatusIcons"
@@ -197,12 +199,12 @@ class ShowHideIllustratedView {
         hideStatusIcons.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showStatusIconsLabel)]
         hideStatusIcons.subTitle = ShowHideIllustratedView.hideStatusIconsSubtitle
         hideStatusIcons.rightViews.append(LabelAndControl.makeInfoButton(searchableTooltipTexts: [hideStatusIcons.subTitle!], onMouseEntered: { _, view in
-            Popover.shared.show(positioningView: view, message: hideStatusIcons.subTitle!)
+            Popover.shared.show(positioningView: view, message: ShowHideIllustratedView.hideStatusIconsSubtitle)
         }, onMouseExited: { event, view in
             Popover.shared.hide()
         }))
-        hideStatusIcons.rightViews.append(LabelAndControl.makeInvertedSwitch(hideStatusIcons.rowId, extraAction: { sender in
-            self.onCheckboxClicked(sender: sender, rowId: hideStatusIcons.rowId)
+        hideStatusIcons.rightViews.append(LabelAndControl.makeInvertedSwitch(hideStatusIcons.rowId, extraAction: { [weak self, rowId = hideStatusIcons.rowId!] sender in
+            self?.onCheckboxClicked(sender: sender, rowId: rowId)
         }))
         showHideRows.append(hideStatusIcons)
         var hideSpaceNumberLabels = ShowHideRowInfo()
@@ -211,8 +213,8 @@ class ShowHideIllustratedView {
         hideSpaceNumberLabels.checkedImage = "show_space_number_labels"
         hideSpaceNumberLabels.supportedStyles = [.thumbnails, .titles]
         hideSpaceNumberLabels.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showSpaceNumberLabelsLabel)]
-        hideSpaceNumberLabels.rightViews.append(LabelAndControl.makeInvertedSwitch(hideSpaceNumberLabels.rowId, extraAction: { sender in
-            self.onCheckboxClicked(sender: sender, rowId: hideSpaceNumberLabels.rowId)
+        hideSpaceNumberLabels.rightViews.append(LabelAndControl.makeInvertedSwitch(hideSpaceNumberLabels.rowId, extraAction: { [weak self, rowId = hideSpaceNumberLabels.rowId!] sender in
+            self?.onCheckboxClicked(sender: sender, rowId: rowId)
         }))
         showHideRows.append(hideSpaceNumberLabels)
         var hideColoredCircles = ShowHideRowInfo()
@@ -221,8 +223,8 @@ class ShowHideIllustratedView {
         hideColoredCircles.checkedImage = "show_colored_circles"
         hideColoredCircles.supportedStyles = [.thumbnails]
         hideColoredCircles.leftViews = [TableGroupView.makeText(ShowHideIllustratedView.showColoredCirclesLabel)]
-        hideColoredCircles.rightViews.append(LabelAndControl.makeInvertedSwitch(hideColoredCircles.rowId, extraAction: { sender in
-            self.onCheckboxClicked(sender: sender, rowId: hideColoredCircles.rowId)
+        hideColoredCircles.rightViews.append(LabelAndControl.makeInvertedSwitch(hideColoredCircles.rowId, extraAction: { [weak self, rowId = hideColoredCircles.rowId!] sender in
+            self?.onCheckboxClicked(sender: sender, rowId: rowId)
         }))
         showHideRows.append(hideColoredCircles)
     }
