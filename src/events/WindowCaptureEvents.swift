@@ -89,7 +89,8 @@ class WindowCaptureScreenshots {
     private static func captureArea(_ request: CaptureRequest, _ wid: CGWindowID) -> CGRect? {
         guard let frame = request.frame else { return nil }
         guard !request.childCandidates.isEmpty else { return frame }
-        return CaptureArea.bounds(frame, wid, request.pid, WindowServerQuery.query(request.childCandidates))
+        let children = WindowServerQuery.queryWithoutTitles(request.childCandidates)
+        return CaptureArea.bounds(frame, wid, request.pid, children)
     }
 
     private static func handleCachedWindows(_ cachedWindows: [SCWindow], _ requests: [CGWindowID: CaptureRequest], _ source: RefreshCausedBy, _ prioritized: Set<CGWindowID>) {

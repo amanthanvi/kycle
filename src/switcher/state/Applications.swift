@@ -179,7 +179,7 @@ class Applications {
             // Electron) are caught by a separate pipeline that this cannot reach: `cgsWindowListsRead` latches
             // them from the two CGS window lists, and that latch hides a window whatever its `spaceIds` say.
             let stillUnplaced = trackedWids.filter { windowToSpacesMap[$0]?.isEmpty != false }
-            let placedByWindowServer = Set(WindowServerQuery.query(stillUnplaced)
+            let placedByWindowServer = Set(WindowServerQuery.queryWithoutTitles(stillUnplaced)
                 .filter { $0.spaceTypeMask != 0 }.map { $0.wid })
             Logger.debug { "spacesSync enumerated=\(snapshot.windowToSpacesMap.count)/\(trackedWids.count) "
                 + "perWindowProbe=[\(backfillProbe.joined(separator: " "))] "
@@ -616,7 +616,7 @@ class Applications {
 
     private static func querySurfaceEnd(wid: CGWindowID, token: UInt64) {
         CGSCallScheduler.run {
-            let present = WindowServerQuery.query([wid]).contains { $0.wid == wid }
+            let present = WindowServerQuery.queryWithoutTitles([wid]).contains { $0.wid == wid }
             DispatchQueue.main.async { receiveSurfaceEnd(wid: wid, token: token, present: present) }
         }
     }
@@ -982,7 +982,8 @@ class Applications {
             AXCallScheduler.shared.schedule(key: "pid-\(pid)-tabadopt", context: app.debugId, pid: pid, scan: true) { [weak app] in
                 guard let app else { return }
                 let (requesterFrame, otherFrames) = frames ?? {
-                    let onScreen = WindowServerQuery.query(CGWindow.windows(.optionOnScreenOnly).compactMap { $0.id() })
+                    let onScreenWids = CGWindow.windows(.optionOnScreenOnly).compactMap { $0.id() }
+                    let onScreen = WindowServerQuery.queryWithoutTitles(onScreenWids)
                     return (onScreen.first { $0.wid == requesterWid }.map { CGRect(origin: $0.bounds.origin, size: .zero) },
                             onScreen.filter { $0.pid == pid && $0.wid != requesterWid && WsWindowState.isVisible($0) }
                                 .map { (wid: $0.wid, frame: CGRect(origin: $0.bounds.origin, size: .zero)) })
