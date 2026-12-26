@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Self-test of the benchmark driver's statistics and scenario names. Run by ai/test.sh."""
 import os
+import shutil
 import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -124,6 +126,120 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(c["s"]["b"]["sameLayout"], {"digestSearch": True})
         self.assertEqual(c["s"]["b"]["firstFrame"]["ratioMedian"], 5)
         self.assertEqual(c["s"]["b"]["firstFrame"]["ratioP95"], 5)
+
+
+class SharedBuildTests(unittest.TestCase):
+    """Builds in throwaway repositories, with an xcodebuild that only counts its builds and writes a small app."""
+    XCODEBUILD = """#!/bin/bash
+if [ "$1" = -version ]; then cat "$XCODE_VERSION"; exit; fi
+echo build >> "$BUILDS"; sleep 0.1
+while [ $# -gt 0 ]; do [ "$1" = -derivedDataPath ] && out="$2/Build/Products/Debug/Kycle.app"; shift; done
+mkdir -p "$out"; cat source > "$out/app"; eval "$DURING_BUILD"
+"""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="kycle-bench-builds-")
+        self.addCleanup(temporary.cleanup)
+        self.root = temporary.name
+        os.mkdir(self.path("bin"))
+        self.write("bin/xcodebuild", self.XCODEBUILD)
+        os.chmod(self.path("bin/xcodebuild"), 0o755)
+        self.write("version", "Xcode 1")
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(PATH=self.path("bin") + ":" + os.environ["PATH"], HOME=self.root, BUILDS=self.path("builds"),
+                        XCODE_VERSION=self.path("version"), GIT_CONFIG_GLOBAL="/dev/null", DURING_BUILD="")
+        os.makedirs(self.path("one/scripts/bench"))
+        shutil.copy(bench.__file__, self.path("one/scripts/bench/bench.py"))
+        scripts = os.path.join(bench.ROOT, "scripts")
+        for module in os.listdir(scripts):  # what bench.py may import
+            if module.endswith(".py"):
+                shutil.copy(os.path.join(scripts, module), self.path("one/scripts"))
+        self.write("one/source", "a")
+        self.write("one/.gitignore", "/build/\n/config/local.xcconfig\n__pycache__/\n")
+        self.git("one", "init", "-q")
+        self.commit("one")
+        self.git("one", "worktree", "add", "-q", self.path("two"))
+
+    def path(self, name):
+        return os.path.join(self.root, name)
+
+    def write(self, name, text):
+        with open(self.path(name), "w") as f:
+            f.write(text)
+
+    def git(self, tree, *arguments):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *arguments], cwd=self.path(tree), env=self.env,
+                       check=True, capture_output=True)
+
+    def commit(self, tree):
+        self.git(tree, "add", ".")
+        self.git(tree, "commit", "-qm", "source")
+
+    def start(self, tree, *arguments):
+        return subprocess.Popen([sys.executable, self.path(tree + "/scripts/bench/bench.py"), "build", "base", *arguments],
+                                env=self.env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+
+    def build(self, tree, *arguments):
+        """Builds, checks what was printed, and returns the app's content and how many compilations there have been."""
+        process = self.start(tree, *arguments)
+        output = process.communicate(timeout=60)[0]
+        self.assertEqual(process.returncode, 0)
+        app = os.path.realpath(self.path(tree)) + "/build/bench/base.app"
+        self.assertEqual(os.path.realpath(output.strip()), app)
+        with open(app + "/app") as f, open(self.path("builds")) as builds:
+            return f.read(), len(builds.readlines())
+
+    def test_another_worktree_at_the_same_source_copies_the_build(self):
+        self.assertEqual(self.build("one"), ("a", 1))
+        self.assertEqual(self.build("two"), ("a", 1))
+        with open(self.path("one/build/bench/base.source.txt")) as one, open(self.path("two/build/bench/base.source.txt")) as two:
+            self.assertEqual(one.read(), two.read())
+
+    def test_worktrees_building_at_once_compile_once(self):
+        for process in [self.start("one"), self.start("two")]:
+            process.communicate(timeout=60)
+            self.assertEqual(process.returncode, 0)
+        with open(self.path("builds")) as builds:
+            self.assertEqual(len(builds.readlines()), 1)
+
+    def test_an_uncommitted_or_untracked_change_is_compiled_and_not_shared(self):
+        self.build("one")
+        self.write("two/source", "b")
+        self.assertEqual(self.build("two"), ("b", 2))
+        self.write("two/source", "a")
+        self.write("two/new", "")
+        self.assertEqual(self.build("two"), ("a", 3))
+        self.assertEqual(self.build("one"), ("a", 3))
+
+    def test_other_source_xcode_or_local_settings_compile_again(self):
+        self.build("one")
+        self.write("two/source", "b")
+        self.commit("two")
+        self.assertEqual(self.build("two"), ("b", 2))
+        self.write("version", "Xcode 2")
+        self.assertEqual(self.build("one"), ("a", 3))
+        os.mkdir(self.path("one/config"))
+        self.write("one/config/local.xcconfig", "CODE_SIGN_IDENTITY = other")
+        self.assertEqual(self.build("one"), ("a", 4))
+
+    def test_source_changed_while_it_compiled_is_not_shared(self):
+        self.env["DURING_BUILD"] = "echo changed > source"
+        self.build("one")
+        self.env["DURING_BUILD"] = ""
+        self.assertEqual(self.build("two"), ("a", 2))
+
+    def test_fresh_compiles_again(self):
+        self.build("one")
+        self.assertEqual(self.build("two", "--fresh"), ("a", 2))
+
+    def test_only_the_latest_shared_builds_are_kept(self):
+        with mock.patch.object(bench, "SHARED_BUILDS", self.path("shared")), mock.patch.object(bench, "SHARED_BUILDS_KEPT", 2):
+            os.makedirs(self.path("shared"))
+            os.mkdir(self.path("some.app"))
+            for age, name in [(30, "oldest"), (20, "older"), (0, "newest")]:
+                bench.share(self.path("some.app"), self.path(f"shared/{name}.app"))
+                os.utime(self.path(f"shared/{name}.app"), (time.time() - age,) * 2)
+            self.assertEqual(sorted(os.listdir(self.path("shared"))), ["newest.app", "older.app"])
 
 
 if __name__ == "__main__":

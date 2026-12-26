@@ -6,9 +6,12 @@
   bench.py walk --apps A,B [...]      walk one session per scenario and app, compare each step's digests to A's
 """
 import argparse
+import fcntl
+import hashlib
 import json
 import os
 import plistlib
+import shutil
 import signal
 import subprocess
 import sys
@@ -18,6 +21,9 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BENCH_DIR = os.path.join(ROOT, "build", "bench")
 DERIVED_DATA = os.path.join(BENCH_DIR, "DerivedData")
+# Builds of committed source, shared by every worktree on this Mac. An app is about 11 MB.
+SHARED_BUILDS = os.path.expanduser("~/Library/Caches/kycle-bench-builds")
+SHARED_BUILDS_KEPT = 10
 BUNDLE_ID = "com.amanthanvi.kycle.dev.perf"
 # The Debug configuration keeps the `#if DEBUG` benchmark hooks; these overrides give it the Release
 # configuration's code generation (config/release.xcconfig), so what is measured is what ships.
@@ -81,7 +87,59 @@ def bundle_id(app):
         return plistlib.load(f).get("CFBundleIdentifier")
 
 
-def build(name):
+def output_of(*command):
+    return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def source_key():
+    """Names what a build of this tree depends on, or None if the tree has changes that are not committed. This file,
+    with the build settings it passes, is part of the committed tree; config/local.xcconfig is gitignored."""
+    if output_of("git", "status", "--porcelain"):
+        return None
+    parts = [output_of("git", "rev-parse", "HEAD^{tree}"), output_of("xcodebuild", "-version")]
+    local = os.path.join(ROOT, "config", "local.xcconfig")
+    if os.path.exists(local):
+        with open(local) as f:
+            parts.append(f.read())
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:32]
+
+
+def build(name, fresh=False):
+    """Copies the app if any worktree already built this same committed source, else compiles it. Of several worktrees
+    that ask for the same source at once, one compiles and the others wait for its app."""
+    key = source_key()
+    if key is None:
+        return compile_app(name)
+    os.makedirs(SHARED_BUILDS, exist_ok=True)
+    shared = os.path.join(SHARED_BUILDS, f"{key}.app")
+    with open(os.path.join(SHARED_BUILDS, f"{key}.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if os.path.exists(shared) and not fresh:
+            os.makedirs(BENCH_DIR, exist_ok=True)
+            install(shared, name)
+            os.utime(shared)
+            print("copied from an earlier build of the same source; `build --fresh` compiles it again", file=sys.stderr)
+            print(os.path.join(BENCH_DIR, f"{name}.app"))
+            return
+        compile_app(name)
+        if source_key() == key:
+            share(os.path.join(BENCH_DIR, f"{name}.app"), shared)
+
+
+def share(app, shared):
+    """Puts the app in place whole, and deletes the shared builds used longest ago."""
+    partial = f"{shared}.partial"
+    shutil.rmtree(partial, ignore_errors=True)
+    subprocess.check_call(["ditto", app, partial])
+    shutil.rmtree(shared, ignore_errors=True)
+    os.rename(partial, shared)
+    builds = [os.path.join(SHARED_BUILDS, f) for f in os.listdir(SHARED_BUILDS) if f.endswith(".app")]
+    os.utime(shared)
+    for old in sorted(builds, key=os.path.getmtime, reverse=True)[SHARED_BUILDS_KEPT:]:
+        shutil.rmtree(old, ignore_errors=True)
+
+
+def compile_app(name):
     os.makedirs(BENCH_DIR, exist_ok=True)
     log = os.path.join(BENCH_DIR, f"build-{name}.log")
     cmd = ["xcodebuild", "-project", "alt-tab-macos.xcodeproj", "-scheme", "Debug", "-configuration", "Debug",
@@ -90,15 +148,20 @@ def build(name):
         if subprocess.call(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT) != 0:
             raise SystemExit(f"build failed, see {log}")
     built = os.path.join(DERIVED_DATA, "Build", "Products", "Debug", "Kycle.app")
+    install(built, name)
+    print(os.path.join(BENCH_DIR, f"{name}.app"))
+
+
+def install(app, name):
+    """Copies a built app to build/bench/NAME.app, with a note of the commit this tree is at."""
     target = os.path.join(BENCH_DIR, f"{name}.app")
     subprocess.check_call(["rm", "-rf", target])
-    subprocess.check_call(["ditto", built, target])
+    subprocess.check_call(["ditto", app, target])
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     # beside the bundle, not in it: a file added to a signed bundle breaks its signature
     with open(source_note(target), "w") as f:
         f.write(head + ("-dirty" if dirty else "") + "\n")
-    print(target)
 
 
 def source_note(app):
@@ -343,6 +406,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     b = sub.add_parser("build")
     b.add_argument("name")
+    b.add_argument("--fresh", action="store_true", help="compile even if this Mac has a build of the same committed source")
     r = sub.add_parser("run")
     r.add_argument("--apps", default="current", help="comma-separated build names (build/bench/NAME.app); the first is the baseline")
     r.add_argument("--scenarios", help="comma-separated, default: " + ",".join(DEFAULT_SCENARIOS) + " (also: launch, launch-real)")
@@ -355,7 +419,7 @@ def main():
     w.add_argument("--out", help="where the digests go, default ai/output/walk-<time>")
     options = parser.parse_args()
     if options.command == "build":
-        build(options.name)
+        build(options.name, options.fresh)
     elif options.command == "walk":
         walk(options)
     else:
