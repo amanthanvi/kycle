@@ -358,12 +358,10 @@ class Applications {
         }
     }
 
-    /// Acquire and classify a newly-discovered surface. WindowServer-owned facts (geometry, level,
-    /// fullscreen) come from the snapshot `raw`; AX is read for what WS can't give cleanly — subrole/role
-    /// (admission), title (AX title is preferred), the main flag, minimized (the WS ordered-out bit is
-    /// ambiguous — see below), and tab children.
-    /// Used for genuinely-new windows only (discovery + discoverWindow). Uses the "generic" bucket so a real
-    /// focus event (in the "focus" bucket) is never clobbered.
+    /// Acquire and classify a newly-discovered surface. WindowServer supplies geometry, level, fullscreen
+    /// and minimized state. AX supplies the title, role, subrole and main flag, plus tab children for
+    /// potential destinations. Uses the "generic" bucket so a real focus event (in the "focus" bucket)
+    /// is never clobbered.
     /// `adoptedAsInactiveTab`: this window was found by the inactive-tab brute-force (`discoverInactiveTabs`)
     /// — we already KNOW it's a background tab, so the per-window Space query must not be trusted for it: it
     /// returns the STALE old Space for a backgrounded tab (the same lie behind the #5830 burst fix), which
@@ -381,32 +379,23 @@ class Applications {
             guard wid != 0 else { return }
             guard wid != TilesPanel.windowIdSnapshot else { return }
             let isSelf = app.pid == AXUIElement.currentProcessPid
-            // The WS minimized tag is distinct from the ordered-out bit, which is also cleared for closing,
-            // app-hidden and other-Space windows.
             let keys = [kAXTitleAttribute, kAXSubroleAttribute, kAXRoleAttribute, kAXMainAttribute]
             let a = try element.attributes(keys, pid: app.pid)
             let semantic = SemanticSurface(title: a.title, subrole: a.subrole, role: a.role, isMain: a.isMain)
             let raw = currentRaw(discoveredRaw)
-            let tabObservation: TabGroupObservation = isSelf ? .unknown : element.tabGroupObservation(pid: app.pid)
-            let isFullscreen = WsWindowState.isFullscreen(raw)
-            // Both from the SAME WindowServer snapshot this discovery already holds. Minimized used to be an
-            // AX `kAXMinimized` read in the batch above; it is a WindowServer tag now, so it cannot be
-            // delayed by the app being busy, and one fewer attribute crosses the AX boundary per window.
-            let isMinimized = WsWindowState.isMinimized(raw)
-            // Resolve the window's REAL Space(s) now, off-main. Window.init defaults spaceIds to the current
-            // Space (it runs on main and must avoid this blocking CGS call, #5721); for an other-Space window
-            // that default is wrong, and the first post-show syncSpacesState would then correct it → a visible
-            // reflow on the first summon (misaligned space numbers / shifted title). Setting it right here makes
-            // that later correction a no-op. Skipped for an adopted inactive tab: the query lies for those
-            // (stale old Space), and a background tab's true membership is NO Space.
-            // A nil answer says nothing. Keep it distinct from a completed empty answer: discovery can use
-            // the latter as Space-less evidence, while a later sync is responsible for filling an unknown.
-            let spaceMembership: SpaceMembershipObservation = (isSelf || adoptedAsInactiveTab) ? .known([])
-                : CGSCallScheduler.windowSpaces(wid).map { .known($0) } ?? .unavailable
+            let physical = PhysicalSurface(raw)
+            // Window.init defaults to the current Space to avoid blocking main (#5721). Reading membership
+            // here keeps other-Space windows from visibly shifting at the first post-show sync.
+            let (tabObservation, spaceMembership) = WindowAdmissionResolver.discoveryObservations(physical, semantic,
+                isSelf: isSelf, adoptedAsInactiveTab: adoptedAsInactiveTab,
+                readTabs: { element.tabGroupObservation(pid: app.pid) },
+                readSpaces: { CGSCallScheduler.windowSpaces(wid) })
+            let isFullscreen = physical.isFullscreen
+            let isMinimized = physical.isMinimized
             DispatchQueue.main.async { [weak app] in
                 guard let app else { return }
                 // discovery always reads tabs (`isSelf` aside), so it teaches `TabReadPolicy` as much as the
-                // review pass does — and it is what settles a brand-new app's capability on its first window
+                // review pass does, provided either path could admit the surface. Skipped reads leave capability unchanged.
                 if case .group = tabObservation {
                     noteTabRead(wid: wid, pid: app.pid, foundTabGroup: true)
                 } else if tabObservation == .standalone {

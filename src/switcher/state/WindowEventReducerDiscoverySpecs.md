@@ -17,6 +17,8 @@ there is no timer or permanent rejection cache. Only move-triggered discovery is
 - Focus and order-in bypass the cap, allowing changed semantics to be observed immediately. Later movement
   alone can also discover changed semantics after the second has elapsed.
 - Admission clears the entry. Tracked windows always refresh their WindowServer state on geometry events.
+- A rejected move discovery with unknown tabs and unavailable Space membership still drains pending Space
+  and handover markers and keeps the move backoff. A recently created window can still await a real landing.
 - Destroy and create clear the entry before wid reuse. A Space transition clears all entries, ignores
   transient geometry and leaves the first post-transition move eligible.
 - Windows have independent entries. Expired entries are removed on the next eligible move, and a hard

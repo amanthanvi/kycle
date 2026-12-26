@@ -67,6 +67,21 @@ final class WindowEventReducerDiscoveryTests: XCTestCase {
         XCTAssertNil(state.carried.moveDiscoveryAt[7])
     }
 
+    func testRejectedDiscoveryWithoutTabOrSpaceReadsDrainsPendingMarkers() {
+        var state = TrackedWindowState()
+        _ = geometry(&state, 4)
+        state.pendingSpaceRemoval[7] = 2
+        state.carried.untrackedJoinedSpace[7] = 3
+        state.carried.pendingHandoverEdge[7] = .init(partnerWid: 8, pendingSideJoined: true)
+        state.carried.pendingGroupInheritance[7] = [8, 9]
+        landed(&state, accepted: false)
+        XCTAssertNil(state.pendingSpaceRemoval[7])
+        XCTAssertNil(state.carried.untrackedJoinedSpace[7])
+        XCTAssertNil(state.carried.pendingHandoverEdge[7])
+        XCTAssertNil(state.carried.pendingGroupInheritance[7])
+        XCTAssertEqual(geometry(&state, 4.01), [])
+    }
+
     func testTrackedGeometryIsNeverRateLimited() {
         var state = TrackedWindowState()
         state.windows = [TrackedWindow(id: "wid-7", wid: 7, pid: 42, title: "Document",
