@@ -3,9 +3,9 @@
 ## Summary
 
 `PublishedWindows` is the pure kernel behind `AXUIElement.windowsIncludingKeyAndMain`, the ONE batched AX
-read `WindowElementAcquisition` makes per process before it falls back to `windowsByBruteForce`. It owns two
-things: the attribute list that read asks for, and how the three answers fold into one list of window
-elements.
+read `WindowElementAcquisition` makes per process before it falls back to `windowsByBruteForce`. It owns three
+things: the attribute list that read asks for, how the three answers fold into one list of window elements,
+and how one such list answers for every window an app just opened (`find`).
 
 ## Why the app hides other-Space windows, and where it does not
 
@@ -105,3 +105,18 @@ Mirrors `PublishedWindowsTests.swift` 1:1.
 ### E. Nothing to report
 - **testReturnsEmptyWhenTheAppNamesNothing** — all three nil → `[]`, so the caller falls through to the
   brute-force exactly as before.
+
+### F. One list for every window waiting on it
+- **testFindsEveryWaitingWindowInOneList** — windows nobody asked about are left out, absent ones are missing.
+- **testStopsAskingOnceEveryWindowIsFound** — naming an element's wid is a round trip, so the rest are not named.
+- **testKeepsTheFirstElementNamingAWid** — an app naming one wid twice keeps the first, `kAXWindows` one.
+- **testFindMatchesReadingTheListOncePerWindow** — 5,000 random lists with repeated wids and refused lookups
+  give each window the element that reading the list for it alone would.
+
+### G. Silence is not absence
+- **testAListTheAppNeverSentIsATimeout** — nothing found, `timedOut`, so the app is quarantined.
+- **testAListTheAppRefusedIsNotATimeout** — a permanent error came from an app that answers.
+- **testOneSilentLookupSkipsOnlyItsElement** — a busy app misses one deadline and answers the next; it is not
+  frozen, and its other windows are found.
+- **testTwoSilentLookupsInARowStopTheRead** — an app that froze part way keeps what it already gave, and the
+  worker does not wait 1s for every element left.

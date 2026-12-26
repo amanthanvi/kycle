@@ -804,6 +804,7 @@ class Windows {
                 Applications.screenshotThrottler.removeEntry(withKey: "preview-wid-\(wid)")
                 Applications.forgetTabRead(wid)
                 Applications.forgetAcquisitionFailure(wid)
+                Applications.forgetAwaitedWindow(wid, w.application.pid)
             }
             // when a tabbed window is removed, its group shrinks (or dissolves) in the registry
             if let wid = w.cgWindowId {

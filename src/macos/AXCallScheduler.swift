@@ -13,7 +13,7 @@ import Foundation
 /// **Per-key dedup is not enough to keep one app off a whole lane**, because keys are per-window: an app
 /// with 12 windows has 12 keys, and one wedged app could hold every worker of a 6-wide lane for the full 1s
 /// messaging timeout each, so every OTHER app's reads waited behind it. `maxInFlightPerPid` bounds that
-/// directly; the overflow waits in `waitingByPid` instead of on a worker.
+/// directly; the overflow waits in `slots` instead of on a worker.
 class AXCallScheduler {
     static let shared = AXCallScheduler()
 
@@ -27,15 +27,14 @@ class AXCallScheduler {
     /// (6), so a single app can never take more than half of any pool and at least three workers stay
     /// available to everyone else. Not lower: event-driven reads still arrive per window, and serializing a
     /// healthy app's legitimate focus/title/action burst too hard makes discovery visibly slow. Periodic
-    /// inventory acquisition is separately grouped into one brute-force traversal per process.
+    /// inventory acquisition and new-window acquisition are each grouped into one call per process.
     private static let maxInFlightPerPid = 3
 
     private let lock = NSLock()
     private var keyStates = [String: KeyState]()
     private var nextGeneration: UInt64 = 0
     private var unresponsivePids = Set<pid_t>()
-    private var inFlightByPid = [pid_t: Int]()
-    private var waitingByPid = [pid_t: [() -> Void]]()
+    private var slots = CallSlots<() -> Void>(limit: AXCallScheduler.maxInFlightPerPid)
 
     private enum Phase {
         case executing
@@ -120,8 +119,7 @@ class AXCallScheduler {
     func removeUnresponsivePid(_ pid: pid_t) {
         lock.lock()
         unresponsivePids.remove(pid)
-        inFlightByPid[pid] = nil
-        waitingByPid[pid] = nil
+        slots.forget(pid)
         lock.unlock()
     }
 
@@ -138,48 +136,34 @@ class AXCallScheduler {
         }
     }
 
-    /// Take one of this pid's `maxInFlightPerPid` slots and run `submit`, or park `submit` until a slot frees.
-    /// Parking here rather than inside the operation is the whole point: a queued closure costs nothing,
-    /// whereas an operation that blocks waiting for a slot would be occupying the worker it is waiting for.
-    /// A call with no pid is unattributable and is never capped.
-    private func acquireSlot(_ pid: pid_t?, _ submit: @escaping () -> Void) {
-        guard let pid else { return submit() }
-        lock.lock()
-        let inFlight = inFlightByPid[pid] ?? 0
-        guard inFlight < Self.maxInFlightPerPid else {
-            waitingByPid[pid, default: []].append(submit)
+    /// Run `attempt` on a worker once this pid has a slot. Without one the worker moves on at once and the
+    /// attempt is queued again when a slot frees: a worker that waited for a slot would be the very thing the
+    /// slots protect. A call with no pid is unattributable and is never capped.
+    private func enqueue(_ pid: pid_t?, on queue: @escaping () -> LabeledOperationQueue, _ attempt: @escaping () -> Void) {
+        queue().addOperation { [self] in
+            guard let pid else { return attempt() }
+            lock.lock()
+            let starts = slots.start(pid, orPark: { [self] in enqueue(pid, on: queue, attempt) })
             lock.unlock()
-            return
+            if starts { attempt() }
         }
-        inFlightByPid[pid] = inFlight + 1
-        lock.unlock()
-        submit()
     }
 
-    /// Give the slot back and start the next call waiting on it. Called on EVERY exit from an attempt,
+    /// Give the slot back and queue the next call waiting on it. Called on EVERY exit from an attempt,
     /// including the one that schedules a retry: a key in backoff must not hold a slot for its whole 60s
     /// budget, or one wedged app's retries would occupy the cap permanently and its other windows would
     /// never be read at all.
     private func releaseSlot(_ pid: pid_t?) {
         guard let pid else { return }
         lock.lock()
-        let remaining = (inFlightByPid[pid] ?? 1) - 1
-        inFlightByPid[pid] = remaining > 0 ? remaining : nil
-        var next: (() -> Void)?
-        if var waiting = waitingByPid[pid], !waiting.isEmpty {
-            next = waiting.removeFirst()
-            waitingByPid[pid] = waiting.isEmpty ? nil : waiting
-            inFlightByPid[pid] = (inFlightByPid[pid] ?? 0) + 1
-        }
+        let next = slots.finish(pid)
         lock.unlock()
         next?()
     }
 
     private func submitToQueue(key: String, generation: UInt64, pid: pid_t?, scan: Bool, file: String, function: String, line: Int, context: String, block: @escaping () throws -> Void) {
-        acquireSlot(pid) { [self] in
-            queueForPid(pid, scan: scan).addOperation { [self] in
-                attemptBlock(key: key, generation: generation, pid: pid, file: file, function: function, line: line, context: context, retryStartTime: DispatchTime.now().uptimeNanoseconds, block: block)
-            }
+        enqueue(pid, on: { [self] in queueForPid(pid, scan: scan) }) { [self] in
+            attemptBlock(key: key, generation: generation, pid: pid, file: file, function: function, line: line, context: context, retryStartTime: DispatchTime.now().uptimeNanoseconds, block: block)
         }
     }
 
@@ -212,16 +196,14 @@ class AXCallScheduler {
             onComplete(key: key, generation: generation, file: file, function: function, line: line)
             return
         }
-        // `.noAnswer` is permanent for this call — a dead element, an attribute the app does not implement,
-        // an app refusing the API. Retrying re-asks a question that cannot be answered, and quarantining the
-        // app for it would push a process that answers everything else onto the slow lane.
-        if case AxError.noAnswer = failure {
+        let next = AxQueryRouting.afterFailure(failure)
+        if next.quarantine, let pid { unresponsivePids.insert(pid) }
+        guard next.retry else {
             lock.unlock()
             releaseSlot(pid)
             onComplete(key: key, generation: generation, file: file, function: function, line: line)
             return
         }
-        if let pid { unresponsivePids.insert(pid) }
         if RetryPolicy.shouldGiveUp(elapsedSinceStartNs: DispatchTime.now().uptimeNanoseconds - retryStartTime) {
             lock.unlock()
             Logger.warning { "AX call timed out after \(RetryPolicy.giveUpAfterNs / 1_000_000_000)s. \(Self.logContext(file, function, line, context))" }
@@ -244,10 +226,8 @@ class AXCallScheduler {
         // backoff holds nothing, so the app's other windows keep being read while this one waits.
         releaseSlot(pid)
         axQueryRetryQueue.addOperationAfter(deadline: .now() + .nanoseconds(Int(delayNs))) { [self] in
-            acquireSlot(pid) { [self] in
-                axQueryRetryQueue.addOperation { [self] in
-                    attemptBlock(key: key, generation: generation, pid: pid, file: file, function: function, line: line, context: context, retryStartTime: retryStartTime, block: block)
-                }
+            enqueue(pid, on: { [self] in axQueryRetryQueue }) { [self] in
+                attemptBlock(key: key, generation: generation, pid: pid, file: file, function: function, line: line, context: context, retryStartTime: retryStartTime, block: block)
             }
         }
     }

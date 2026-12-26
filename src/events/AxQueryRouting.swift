@@ -16,10 +16,23 @@ enum AxQueryRouting {
         if unresponsive { return .retry }
         return scan ? .scan : .firstTry
     }
+
+    /// What `AXCallScheduler` does with a call that threw. `quarantine` moves the app's calls to `retry` until
+    /// one of them succeeds; `retry` runs this same call again after a backoff.
+    static func afterFailure(_ error: Error) -> (quarantine: Bool, retry: Bool) {
+        switch error {
+        case AxError.noAnswer: return (false, false)
+        case AxError.timedOutCallerRetries: return (true, false)
+        default: return (true, true)
+        }
+    }
 }
 
-/// Why an AX call produced no answer. The two are handled differently by `AXCallScheduler`: only
-/// `.appUnresponsive` is worth retrying. See `AXUIElement.throwIfNotSuccess`.
+/// Why an AX call produced no answer. `AxQueryRouting.afterFailure` says what `AXCallScheduler` does about
+/// each. See `AXUIElement.throwIfNotSuccess`.
+///
+/// **Returning normally is an answer too: it lifts the app's quarantine.** A block that swallows a timeout
+/// therefore declares a frozen app healthy, and puts its next calls back on the lane everyone shares.
 enum AxError: Error {
     /// `.cannotComplete` — the messaging timeout expired on a busy app. Retryable.
     case appUnresponsive
@@ -27,4 +40,6 @@ enum AxError: Error {
     /// for this call: retrying re-asks a question that cannot be answered, and marking the app unresponsive
     /// for it quarantines a process that is answering fine.
     case noAnswer
+    /// the same timeout as `.appUnresponsive`, thrown by a caller that asks again on its own bounded schedule.
+    case timedOutCallerRetries
 }

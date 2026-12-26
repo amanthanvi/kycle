@@ -34,6 +34,8 @@ class Applications {
     /// WindowServer stops listing the wid.
     private static var acquisitionRetries = [CGWindowID: Int]()
     private static let acquisitionRetryLimit = 3
+    /// Windows waiting for `acquireAwaitedWindows` to read their app's list.
+    private static let awaitedWindows = AwaitedWindows()
     private struct PendingAxCreation {
         let pid: pid_t
         let element: AXUIElement
@@ -80,6 +82,10 @@ class Applications {
         failedAcquisitions[wid] = (pid, situation, attempts)
         guard SurfaceAcquisitionPolicy.hasGivenUp(attempts: attempts) else { return }
         Windows.dropUndescribedAttentionAdmission(wid)
+    }
+
+    static func forgetAwaitedWindow(_ wid: CGWindowID, _ pid: pid_t) {
+        awaitedWindows.forget(pid, wid)
     }
 
     static func forgetAcquisitionFailure(_ wid: CGWindowID) {
@@ -883,12 +889,28 @@ class Applications {
         // here then kept a surface admission rejects on its subrole, e.g. Little Arc's `AXSystemDialog` (#6092).
         guard Windows.byWindowId[raw.wid]?.semanticSurface == nil,
               let app = findOrCreate(raw.pid) else { return }
-        AXCallScheduler.shared.schedule(key: "wid-\(raw.wid)-acquire", context: app.debugId, pid: raw.pid, scan: true) {
-            guard let element = WindowElementAcquisition.element(for: raw.wid, pid: raw.pid,
-                route: .currentSpaceViaApplicationWindows) else { return DispatchQueue.main.async { retryAcquisition(raw.wid) } }
-            DispatchQueue.main.async { acquisitionRetries[raw.wid] = nil }
-            addDiscoveredWindow(element, raw, app)
+        // Keyed by app, so windows it opens during a read share the next one. The scheduler keeps one pending
+        // call per key, which is enough: the row is added first, and that call takes every row added by then.
+        awaitedWindows.add(raw)
+        AXCallScheduler.shared.schedule(key: "pid-\(raw.pid)-window-acquire", context: app.debugId, pid: raw.pid, scan: true) {
+            try acquireAwaitedWindows(app)
         }
+    }
+
+    private static func acquireAwaitedWindows(_ app: Application) throws {
+        let rows = awaitedWindows.take(app.pid)
+        // Nothing was asked, so nothing was learned. Returning here would count as an answer from the app.
+        guard !rows.isEmpty else { throw AxError.noAnswer }
+        let answer = WindowElementAcquisition.published(Set(rows.map { $0.wid }), pid: app.pid)
+        DispatchQueue.main.async {
+            for row in rows {
+                if answer.found[row.wid] == nil { retryAcquisition(row.wid) } else { acquisitionRetries[row.wid] = nil }
+            }
+        }
+        for row in rows {
+            if let element = answer.found[row.wid] { addDiscoveredWindow(element, row, app) }
+        }
+        guard !answer.timedOut else { throw AxError.timedOutCallerRetries }
     }
 
     /// An app describes a window it created a moment ago only once it has set it up. A window opened 7ms
@@ -1250,6 +1272,7 @@ class Applications {
             AXCallScheduler.shared.removeEntry(key: "pid-\(pid)")
             AXCallScheduler.shared.removeEntries(withPrefix: "pid-\(pid)-")
             AXCallScheduler.shared.removeUnresponsivePid(pid)
+            awaitedWindows.forget(pid)
             appSawTabGroup[pid] = nil
             lastInactiveTabScan[pid] = nil
             inactiveTabScanCursor[pid] = nil
