@@ -145,10 +145,6 @@ class Preferences {
     static let gestureIndex = maxShortcutCount
 
     static func initialize() {
-        #if DEBUG
-        // QA runs start from their own fixtures; the developer's AltTab settings must not leak into them.
-        if qaPristine || QaLifecycle.enabled { AltTabSettingsImport.readDomain = { _ in nil } }
-        #endif
         PreferencesMigrations.removeCorruptedPreferences()
         PreferencesMigrations.migratePreferences()
         registerDefaults()

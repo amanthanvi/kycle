@@ -111,17 +111,19 @@ class GeneralTab {
     }
 
     private static func importSettings(from url: URL) {
-        guard let dict = NSDictionary(contentsOf: url) as? [String: Any] else {
+        guard let dict = NSDictionary(contentsOf: url) as? [String: Any], let domain = PreferencesMigrations.domain(importing: dict) else {
             let alert = NSAlert()
             alert.alertStyle = .critical
             alert.messageText = NSLocalizedString("Failed to import settings", comment: "")
             alert.present(attachedTo: SettingsWindow.shared) { _ in }
             return
         }
-        let filtered = dict.filter { Preferences.ownedKeys.contains($0.key) }
-        UserDefaults.standard.setPersistentDomain(filtered.merging(PreferencesMigrations.afterReplacingTheDomain) { $1 }, forName: App.bundleIdentifier)
+        UserDefaults.standard.setPersistentDomain(domain, forName: App.bundleIdentifier)
         CachedUserDefaults.cache.withLock { $0.removeAll() }
         Preferences.invalidateAllCache()
+        // the next launch reads these two back from `AppleLanguages` and from Sparkle's own keys
+        Preferences.language.applyToAppleLanguages()
+        PreferencesEvents.preferenceChanged("updatePolicy")
         let alert = NSAlert()
         alert.alertStyle = .informational
         alert.messageText = NSLocalizedString("Settings imported", comment: "")

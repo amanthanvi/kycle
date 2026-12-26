@@ -11,6 +11,12 @@ if let command = CliClient.detectCommand() {
     CliClient.sendCommandAndProcessResponse(command)
 }
 
+#if DEBUG
+// QA runs start from their own fixtures; the developer's AltTab settings must not leak into them.
+if Preferences.qaPristine || QaLifecycle.enabled { AltTabSettingsImport.readDomain = { _ in nil } }
+#endif
+AltTabSettingsImport.adoptLanguageBeforeItIsFixed(.standard, App.bundleIdentifier)
+
 // The crash handlers below run on the thread that faulted, which may have stopped anywhere, even inside the one-time
 // initialisation of a global or a static: Swift runs it on the first read, under a once-lock the interrupted thread
 // then holds, so a handler that read one first would wait there before any bound applies. What the restore executes
