@@ -22,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - name: Show toolchain
         run: |
@@ -31,7 +32,27 @@ jobs:
       # which config/debug.xcconfig signs with. No Apple account or secrets are involved.
       - name: Set up local code-signing identity
         run: scripts/codesign/setup_ci_pr.sh
+      # Depth two includes the PR merge commit's parents. Compare its tree to the event's base,
+      # counting both sides of renames. A missing base or an unknown path keeps every check.
+      - &check-release-only
+        name: Check whether only the release scripts and their docs changed
+        id: changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$(git diff --name-only --no-renames "$BASE_SHA" HEAD --) || exit 0
+          release_only=false
+          while IFS= read -r path; do
+            case "$path" in
+              scripts/release.sh|scripts/test_release.py|scripts/parallel_unittest.py|scripts/test_parallel_unittest.py) release_only=true ;;
+              docs/contributing.md|docs/releasing.md) ;;
+              *) exit 0 ;;
+            esac
+          done <<< "$files"
+          echo "release_only=$release_only" >> "$GITHUB_OUTPUT"
       - name: Unit tests
+        if: steps.changes.outputs.release_only != 'true'
         run: scripts/run_tests.sh
 
   scripts-and-debug-build:
@@ -40,6 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - name: Show toolchain
         run: |
@@ -49,9 +71,11 @@ jobs:
       # which config/debug.xcconfig signs with. No Apple account or secrets are involved.
       - name: Set up local code-signing identity
         run: scripts/codesign/setup_ci_pr.sh
+      - *check-release-only
       - name: Release script tests
         run: python3 scripts/test_parallel_unittest.py && python3 scripts/test_release.py
       - name: Build the app (Debug)
+        if: steps.changes.outputs.release_only != 'true'
         run: |
           set -o pipefail
           # KYCLE_TYPECHECK_LIMIT_MS: see config/debug.xcconfig.
@@ -64,6 +88,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - name: Show toolchain
         run: |
@@ -73,7 +98,9 @@ jobs:
       # which config/debug.xcconfig signs with. No Apple account or secrets are involved.
       - name: Set up local code-signing identity
         run: scripts/codesign/setup_ci_pr.sh
+      - *check-release-only
       - name: Build the app (Release, unsigned)
+        if: steps.changes.outputs.release_only != 'true'
         run: |
           set -o pipefail
           xcodebuild -project alt-tab-macos.xcodeproj -scheme Release -configuration Release \
