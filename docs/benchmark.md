@@ -155,6 +155,8 @@ Two suffixes work on any scenario:
   Debug-only extras still run: the main-thread watchdog thread and the `#if DEBUG` bookkeeping.
 - Compare builds only within one `run`: it interleaves them per scenario and alternates their order each
   round, so machine load affects both alike. The load average is recorded per run (`loadAverage`).
+- Each run waits until no other Kycle build or benchmark is running on the Mac, and holds new ones back while it
+  lasts (`scripts/build_slots.py`). Other programs are not held back, so still check `loadAverage`.
 - The switcher appears on screen for each summon (about half a second), and its panel takes keyboard focus
   while it is up.
 

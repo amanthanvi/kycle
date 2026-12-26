@@ -16,6 +16,9 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import build_slots  # noqa: E402
+
 BENCH_DIR = os.path.join(ROOT, "build", "bench")
 DERIVED_DATA = os.path.join(BENCH_DIR, "DerivedData")
 BUNDLE_ID = "com.amanthanvi.kycle.dev.perf"
@@ -86,7 +89,7 @@ def build(name):
     log = os.path.join(BENCH_DIR, f"build-{name}.log")
     cmd = ["xcodebuild", "-project", "alt-tab-macos.xcodeproj", "-scheme", "Debug", "-configuration", "Debug",
            "-derivedDataPath", DERIVED_DATA, f"KYCLE_DEBUG_BUNDLE_IDENTIFIER={BUNDLE_ID}"] + OPTIMIZED
-    with open(log, "w") as f:
+    with build_slots.held("build"), open(log, "w") as f:
         if subprocess.call(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT) != 0:
             raise SystemExit(f"build failed, see {log}")
     built = os.path.join(DERIVED_DATA, "Build", "Products", "Debug", "Kycle.app")
@@ -169,6 +172,13 @@ def run_once(app, scenario, iterations, extra=(), timeout=RUN_TIMEOUT):
         report["load"] = [load_before, os.getloadavg()[0]]
     keep_log(log, scenario, report)
     return report
+
+
+def run_alone(*arguments):
+    """One run with no Kycle build or other benchmark beside it. Each run waits for its own turn, so a long session
+    lets builds through between two runs instead of holding them back until it ends."""
+    with build_slots.held("measure"):
+        return run_once(*arguments)
 
 
 def unusable(report):
@@ -264,7 +274,7 @@ def run(options):
             order = apps if round_index % 2 == 0 else list(reversed(apps))
             for _ in range(repeats):
                 for app in order:
-                    report = run_once(paths[app], scenario, max(1, options.iterations))
+                    report = run_alone(paths[app], scenario, max(1, options.iterations))
                     raw[scenario][app].append(report)
                     note = report.get("error") or f"load {report['load'][0]:.0f}"
                     print(f"[{time.time() - started:6.0f}s] round {round_index + 1} {scenario} {app}: {note}", file=sys.stderr)
@@ -325,7 +335,7 @@ def walk(options):
         for app in apps:
             dirs[app] = os.path.join(out, scenario.replace("/", "_"), app)
             os.makedirs(dirs[app], exist_ok=True)
-            reports[app] = run_once(paths[app], scenario, 1, ["--bench-walk", f"--bench-digest-dir={dirs[app]}"], WALK_TIMEOUT)
+            reports[app] = run_alone(paths[app], scenario, 1, ["--bench-walk", f"--bench-digest-dir={dirs[app]}"], WALK_TIMEOUT)
             note = reports[app].get("error") or f"{reports[app].get('values', {}).get('walkSteps')} steps"
             print(f"[{time.time() - started:6.0f}s] walk {scenario} {app}: {note}", file=sys.stderr)
         base = read_steps(dirs[apps[0]])
