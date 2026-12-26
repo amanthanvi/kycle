@@ -218,9 +218,7 @@ The authors, as the project credits them: Ilya Kulakov, current maintainer, and 
 >
 > a. This Public License applies for the term of the Copyright and Similar Rights licensed here. However, if You fail to comply with this Public License, then Your rights under this Public License terminate automatically.
 >
-> b. Where Your right to use the Licensed Material has terminated under
->
->> Section 6(a), it reinstates:
+> b. Where Your right to use the Licensed Material has terminated under Section 6(a), it reinstates:
 >
 >> 1. automatically as of the date the violation is cured, provided it is cured within 30 days of Your discovery of the violation; or
 >

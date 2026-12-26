@@ -49,12 +49,15 @@
       });
     });
     player.addEventListener("error", () => { message.hidden = !film.open; });
-    film.addEventListener("click", (event) => {
-      if (event.target !== film) return;
+    const isOutside = ({ target, clientX: x, clientY: y }) => {
+      if (target !== film) return false;
       const box = film.getBoundingClientRect();
-      const { clientX: x, clientY: y } = event;
-      if (x < box.left || x > box.right || y < box.top || y > box.bottom) film.close();
-    });
+      return x < box.left || x > box.right || y < box.top || y > box.bottom;
+    };
+    // Selecting the credit can end outside the film, so a click there counts only if it also began there.
+    let pressedOutside = false;
+    film.addEventListener("pointerdown", (event) => { pressedOutside = isOutside(event); });
+    film.addEventListener("click", (event) => { if (pressedOutside && isOutside(event)) film.close(); });
     film.addEventListener("close", () => {
       if (film.open) return;
       player.pause();
@@ -495,8 +498,7 @@
         return;
       }
       if (holding) {
-        // On a Mac Option changes the character produced by S, but the physical key stays KeyS.
-        if (e.code === "KeyS") { e.preventDefault(); beginSearch(); return; }
+        if (codeFor(e) === "KeyS") { e.preventDefault(); beginSearch(); return; }
         // ⇧ on its own selects the previous window, as in the app, and repeats while held.
         if (e.key === "Shift") { if (state === "open") { step(-1); keepClear(selected); } return; }
         if (e.key.startsWith("Arrow")) { e.preventDefault(); if (state === "open") { arrow(e.key); keepClear(selected); } return; }
@@ -526,7 +528,7 @@
     list.addEventListener("keydown", (e) => {
       if (list.classList.contains("is-pointer")) { list.classList.remove("is-pointer"); refreshLine(); }
       if (e.isComposing || holding || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "s" || e.key === "S") { e.preventDefault(); beginSearch(); }
+      if (codeFor(e) === "KeyS") { e.preventDefault(); beginSearch(); }
       else if (e.key.startsWith("Arrow")) { e.preventDefault(); arrow(e.key); keepClear(selected); }
       else if (e.key === "Home" || e.key === "End") { e.preventDefault(); const v = visible(); select(e.key === "Home" ? v[0] : v[v.length - 1]); keepClear(selected); }
       else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); switchTo(selected); }
@@ -535,6 +537,12 @@
     // Focus can land between pointerdown and click. A longer keyboard hint would move the tile out
     // from under the pointer. Selection still waits for click so a swipe can scroll.
     list.addEventListener("pointerdown", () => list.classList.add("is-pointer"));
+    // A swipe that scrolls gives the list no focus, so there is no blur to clear the mark.
+    list.addEventListener("pointercancel", () => { if (document.activeElement !== list) list.classList.remove("is-pointer"); });
+    // Selecting the search text can end outside the switcher, so a click there closes it only if it also began there.
+    const isInside = (e) => e.target.closest(".switcher, .demo-search") !== null;
+    let pressedInside = false;
+    plate.addEventListener("pointerdown", (e) => { pressedInside = isInside(e); });
     plate.addEventListener("click", (e) => {
       if (e.target.closest(".desk-hit")) {
         returnFocus = pill;
@@ -548,7 +556,7 @@
       if (state !== "open") return;
       const t = e.target.closest(".tile");
       if (t) { switchTo(t); return; }
-      if (!e.target.closest(".switcher, .demo-search")) cancel();
+      if (!pressedInside && !isInside(e)) cancel();
     });
 
     // The app's own choices: style and accent. Changing one shows the switcher, so the change is visible.
@@ -630,11 +638,20 @@
   // Each lit row has its own entry and timer: a new press replaces the entry, and a timer clears its row only
   // if its entry is still the current one, so a row always goes out and a newer press is never cut short.
   const lit = new Map();
+  let layout;
+  navigator.keyboard?.getLayoutMap?.().then((map) => { layout = map; }, () => {});
   const codeFor = (e) => {
     // ⌥⇧⇥ does nothing in the app (or the demo), so it lights no row.
     if (e.key === "Tab") return e.altKey && !e.shiftKey ? "AltTab" : "";
     if (e.key === "Shift" || e.key === "Escape" || e.key === "Enter") return e.key;
-    return e.code;
+    // The letter the visitor's own layout has on the key; code only names the key's place on a US keyboard. Option
+    // changes key, and hides keyCode too where it types a symbol or starts an accent. Only Chrome's layout map sees
+    // through that, and only then is it asked: it dates from the page load.
+    const hidden = !e.keyCode || e.keyCode === 229 || (e.altKey && /^[!-~]$/.test(e.key));
+    const plain = e.keyCode >= 65 && e.keyCode <= 90 ? String.fromCharCode(e.keyCode) : "";
+    const letter = [e.altKey ? "" : e.key, plain, hidden ? layout?.get(e.code) : ""].find((c) => /^[a-z]$/i.test(c));
+    if (letter) return `Key${letter.toUpperCase()}`;
+    return /^Key/.test(e.code) && !hidden ? "" : e.code;
   };
   const rowsFor = (code) => rows.filter((r) => code && r.dataset.keys.split(" ").includes(code));
   const on = (code) => rowsFor(code).forEach((r) => {
@@ -661,7 +678,7 @@
     heroCaps.forEach((k) => { if (k.dataset.key === e.key) k.classList.add("is-down"); });
     if (e.repeat) return;
     const code = codeFor(e);
-    if (e.key === "Alt" || e.key === "Escape" || e.code === "KeyS") switching = false;
+    if (e.key === "Alt" || e.key === "Escape" || code === "KeyS") switching = false;
     else if (code === "AltTab") switching = true;
     held.set(e.code, code);
     on(code);

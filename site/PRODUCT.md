@@ -75,10 +75,9 @@ Privacy section, `SECURITY.md` and `SUPPORT.md`.
 ## Evidence on Hand
 
 - Benchmark: [`docs/benchmark.md`](../docs/benchmark.md#results). The page may say 5 to 7 times faster to first
-  frame with the delay off and no search, 1.3 to 1.5 times at the default 100 ms delay, and 2 to 6 times for a
-  filtered search (from the default-delay runs, the only ones that typed a search). Always say beside them that
-  they compare repeat opens with Kycle's own earlier code, with 200 synthetic windows. Never tie them to a version:
-  the faster build measured was commit 224d5218, 15 commits before the v1.0.0 tag.
+  frame with the delay off and no search, and nothing about search or the default delay: those runs were timed
+  short. Always say beside it that it compares repeat opens with Kycle's own earlier code, with 200 synthetic
+  windows. Never tie it to a version: the faster build measured was commit 224d5218, 15 commits before the v1.0.0 tag.
 - Pictures: the press kit of Kycle 1.0.0 (stills, hero and clips of the fictional demo scene in
   `src/debug/DemoScene.swift`), kept outside the repository in the project's build folder
   (`build/press-kit/`). Everything in `site/public/img/win` and `site/public/img/shots` is cut from it.

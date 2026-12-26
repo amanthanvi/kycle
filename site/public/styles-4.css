@@ -150,12 +150,11 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 
 /* Header */
 .top { position: sticky; top: 0; z-index: 10; background: rgb(252 251 254 / 0.92); border-bottom: 1px solid transparent; transition: border-color 200ms ease; }
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .top { background: color-mix(in srgb, var(--paper) 84%, transparent); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); }
-}
 @media (prefers-color-scheme: dark) { .top { background-color: rgb(16 15 20 / 0.92); } }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, red, blue)) {
-  @media (prefers-color-scheme: dark) { .top { background-color: color-mix(in srgb, var(--paper) 84%, transparent); } }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .top { backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); }
+  /* Tested on its own: a browser with blur but without color-mix() would drop the fill above for no fill at all. */
+  @supports (color: color-mix(in srgb, red, blue)) { .top { background-color: color-mix(in srgb, var(--paper) 84%, transparent); } }
 }
 .top.is-stuck { border-bottom-color: var(--rule); }
 /* Let the header scroll away on shallow screens and at high text zoom. */
@@ -291,7 +290,8 @@ html:has(.film[open]) { overflow: hidden; }
   height: 3rem;
 }
 .film form button:hover { background: #34313c; }
-.film button:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+.film:focus-visible, .film :focus-visible { outline-color: #fff; }
+.film button:focus-visible { outline-offset: -5px; }
 .film video { display: block; width: 100%; aspect-ratio: 16/9; }
 .film p:not(.sr-only) { margin: 0; padding: 0.875rem 1rem; font-size: 0.875rem; color: #d2cedb; }
 .film-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
@@ -1026,6 +1026,7 @@ html:not(.js) .caption-text > .nojs-only { visibility: visible; }
 /* Printed, the page becomes the reference card it is modelled on: the default shortcuts and filters on one sheet. */
 @media print {
   @page { margin: 12mm 14mm; }
+  :root { font-size: 12pt; } /* the keys are sized in rem, their columns in mm */
   :root { --paper: #fff; --paper-2: #f4f1f9; --ink: #000; --ink-2: #3d3548; --rule: #d9d2e4; --rule-2: #b9afc9; --key-face: #fff; --key-edge: #9d93ae; --spot-ink: #4b1fb0; }
   body { background: #fff; color: #000; font-size: 10.5pt; }
   .skip, .top, .hero, .film, .section:not(#shortcuts), .coda, .foot-links, .foot-id { display: none !important; }

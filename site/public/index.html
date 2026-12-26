@@ -212,7 +212,7 @@
       <div class="card" role="group" aria-labelledby="keys-title">
         <dl class="keys-col">
           <div class="krow" data-keys="AltTab"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-tab"/></svg><span class="sr-only">Tab</span></kbd></dt><dd>Select the next window</dd></div>
-          <div class="krow" data-keys="Backquote"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-grave"/></svg><span class="sr-only">key above Tab</span></kbd></dt><dd>Switch between the current app’s windows</dd></div>
+          <div class="krow" data-keys="Backquote IntlBackslash"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-option"/></svg><span class="sr-only">Option</span></kbd><kbd class="key"><svg aria-hidden="true"><use href="#k-grave"/></svg><span class="sr-only">key above Tab</span></kbd></dt><dd>Switch between the current app’s windows</dd></div>
           <div class="krow" data-keys="Shift"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-shift"/></svg><span class="sr-only">Shift</span></kbd></dt><dd>Select the previous window</dd></div>
           <div class="krow" data-keys="ArrowLeft ArrowRight ArrowUp ArrowDown"><dt><span class="arrows" role="img" aria-label="Arrow keys"><kbd class="key key-arrow"><svg><use href="#k-left"/></svg></kbd><span class="arrows-v"><kbd class="key key-arrow"><svg><use href="#k-up"/></svg></kbd><kbd class="key key-arrow"><svg><use href="#k-down"/></svg></kbd></span><kbd class="key key-arrow"><svg><use href="#k-right"/></svg></kbd></span></dt><dd>Move the selection in any direction</dd></div>
           <div class="krow" data-keys="AltUp Enter"><dt><kbd class="key"><svg aria-hidden="true"><use href="#k-return"/></svg><span class="sr-only">Return</span></kbd></dt><dd>Switch to the selected window</dd></div>
@@ -286,8 +286,7 @@
         </details>
         <details id="speed">
           <summary>How does Kycle handle lots of windows?</summary>
-          <p>With 200 synthetic windows, Kycle filtered searches 2 to 6 times faster than its earlier code on repeat opens.</p>
-          <p>The switcher appeared 1.3 to 1.5 times faster at the default 100&nbsp;ms delay and 5 to 7 times faster with the delay off.</p>
+          <p>With 200 synthetic windows and the 100&nbsp;ms delay off, the switcher appeared 5 to 7 times faster on repeat opens than Kycle’s earlier code.</p>
           <p><a href="https://github.com/amanthanvi/kycle/blob/main/docs/benchmark.md#results">How we measured performance</a></p>
         </details>
       </div>
