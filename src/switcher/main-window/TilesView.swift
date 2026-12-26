@@ -355,7 +355,9 @@ class TilesView {
     static func reset() {
         let scrollOrigin = currentScrollOrigin()
         let oldOverView = thumbnailOverView
+        let previousDisplay = NSScreen.preferred.number()
         NSScreen.updatePreferred()
+        if NSScreen.preferred.number() != previousDisplay { TilesPanel.shared.resetFrozenPosition() }
         Appearance.update()
         // the largest thumbnail depends on the readable width in Titles
         Self.updateCachedSizes()
