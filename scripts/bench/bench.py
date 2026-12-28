@@ -144,6 +144,7 @@ def failure(returncode, timed_out):
     return f"no report (exit {returncode})"
 
 
+@build_slots.held("measure")
 def run_once(app, scenario, iterations, extra=(), timeout=RUN_TIMEOUT):
     executable = os.path.join(app, "Contents", "MacOS", "Kycle")
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as out:
@@ -172,13 +173,6 @@ def run_once(app, scenario, iterations, extra=(), timeout=RUN_TIMEOUT):
         report["load"] = [load_before, os.getloadavg()[0]]
     keep_log(log, scenario, report)
     return report
-
-
-def run_alone(*arguments):
-    """One run with no Kycle build or other benchmark beside it. Each run waits for its own turn, so a long session
-    lets builds through between two runs instead of holding them back until it ends."""
-    with build_slots.held("measure"):
-        return run_once(*arguments)
 
 
 def unusable(report):
@@ -274,7 +268,7 @@ def run(options):
             order = apps if round_index % 2 == 0 else list(reversed(apps))
             for _ in range(repeats):
                 for app in order:
-                    report = run_alone(paths[app], scenario, max(1, options.iterations))
+                    report = run_once(paths[app], scenario, max(1, options.iterations))
                     raw[scenario][app].append(report)
                     note = report.get("error") or f"load {report['load'][0]:.0f}"
                     print(f"[{time.time() - started:6.0f}s] round {round_index + 1} {scenario} {app}: {note}", file=sys.stderr)
@@ -335,7 +329,7 @@ def walk(options):
         for app in apps:
             dirs[app] = os.path.join(out, scenario.replace("/", "_"), app)
             os.makedirs(dirs[app], exist_ok=True)
-            reports[app] = run_alone(paths[app], scenario, 1, ["--bench-walk", f"--bench-digest-dir={dirs[app]}"], WALK_TIMEOUT)
+            reports[app] = run_once(paths[app], scenario, 1, ["--bench-walk", f"--bench-digest-dir={dirs[app]}"], WALK_TIMEOUT)
             note = reports[app].get("error") or f"{reports[app].get('values', {}).get('walkSteps')} steps"
             print(f"[{time.time() - started:6.0f}s] walk {scenario} {app}: {note}", file=sys.stderr)
         base = read_steps(dirs[apps[0]])

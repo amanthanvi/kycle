@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Self-test of the benchmark driver's statistics and scenario names. Run by ai/test.sh."""
-import contextlib
 import os
 import signal
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -113,25 +113,27 @@ class BenchTests(unittest.TestCase):
                 proc.returncode = -signal.SIGTERM
             with tempfile.TemporaryDirectory() as bench_dir, mock.patch.object(bench, "BENCH_DIR", bench_dir), \
                     mock.patch.object(bench, "reset_settings"), mock.patch.object(bench, "stop", stop), \
+                    mock.patch.dict(os.environ, {bench.build_slots.HELD: "measure"}), \
                     mock.patch.object(bench.subprocess, "Popen", return_value=App(returncode, hangs)):
                 return bench.run_once("/x/Kycle.app", "launch", 1)["error"]
         self.assertEqual(error_of(-signal.SIGSEGV, False), "crashed (SIGSEGV)")
         self.assertEqual(error_of(None, True), "timeout")
         self.assertEqual(error_of(3, False), "no report (exit 3)")
 
-    def test_every_run_takes_the_mac_for_itself(self):
-        events = []
+    def test_every_run_takes_and_releases_the_measurement_slot(self):
+        held = bench.build_slots.HELD
 
-        @contextlib.contextmanager
-        def held(kind):
-            events.append(kind)
-            yield
-            events.append("freed")
-        with mock.patch.object(bench.build_slots, "held", held), \
-                mock.patch.object(bench, "run_once", side_effect=lambda *arguments: events.append(arguments)):
-            bench.run_alone("app", "launch", 1)
-            bench.run_alone("app", "titles-10", 1)
-        self.assertEqual(events, ["measure", ("app", "launch", 1), "freed", "measure", ("app", "titles-10", 1), "freed"])
+        def interrupt():
+            self.assertEqual(os.environ.get(held), "measure")
+            raise KeyboardInterrupt
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(bench.build_slots, "FOLDER", Path(folder)), \
+                mock.patch.dict(os.environ, {held: "", "KYCLE_BUILD_SLOTS": "2"}), \
+                mock.patch.object(bench, "reset_settings", interrupt):
+            for scenario in ("launch", "titles-10"):
+                with self.assertRaises(KeyboardInterrupt):
+                    bench.run_once("app", scenario, 1)
+                self.assertNotIn(held, os.environ)
 
     def test_compare_ratio(self):
         m = lambda med, p95, d: {"metrics": {"firstFrame": {"median": med, "p95": p95}}, "digests": {"digestSearch": [d]}}
