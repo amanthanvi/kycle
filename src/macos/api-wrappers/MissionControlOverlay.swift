@@ -7,9 +7,13 @@ import CoreGraphics
 /// none. Owner name, level and bounds are not gated. Its Stage Manager and highlight surfaces are at 0 to 2.
 enum MissionControlOverlay {
     struct Surface {
-        let ownerName: String?
-        let layer: Int?
-        let bounds: CGRect?
+        let windowManagerLayer: Int?
+        let shieldBounds: CGRect?
+
+        init(ownerName: String?, layer: Int?, bounds: @autoclosure () -> CGRect?) {
+            windowManagerLayer = ownerName == windowManagerProcessName ? layer : nil
+            shieldBounds = windowManagerLayer == exposeShieldLevel ? bounds() : nil
+        }
     }
 
     enum Gesture {
@@ -37,11 +41,14 @@ enum MissionControlOverlay {
     /// place are those of a Stage Manager stage icon with the strip hidden. With several stages there is one
     /// per stage. Read as a shield, it made every summon abort as if App Exposé were up
     /// (`testSmallSurfaceAtShieldLevelIsNotAGesture`).
-    static func gesture(_ surfaces: [Surface], screenSizes: [CGSize]) -> Gesture {
+    static func gesture(_ surfaces: [Surface], screenSizes: () -> [CGSize]) -> Gesture {
+        lazy var sizes = screenSizes()
         var hasShield = false, hasSpacesBar = false, hasShowDesktop = false
-        for surface in surfaces where surface.ownerName == windowManagerProcessName {
-            switch surface.layer {
-            case exposeShieldLevel: hasShield = hasShield || coversAScreen(surface.bounds, screenSizes)
+        for surface in surfaces {
+            switch surface.windowManagerLayer {
+            case exposeShieldLevel:
+                guard !hasShield, let bounds = surface.shieldBounds else { continue }
+                hasShield = coversAScreen(bounds, sizes)
             case showDesktopOverlayLevel: hasShowDesktop = true
             case spacesBarLevel: hasSpacesBar = true
             default: continue
@@ -53,8 +60,7 @@ enum MissionControlOverlay {
 
     /// Sizes only: CG bounds are top-left based and NSScreen frames bottom-left based, and a shield that
     /// covers a screen has at least that screen's size wherever it sits.
-    private static func coversAScreen(_ bounds: CGRect?, _ screenSizes: [CGSize]) -> Bool {
-        guard let bounds else { return false }
+    private static func coversAScreen(_ bounds: CGRect, _ screenSizes: [CGSize]) -> Bool {
         return screenSizes.contains { bounds.width >= $0.width && bounds.height >= $0.height }
     }
 }
