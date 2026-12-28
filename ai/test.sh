@@ -5,6 +5,7 @@ python3 scripts/assets/compile_illustrations.py --check || exit $?
 python3 scripts/assets/test_compile_illustrations.py || exit $?
 python3 scripts/bench/test_bench.py || exit $?
 python3 scripts/test_reuse_pass.py || exit $?
+python3 scripts/reuse_pass.py scripts/build_slots.py scripts/test_build_slots.py -- python3 scripts/test_build_slots.py || exit $?
 
 # The three suites below share nothing, so they run at the same time, and the two in the background are shown once
 # they end. The release script's tests are the one in the foreground: Ctrl-C doesn't reach a script's background
@@ -16,7 +17,7 @@ trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$logs"' EXIT
 # Release. Release means wholemodule + -Osize, so ANY edit to a shared source recompiles all 131 files of
 # the test target: measured 34s vs 1.3s here, to buy 1.7s less runtime (8.8s vs 10.8s). Debug also
 # runs the `#if DEBUG` tests that Release drops.
-xcodebuild test \
+python3 scripts/build_slots.py build -- xcodebuild test \
   -project alt-tab-macos.xcodeproj \
   -scheme Test \
   -configuration Debug \

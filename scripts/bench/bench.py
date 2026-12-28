@@ -16,6 +16,9 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import build_slots  # noqa: E402
+
 BENCH_DIR = os.path.join(ROOT, "build", "bench")
 DERIVED_DATA = os.path.join(BENCH_DIR, "DerivedData")
 BUNDLE_ID = "com.amanthanvi.kycle.dev.perf"
@@ -86,7 +89,7 @@ def build(name):
     log = os.path.join(BENCH_DIR, f"build-{name}.log")
     cmd = ["xcodebuild", "-project", "alt-tab-macos.xcodeproj", "-scheme", "Debug", "-configuration", "Debug",
            "-derivedDataPath", DERIVED_DATA, f"KYCLE_DEBUG_BUNDLE_IDENTIFIER={BUNDLE_ID}"] + OPTIMIZED
-    with open(log, "w") as f:
+    with build_slots.held("build"), open(log, "w") as f:
         if subprocess.call(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT) != 0:
             raise SystemExit(f"build failed, see {log}")
     built = os.path.join(DERIVED_DATA, "Build", "Products", "Debug", "Kycle.app")
@@ -138,6 +141,7 @@ def failure(returncode, timed_out):
     return f"no report (exit {returncode})"
 
 
+@build_slots.held("measure")
 def run_once(app, scenario, iterations, extra=(), timeout=RUN_TIMEOUT):
     executable = os.path.join(app, "Contents", "MacOS", "Kycle")
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as out:
