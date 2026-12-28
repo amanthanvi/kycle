@@ -474,10 +474,10 @@ enum WindowEventReducer {
     }
 
     /// **The one place the window order is written.** The trio every focus-bump site fires (focusedWindow +
-    /// shortcut re-check + background capture — one effect), then the MRU promotion and the re-render of the
-    /// windows that moved. `at` is the time the OS brought the window forward: the input's own `now` wherever
-    /// the input carries one, and `state.now` (the time of the input being reduced) for the branches that
-    /// move the MRU without an event of their own.
+    /// shortcut re-check + background capture — one effect), then the MRU promotion and the repaint, which
+    /// captures the windows `noteFocus` returns and no other that moved. `at` is the time the OS brought the
+    /// window forward: the input's own `now` wherever the input carries one, and `state.now` (the time of the
+    /// input being reduced) for the branches that move the MRU without an event of their own.
     ///
     /// `source` says what entitles this call to write, and only two things do: an attention decision, which
     /// is the model saying the user is now looking at this window, and a structural repair, which is not a
@@ -494,9 +494,9 @@ enum WindowEventReducer {
         if state.clearPhantomOnFocus(wid), let pid = state.window(wid)?.pid {
             effects.append(.removeWindowlessPlaceholder(pid: pid))
         }
-        let changed = state.noteFocus(wid, at: at ?? state.now)
-        effects.append(source == .attentionReducer ? .refreshUiImmediately(wids: changed)
-            : .refreshUi(wids: changed, onlyWhileSwitcherOpen: false))
+        let toCapture = state.noteFocus(wid, at: at ?? state.now)
+        effects.append(source == .attentionReducer ? .refreshUiImmediately(wids: toCapture)
+            : .refreshUi(wids: toCapture, onlyWhileSwitcherOpen: false))
         return effects
     }
 

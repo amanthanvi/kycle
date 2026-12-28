@@ -378,6 +378,95 @@ final class WindowEventReducerFocusTests: XCTestCase {
                        "the front window closed and its app's next window did not take the slot")
     }
 
+    // MARK: a focus change captures two windows, whatever moved
+
+    /// `count` windows in MRU order, wids 100, 101, … from the front. Each has the focus time its rank implies.
+    private func mruState(_ count: Int) -> TrackedWindowState {
+        var s = state((0..<count).map { i in
+            var w = window(CGWindowID(100 + i), Self.finderPid, "w\(i)", order: i)
+            w.focusedAt = TimeInterval(count - i)
+            return w
+        }, frontmost: Self.finderPid)
+        s.now = TimeInterval(count + 1)
+        return s
+    }
+
+    private func attention(_ s: inout TrackedWindowState, _ wid: CGWindowID, at: TimeInterval) -> [CGWindowID]? {
+        WindowEventReducer.reduce(&s, .attentionCommitted(wid: wid, observed: wid, at: at)).compactMap {
+            if case .refreshUiImmediately(let wids) = $0 { return wids }
+            return nil
+        }.first
+    }
+
+    /// Focusing the window at rank N moves N+1 ranks. Only the window arrived at and the one left have new
+    /// pixels; capturing the rest cost the OS N-1 captures per switch.
+    func testAFocusChangeCapturesOnlyTheWindowsGainingAndLosingFocus() {
+        for (count, rank) in [(2, 1), (48, 1), (48, 5), (48, 30), (500, 499), (1000, 999)] {
+            var s = mruState(count)
+            let expected = [rank] + (0..<count).filter { $0 != rank }
+            XCTAssertEqual(attention(&s, CGWindowID(100 + rank), at: s.now), [CGWindowID(100 + rank), 100],
+                           "\(count) windows, rank \(rank)")
+            XCTAssertEqual(mruWids(s), expected.map { CGWindowID(100 + $0) }, "every rank still moves")
+        }
+    }
+
+    /// Re-focusing the front window displaces nothing, so there is nothing else to capture.
+    func testRefocusingTheFrontWindowCapturesOnlyIt() {
+        var s = mruState(5)
+        XCTAssertEqual(attention(&s, 100, at: s.now), [100])
+    }
+
+    /// Activating a windowless app captures nothing while the switcher is closed, so the window the user left
+    /// for it still has the thumbnail from when they arrived there. The next focus is where it gets captured.
+    func testLeavingAWindowlessAppCapturesTheWindowLeftForIt() {
+        var s = mruState(4)
+        s.windows.append(placeholder(order: 4))
+        _ = WindowEventReducer.reduce(&s, .appActivated(pid: Self.reaperPid, now: s.now))
+        XCTAssertEqual(s.windows.first { $0.isWindowlessApp }?.lastFocusOrder, 0)
+        XCTAssertEqual(attention(&s, 103, at: s.now + 1), [103, 100])
+    }
+
+    /// Late news slots in behind a newer front. The front is not displaced, so it is not captured.
+    func testLateFocusNewsDoesNotCaptureTheFrontWindow() {
+        var s = mruState(5)
+        s.windows[0].focusedAt = 50
+        XCTAssertEqual(attention(&s, 104, at: 40), [104, 101])
+        XCTAssertEqual(mruWids(s), [100, 104, 101, 102, 103])
+    }
+
+    /// A structural repair is bounded the same way: the front window closed, its app's next window takes the
+    /// slot from rank 4, and the other app's windows in between are not captured.
+    func testAStructuralRepairCapturesOnlyTheSuccessorAndTheWindowItReplaced() {
+        var s = mruState(6)
+        s.windows[0].pid = Self.reaperPid
+        s.windows[4].pid = Self.reaperPid
+        s.frontmostPid = Self.reaperPid
+        let effects = WindowEventReducer.reduce(&s, .windowDestroyed(wid: 100))
+        XCTAssertTrue(effects.contains(.applyFocus(104)))
+        XCTAssertTrue(effects.contains(.refreshUi(wids: [104, 100], onlyWhileSwitcherOpen: false)), "\(effects)")
+    }
+
+    /// Two apps traded back and forth: both windows are captured on every trade, as they were before.
+    func testFlippingBetweenTwoWindowsCapturesBothEachTime() {
+        var s = mruState(48)
+        for i in 1...20 {
+            let gaining = CGWindowID(100 + i % 2), losing = CGWindowID(100 + (i + 1) % 2)
+            XCTAssertEqual(attention(&s, gaining, at: s.now + TimeInterval(i)), [gaining, losing])
+        }
+    }
+
+    /// Focus moving in the middle of a Space switch adds its own two captures and takes nothing from the
+    /// settled pass, which still captures every window of the Space arrived on.
+    func testFocusDuringASpaceSwitchLeavesTheSettledCapturesAlone() {
+        var s = mruState(6)
+        for i in 3..<6 { s.windows[i].spaceIds = [5] }
+        _ = WindowEventReducer.reduce(&s, .spaceTransitionStarted)
+        s.visibleSpaces = [5]
+        XCTAssertEqual(attention(&s, 105, at: s.now), [105, 100])
+        XCTAssertTrue(WindowEventReducer.reduce(&s, .spaceChangeSettled)
+            .contains(.refreshUi(wids: [103, 104, 105], onlyWhileSwitcherOpen: false)))
+    }
+
     // MARK: a window being born
 
     /// The birth sequence the WindowServer actually emits, from the live capture: a create, a join of the
