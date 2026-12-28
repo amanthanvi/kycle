@@ -4,6 +4,7 @@ python3 scripts/l10n/validate_localizations.py || exit $?
 python3 scripts/assets/compile_illustrations.py --check || exit $?
 python3 scripts/assets/test_compile_illustrations.py || exit $?
 python3 scripts/bench/test_bench.py || exit $?
+python3 scripts/test_reuse_pass.py || exit $?
 
 # The three suites below share nothing, so they run at the same time, and the two in the background are shown once
 # they end. The release script's tests are the one in the foreground: Ctrl-C doesn't reach a script's background
@@ -21,9 +22,12 @@ xcodebuild test \
   -configuration Debug \
   -derivedDataPath DerivedData > "$logs/unit" 2>&1 &
 unit=$!
-python3 scripts/test_parallel_unittest.py > "$logs/runner" 2>&1 &
+# The release script's tests cost more CPU than the rest of this script together, and most changes don't
+# touch what they test. Run them directly, as docs/contributing.md shows, to repeat them.
+runnerFiles="scripts/parallel_unittest.py scripts/test_parallel_unittest.py"
+python3 scripts/reuse_pass.py $runnerFiles -- python3 scripts/test_parallel_unittest.py > "$logs/runner" 2>&1 &
 runner=$!
-python3 scripts/test_release.py
+python3 scripts/reuse_pass.py $runnerFiles scripts/release.sh scripts/test_release.py -- python3 scripts/test_release.py
 releaseStatus=$?
 wait "$runner"
 runnerStatus=$?
