@@ -659,13 +659,17 @@ class ControlsTab {
 
     private static func applyActiveShortcutPreferences() {
         (0..<Preferences.maxShortcutCount).forEach { index in
-            ["holdShortcut", "nextWindowShortcut"].forEach { base in
-                let key = Preferences.indexToName(base, index)
-                if index < Preferences.shortcutCount {
-                    applyShortcutPreference(key)
-                } else {
-                    removeShortcutIfExists(key)
-                }
+            let holdControlId = Preferences.indexToName("holdShortcut", index)
+            let nextControlId = Preferences.indexToName("nextWindowShortcut", index)
+            guard index < Preferences.shortcutCount else {
+                removeShortcutIfExists(holdControlId)
+                removeShortcutIfExists(nextControlId)
+                return
+            }
+            // Applying the hold also applies its paired shortcut, even when the hold is unassigned.
+            applyShortcutPreference(holdControlId)
+            if !KeyboardEvents.hasRegisteredHotKey(nextControlId) {
+                applyShortcutPreference(nextControlId)
             }
         }
     }
