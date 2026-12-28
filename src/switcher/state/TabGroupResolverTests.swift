@@ -275,6 +275,23 @@ final class TabGroupResolverTests: XCTestCase {
             [GeometryGroup(visibleWid: 3, backgroundWids: [2])])
     }
 
+    func testClustersNeedTheSameAppAndTheSameWholePointFrame() {
+        // sub-point differences are the same frame; another app, size or position is not, and two unknown
+        // positions agree with each other but with no known one
+        func visible(_ position: CGPoint?) -> TabWindow { tw(wid: 1, position: position, tabbedSiblingWids: [1, 2]) }
+        func background(pid: pid_t = 1, _ size: CGSize, _ position: CGPoint?) -> TabWindow {
+            tw(pid: pid, wid: 2, size: size, position: position, spaceIds: [], tabbedSiblingWids: [1, 2])
+        }
+        let origin = CGPoint(x: 100, y: 100), size = CGSize(width: 800, height: 600)
+        let grouped = [GeometryGroup(visibleWid: 1, backgroundWids: [2])]
+        XCTAssertEqual(TabGroupResolver.geometryGroups([visible(origin), background(size, CGPoint(x: 100.4, y: 99.6))]), grouped)
+        XCTAssertEqual(TabGroupResolver.geometryGroups([visible(nil), background(size, nil)]), grouped)
+        XCTAssertEqual(TabGroupResolver.geometryGroups([visible(origin), background(size, nil)]), [])
+        XCTAssertEqual(TabGroupResolver.geometryGroups([visible(origin), background(size, CGPoint(x: 100, y: 129))]), [])
+        XCTAssertEqual(TabGroupResolver.geometryGroups([visible(origin), background(CGSize(width: 600, height: 800), origin)]), [])
+        XCTAssertEqual(TabGroupResolver.geometryGroups([visible(origin), background(pid: 2, size, origin)]), [])
+    }
+
     // MARK: - B. matchSiblings
 
     func testMatchesInactiveSiblingByTitle() {
@@ -787,6 +804,28 @@ final class TabGroupResolverTests: XCTestCase {
         let goingBackground = tw(wid: 1, spaceIds: [], tabbedSiblingWids: [1, 2], lastFocusOrder: 0)
         let tab = tw(wid: 2, spaceIds: [1], isTabbed: true, tabbedSiblingWids: [1, 2], lastFocusOrder: 1)
         XCTAssertEqual(TabGroupResolver.groupRepresentative([goingBackground, tab]), 1)
+    }
+
+    /// Links are compared as sets, whatever cheaper route the resolver takes to that answer. The oracle is the
+    /// definition itself: every member's links form one set, and nil links are an empty one.
+    func testRepresentativeComparesLinksAsSetsForAnyMix() {
+        var rng = SystemRandomNumberGenerator()
+        for _ in 0..<1_000 {
+            let wids = (1...CGWindowID.random(in: 1...6, using: &rng)).map { $0 }
+            let agreeing = Bool.random(using: &rng)
+            let members = wids.map { wid -> TabWindow in
+                let links: [CGWindowID]? = agreeing ? wids.shuffled(using: &rng)
+                    : [nil, [], wids, Array(wids.reversed()), wids + wids, [99] + wids].randomElement(using: &rng)!
+                return tw(wid: wid, size: Bool.random(using: &rng) ? CGSize(width: 800, height: 600) : .zero,
+                          tabbedSiblingWids: links, lastFocusOrder: Int.random(in: 0...50, using: &rng))
+            }
+            let coherent = Set(members.map { Set($0.tabbedSiblingWids ?? []) }).count == 1
+            let drawable = members.filter { $0.size != .zero }
+            let expected = (drawable.isEmpty ? members : drawable).min { $0.lastFocusOrder < $1.lastFocusOrder }?.wid
+            XCTAssertEqual(TabGroupResolver.groupRepresentative(members), coherent ? expected : nil,
+                           "\(members.map { ($0.wid, $0.tabbedSiblingWids, $0.lastFocusOrder) })")
+        }
+        XCTAssertNil(TabGroupResolver.groupRepresentative([]))
     }
 
     // MARK: - Split View (two real windows sharing ONE fullscreen Space)
