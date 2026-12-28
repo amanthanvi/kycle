@@ -218,7 +218,7 @@ class AxObserverRegistry {
         }
     }
 
-    /// A BACKSTOP, not the retry driver: every cooldown schedules its own expiry (`scheduleRetry`), and this
+    /// A BACKSTOP, not the retry driver: every cooldown deadline has a timer (`scheduleRetry`), and this
     /// only catches an entry whose timer was lost. Matched to the sparse cooldown, because a shorter tick
     /// only asks a silent app more often for the same answer, and every ask is an AX call to a process that
     /// is not listening.
@@ -334,12 +334,15 @@ class AxObserverRegistry {
         let refcon = Self.packRefcon(pid: process.pid, observerGeneration: observerGeneration)
         AXCallScheduler.shared.schedule(key: "axobs-\(process.pid)-\(capability.telemetryName)",
                                         context: "axSemantics", pid: process.pid) {
+            let asked = DispatchTime.now().uptimeNanoseconds
             let result = entry.element.addNotification(entry.observer, capability.notificationName, refcon)
+            let seconds = Double(DispatchTime.now().uptimeNanoseconds - asked) / 1_000_000_000
             if result != .success && result != .notificationAlreadyRegistered {
                 Logger.debug { "axobs pid=\(process.pid) \(capability.telemetryName) refused \(result.rawValue)" }
             }
             self.onAxThread {
-                self.applySubscriptionResult(process, observerGeneration, capability, Self.result(from: result))
+                self.applySubscriptionResult(process, observerGeneration, capability,
+                                             Self.result(from: result, after: seconds))
             }
         }
     }
@@ -348,6 +351,7 @@ class AxObserverRegistry {
                                          _ capability: AxNotificationCapability,
                                          _ result: AxSubscriptionResult) {
         let hadNothing = health.entry(for: process)?.capabilities.isEmpty ?? true
+        let wasProbe = health.entry(for: process)?.isProbing ?? false
         let decision = AxObserverHealth.reduce(&health, .subscriptionResult(process,
             observerGeneration: observerGeneration, capability, result, at: Self.now()))
         publishHealth(process)
@@ -368,12 +372,14 @@ class AxObserverRegistry {
         }
         switch decision {
         case let .retryScheduled(_, at, _): scheduleRetry(process, at)
-        case .observerRebuildRequired: rebuild(process)
+        // Returns: a rebuild asks for everything itself, and if it fails there is no observer to ask with.
+        case .observerRebuildRequired: return rebuild(process)
         case .globalPermissionFailed:
             Logger.debug { "ax provider: accessibility API disabled" }
             for pid in Array(observers.keys) { releaseObserver(pid) }
         default: break
         }
+        if wasProbe { subscribeAll(process) }
     }
 
     /// The retry budget lives in the pure policy; this only obeys the deadline it returned. The old
@@ -705,11 +711,13 @@ class AxObserverRegistry {
         }
     }
 
-    private static func result(from axError: AXError) -> AxSubscriptionResult {
+    private static func result(from axError: AXError, after seconds: TimeInterval) -> AxSubscriptionResult {
         switch axError {
         case .success: return .success
         case .notificationAlreadyRegistered: return .alreadyRegistered
-        default: return .failed(error(from: axError))
+        default:
+            let error = Self.error(from: axError)
+            return .failed(error == .cannotComplete ? .unanswered(after: seconds) : error)
         }
     }
 }

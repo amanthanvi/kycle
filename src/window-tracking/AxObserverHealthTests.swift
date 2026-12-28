@@ -39,6 +39,30 @@ final class AxObserverHealthTests: XCTestCase {
         )
     }
 
+    private let enabled = AxNotificationCapability.allCases.filter { $0.isEnabled }
+
+    /// One retry as the registry runs it: trigger, then start whatever the reducer released.
+    private func ask(_ state: inout AxObserverHealthState, _ process: ProcessGeneration, _ at: UInt64,
+                     _ trigger: AxRecoveryTrigger = .recoveryTick) -> [AxNotificationCapability] {
+        _ = AxObserverHealth.reduce(&state, .recoveryTriggered(process, trigger, at: time(at)), policy: policy)
+        return enabled.filter { begin(&state, process, $0) != 0 }
+    }
+
+    /// Everything refused three times over, which spends the two short retries. The next retry is due at 55.
+    private func silentState() -> AxObserverHealthState {
+        var state = state([process])
+        for at in [0, 10, 30] as [UInt64] {
+            for capability in ask(&state, process, at) {
+                _ = complete(&state, process, 1, capability, .failed(.cannotComplete), at)
+            }
+        }
+        return state
+    }
+
+    private func states(_ state: AxObserverHealthState) -> [AxNotificationCapability: AxNotificationState] {
+        (state.entry(for: process)?.notifications ?? [:]).filter { $0.key.isEnabled }
+    }
+
     func testObserverCreationFailureHasABoundedRecoverableStage() {
         var state = state([process])
         guard case let .observerCreationStarted(generation) = AxObserverHealth.reduce(&state,
@@ -232,6 +256,195 @@ final class AxObserverHealthTests: XCTestCase {
                        .recoveryStarted(.otherAxCallSucceeded))
         XCTAssertEqual(state.entry(for: process)?.diagnostics.capabilityConsecutiveCannotComplete,
                        [.focusedWindowChanged: 1])
+    }
+
+    /// The short retries ask for everything, and still do when only some notifications have run out of them.
+    func testShortRetriesAskForEveryNotification() {
+        var state = state([process])
+        for at in [0, 10, 30] as [UInt64] {
+            XCTAssertEqual(ask(&state, process, at), enabled)
+            for capability in enabled where at < 30 || capability != .elementDestroyed {
+                _ = complete(&state, process, 1, capability, .failed(.cannotComplete), at)
+            }
+        }
+        XCTAssertEqual(ask(&state, process, 55), enabled.filter { $0 != .elementDestroyed },
+                       "one is still out, so this process is not known to be silent")
+    }
+
+    /// One question per retry, whatever else wants to retry meanwhile: the timers of the last full round, the
+    /// tick, an activation or a wake.
+    func testSilentProcessIsAskedForOneNotificationAtATime() {
+        var state = silentState()
+        XCTAssertEqual(ask(&state, process, 54), [])
+        XCTAssertEqual(ask(&state, process, 55), [.focusedWindowChanged])
+        for trigger in [AxRecoveryTrigger.recoveryTick, .processBecameFrontmost, .wake, .unlock] {
+            XCTAssertEqual(ask(&state, process, 200, trigger), [])
+        }
+        XCTAssertEqual(state.entry(for: process)?.diagnostics.attemptCount, enabled.count * 3 + 1)
+    }
+
+    /// An unanswered probe leaves exactly what asking for everything would have: same tiers, same deadline.
+    func testUnansweredProbeCountsAsARefusalOfEverythingWaiting() {
+        var probed = silentState()
+        var askedForAll = probed
+        XCTAssertEqual(ask(&probed, process, 55).count, 1)
+        XCTAssertEqual(complete(&probed, process, 1, .focusedWindowChanged, .failed(.cannotComplete), 55),
+                       .retryScheduled(.focusedWindowChanged, at: time(105), sparse: true))
+        XCTAssertEqual(ask(&askedForAll, process, 55, .otherAxCallSucceeded), enabled)
+        for capability in enabled { _ = complete(&askedForAll, process, 1, capability, .failed(.cannotComplete), 55) }
+        XCTAssertEqual(states(probed), states(askedForAll))
+        XCTAssertEqual(probed.entry(for: process)?.diagnostics.capabilityConsecutiveCannotComplete,
+                       askedForAll.entry(for: process)?.diagnostics.capabilityConsecutiveCannotComplete)
+        XCTAssertEqual(ask(&probed, process, 104), [])
+        XCTAssertEqual(ask(&probed, process, 105).count, 1)
+    }
+
+    /// A hung app, which times out instead of refusing, is asked for everything on every retry.
+    func testHungProcessIsAskedForEveryNotificationEveryTime() {
+        var state = state([process])
+        for at in [0, 10, 30, 55, 105, 205, 305] as [UInt64] {
+            XCTAssertEqual(ask(&state, process, at), enabled)
+            for capability in enabled { _ = complete(&state, process, 1, capability, .failed(.timedOut), at) }
+        }
+    }
+
+    /// The probe follows what the process did last, so an app that hangs after refusing, or the other way
+    /// round, changes over at its next retry. Either way the unanswered probe leaves the same deadline.
+    func testProbeStopsWhenTheProcessHangsAndResumesWhenItRefuses() {
+        var state = silentState()
+        XCTAssertEqual(ask(&state, process, 55), [.focusedWindowChanged])
+        XCTAssertEqual(complete(&state, process, 1, .focusedWindowChanged, .failed(.timedOut), 56),
+                       .retryScheduled(.focusedWindowChanged, at: time(106), sparse: true))
+        XCTAssertEqual(ask(&state, process, 106), enabled)
+        for capability in enabled { _ = complete(&state, process, 1, capability, .failed(.cannotComplete), 106) }
+        XCTAssertEqual(ask(&state, process, 206).count, 1)
+    }
+
+    func testUnansweredCallIsARefusalOrATimeoutByHowLongItTook() {
+        XCTAssertEqual(AxObserverError.unanswered(after: 0.0001), .cannotComplete)
+        XCTAssertEqual(AxObserverError.unanswered(after: 0.05), .cannotComplete)
+        XCTAssertEqual(AxObserverError.unanswered(after: 0.95), .timedOut)
+        XCTAssertEqual(AxObserverError.unanswered(after: 1), .timedOut)
+    }
+
+    func testAnsweredProbeReleasesEverythingWaitingAtOnce() {
+        for result in [AxSubscriptionResult.success, .alreadyRegistered] {
+            var state = silentState()
+            _ = ask(&state, process, 55)
+            XCTAssertEqual(complete(&state, process, 1, .focusedWindowChanged, result, 56),
+                           .capabilitySubscribed(.focusedWindowChanged))
+            for capability in enabled.dropFirst() {
+                XCTAssertNotEqual(begin(&state, process, capability), 0)
+                XCTAssertEqual(complete(&state, process, 1, capability, .success, 56), .capabilitySubscribed(capability))
+            }
+            XCTAssertEqual(state.entry(for: process)?.capabilities, Set(enabled))
+            XCTAssertEqual(state.entry(for: process)?.lifecycle, .healthy)
+        }
+    }
+
+    /// Refusing the one notification it was probed with is an answer: that refusal keeps its own handling,
+    /// and the process is not taken for a silent one.
+    func testProbeRefusedForItsOwnSakeStillReleasesTheRest() {
+        let refusals: [(AxSubscriptionResult, AxNotificationState)] = [
+            (.failed(.notificationUnsupported), .unsupported), (.failed(.notImplemented), .unsupported),
+            (.failed(.genericFailure), .cooldown(until: time(156))), (.failed(.invalidArgument), .cooldown(until: time(156))),
+        ]
+        for (result, expected) in refusals {
+            var state = silentState()
+            _ = ask(&state, process, 55)
+            _ = complete(&state, process, 1, .focusedWindowChanged, result, 56)
+            XCTAssertEqual(state.entry(for: process)?.notifications[.focusedWindowChanged], expected)
+            for capability in enabled.dropFirst() { XCTAssertNotEqual(begin(&state, process, capability), 0) }
+        }
+    }
+
+    /// Answering once does not vouch for the rest: each that fails goes back to its own sparse wait, and with
+    /// a working subscription the process gets them all retried, not probed.
+    func testProbeSucceedsWhileTheRestFail() {
+        var state = silentState()
+        _ = ask(&state, process, 55)
+        _ = complete(&state, process, 1, .focusedWindowChanged, .success, 56)
+        for capability in enabled.dropFirst() {
+            _ = begin(&state, process, capability)
+            XCTAssertEqual(complete(&state, process, 1, capability, .failed(.cannotComplete), 56),
+                           .retryScheduled(capability, at: time(106), sparse: true))
+        }
+        XCTAssertEqual(ask(&state, process, 106), Array(enabled.dropFirst()))
+    }
+
+    /// An app that accepts some notifications and refuses others is not silent.
+    func testMixedAppKeepsRetryingEachRefusedNotification() {
+        var state = state([process])
+        for at in [0, 10, 30, 55, 105] as [UInt64] {
+            let asked = ask(&state, process, at)
+            XCTAssertEqual(asked, at == 0 ? enabled : [.titleChanged, .windowCreated])
+            for capability in asked {
+                let result: AxSubscriptionResult = capability == .mainWindowChanged ? .failed(.notificationUnsupported)
+                    : [.titleChanged, .windowCreated].contains(capability) ? .failed(.cannotComplete) : .success
+                _ = complete(&state, process, 1, capability, result, at)
+            }
+        }
+        XCTAssertEqual(state.entry(for: process)?.capabilities, [.focusedWindowChanged, .elementDestroyed])
+        XCTAssertEqual(state.entry(for: process)?.notifications[.mainWindowChanged], .unsupported)
+    }
+
+    /// A notification the app never completes must not be the only one ever asked for.
+    func testProbeRotatesThroughTheWaitingNotifications() {
+        var state = silentState()
+        var probed = [AxNotificationCapability]()
+        for at in [55, 105, 205, 305, 405, 505] as [UInt64] {
+            let asked = ask(&state, process, at)
+            XCTAssertEqual(asked.count, 1)
+            probed += asked
+            _ = complete(&state, process, 1, asked[0], .failed(.cannotComplete), at)
+        }
+        XCTAssertEqual(probed, enabled + [enabled[0]])
+    }
+
+    func testProcessDyingDuringAProbeLeavesNothingBehind() {
+        var state = silentState()
+        _ = ask(&state, process, 55)
+        _ = AxObserverHealth.reduce(&state, .teardown(process), policy: policy)
+        for result in [AxSubscriptionResult.success, .failed(.cannotComplete)] {
+            XCTAssertEqual(complete(&state, process, 1, .focusedWindowChanged, result, 56), .ignored(.unknownProcess))
+        }
+        XCTAssertFalse(state.awaitsRecovery)
+    }
+
+    /// The pid's next process starts from scratch, whichever way the old probe ends.
+    func testPidReusedDuringAProbeStartsOver() {
+        for result in [AxSubscriptionResult.success, .failed(.cannotComplete)] {
+            var state = silentState()
+            _ = ask(&state, process, 55)
+            _ = AxObserverHealth.reduce(&state, .processStarted(replacement), policy: policy)
+            let fresh = state
+            XCTAssertEqual(complete(&state, process, 1, .focusedWindowChanged, result, 56), .ignored(.staleProcessGeneration))
+            XCTAssertEqual(ask(&state, process, 200), [])
+            XCTAssertEqual(state, fresh)
+            XCTAssertEqual(enabled.filter { begin(&state, replacement, $0) != 0 }, enabled)
+        }
+    }
+
+    /// A rebuilt observer, and a permission that comes back, ask for everything again rather than wait on a
+    /// probe whose answer can no longer count.
+    func testRebuildAndPermissionLossDropTheProbe() {
+        for error in [AxObserverError.invalidUIElement, .invalidObserver, .apiDisabled] {
+            var state = silentState()
+            _ = ask(&state, process, 55)
+            _ = complete(&state, process, 1, .focusedWindowChanged, .failed(error), 56)
+            _ = AxObserverHealth.reduce(&state, .globalPermissionRestored(at: time(57)), policy: policy)
+            XCTAssertEqual(state.entry(for: process)?.isProbing, false)
+            XCTAssertEqual(enabled.filter { begin(&state, process, $0) != 0 }, enabled)
+        }
+    }
+
+    /// Proof that the process is alive does not wait for the probe.
+    func testSuccessfulAxCallAsksForEverythingDuringAProbe() {
+        var state = silentState()
+        _ = ask(&state, process, 55)
+        XCTAssertEqual(ask(&state, process, 56, .otherAxCallSucceeded), Array(enabled.dropFirst()))
+        XCTAssertEqual(complete(&state, process, 1, .focusedWindowChanged, .success, 57), .capabilitySubscribed(.focusedWindowChanged))
+        XCTAssertEqual(state.entry(for: process)?.notifications[.mainWindowChanged], .subscribing)
     }
 
     func testInvalidElementAndObserverRebuildAndRejectOldGeneration() {

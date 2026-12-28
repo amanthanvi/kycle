@@ -107,11 +107,18 @@ enum AxObserverError: Equatable {
     case notificationUnsupported
     case notImplemented
     case cannotComplete
+    case timedOut
     case invalidUIElement
     case apiDisabled
     case invalidObserver
     case invalidArgument
     case genericFailure
+}
+
+extension AxObserverError {
+    /// macOS reports both as cannot-complete. A process that takes no accessibility messages refuses at once
+    /// (measured under 50ms); one that took the message and is hung uses up the 1s messaging timeout.
+    static func unanswered(after seconds: TimeInterval) -> Self { seconds < 0.5 ? .cannotComplete : .timedOut }
 }
 
 enum AxSubscriptionResult: Equatable {
@@ -173,6 +180,9 @@ struct AxProcessObserverHealth: Equatable {
     var notifications: [AxNotificationCapability: AxNotificationState]
     var diagnostics = AxObserverDiagnostics()
     var observer = AxObserverInstanceState.absent
+    /// Set while a silent process is asked for one notification on behalf of all of them. Nothing else is
+    /// asked of it until that returns, so the next result is the probe's.
+    var isProbing = false
 
     init(process: ProcessGeneration) {
         self.process = process
@@ -184,6 +194,24 @@ struct AxProcessObserverHealth: Equatable {
 
     var capabilities: Set<AxNotificationCapability> {
         Set(notifications.compactMap { $0.value == .subscribed ? $0.key : nil })
+    }
+
+    /// Nothing subscribed, nothing being asked, and every waiting notification out of short retries on a
+    /// message the process never took, so one notification speaks for all of them. A hung app is not silent:
+    /// asking it for everything keeps calls waiting on it longer, and one that is waiting when the app wakes
+    /// up is answered at once.
+    func isSilent(_ policy: AxObserverRetryPolicy) -> Bool {
+        guard diagnostics.lastError == .cannotComplete else { return false }
+        return notifications.allSatisfy { capability, state in
+            switch state {
+            case .subscribed, .subscribing: return false
+            case .cooldown:
+                return diagnostics.capabilityConsecutiveCannotComplete[capability, default: 0]
+                    > policy.shortRetryLimit
+            case .unattempted: return !capability.isEnabled
+            case .unsupported: return true
+            }
+        }
     }
 }
 
@@ -284,9 +312,9 @@ enum AxObserverHealth {
         case let .callback(process, generation, capability, _):
             return callback(&state, process, generation, capability)
         case let .recoveryTriggered(process, trigger, time):
-            return recovery(&state, process, trigger, time)
+            return recovery(&state, process, trigger, time, policy)
         case let .cooldownElapsed(process, time):
-            return recovery(&state, process, .recoveryTick, time)
+            return recovery(&state, process, .recoveryTick, time, policy)
         case .globalPermissionRestored:
             return permissionRestored(&state)
         case let .teardown(process): return teardown(&state, process)
@@ -389,6 +417,7 @@ enum AxObserverHealth {
         guard entry.diagnostics.observerGeneration == generation
         else { return .ignored(.staleObserverGeneration) }
         guard entry.notifications[capability] == .subscribing else { return .ignored(.notificationState) }
+        if result != .failed(.cannotComplete), result != .failed(.timedOut) { releaseAfterProbe(&entry) }
         switch result {
         case .success, .alreadyRegistered:
             entry.notifications[capability] = .subscribed
@@ -406,8 +435,8 @@ enum AxObserverHealth {
                 refreshLifecycle(&entry)
                 state.entries[process.pid] = entry
                 return .capabilityUnsupported(capability)
-            case .cannotComplete:
-                return cannotComplete(&state, entry, capability, time, policy)
+            case .cannotComplete, .timedOut:
+                return cannotComplete(&state, entry, capability, error, time, policy)
             case .invalidUIElement, .invalidObserver:
                 return rebuild(&state, entry, error)
             case .apiDisabled:
@@ -433,7 +462,8 @@ enum AxObserverHealth {
     }
 
     private static func cannotComplete(_ state: inout AxObserverHealthState, _ entry: AxProcessObserverHealth,
-                                       _ capability: AxNotificationCapability, _ time: MonotonicTimestamp,
+                                       _ capability: AxNotificationCapability, _ error: AxObserverError,
+                                       _ time: MonotonicTimestamp,
                                        _ policy: AxObserverRetryPolicy) -> AxObserverHealthDecision {
         var entry = entry
         let refusalCount = entry.diagnostics.recordCannotComplete(capability)
@@ -442,12 +472,37 @@ enum AxObserverHealth {
             ? sparseDelay(refusalCount - policy.shortRetryLimit, policy)
             : exponentialDelay(refusalCount, policy)
         let retry = adding(delay, to: time)
+        refuseAfterProbe(&entry, until: retry)
         entry.notifications[capability] = .cooldown(until: retry)
         entry.lifecycle = .unresponsive
-        entry.diagnostics.lastError = .cannotComplete
+        entry.diagnostics.lastError = error
         entry.diagnostics.nextRetry = nextRetry(entry)
         state.entries[entry.process.pid] = entry
         return .retryScheduled(capability, at: retry, sparse: sparse)
+    }
+
+    /// The probe went unanswered, which leaves the entry as if every waiting notification had been asked and
+    /// refused: same tiers, and one deadline, so a round is one timer and one call.
+    private static func refuseAfterProbe(_ entry: inout AxProcessObserverHealth,
+                                         until retry: MonotonicTimestamp) {
+        guard entry.isProbing else { return }
+        entry.isProbing = false
+        for capability in waiting(entry) {
+            _ = entry.diagnostics.recordCannotComplete(capability)
+            entry.notifications[capability] = .cooldown(until: retry)
+        }
+    }
+
+    /// The process answered its probe, even if only to refuse that one notification: everything still
+    /// waiting is owed its own attempt now.
+    private static func releaseAfterProbe(_ entry: inout AxProcessObserverHealth) {
+        guard entry.isProbing else { return }
+        entry.isProbing = false
+        for capability in waiting(entry) { entry.notifications[capability] = .unattempted }
+    }
+
+    private static func waiting(_ entry: AxProcessObserverHealth) -> [AxNotificationCapability] {
+        entry.notifications.compactMap { if case .cooldown = $0.value { return $0.key }; return nil }
     }
 
     private static func sparseFailure(_ state: inout AxObserverHealthState, _ entry: AxProcessObserverHealth,
@@ -509,24 +564,36 @@ enum AxObserverHealth {
     }
 
     private static func recovery(_ state: inout AxObserverHealthState, _ process: ProcessGeneration,
-                                 _ trigger: AxRecoveryTrigger,
-                                 _ time: MonotonicTimestamp) -> AxObserverHealthDecision {
+                                 _ trigger: AxRecoveryTrigger, _ time: MonotonicTimestamp,
+                                 _ policy: AxObserverRetryPolicy) -> AxObserverHealthDecision {
         guard !state.hasGlobalPermissionFailure else { return .ignored(.globalPermissionFailure) }
         guard var entry = state.entries[process.pid] else { return .ignored(.unknownProcess) }
         guard entry.process == process else { return .ignored(.staleProcessGeneration) }
         let bypassCooldown = trigger == .otherAxCallSucceeded
-        let recoverable = entry.notifications.filter {
-            guard case let .cooldown(until) = $0.value else { return false }
+        var recoverable = AxNotificationCapability.allCases.filter {
+            guard case let .cooldown(until) = entry.notifications[$0] else { return false }
             return bypassCooldown || time >= until
-        }.map(\.key)
-        guard !recoverable.isEmpty else {
+        }
+        guard !recoverable.isEmpty, bypassCooldown || !entry.isProbing else {
             return .ignored(entry.diagnostics.nextRetry == nil ? .noRecoveryNeeded : .cooldown)
+        }
+        entry.isProbing = false
+        if !bypassCooldown, entry.isSilent(policy), let capability = leastAttempted(recoverable, entry) {
+            entry.isProbing = true
+            recoverable = [capability]
         }
         for capability in recoverable { entry.notifications[capability] = .unattempted }
         entry.diagnostics.nextRetry = nextRetry(entry)
         entry.lifecycle = .recovering
         state.entries[process.pid] = entry
         return .recoveryStarted(trigger)
+    }
+
+    /// Rotates the probe, so a notification an app never answers for cannot keep the others from being asked.
+    private static func leastAttempted(_ capabilities: [AxNotificationCapability],
+                                       _ entry: AxProcessObserverHealth) -> AxNotificationCapability? {
+        let attempts = entry.diagnostics.capabilityAttemptCounts
+        return capabilities.min { attempts[$0, default: 0] < attempts[$1, default: 0] }
     }
 
     private static func teardown(_ state: inout AxObserverHealthState,
@@ -538,6 +605,7 @@ enum AxObserverHealth {
     }
 
     private static func resetAttemptableCapabilities(_ entry: inout AxProcessObserverHealth) {
+        entry.isProbing = false
         for capability in AxNotificationCapability.allCases {
             if entry.notifications[capability] != .unsupported {
                 entry.notifications[capability] = .unattempted
