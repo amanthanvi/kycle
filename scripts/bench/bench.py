@@ -114,8 +114,8 @@ def app_path(name):
 
 
 def reset_settings():
-    """The build's own settings, and the usage counters `UsageStats` keeps in a suite of their own."""
-    for domain in [BUNDLE_ID, BUNDLE_ID + ".usage"]:
+    """The build's own settings, and the usage counters `UsageStats` keeps in two suites of their own."""
+    for domain in [BUNDLE_ID, BUNDLE_ID + ".usage", BUNDLE_ID + ".usage.recent"]:
         subprocess.call(["defaults", "delete", domain], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

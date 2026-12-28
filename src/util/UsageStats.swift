@@ -3,28 +3,35 @@
 /// The timestamps are the storage format, not an implementation detail: `count(_:since:)` slices them by a
 /// date window, so nothing here may round, bucket or de-duplicate them.
 ///
-/// The arrays live in memory and are written back on a debounce: reading the whole array out of `UserDefaults`
-/// (an `as? [Int]` conditional cast, per element) and writing it back on every summon showed up on a 51s
-/// Instruments trace, against an array that grows all year. The cache is owned by `writeQueue`; reads hop onto it.
+/// `UsageHistory` decides what is written where. This keeps it on `writeQueue`, which also reads it, and
+/// debounces its saves.
 struct UsageStats {
-    private static let defaults = UserDefaults(suiteName: "\(App.bundleIdentifier).usage")!
+    /// The archive, then the entries not yet folded into it. Two suites because macOS rewrites a suite's whole
+    /// file when any of its keys changes.
+    static let suiteNames = ["\(App.bundleIdentifier).usage", "\(App.bundleIdentifier).usage.recent"]
     private static let writeQueue = DispatchQueue(label: "UsageStats.writeQueue", qos: .utility)
     private static let maxAge: TimeInterval = 365 * 24 * 3600
-    private static let allKeys = ["triggers", "searches", "triggersExtraShortcuts"]
-    /// A summon burst (hold-to-cycle) records repeatedly; coalescing costs at most this much unflushed data
-    /// if the app is killed rather than quit, which for usage counters is a better trade than one full array
-    /// write per summon. `flushNow` covers the normal quit.
+    /// A summon burst (hold-to-cycle) records repeatedly; coalescing costs at most this much unsaved data
+    /// if the app is killed rather than quit, which for usage counters is a better trade than one write per
+    /// summon. `flushNow` covers the normal quit.
     private static let flushDelay: TimeInterval = 2
     private(set) static var searchRecordedThisSession = false
 
-    /// `writeQueue`-owned. Nil value = not loaded from `UserDefaults` yet.
-    private static var cache = [String: [Int]]()
-    private static var dirty = Set<String>()
+    /// `writeQueue`-owned, and loaded there on first use.
+    private static var history = load()
     private static var flushScheduled = false
     #if DEBUG
     /// Set by `QaSurfaces`, so the counts the About window quotes are the same on every run.
-    /// Read in place of what is stored; recording still goes to the real arrays.
+    /// Read in place of what is stored; recording still goes to the real history.
     static var qaPinned: [String: [Int]]?
+
+    /// Forgets what is in memory too: the fold on quit would store it all again.
+    static func wipeForQa() {
+        writeQueue.sync {
+            suiteNames.forEach { UserDefaults.standard.removePersistentDomain(forName: $0) }
+            history = load()
+        }
+    }
     #endif
 
     static func recordTrigger(_ shortcutIndex: Int) {
@@ -45,19 +52,11 @@ struct UsageStats {
 
     /// Read once off-main; malformed stored data remains unknown instead of advertising unused Search.
     static func loadPreviousSearch(_ completion: @escaping (Bool?) -> Void) {
-        writeQueue.async {
-            let raw = defaults.object(forKey: "searches")
-            let used = raw == nil ? false : (raw as? [Int]).map { !$0.isEmpty }
-            DispatchQueue.main.async { completion(used) }
-        }
+        loadHasEntries("searches", completion)
     }
 
     static func loadPreviousExtraShortcut(_ completion: @escaping (Bool?) -> Void) {
-        writeQueue.async {
-            let raw = defaults.object(forKey: "triggersExtraShortcuts")
-            let used = raw == nil ? false : (raw as? [Int]).map { !$0.isEmpty }
-            DispatchQueue.main.async { completion(used) }
-        }
+        loadHasEntries("triggersExtraShortcuts", completion)
     }
 
     static func resetSession() {
@@ -66,75 +65,67 @@ struct UsageStats {
 
     static func count(_ key: String, since date: Date) -> Int {
         let threshold = Int(date.timeIntervalSince1970)
-        return getTimestamps(key).count { $0 >= threshold }
+        return writeQueue.sync {
+            #if DEBUG
+            if let qaPinned { return (qaPinned[key] ?? []).filter { $0 >= threshold }.count }
+            #endif
+            return history.count(key, since: threshold)
+        }
     }
 
     static func formatCount(_ n: Int) -> String { UsageStatsTestable.formatCount(n) }
 
     static func prune() {
         let cutoff = Int(Date().timeIntervalSince1970 - maxAge)
-        writeQueue.async {
-            for key in allKeys {
-                let timestamps = loadOnQueue(key)
-                guard !timestamps.isEmpty else { continue }
-                let pruned = timestamps.filter { $0 >= cutoff }
-                guard pruned.count != timestamps.count else { continue }
-                cache[key] = pruned
-                dirty.insert(key)
-            }
-            flushOnQueue()
-        }
+        writeQueue.async { history.fold(droppingBefore: cutoff) }
     }
 
-    /// Write any pending appends synchronously. Called from `applicationWillTerminate`; a SIGTERM/crash skips
-    /// it and loses at most `flushDelay` worth of counters.
+    /// Write any pending entries synchronously, into the archive, where an older Kycle finds them too. Called
+    /// from `applicationWillTerminate`; a SIGTERM/crash skips it and loses at most `flushDelay` worth of counters.
     static func flushNow() {
-        writeQueue.sync { flushOnQueue() }
+        writeQueue.sync { history.fold() }
     }
 
     private static func record(_ key: String, at timestamp: Int = Int(Date().timeIntervalSince1970)) {
         writeQueue.async {
-            ensureLoadedOnQueue(key)
-            // `subscript(_:default:)` mutates in place; appending with array concatenation would copy the
-            // whole year of timestamps on every summon.
-            cache[key, default: []].append(timestamp)
-            dirty.insert(key)
+            history.record(key, at: timestamp)
             scheduleFlushOnQueue()
         }
     }
 
-    private static func getTimestamps(_ key: String) -> [Int] {
-        writeQueue.sync { loadOnQueue(key) }
+    private static func loadHasEntries(_ key: String, _ completion: @escaping (Bool?) -> Void) {
+        writeQueue.async {
+            let used = history.hasEntries(key)
+            DispatchQueue.main.async { completion(used) }
+        }
     }
 
     // MARK: - writeQueue-only
 
-    private static func ensureLoadedOnQueue(_ key: String) {
-        guard cache[key] == nil else { return }
-        cache[key] = defaults.object(forKey: key) as? [Int] ?? []
-    }
-
-    private static func loadOnQueue(_ key: String) -> [Int] {
-        #if DEBUG
-        if let qaPinned { return qaPinned[key] ?? [] }
-        #endif
-        ensureLoadedOnQueue(key)
-        return cache[key]!
+    private static func load() -> UsageHistory {
+        UsageHistory(archive: UsageSuite(name: suiteNames[0]), recent: UsageSuite(name: suiteNames[1]))
     }
 
     private static func scheduleFlushOnQueue() {
         guard !flushScheduled else { return }
         flushScheduled = true
-        writeQueue.asyncAfter(deadline: .now() + flushDelay) { flushOnQueue() }
+        writeQueue.asyncAfter(deadline: .now() + flushDelay) {
+            flushScheduled = false
+            history.save()
+        }
+    }
+}
+
+private struct UsageSuite: UsageHistoryStore {
+    let name: String
+
+    func value(_ key: String) -> Any? {
+        CFPreferencesCopyValue(key as CFString, name as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
     }
 
-    private static func flushOnQueue() {
-        flushScheduled = false
-        guard !dirty.isEmpty else { return }
-        for key in dirty {
-            guard let timestamps = cache[key] else { continue }
-            defaults.set(timestamps, forKey: key)
-        }
-        dirty.removeAll()
+    /// `CFPreferencesSetMultiple` sends every key in one message; `UserDefaults` only has one message per key,
+    /// and a kill between two of them would store a fold without its batch number.
+    func write(_ values: [String: Any]) {
+        CFPreferencesSetMultiple(values as CFDictionary, nil, name as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
     }
 }

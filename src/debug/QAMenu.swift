@@ -112,7 +112,7 @@ final class QAMenu: NSPanel {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         ExceptionsTab.endEditing()
         UserDefaults.standard.removePersistentDomain(forName: App.bundleIdentifier)
-        UserDefaults.standard.removePersistentDomain(forName: "\(App.bundleIdentifier).usage")
+        UsageStats.wipeForQa()
     }
 
     private func surfaceMenu() -> NSPopUpButton {
