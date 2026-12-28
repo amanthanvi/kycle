@@ -20,6 +20,19 @@ snapshot payload. Otherwise a rejected old row could still overwrite the live mo
 Window numbers are unique for the login session. Removal tombstones exist to protect against outstanding old
 queries, not because numeric reuse is expected.
 
+## AX acquisition during a full sweep
+
+Below the normal window level, even an AX main window cannot be a switch destination. The sweep keeps
+substantial desktop and desktop-icon surfaces in the inventory and subscribes to them as usual. After app
+lookup it skips speculative AX acquisition for untracked surfaces at any negative level, including −20 and
+−1. This spends no attempt and adds no pending work. Event-driven discovery remains available. A silent rise
+to normal or above restores ordinary acquisition eligibility on the next sweep.
+
+Tracked windows awaiting AX evidence, including attention candidates, stay eligible through a demotion.
+So does each pending window ID, even if untracked. A newer batch for the same process can replace a queued
+batch, so it must still be able to complete that ID. Once it completes, an untracked surface still below
+normal is skipped again.
+
 ## Capture area
 
 A ScreenCaptureKit capture of a window also draws its child windows, so it covers the union of the window's

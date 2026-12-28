@@ -44,6 +44,43 @@ final class WindowSurfaceInventoryTests: XCTestCase {
         XCTAssertFalse(WindowSurfaceInventory.isDiscoveryPending)
     }
 
+    func testDesktopLayersRemainEligibleForSubscriptionButSkipSpeculativeAcquisition() {
+        let desktop: Int32 = -2147483623
+        let desktopIcons: Int32 = -2147483603
+        for level in [desktop, desktopIcons, -20, -1] {
+            let physical = PhysicalSurface(surface(1, textEditFrame, level: level))
+            XCTAssertTrue(WindowAdmissionResolver.shouldAcquireSemantics(physical))
+            XCTAssertFalse(WindowSurfaceInventory.shouldAcquireOnSweep(physical, isTracked: false))
+        }
+    }
+
+    func testDemotedAttentionCandidateStillNeedsItsDescription() {
+        let physical = PhysicalSurface(surface(1, textEditFrame, level: -1))
+        XCTAssertTrue(WindowSurfaceInventory.shouldAcquireOnSweep(physical, isTracked: true))
+    }
+
+    func testReplacementBatchKeepsOnlyPendingDesktopSurfaceUntilCompletion() {
+        replace([raw(1)])
+        WindowSurfaceInventory.beginAcquisitions([1])
+        let demoted = surface(1, textEditFrame, level: -1)
+        let rows = [demoted, surface(2, textEditFrame), surface(3, textEditFrame, level: -1)]
+        replace(rows)
+        let batch = rows.filter { WindowSurfaceInventory.shouldAcquireOnSweep(PhysicalSurface($0), isTracked: false) }.map(\.wid)
+        XCTAssertEqual(batch, [1, 2])
+        WindowSurfaceInventory.beginAcquisitions(batch)
+        batch.forEach(WindowSurfaceInventory.finishAcquisition)
+        XCTAssertFalse(WindowSurfaceInventory.isDiscoveryPending)
+        XCTAssertFalse(WindowSurfaceInventory.shouldAcquireOnSweep(PhysicalSurface(demoted), isTracked: false))
+    }
+
+    func testNextSweepAcquiresSilentlyPromotedSurfacesAtNormalAndRaisedLevels() throws {
+        for level: Int32 in [-1, 0, 3] {
+            replace([surface(1, textEditFrame, level: level)])
+            let physical = PhysicalSurface(try XCTUnwrap(WindowSurfaceInventory.raw(1)))
+            XCTAssertEqual(WindowSurfaceInventory.shouldAcquireOnSweep(physical, isTracked: false), level >= 0)
+        }
+    }
+
     func testChildAndSheetResolveToDocumentRoot() {
         replace([raw(1), raw(2, parent: 1), raw(3, parent: 2)])
         XCTAssertEqual(WindowSurfaceInventory.representativeWid(3), 1)
@@ -145,8 +182,8 @@ final class WindowSurfaceInventoryTests: XCTestCase {
     }
 
     private func surface(_ wid: CGWindowID, _ bounds: CGRect, pid: pid_t = 7, parent: CGWindowID = 0,
-                         visible: Bool = true) -> WsRawWindow {
-        WsRawWindow(wid: wid, pid: pid, attributes: visible ? WsWindowState.visibleAttribute : 0, level: 0,
+                         visible: Bool = true, level: Int32 = 0) -> WsRawWindow {
+        WsRawWindow(wid: wid, pid: pid, attributes: visible ? WsWindowState.visibleAttribute : 0, level: level,
                     spaceTypeMask: 0, title: "", parentWid: parent, bounds: bounds)
     }
 

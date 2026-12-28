@@ -264,9 +264,11 @@ class Applications {
                     // tracked windows AX has described stay fresh via the WS event stream
                     // (geometry/min/fullscreen) + reviewExistingWindows (title/tabs); discovery only ACQUIRES
                     // genuinely-new windows, and ones only attention vouched for (`applyDiscoveredChain`).
-                    guard Windows.byWindowId[raw.wid]?.semanticSurface == nil else { continue }
+                    let trackedWindow = Windows.byWindowId[raw.wid]
+                    guard trackedWindow?.semanticSurface == nil else { continue }
                     guard !widsConfirmedClosed.contains(raw.wid) else { continue }
                     guard !screenIsDark else { continue }
+                    guard WindowSurfaceInventory.shouldAcquireOnSweep(physical, isTracked: trackedWindow != nil) else { continue }
                     // A surface that has failed to acquire three times at this app's current window set is
                     // not asked a fourth time. Eligible surfaces are collected here and grouped by pid below,
                     // so one app pays at most one 250ms traversal for the whole inventory pass rather than one
