@@ -5,6 +5,7 @@ class ScreensEvents {
 
     static func observe() {
         NotificationCenter.default.addObserver(self, selector: #selector(handleEvent), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleEvent), name: NSScreen.colorSpaceDidChangeNotification, object: nil)
     }
 
     @objc private static func handleEvent(_ notification: Notification) {

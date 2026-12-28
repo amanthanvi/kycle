@@ -51,15 +51,22 @@ open window, or a window not captured yet. Only an app with such a window also k
 It is rendered off the main thread as soon as the app has such a window, ahead of the summon, and released by the
 first dismissal that finds none. Both sizes cover every shortcut's style and size, on every screen.
 
+When every screen has the same color space, both images are converted to it as they are rendered. CoreAnimation would
+otherwise do it on the main thread the first time they are shown. With screens that differ, icons stay in device RGB
+and CoreAnimation converts them for the screen the switcher is on. A display or color profile change renders them again.
+
 - **testAppIconPixelsKeepTheTitleIconSmallAndThePlaceholderAsWideAsAThumbnail** — 28pt beside a title and a 402 by 221pt thumbnail need 56 and 442 pixels on a 2x screen.
 - **testAppIconPixelsCoverEveryShortcutAndScreen** — the widest use wins, in whichever order the shortcuts and screens come.
 - **testAppIconPixelsNeedNoPlaceholderWithoutTheThumbnailsStyle** — no shortcut shows thumbnails, so no app keeps the large image.
 - **testPlaceholderIconIsNeverDrawnWiderThanItsImage** — over 20,000 random thumbnail spaces, window sizes and scales, the icon in place of a thumbnail is never upscaled.
 - **testIconSizeDoesNotChangeTheLayoutOfAPlaceholder** — over 20,000 random spaces and image widths, the tile is the size an 857 pixel image gave it.
 - **testMissingAppIconsAreThoseWithoutAnImageOfTheRightWidth** — an app renders an image it lacks or holds at another width, and the large one only while it has a tile to draw it in.
+- **testAppIconsAreConvertedOnlyToAColorSpaceAllScreensShare** — one screen, or several with the same profile; never a color space icons cannot be drawn in.
+- **testConvertedAppIconHasThePixelsTheDisplayShowed** — 60 random icons, transparency included, converted to three color spaces match what drawing them on such a display gives.
+- **testMissingAppIconsIncludeThoseInAnotherColorSpace** — an image of the right width in another color space is rendered again.
 - **testAppIconRequestStartsOnceWhileItIsRendering** — several windows of an app ask for the same images; they are rendered once, and a later request replaces an earlier one.
-- **testAppIconRenderedForASizeThatNoLongerAppliesIsDropped** — a size that changes and changes back leaves the icon the app already has.
-- **testAppIconsSettleOnTheLastSizeWhateverFinishesFirst** — over 5,000 random sequences of size changes, lost and gained screenshots and renderings finishing in any order, an app ends up with the images of the last size.
+- **testAppIconRenderedForASizeThatNoLongerAppliesIsDropped** — a size that changes and changes back leaves the icon the app already has; an icon rendered for the previous color space is dropped too.
+- **testAppIconsSettleOnTheLastSizeWhateverFinishesFirst** — over 5,000 random sequences of size and color space changes, lost and gained screenshots and renderings finishing in any order, an app ends up with the images of the last size and color space.
 
 ## Selection and hover rings
 
