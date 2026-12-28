@@ -1,6 +1,6 @@
 # CoalescedWork
 
-Main-thread scheduling adapters with injectable clocks and queues for deterministic tests.
+Scheduling adapters with injectable clocks and queues for deterministic tests.
 
 ## RepaintCoalescer
 
@@ -39,3 +39,18 @@ requests and answers, and requests arriving during result application. They exec
 schedulers with a manually drained queue; no sleeps or real OS responses are needed. Visibility regression
 tests run the production reducer with an old query completing after a newer order-in/out. They also cover
 per-window invalidation, eligibility of the next batch, and continued progress during geometry bursts.
+
+## InFlightLookup
+
+The Exceptions sidebar and editor share one user-initiated lookup per in-flight bundle ID. Different
+IDs can resolve concurrently. Every request gets its own callback on main, in registration order for
+that lookup. Each view checks its current identity before applying an answer, including after an
+A → B → A edit or a clear.
+
+Finishing a read removes its key before posting to main. Even a missing app or an empty ID is read
+again on the next independent request. A worker interrupted while posting cannot let a newer result
+for the same key arrive first. Only the handoff to the delivery queue is serialized. Scheduling,
+resolution and callbacks all run outside the lock.
+
+Tests reverse worker order, start a fresh read inside the first post and again during delivery,
+and submit 32 simultaneous requests while the worker queue is paused.

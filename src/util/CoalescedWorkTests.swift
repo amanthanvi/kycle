@@ -14,6 +14,10 @@ final class CoalescedWorkTests: XCTestCase {
             now = max(now, job.deadline)
             job.work()
         }
+
+        func drain() {
+            while !jobs.isEmpty { runNext() }
+        }
     }
 
     func testOverdueRepaintStillCoalescesUntilItsBlockRuns() {
@@ -279,5 +283,69 @@ final class CoalescedWorkTests: XCTestCase {
         queue.runNext()
         XCTAssertEqual(batches, [[1], [2]])
         XCTAssertTrue(queue.jobs.isEmpty)
+    }
+
+    func testOverlappingLookupsShareOnlyMatchingKeysAndDeliverEveryCallback() {
+        let worker = Queue()
+        let main = Queue()
+        var reads = [String]()
+        var answers = [String]()
+        let lookup = InFlightLookup<String, String>(
+            enqueue: { worker.enqueue(0, $0) },
+            deliver: { main.enqueue(0, $0) }
+        ) { key in
+            reads.append(key)
+            return key
+        }
+        lookup.request("A") { answers.append("row-" + $0) }
+        lookup.request("B") { answers.append("row-" + $0) }
+        lookup.request("A") { answers.append("header-" + $0) }
+        XCTAssertEqual(worker.jobs.count, 2)
+        worker.jobs.reverse()
+        worker.drain()
+        XCTAssertEqual(reads, ["B", "A"])
+        XCTAssertTrue(answers.isEmpty)
+        main.drain()
+        XCTAssertEqual(answers, ["row-B", "row-A", "header-A"])
+    }
+
+    func testFreshLookupDuringPostingCannotOvertakeTheOlderAnswer() {
+        let main = Queue()
+        var interrupt: (() -> Void)?
+        var revision = 0
+        var answers = [Int]()
+        let lookup = InFlightLookup<String, Int>(enqueue: { $0() }, deliver: { work in
+            let run = interrupt
+            interrupt = nil
+            run?()
+            main.enqueue(0, work)
+        }) { _ in
+            revision += 1
+            return revision
+        }
+        interrupt = { lookup.request("A") { answers.append($0) } }
+        lookup.request("A") { value in
+            answers.append(value)
+            lookup.request("A") { answers.append($0) }
+        }
+        XCTAssertEqual(revision, 2)
+        XCTAssertTrue(answers.isEmpty)
+        main.drain()
+        XCTAssertEqual(answers, [1, 2, 3])
+    }
+
+    func testConcurrentRequestsForOneKeyScheduleOneWorker() {
+        let lock = NSLock()
+        let worker = Queue()
+        var delivered = [Int]()
+        let lookup = InFlightLookup<String, String>(enqueue: { job in
+            lock.withLock { worker.enqueue(0, job) }
+        }, deliver: { $0() }, resolve: { $0 })
+        DispatchQueue.concurrentPerform(iterations: 32) { index in
+            lookup.request("A") { _ in delivered.append(index) }
+        }
+        XCTAssertEqual(worker.jobs.count, 1)
+        worker.drain()
+        XCTAssertEqual(delivered.sorted(), Array(0 ..< 32))
     }
 }

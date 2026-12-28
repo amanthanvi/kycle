@@ -323,18 +323,15 @@ class ExceptionsTab {
         row.setIcon(AppDisplayInfo.genericIcon, size: iconSize)
         row.setContent(bundleId, summary)
         row.markResolved(token: nil)
-        DispatchQueue.global(qos: .userInitiated).async { [weak row] in
-            let info = AppDisplayInfo.resolve(bundleId: bundleId)
-            DispatchQueue.main.async {
-                guard let row else { return }
-                guard let currentIndex = rows.firstIndex(where: { $0 === row }),
-                      currentIndex < items.count,
-                      items[currentIndex].bundleIdentifier == bundleId else { return }
-                row.setIcon(info.icon, size: iconSize)
-                row.setContent(info.name, summaryString(for: items[currentIndex]))
-                row.markResolved(token: bundleId)
-                scheduleSearchContentRefresh()
-            }
+        AppDisplayInfo.lookups.request(bundleId) { [weak row] info in
+            guard let row,
+                  let currentIndex = rows.firstIndex(where: { $0 === row }),
+                  currentIndex < items.count,
+                  items[currentIndex].bundleIdentifier == bundleId else { return }
+            row.setIcon(info.icon, size: iconSize)
+            row.setContent(info.name, summaryString(for: items[currentIndex]))
+            row.markResolved(token: bundleId)
+            scheduleSearchContentRefresh()
         }
     }
 
@@ -406,6 +403,7 @@ struct AppDisplayInfo {
     let icon: NSImage
 
     static let genericIcon: NSImage = NSWorkspace.shared.icon(for: .application)
+    static let lookups = InFlightLookup(resolve: resolve(bundleId:))
 
     static func resolve(bundleId: String) -> AppDisplayInfo {
         guard !bundleId.isEmpty else {

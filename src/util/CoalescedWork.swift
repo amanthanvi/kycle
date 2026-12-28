@@ -117,3 +117,49 @@ final class BatchCoalescer<Key: Hashable> {
         }
     }
 }
+
+/// A read is shared only until it finishes, even if its callbacks are still queued on main.
+final class InFlightLookup<Key: Hashable, Value> {
+    typealias Schedule = (@escaping () -> Void) -> Void
+
+    private let lock = NSLock()
+    private var inFlight = [Key: [(Value) -> Void]]()
+    private var pendingPosts = [() -> Void]()
+    private let enqueue: Schedule
+    private let deliver: Schedule
+    private let resolve: (Key) -> Value
+
+    init(enqueue: @escaping Schedule = { work in DispatchQueue.global(qos: .userInitiated).async { work() } },
+         deliver: @escaping Schedule = { work in DispatchQueue.main.async { work() } },
+         resolve: @escaping (Key) -> Value) {
+        self.enqueue = enqueue
+        self.deliver = deliver
+        self.resolve = resolve
+    }
+
+    func request(_ key: Key, _ completion: @escaping (Value) -> Void) {
+        let first = lock.withLock {
+            inFlight[key, default: []].append(completion)
+            return inFlight[key]?.count == 1
+        }
+        guard first else { return }
+        enqueue { [self] in finish(key, resolve(key)) }
+    }
+
+    private func finish(_ key: Key, _ value: Value) {
+        // One worker posts in removal order. Otherwise a fresh read can finish and post while the
+        // previous worker is between unlocking and dispatching, leaving the older answer on screen.
+        var next: (() -> Void)? = lock.withLock {
+            guard let callbacks = inFlight.removeValue(forKey: key) else { return nil }
+            pendingPosts.append { callbacks.forEach { $0(value) } }
+            return pendingPosts.count == 1 ? pendingPosts.first : nil
+        }
+        while let delivery = next {
+            deliver(delivery)
+            next = lock.withLock {
+                pendingPosts.removeFirst()
+                return pendingPosts.first
+            }
+        }
+    }
+}
