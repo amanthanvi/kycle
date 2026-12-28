@@ -150,6 +150,7 @@ enum WindowThumbnails {
     /// macOS 26+): full-resolution frames for the Preview panel are fetched separately and just-in-time
     /// by `fetchPreviewFrames` into the session's capped cache, so idle RAM stays small and a show
     /// doesn't burst N full-res captures at the system capture path (#5861).
+    /// The order of `windows` sets the preferred capture order. Pass the windows in `prioritizedIds` first.
     static func refreshAsync(_ windows: [Window], _ source: RefreshCausedBy, windowRemoved: Bool = false, prioritizedIds: Set<CGWindowID>? = nil, force: Bool = false) {
         guard (!windows.isEmpty || windowRemoved) && ScreenRecordingPermission.status == .granted
                && !ScreenLockEvents.isScreenLocked
@@ -193,8 +194,9 @@ enum WindowThumbnails {
         let missingIds = Windows.selectedNeighborhoodIds().filter { !session.hasPreviewFrame($0) && !restoringWids.contains($0) }
         guard !missingIds.isEmpty else { return }
         let windowsToFetch = Windows.list.filter { $0.cgWindowId.map { missingIds.contains($0) } ?? false }
-        let selectedId = Windows.selectedWindow()?.cgWindowId
-        WindowCaptureScreenshots.oneTimeScreenshots(windowsToFetch, .refreshOnlyThumbnailsAfterShowUi,
-            prioritizedIds: selectedId.map { [$0] } ?? [], fullRes: true)
+        let selectedWindow = Windows.selectedWindow()
+        let nearestFirst = CaptureOrder.arrange(windowsToFetch, isSelected: { $0 === selectedWindow }, isInView: { _ in true })
+        WindowCaptureScreenshots.oneTimeScreenshots(nearestFirst, .refreshOnlyThumbnailsAfterShowUi,
+            prioritizedIds: (selectedWindow?.cgWindowId).map { [$0] } ?? [], fullRes: true)
     }
 }

@@ -11,6 +11,8 @@ class WindowCaptureScreenshots {
     private static let maxPendingShareableCaptures = 256
     private static var shareableCaptures = CaptureDiscovery<PendingCapture>(capacity: maxPendingShareableCaptures)
     private static let discoveryTimeoutSeconds = 5.0
+    /// Main-thread only.
+    private static var lastPlace = 0
     #if DEBUG
     private static var dropNextDiscovery = false
 
@@ -35,6 +37,8 @@ class WindowCaptureScreenshots {
         /// (`CaptureArea`). Their parent and visibility are re-read at capture time: attaching a child window
         /// posts no event, so the inventory's copy of those fields can be stale.
         let childCandidates: [CGWindowID]
+        /// Position among all capture requests, in the order they were made (`CaptureWaitList`).
+        var place: Int
     }
 
     private struct PendingCapture {
@@ -45,6 +49,7 @@ class WindowCaptureScreenshots {
 
     /// `fullRes: false` = thumbnail-scale captures, delivered to `Window.thumbnail`.
     /// `fullRes: true` = full-resolution Preview frames, delivered to the session's capped cache (#5861).
+    /// Windows are captured in the order given.
     static func oneTimeScreenshots(_ windowsToScreenshot: [Window], _ source: RefreshCausedBy, prioritizedIds: Set<CGWindowID>? = nil, fullRes: Bool = false) {
         // Snapshot Window state on the main thread before hopping to screenshotsQueue. Windows.byWindowId,
         // Window.size, Window.screenId, Screens.all, and NSScreen.preferred are plain (lock-free) dictionaries
@@ -57,22 +62,21 @@ class WindowCaptureScreenshots {
         for window in windowsToScreenshot {
             guard let wid = window.cgWindowId, let size = window.size else { continue }
             let scaleFactor = WindowThumbnails.captureScaleFactor(window)
+            lastPlace += 1
             requests[wid] = CaptureRequest(window: window, size: size, scaleFactor: scaleFactor,
                 isFullscreen: window.isFullscreen, fullRes: fullRes,
                 frame: window.position.map { CGRect(origin: $0, size: size) }, pid: window.application.pid,
-                childCandidates: candidatesByPid[window.application.pid] ?? [])
+                childCandidates: candidatesByPid[window.application.pid] ?? [], place: lastPlace)
         }
         guard !requests.isEmpty else { return }
         let prioritized = prioritizedIds ?? []
         BackgroundWork.screenshotsQueue.addOperation {
             guard source != .refreshOnlyThumbnailsAfterShowUi || SwitcherSession.isActive else { return }
-            let (cachedWindows, notCachedWindows) = sortCachedAndNotCached(Array(requests.keys))
+            let inOrder = requests.sorted { $0.value.place < $1.value.place }.map { $0.key }
+            let (cachedWindows, notCachedWindows) = sortCachedAndNotCached(inOrder)
             Logger.debug { "cached:\(cachedWindows.map { $0.windowID }) notCached:\(notCachedWindows)" }
-            // iterate prioritized windows first so they enqueue (and grab queue slots) ahead of the rest
-            let sortedCached = cachedWindows.sorted { prioritized.contains($0.windowID) && !prioritized.contains($1.windowID) }
-            let sortedNotCached = notCachedWindows.sorted { prioritized.contains($0) && !prioritized.contains($1) }
-            handleCachedWindows(sortedCached, requests, source, prioritized)
-            handleNotCachedWindows(sortedNotCached, requests, source, prioritized)
+            handleCachedWindows(cachedWindows, requests, source, prioritized)
+            handleNotCachedWindows(notCachedWindows, requests, source, prioritized)
         }
     }
 
@@ -165,7 +169,7 @@ class WindowCaptureScreenshots {
             if let error { Logger.error { error } }
             return true
         }
-        for (key, capture) in pending.sorted(by: { $0.value.prioritized && !$1.value.prioritized }) {
+        for (key, capture) in pending.sorted(by: { $0.value.request.place < $1.value.request.place }) {
             guard capture.source != .refreshOnlyThumbnailsAfterShowUi || SwitcherSession.isActive else { continue }
             if let window = windowsById[key.wid] {
                 oneTimeCapture(window, capture.request, capture.source, capture.prioritized)
@@ -184,7 +188,11 @@ class WindowCaptureScreenshots {
             default:
                 source = .refreshOnlyThumbnailsAfterShowUi
         }
-        return PendingCapture(request: next.request, source: source,
+        var request = next.request
+        // a prioritized request brings the order of what is on screen now; an ordinary refresh of a window
+        // that is already waiting must not send it to the back
+        if !next.prioritized { request.place = previous.request.place }
+        return PendingCapture(request: request, source: source,
                               prioritized: previous.prioritized || next.prioritized)
     }
 
@@ -216,7 +224,7 @@ class WindowCaptureScreenshots {
             let filter = SCContentFilter(desktopIndependentWindow: scWindow)
             // These APIs return before the OS answers, so `screenshotsQueue` cannot bound their concurrency.
             // The gate limits bursts that can wedge replayd machine-wide (#5861).
-            ActiveWindowCaptures.run { finish in
+            ActiveWindowCaptures.run(scWindow.windowID, request.place) { finish in
                 guard !ActiveWindowCaptures.isTerminating, !ScreenLockEvents.isScreenLocked else {
                     finish()
                     return
@@ -291,15 +299,10 @@ class WindowCaptureScreenshots {
 }
 
 class WindowCaptureScreenshotsPrivateApi {
+    /// Windows are captured in the order given.
     static func oneTimeScreenshots(_ eligibleWindows: [Window], _ source: RefreshCausedBy, prioritizedIds: Set<CGWindowID>? = nil) {
         let prioritized = prioritizedIds ?? []
-        // iterate prioritized windows first so they enqueue (and grab queue slots) ahead of the rest
-        let sorted = eligibleWindows.sorted { a, b in
-            let aPri = a.cgWindowId.map { prioritized.contains($0) } ?? false
-            let bPri = b.cgWindowId.map { prioritized.contains($0) } ?? false
-            return aPri && !bPri
-        }
-        for window in sorted {
+        for window in eligibleWindows {
             guard let wid = window.cgWindowId else { continue }
             let isPrioritized = prioritized.contains(wid)
             Applications.screenshotThrottler.throttleOrProceed(key: "capture-wid-\(wid)", queue: BackgroundWork.screenshotsQueue, priority: isPrioritized ? .high : .normal) { [weak window] in
@@ -386,7 +389,7 @@ class ActiveWindowCaptures {
     private static let lock = NSLock()
     private static var terminating = false
     private static var inFlight = 0
-    private static var waiting = [(@escaping () -> Void) -> Void]()
+    private static var waiting = CaptureWaitList<(@escaping () -> Void) -> Void>()
 
     static var isTerminating: Bool {
         lock.lock()
@@ -404,7 +407,8 @@ class ActiveWindowCaptures {
 
     /// Run `capture` once a slot is free. `capture` receives a `finish` closure it MUST call when the OS
     /// answers; calling it more than once is safe and calling it late (after the watchdog fired) is a no-op.
-    static func run(_ capture: @escaping (@escaping () -> Void) -> Void) {
+    /// Waiting captures start in the order of their `place`.
+    static func run(_ wid: CGWindowID, _ place: Int, _ capture: @escaping (@escaping () -> Void) -> Void) {
         lock.lock()
         guard !terminating else {
             lock.unlock()
@@ -416,13 +420,20 @@ class ActiveWindowCaptures {
                 Logger.warning { "dropped a window capture at the \(maxWaiting)-request waiting cap" }
                 return
             }
-            waiting.append(capture)
+            waiting.insert(capture, wid: wid, place: place)
             lock.unlock()
             return
         }
         inFlight += 1
         lock.unlock()
         start(capture)
+    }
+
+    /// The user moved to this window while captures are waiting: its own goes next.
+    static func moveToFront(_ wid: CGWindowID) {
+        lock.lock()
+        defer { lock.unlock() }
+        waiting.moveToFront(wid)
     }
 
     /// For the synchronous private-API path: counts, runs, releases. It does not WAIT for a slot and does
@@ -466,9 +477,9 @@ class ActiveWindowCaptures {
         // counter is that macOS pops permission dialogs for a capture outstanding when the process dies.
         if terminating {
             waiting.removeAll()
-        } else if !waiting.isEmpty {
-            next = waiting.removeFirst()
-            inFlight += 1
+        } else {
+            next = waiting.next()
+            if next != nil { inFlight += 1 }
         }
         lock.unlock()
         if let next { start(next) }

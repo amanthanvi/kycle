@@ -365,6 +365,7 @@ class Windows {
         guard changed else { return }
         WindowThumbnails.previewSelectedIfNeeded()
         WindowThumbnails.fetchPreviewFrames()
+        if let wid = window.cgWindowId { ActiveWindowCaptures.moveToFront(wid) }
     }
 
     static func cycleSelectedWindowIndex(_ step: Int, allowWrap: Bool = true) {

@@ -46,6 +46,18 @@ Fullscreen windows use `captureSampleBuffer` because the screenshot API fails wh
   again when it reaches that gate, so work queued for a switcher session that has since ended does not
   reach the OS.
 
+## Order
+
+- The selected window gets the first place, followed by its nearest visible neighbours and then the rest in list
+  order (`CaptureOrderSpecs.md`). Up to eight workers prepare captures. A free slot starts the next ready capture
+  immediately. A late arrival, including one waiting for `SCShareableContent`, keeps its place among jobs still
+  waiting and cannot displace an in-flight capture.
+- Moving the selection puts the newly selected window's waiting captures at the front of the gate. One that is still
+  waiting for discovery is not moved.
+- The gate admits two active captures and 256 waiting. Further arrivals are dropped while the wait list is full.
+- Below macOS 26 the synchronous captures are submitted in the requested order to a concurrent queue. Moving the
+  selection does not reorder them.
+
 ## Edge cases
 
 - **Lost discovery callback**: unit tests cover timeout recovery, late-callback rejection, late-watchdog
