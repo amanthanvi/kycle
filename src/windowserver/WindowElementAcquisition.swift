@@ -42,6 +42,7 @@ enum WindowElementAcquisition {
             // over the `kAXFocusedWindow` / `kAXMainWindow` ivar read.
             guard let wid = try? element.cgWindowId(), wids.contains(wid), found[wid] == nil else { continue }
             found[wid] = element
+            if found.count == wids.count { return found }
         }
         guard route == .otherSpaceViaBruteForce, pid != AXUIElement.currentProcessPid else { return found }
         let missing = wids.subtracting(Set(found.keys))
