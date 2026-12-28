@@ -103,6 +103,14 @@ class AXCallScheduler {
         return keyStates.values.filter { $0.phase == .executing }.count
     }
 
+    /// Forget a call that is backing off, so the next one for its key runs at once. For a caller that has just
+    /// heard from the app: the backoff is up to 5s, and it is there for an app that says nothing.
+    func endBackoff(key: String) {
+        lock.lock()
+        if keyStates[key]?.phase == .retrying { keyStates[key] = nil }
+        lock.unlock()
+    }
+
     func removeEntry(key: String) {
         lock.lock()
         keyStates[key] = nil

@@ -10,7 +10,7 @@ class Applications {
     // per key in flight and retains the latest pending request; WindowServer reads keep one active batch
     // and one pending set.
     // Throttlers coalesce redundant work. Each one below states what it coalesces and why:
-    // A — cap title pushes chosen by another app to ≤1 model update per window per 200ms
+    // A — cap title pushes chosen by another app to ≤1 read, or model update, per window per 200ms
     static let titleThrottler = ThrottlerWithKey(delayInMs: 200)
     // B — suppress redundant recompute: ≤1 full window-inventory scan per second (on switcher show)
     static let fullRescanThrottler = Throttler(delayInMs: 1000)
@@ -1132,14 +1132,17 @@ class Applications {
     /// sees when it compares fresh AX tab titles against model window titles.
     /// Throttled separately because its rate is chosen by the observed app, not by AltTab's own reads.
     static func applyObservedTitle(wid: CGWindowID, title: String?) {
-        titleThrottler.throttleOrProceed(key: "\(wid)-title") {
-            guard let window = Windows.byWindowId[wid] else { return }
-            let newTitle = window.bestEffortTitle(title)
-            guard window.title != newTitle else { return }
-            window.title = newTitle
-            TrackedWindowStateBridge.dispatch(.titleAndTabsRead(wid: wid, tabGroup: .unknown,
-                reconcileTabs: false, changedSoFar: true))
-        }
+        titleThrottler.throttleOrProceed(key: "\(wid)-title") { applyThrottledTitle(wid: wid, title: title) }
+    }
+
+    /// For a title whose read went through `titleThrottler`: a second wait would only make it older.
+    static func applyThrottledTitle(wid: CGWindowID, title: String?) {
+        guard let window = Windows.byWindowId[wid] else { return }
+        let newTitle = window.bestEffortTitle(title)
+        guard window.title != newTitle else { return }
+        window.title = newTitle
+        TrackedWindowStateBridge.dispatch(.titleAndTabsRead(wid: wid, tabGroup: .unknown,
+            reconcileTabs: false, changedSoFar: true))
     }
 
     /// Whether each app has ever exposed an `AXTabGroup`, and when each window's tabs were last read against

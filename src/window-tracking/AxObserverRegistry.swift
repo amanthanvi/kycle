@@ -455,46 +455,62 @@ class AxObserverRegistry {
         resolveWid(entry.process, element, capability: capability)
     }
 
-    /// **The title, straight from the app that changed it.** Reads the wid and the title in one scheduled
-    /// block and hands both to the model, which is what lets `Applications.refreshWindowTitleAndTabs` stop
-    /// asking for a title the app has already told us.
+    /// **The title, straight from the app that changed it.** This is what lets
+    /// `Applications.refreshWindowTitleAndTabs` stop asking for a title the app has already told us.
     ///
-    /// Both reads are `try?`, so this never throws and the scheduler's retry/backoff never engages. A retry
-    /// would re-ask a question that has moved on (the title changed again, or the window is gone), and
-    /// `TabReadPolicy`'s rolling cursor re-reads the title for anything this missed. The per-key hold in
-    /// `AXCallScheduler` plus the per-wid throttle on the apply side are what bound an app that renames its
-    /// window continuously.
+    /// Two local `CFEqual` scans run before any IPC, on the observer thread. An element cached as a window's
+    /// root (`trackedElements`) IS the window, so its wid is known and only the title is read. An element
+    /// already seen to be a descendant (`nonWindowElements`) is dropped outright.
+    ///
+    /// A tracked window's renames are throttled in front of the read, because the app chooses their rate: a
+    /// terminal animating a spinner in its title renames its window up to 60 times a second. The tail reads
+    /// the title as it is by then, so the last title of a burst lands.
+    private func refreshTitle(_ process: ProcessGeneration, _ element: AXUIElement) {
+        guard !Self.isKnownNonWindow(element, pid: process.pid) else { return }
+        guard let wid = Self.trackedWid(of: element, pid: process.pid) else {
+            return Self.readTitleOfUnknownElement(process, element)
+        }
+        Applications.titleThrottler.throttleOrProceed(key: "\(wid)-title") {
+            Self.readTitle(process, element, wid)
+        }
+    }
+
+    /// This may be the only read a whole burst of renames gets, so an app that does not answer is asked again
+    /// (`AXCallScheduler`'s backoff). A newer rename does not wait that backoff out: the app has just spoken.
+    private static func readTitle(_ process: ProcessGeneration, _ element: AXUIElement, _ wid: CGWindowID) {
+        let key = "axobs-title-\(process.pid)-wid-\(wid)"
+        AXCallScheduler.shared.endBackoff(key: key)
+        AXCallScheduler.shared.schedule(key: key, context: "axSemantics", pid: process.pid) {
+            // the window can close, or its app quit, while a retry waits
+            guard hasTrackedElement(pid: process.pid, wid: wid),
+                  let axTitle = try element.attributes([kAXTitleAttribute], pid: process.pid).title else { return }
+            let title = Window.axOrLiveWindowServerTitle(axTitle, wid)
+            DispatchQueue.main.async { Applications.applyThrottledTitle(wid: wid, title: title) }
+        }
+    }
+
+    /// One read for role and title together, and the wid only once the role says window, so a descendant's
+    /// first delivery costs one round trip rather than two and its later ones cost none.
     ///
     /// **The role decides whether the title counts.** A delivery names any element of the app, and only a
     /// window's own element speaks for the window: `AxTitleNotificationPolicy` says why, and #6011 is what
     /// it costs to skip.
     ///
-    /// Two local `CFEqual` scans run before any IPC, on the observer thread. An element cached as a window's
-    /// root (`trackedElements`) IS the window, so its wid is known and only the title is read. An element
-    /// already seen to be a descendant (`nonWindowElements`) is dropped outright. Anything else pays one read
-    /// for role and title together, and the wid only once the role says window, so a descendant's first
-    /// delivery costs one round trip rather than two and its later ones cost none.
-    private func refreshTitle(_ process: ProcessGeneration, _ element: AXUIElement) {
-        guard !Self.isKnownNonWindow(element, pid: process.pid) else { return }
-        let trackedWid = Self.trackedWid(of: element, pid: process.pid)
-        AXCallScheduler.shared.schedule(key: Self.perElementKey("axobs-title", process.pid, element),
+    /// Both reads are `try?`, so this never throws and the scheduler's retry/backoff never engages: every
+    /// delivery is read, and `TabReadPolicy`'s rolling cursor re-reads the title for anything this missed.
+    private static func readTitleOfUnknownElement(_ process: ProcessGeneration, _ element: AXUIElement) {
+        AXCallScheduler.shared.schedule(key: perElementKey("axobs-title", process.pid, element),
                                         context: "axSemantics", pid: process.pid) {
-            if let wid = trackedWid {
-                guard let axTitle = try? element.attributes([kAXTitleAttribute], pid: process.pid).title else { return }
-                let title = Window.axOrLiveWindowServerTitle(axTitle, wid)
-                DispatchQueue.main.async { Applications.applyObservedTitle(wid: wid, title: title) }
-                return
-            }
             guard let attributes = try? element.attributes([kAXTitleAttribute, kAXRoleAttribute], pid: process.pid)
                 else { return }
             switch AxTitleNotificationPolicy.verdict(role: attributes.role, title: attributes.title) {
                 case .ignoreNotTheWindow:
-                    Self.noteNonWindow(element, pid: process.pid)
+                    noteNonWindow(element, pid: process.pid)
                     Logger.debug { "axTitle pid=\(process.pid) named role=\(attributes.role ?? "nil"); ignored" }
                 case .ignoreNoTitle: break
                 case .apply(let axTitle):
                     guard let wid = try? element.cgWindowId(pid: process.pid), wid != 0 else { return }
-                    Self.offerElement(process, wid, element, source: "axTitle")
+                    offerElement(process, wid, element, source: "axTitle")
                     let title = Window.axOrLiveWindowServerTitle(axTitle, wid)
                     DispatchQueue.main.async { Applications.applyObservedTitle(wid: wid, title: title) }
             }

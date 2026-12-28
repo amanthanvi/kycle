@@ -43,6 +43,7 @@ value and dropped its last. A window kept a stale title that way until something
 - **testThrottleSlotTailWithNothingPendingRunsNothing** — a tail with no work pending returns nil and leaves the window alone.
 - **testThrottleSlotLateTailCannotLandOlderWorkOverNewer** — a leading-edge run empties the slot, so a tail its queue ran late finds nothing.
 - **testThrottleSlotResetRestoresTheLeadingEdge** — a reset makes the next offer a leading edge again and drops the tail queued for the abandoned window.
+- **testThrottleSlotInFrontOfAReadLandsWhatItLandedBehindIt** — 2,000 random schedules of window renames: throttling the title read lands the same titles at the same instants as reading every rename and throttling the results, and the last title always lands.
 
 ### A2. RepaintCoalescingPolicy
 

@@ -85,6 +85,68 @@ final class SchedulingPolicyTests: XCTestCase {
         XCTAssertNil(slot.takeTail(nowNs: 200))
     }
 
+    /// Throttling the read of a window's title (`AxObserverRegistry.refreshTitle`) lands the same titles at the
+    /// same instants as reading on every rename and throttling the results, for fewer reads.
+    func testThrottleSlotInFrontOfAReadLandsWhatItLandedBehindIt() {
+        var seed: UInt32 = 1
+        var renameCount = 0, readCount = 0
+        for _ in 0..<2_000 {
+            let renames = Self.renames(&seed)
+            let behind = Self.landed(renames, readWhenRun: false)
+            let inFront = Self.landed(renames, readWhenRun: true)
+            XCTAssertEqual(inFront.map(\.at), behind.map(\.at))
+            XCTAssertEqual(inFront.map(\.title), behind.map(\.title))
+            XCTAssertEqual(inFront.last?.title, renames.last?.title)
+            renameCount += renames.count
+            readCount += inFront.count
+        }
+        XCTAssertLessThan(readCount, renameCount / 2)
+    }
+
+    private typealias Titled = (at: UInt64, title: String)
+
+    /// Runs one window's renames through a 200ms slot. Its work carries the title of the rename that offered it,
+    /// or reads the title the window has once it runs.
+    private static func landed(_ renames: [Titled], readWhenRun: Bool) -> [Titled] {
+        var slot = ThrottleSlot<String>()
+        var landed = [Titled](), tail: UInt64?, current = ""
+        func land(_ at: UInt64, _ carried: String) { landed.append((at, readWhenRun ? current : carried)) }
+        func runTail(upTo now: UInt64) {
+            guard let due = tail, due <= now else { return }
+            tail = nil
+            if let carried = slot.takeTail(nowNs: due) { land(due, carried) }
+        }
+        for rename in renames {
+            runTail(upTo: rename.at)
+            current = rename.title
+            switch slot.offer(rename.title, nowNs: rename.at, delayNs: 200) {
+                case .runNow: land(rename.at, rename.title)
+                case .scheduleTail(let remainingNs): tail = rename.at + remainingNs
+                case .coalesce: break
+            }
+        }
+        runTail(upTo: .max)
+        return landed
+    }
+
+    /// Bursts of 1 to 40 renames, 8 to 1000 apart, with quiet stretches between them.
+    private static func renames(_ seed: inout UInt32) -> [Titled] {
+        func next(_ bound: Int) -> Int {
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            return Int(seed >> 8) % bound
+        }
+        var result = [Titled](), at: UInt64 = 0
+        for _ in 0..<5 {
+            let gap = next(20) == 0 ? 1000 : 8 + next(120)
+            for _ in 0...next(40) {
+                at += UInt64(gap)
+                result.append((at, "title \(result.count)"))
+            }
+            at += UInt64(next(1500))
+        }
+        return result
+    }
+
     // MARK: - A2. RepaintCoalescingPolicy
 
     func testRepaintLoneRequestWaitsOneFrame() {
