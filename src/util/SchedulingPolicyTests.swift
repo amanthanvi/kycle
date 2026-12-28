@@ -118,6 +118,102 @@ final class SchedulingPolicyTests: XCTestCase {
         XCTAssertEqual(RepaintCoalescingPolicy.quietAfterNs(paintCostNs: 517_000_000), 200_000_000)
     }
 
+    // MARK: - A3. CallSlots
+
+    func testCallSlotsCapEachAppOnItsOwn() {
+        var slots = CallSlots<String>(limit: 3)
+        XCTAssertEqual((1...4).map { slots.start(7, orPark: "call \($0)") }, [true, true, true, false])
+        XCTAssertTrue(slots.start(8, orPark: "another app"))
+    }
+
+    func testCallSlotsHandBackTheOldestParkedCall() {
+        var slots = CallSlots<String>(limit: 1)
+        XCTAssertTrue(slots.start(7, orPark: "a"))
+        XCTAssertFalse(slots.start(7, orPark: "b"))
+        XCTAssertFalse(slots.start(7, orPark: "c"))
+        XCTAssertEqual(slots.finish(7), "b")
+        XCTAssertTrue(slots.start(7, orPark: "b"), "the slot is free until the call that got it back starts")
+        XCTAssertEqual(slots.finish(7), "c")
+        XCTAssertNil(slots.finish(7))
+    }
+
+    func testQuitDropsParkedCalls() {
+        var slots = CallSlots<String>(limit: 1)
+        XCTAssertTrue(slots.start(7, orPark: "a"))
+        XCTAssertFalse(slots.start(7, orPark: "b"))
+        slots.forget(7)
+        XCTAssertNil(slots.finish(7), "the quit app's parked call is gone")
+        XCTAssertTrue(slots.start(7, orPark: "c"))
+    }
+
+    func testLateFinishCannotFreeASlotOfAReusedPid() {
+        var slots = CallSlots<String>(limit: 3)
+        XCTAssertTrue(slots.start(7, orPark: "old"))
+        slots.forget(7)
+        XCTAssertTrue(slots.start(7, orPark: "first"))
+        XCTAssertTrue(slots.start(7, orPark: "second"))
+        XCTAssertFalse(slots.start(7, orPark: "third"))
+        XCTAssertEqual(slots.finish(7), "third")
+        XCTAssertTrue(slots.start(7, orPark: "third"))
+        XCTAssertFalse(slots.start(7, orPark: "fourth"))
+    }
+
+    /// Two lanes of workers as `AXCallScheduler` runs them. Frozen apps never give a worker of lane 0 back.
+    private struct Lanes {
+        var slots = CallSlots<(id: Int, pid: pid_t, lane: Int)>(limit: 3)
+        var queues = [[(id: Int, pid: pid_t, lane: Int)]](repeating: [], count: 2)
+        var idle: [Int]
+        var running = [(id: Int, pid: pid_t, lane: Int)]()
+        var ran = [Int]()
+
+        /// One worker of `lane` takes the next queued call: it starts it, or parks it and stays idle.
+        mutating func work(_ lane: Int) {
+            guard idle[lane] > 0, !queues[lane].isEmpty else { return }
+            let call = queues[lane].removeFirst()
+            guard slots.start(call.pid, orPark: call) else { return }
+            idle[lane] -= 1
+            running.append(call)
+            ran.append(call.id)
+        }
+
+        mutating func finish(_ index: Int) {
+            let call = running.remove(at: index)
+            idle[call.lane] += 1
+            if let next = slots.finish(call.pid) { queues[next.lane].append(next) }
+        }
+    }
+
+    func testCallsStuckOnABusyLaneDoNotHoldBackTheirAppOnAnIdleOne() {
+        var lanes = Lanes(idle: [8, 6])
+        for frozen in 0..<12 { lanes.queues[0].append((frozen, pid_t(100 + frozen / 3), 0)) }
+        for _ in 0..<12 { lanes.work(0) }
+        XCTAssertEqual(lanes.idle[0], 0)
+        for read in 20..<23 { lanes.queues[0].append((read, 7, 0)) }
+        lanes.queues[1].append((30, 7, 1))
+        lanes.work(0)
+        lanes.work(1)
+        XCTAssertEqual(lanes.ran.last, 30)
+    }
+
+    func testEveryCallRunsOnceAndNoAppExceedsItsSlots() {
+        for _ in 0..<2_000 {
+            var lanes = Lanes(idle: [Int.random(in: 1...8), Int.random(in: 1...6)])
+            var queued = 0
+            while queued < 40 || !lanes.running.isEmpty || lanes.queues.contains(where: { !$0.isEmpty }) {
+                switch Int.random(in: 0..<4) {
+                case 0 where queued < 40:
+                    let lane = Int.random(in: 0...1)
+                    lanes.queues[lane].append((queued, pid_t.random(in: 1...3), lane))
+                    queued += 1
+                case 1 where !lanes.running.isEmpty: lanes.finish(Int.random(in: lanes.running.indices))
+                default: lanes.work(Int.random(in: 0...1))
+                }
+                XCTAssertLessThanOrEqual(Dictionary(grouping: lanes.running) { $0.pid }.values.map { $0.count }.max() ?? 0, 3)
+            }
+            XCTAssertEqual(lanes.ran.sorted(), Array(0..<40))
+        }
+    }
+
     // MARK: - B. RetryPolicy
 
     func testRetryBackoffSequence() {

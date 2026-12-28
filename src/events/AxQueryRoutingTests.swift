@@ -20,4 +20,18 @@ final class AxQueryRoutingTests: XCTestCase {
         // unresponsive wins over scan — a beach-balling app's scan call must not clog the scan pool
         XCTAssertEqual(AxQueryRouting.pool(unresponsive: true, scan: true), .retry)
     }
+
+    // MARK: - After a failure
+
+    func testATimeoutQuarantinesTheAppAndRetriesTheCall() {
+        XCTAssertTrue(AxQueryRouting.afterFailure(AxError.appUnresponsive) == (quarantine: true, retry: true))
+    }
+
+    func testATimeoutTheCallerRetriesOnlyQuarantinesTheApp() {
+        XCTAssertTrue(AxQueryRouting.afterFailure(AxError.timedOutCallerRetries) == (quarantine: true, retry: false))
+    }
+
+    func testAPermanentFailureNeitherQuarantinesNorRetries() {
+        XCTAssertTrue(AxQueryRouting.afterFailure(AxError.noAnswer) == (quarantine: false, retry: false))
+    }
 }

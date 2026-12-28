@@ -10,6 +10,7 @@ testable without real clocks or queues (same pattern as `SelectionResolver` / `A
 - **`RepaintCoalescingPolicy`** — when the open switcher repaints after an external event: a trailing
   edge one frame out that the whole burst collapses into, then a quiet period derived from what the paint
   actually cost. Used by `RepaintCoalescer`, which `App.refreshOpenUiAfterExternalEvent` owns.
+- **`CallSlots`** — how many calls to one app may run at once, and which wait. Used by `AXCallScheduler`.
 - **`RetryPolicy`** — backoff schedule (200ms → 1s → 2s → 5s, then 5s) and the 60s give-up, for retrying
   an AX call against an unresponsive app. Used by `AXCallScheduler`.
 - **`SurfaceAcquisitionPolicy`** — may the inventory sweep spend another brute-force acquisition on a
@@ -63,6 +64,23 @@ behavior under delayed execution and reentrant requests is covered by `Coalesced
 - **testRepaintQuietIsFourTimesTheMeasuredCost** — 21ms of work buys 84ms of quiet.
 - **testRepaintQuietFloorsAtOneFrame** — cheap paints still leave at least 16ms of quiet.
 - **testRepaintQuietCapsSoAPathologicalPaintCannotStarveTheSwitcher** — a 517ms paint buys 200ms of quiet.
+
+### A3. CallSlots
+
+At most three calls to one app run at once, across all of `AXCallScheduler`'s lanes. A call takes its slot when
+a worker starts it. Taken when the call was queued, a healthy app lost its slots to calls that were only waiting:
+four frozen apps held every worker of the event-read lane, three reads of the healthy app queued behind them,
+and the read that finds its new windows waited for seconds although the scan lane had idle workers.
+
+- **testCallSlotsCapEachAppOnItsOwn** — a fourth call to one app is parked; another app is not affected.
+- **testCallSlotsHandBackTheOldestParkedCall** — a finished call hands back the longest-parked one, which holds
+  no slot until it starts.
+- **testQuitDropsParkedCalls** — quitting drops the app's parked calls.
+- **testLateFinishCannotFreeASlotOfAReusedPid** — running calls keep their slots until they finish, even if
+  another process gets the same pid in the meantime.
+- **testCallsStuckOnABusyLaneDoNotHoldBackTheirAppOnAnIdleOne** — the measured case, with four frozen apps.
+- **testEveryCallRunsOnceAndNoAppExceedsItsSlots** — 2,000 random orders of queueing, starting and finishing over
+  two lanes and three apps: each call runs exactly once, never more than three per app.
 
 ### B. RetryPolicy
 - **testRetryBackoffSequence** — retry 0/1/2/3/4… → 200ms / 1s / 2s / 5s / 5s.

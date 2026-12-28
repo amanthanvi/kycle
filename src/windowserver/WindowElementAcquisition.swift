@@ -5,8 +5,8 @@ import Cocoa
 /// owning app's window elements and matches by wid — one batched attribute read
 /// (`windowsIncludingKeyAndMain`) covers the current Space plus the app's key/main window whatever Space that
 /// is on, and the remote-token brute-force covers the rest. The inventory batches all requested wids of one
-/// process through both reads; event paths can still ask for one. Mach IPC; call off the main thread. No
-/// Specs/Tests triad (impure — verified at runtime). See README.md.
+/// process through both reads, and new windows share the first (`published`); other event paths ask for one.
+/// Mach IPC; call off the main thread. No Specs/Tests triad (impure — verified at runtime). See README.md.
 enum WindowElementAcquisition {
     /// **"Not found" and "could not ask" are different answers**, and one caller condemns a window on the
     /// first (`Applications.removeIfClosedAfterOrderOut`). Collapsing them into `nil` meant a busy app that
@@ -53,6 +53,15 @@ enum WindowElementAcquisition {
                     .joined(separator: " ") + ")" }
         }
         return found
+    }
+
+    /// Resolve every window waiting on one app from a single read of its published windows. Like the
+    /// `currentSpaceViaApplicationWindows` route: no brute-force, so a window on another Space can be missed.
+    static func published(_ wids: Set<CGWindowID>, pid: pid_t) -> PublishedWindows.Answer<AXUIElement> {
+        let app = AXUIElementCreateApplication(pid)
+        return AXUIElement.onCorrectThread(pid: pid) {
+            PublishedWindows.find(wids, list: { try app.windowsIncludingKeyAndMain() }, wid: { try $0.cgWindowId() })
+        }
     }
 
     static func element(for wid: CGWindowID, pid: pid_t, route: WindowAcquisitionPolicy.Route) -> AXUIElement? {
