@@ -7,14 +7,11 @@ import Cocoa
 /// Thumbnails are drawn on `BackgroundWork.screenshotsQueue` (`BenchmarkFixture.capture`), so this file uses
 /// Core Graphics only; the icons go through `NSImage` once, on main, at install.
 enum DemoSceneArt {
-    static func appIcons() -> [CGImage] {
-        DemoScene.apps.compactMap { app in
-            let image = NSImage(size: NSSize(width: 1024, height: 1024), flipped: true) { _ in
-                guard let context = NSGraphicsContext.current?.cgContext else { return false }
-                Icons.draw(app.icon, Pen(context))
-                return true
-            }
-            return Application.appIconWithoutPadding(image)?.image
+    static func appIcon(_ app: DemoScene.App) -> NSImage {
+        NSImage(size: NSSize(width: 1024, height: 1024), flipped: true) { _ in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            Icons.draw(app.icon, Pen(context))
+            return true
         }
     }
 

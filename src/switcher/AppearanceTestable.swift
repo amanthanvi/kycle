@@ -58,6 +58,47 @@ struct ThumbnailLayout {
     }
 }
 
+/// How many pixels wide the switcher draws an app's icon at most, over every shortcut and every screen. An app keeps
+/// one image for each: a single one large enough for both cost about 6MB per app, CoreAnimation's copy included.
+struct AppIconPixels: Equatable {
+    /// Beside a title, or alone in the App Icons style.
+    private(set) var icon = 0
+    /// In the place of a thumbnail. Zero when no shortcut shows thumbnails.
+    private(set) var placeholder = 0
+
+    /// `thumbnail` is the space of a thumbnail, where a square icon is as wide as the shorter side.
+    mutating func cover(icon points: CGFloat, thumbnail: CGSize?, scale: CGFloat) {
+        icon = max(icon, Int((points * scale).rounded(.up)))
+        guard let thumbnail else { return }
+        placeholder = max(placeholder, Int((min(thumbnail.width, thumbnail.height).rounded(.up) * scale).rounded(.up)))
+    }
+
+    /// What is left to render for an app that holds images of these widths. Zero for one that is not needed.
+    func missing(icon held: Int?, placeholder heldPlaceholder: Int?, drawsPlaceholder: Bool) -> AppIconPixels {
+        AppIconPixels(icon: held == icon ? 0 : icon,
+            placeholder: !drawsPlaceholder || heldPlaceholder == placeholder ? 0 : placeholder)
+    }
+}
+
+/// The images of one app being rendered off the main thread. The size can change meanwhile, and change back.
+struct AppIconRequest {
+    private var pending = AppIconPixels()
+
+    /// Whether to render `missing`. When nothing is missing, what is being rendered is for a size that no longer applies.
+    mutating func start(_ missing: AppIconPixels) -> Bool {
+        guard missing != pending else { return false }
+        pending = missing
+        return missing != AppIconPixels()
+    }
+
+    /// Whether the images rendered are still the ones to show.
+    mutating func finish(_ rendered: AppIconPixels) -> Bool {
+        guard rendered == pending else { return false }
+        pending = AppIconPixels()
+        return true
+    }
+}
+
 /// How the switcher marks a tile: the selected one with an accent ring and no fill, so the thumbnail the
 /// user is looking at is never tinted; the hovered one with a thinner, weaker ring. Titles keeps a light fill
 /// on the selected row, which has no picture to tint. Increase Contrast thickens both rings and adds an

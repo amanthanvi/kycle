@@ -43,6 +43,24 @@ grow. Each layout reuses the same bounds for all its tiles.
 - **testThumbnailPlaceholderUsesIconGeometryWithoutScreenRecording** — an icon-only tile stays square when no window capture can arrive.
 - **testThumbnailPlaceholderUsesIconGeometryWithoutValidWindowSize** — unknown or invalid window geometry falls back to the app icon.
 
+## App icon images
+
+Every app in the switcher keeps its icon as a small image, as wide as it is drawn beside a title or in the App Icons
+style. In the Thumbnails style a tile without a screenshot shows the icon in place of the thumbnail: an app with no
+open window, or a window not captured yet. Only an app with such a window also keeps an image as wide as a thumbnail.
+It is rendered off the main thread as soon as the app has such a window, ahead of the summon, and released by the
+first dismissal that finds none. Both sizes cover every shortcut's style and size, on every screen.
+
+- **testAppIconPixelsKeepTheTitleIconSmallAndThePlaceholderAsWideAsAThumbnail** — 28pt beside a title and a 402 by 221pt thumbnail need 56 and 442 pixels on a 2x screen.
+- **testAppIconPixelsCoverEveryShortcutAndScreen** — the widest use wins, in whichever order the shortcuts and screens come.
+- **testAppIconPixelsNeedNoPlaceholderWithoutTheThumbnailsStyle** — no shortcut shows thumbnails, so no app keeps the large image.
+- **testPlaceholderIconIsNeverDrawnWiderThanItsImage** — over 20,000 random thumbnail spaces, window sizes and scales, the icon in place of a thumbnail is never upscaled.
+- **testIconSizeDoesNotChangeTheLayoutOfAPlaceholder** — over 20,000 random spaces and image widths, the tile is the size an 857 pixel image gave it.
+- **testMissingAppIconsAreThoseWithoutAnImageOfTheRightWidth** — an app renders an image it lacks or holds at another width, and the large one only while it has a tile to draw it in.
+- **testAppIconRequestStartsOnceWhileItIsRendering** — several windows of an app ask for the same images; they are rendered once, and a later request replaces an earlier one.
+- **testAppIconRenderedForASizeThatNoLongerAppliesIsDropped** — a size that changes and changes back leaves the icon the app already has.
+- **testAppIconsSettleOnTheLastSizeWhateverFinishesFirst** — over 5,000 random sequences of size changes, lost and gained screenshots and renderings finishing in any order, an app ends up with the images of the last size.
+
 ## Selection and hover rings
 
 `TileHighlightStyle` decides how `TileUnderLayer` marks the selected and the hovered tile. Both rings are a

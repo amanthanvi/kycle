@@ -8,7 +8,7 @@ class TilesPanel: NSPanel {
         return children + [hint]
     }
     static var maxPossibleThumbnailSize = NSSize.zero
-    static var maxPossibleAppIconSize = NSSize.zero
+    private(set) static var appIconPixels = AppIconPixels()
     static var shared: TilesPanel!
     private static let windowIdLock = NSLock()
     private static var windowId: CGWindowID = 0
@@ -178,8 +178,8 @@ class TilesPanel: NSPanel {
         SearchDiscoveryHint.shared.switcherShown()
     }
 
-    static func maxThumbnailsWidth(_ screen: NSScreen = NSScreen.preferred) -> CGFloat {
-        if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .titles,
+    static func maxThumbnailsWidth(_ screen: NSScreen = NSScreen.preferred, _ style: AppearanceStylePreference = Appearance.currentStyle) -> CGFloat {
+        if style == .titles,
            let readableWidth = TilesView.layoutCache.comfortableReadabilityWidth {
             return (
                 min(
@@ -204,19 +204,19 @@ class TilesPanel: NSPanel {
         maxPossibleThumbnailSize = NSSize(width: w.rounded(), height: h.rounded())
     }
 
-    static func updateMaxPossibleAppIconSize() {
-        let (w, h) = NSScreen.screens.reduce((CGFloat.zero, CGFloat.zero)) { acc, screen in
-            // in Thumbnails Appearance, AppIcons can be used for windowless apps, thus much bigger than the app icon near the title
-            if Preferences.effectiveAppearanceStyle(SwitcherSession.activeShortcutIndex) == .thumbnails {
-                return (max(acc.0, TileView.maxThumbnailWidth(screen) * screen.backingScaleFactor),
-                    max(acc.1, TileView.maxThumbnailHeight(screen) * screen.backingScaleFactor))
-            } else {
-                let size = TileView.iconSize(screen)
-                return (max(acc.0, size.width * screen.backingScaleFactor),
-                    max(acc.1, size.height * screen.backingScaleFactor))
-            }
+    /// Every shortcut counts, not only the active one: an app's icon is rendered long before the summon, and one sized
+    /// for the titles of the first shortcut would be blurry in the App Icons style of the second.
+    /// Returns whether icons have to be rendered again.
+    static func updateAppIconPixels() -> Bool {
+        var pixels = AppIconPixels()
+        Appearance.forEachShortcutAndScreen { style, screen in
+            pixels.cover(icon: TileView.iconSize(screen, style).width,
+                thumbnail: style == .thumbnails ? TileView.thumbnailLayout(screen, style).bounds : nil, scale: screen.backingScaleFactor)
         }
-        maxPossibleAppIconSize = NSSize(width: w.rounded(), height: h.rounded())
+        // `NSScreen.screens` can be empty for a moment while displays are reconfigured.
+        guard pixels.icon > 0, pixels != appIconPixels else { return false }
+        appIconPixels = pixels
+        return true
     }
 }
 

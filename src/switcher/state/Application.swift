@@ -14,12 +14,22 @@ class Application: NSObject {
     var axUiElement: AXUIElement?
     var bundleURL: URL?
     var executableURL: URL?
-    var icon: CGImage?
-    /// Pixel width of the representation `NSImage` handed us for `icon`. When it is below the
+    /// As wide as the switcher draws it beside a title or in the App Icons style (`AppIconPixels.icon`).
+    private(set) var icon: CGImage?
+    /// As wide as a thumbnail (`AppIconPixels.placeholder`), for the app's tiles that have no screenshot to show. It is
+    /// rendered as soon as the app has such a window, ahead of the summon, and kept until a dismissal finds it has none.
+    private(set) var placeholderIcon: CGImage?
+    private var drawsPlaceholder = false
+    private var iconRequest = AppIconRequest()
+    /// Pixel width of the representation `NSImage` handed us for the widest icon rendered last. When it is below the
     /// requested source width, `appIconWithoutPadding` had to upscale, and the tile looks soft.
     /// Reported in the debug profile: it is the only way to tell a blurry icon caused by a
-    /// low-res source apart from one caused by an undersized `maxPossibleAppIconSize`.
-    var iconSourcePixels: Int?
+    /// low-res source apart from one caused by an undersized `AppIconPixels`.
+    private(set) var iconSourcePixels: Int?
+    #if DEBUG
+    /// A synthetic app runs on this very process, whose icon is not the one to show (`BenchmarkFixture`).
+    var syntheticIcon: (() -> NSImage?)?
+    #endif
     var dockLabel: String?
     /// Mirrors of the two `NSRunningApplication` properties this class reads repeatedly. Reading either one
     /// off `runningApplication` triggers a full LaunchServices dynamic-property refresh, and
@@ -60,9 +70,9 @@ class Application: NSObject {
     /// MacOS Big Sur also introduced a constant padding around app icons. It was later increased with Tahoe. We have to crop it
     /// Returns the cropped icon, plus the pixel width of the source representation `NSImage` gave us
     /// (below `sourceWidth` means we upscaled, i.e. the tile will look soft).
-    static func appIconWithoutPadding(_ icon: NSImage?) -> (image: CGImage, sourcePixels: Int)? {
-        guard let icon else { return nil }
-        let finalWidth = max(TilesPanel.maxPossibleAppIconSize.width, TilesPanel.maxPossibleAppIconSize.height)
+    static func appIconWithoutPadding(_ icon: NSImage?, _ pixels: Int) -> (image: CGImage, sourcePixels: Int)? {
+        guard let icon, pixels > 0 else { return nil }
+        let finalWidth = CGFloat(pixels)
         // we hardcode cropping values based on a reference 1024 icon, and depending on the macOS version
         let padding = appIconPadding * (finalWidth / (1024 - appIconPadding * 2))
         // we need a bigger image size, since we'll crop to reach finalWidth
@@ -74,7 +84,7 @@ class Application: NSObject {
         // we have to crop this image; let's scale our intended padding, given the image size we got
         let paddingScaled = padding * (CGFloat(cgImage.width) / sourceWidth)
         guard let image = cgImage.cropping(to: CGRect(x: paddingScaled, y: paddingScaled, width: CGFloat(cgImage.width) - paddingScaled * 2, height: CGFloat(cgImage.height) - paddingScaled * 2).integral),
-              let context = CGContext(data: nil, width: Int(finalWidth), height: Int(finalWidth), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue).union(.byteOrder32Little).rawValue) else { return nil }
+              let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue).union(.byteOrder32Little).rawValue) else { return nil }
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(origin: .zero, size: NSSize(width: finalWidth, height: finalWidth)))
         guard let result = context.makeImage() else { return nil }
@@ -161,16 +171,45 @@ class Application: NSObject {
         }
     }
 
+    /// One of the app's windows has no screenshot, so its tile would show the app's icon in place of a thumbnail.
+    func windowLacksThumbnail() {
+        drawsPlaceholder = true
+        fetchAppIcon()
+    }
+
+    func releasePlaceholderIcon() {
+        drawsPlaceholder = false
+        placeholderIcon = nil
+    }
+
     func fetchAppIcon() {
-        guard icon == nil else { return }
+        let missing = TilesPanel.appIconPixels.missing(icon: icon?.width, placeholder: placeholderIcon?.width, drawsPlaceholder: drawsPlaceholder)
+        guard iconRequest.start(missing) else { return }
         BackgroundWork.screenshotsQueue.addOperation { [weak self] in
-            guard let self, self.icon == nil else { return }
-            let r = Application.appIconWithoutPadding(self.runningApplication.icon)
-            DispatchQueue.main.async { [weak self] in
-                self?.icon = r?.image
-                self?.iconSourcePixels = r?.sourcePixels
-            }
+            let source = self?.sourceIcon()
+            let icon = Application.appIconWithoutPadding(source, missing.icon)
+            let placeholder = Application.appIconWithoutPadding(source, missing.placeholder)
+            DispatchQueue.main.async { self?.adoptIcons(missing, icon, placeholder) }
         }
+    }
+
+    private func sourceIcon() -> NSImage? {
+        #if DEBUG
+        if let syntheticIcon { return syntheticIcon() }
+        #endif
+        return runningApplication.icon
+    }
+
+    private func adoptIcons(_ rendered: AppIconPixels, _ icon: (image: CGImage, sourcePixels: Int)?, _ placeholder: (image: CGImage, sourcePixels: Int)?) {
+        guard iconRequest.finish(rendered) else { return }
+        let hadIcon = self.icon != nil
+        if let icon { self.icon = icon.image }
+        if let placeholder, drawsPlaceholder { placeholderIcon = placeholder.image }
+        iconSourcePixels = placeholder?.sourcePixels ?? icon?.sourcePixels ?? iconSourcePixels
+        guard SwitcherSession.isActive else { return }
+        // Without an icon, the app's tile was laid out without room for one.
+        guard hadIcon else { return App.refreshOpenUiAfterExternalEvent([]) }
+        TilesView.replaceIcons(of: self)
     }
 
     @discardableResult

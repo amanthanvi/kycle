@@ -93,10 +93,18 @@ final class BenchmarkSuite {
             let t = BenchmarkProbe.now
             BenchmarkFixture.install(options.fixturePlan, demo: options.demoScene)
             values["fixtureBuildMs"] = (BenchmarkProbe.now - t) * 1000
-            after(2.0) { self.settled() }
+            after(2.0) { self.waitForIcons(deadline: BenchmarkProbe.now + 30) }
         } else {
             waitForInventory(deadline: BenchmarkProbe.now + 15)
         }
+    }
+
+    private func waitForIcons(deadline: Double) {
+        guard BenchmarkFixture.hasRenderedIcons || BenchmarkProbe.now > deadline else {
+            after(0.05) { self.waitForIcons(deadline: deadline) }
+            return
+        }
+        settled()
     }
 
     /// The launch inventory is asked for 1s after launch and lands a few hundred ms later.
@@ -145,6 +153,7 @@ final class BenchmarkSuite {
         let t0 = BenchmarkProbe.now
         App.showUi(0)
         waitFor("firstFrame", since: t0, until: { SwitcherSession.current?.panelShownAt != nil }) {
+            if self.iteration == 0 { self.values["coldUpscaledIcons"] = BenchmarkProbe.upscaledIcons(self.viewportTiles()) }
             self.waitForComplete(t0) {
                 self.measureOpenIdle {
                     self.recordDigest("digestSummon")
