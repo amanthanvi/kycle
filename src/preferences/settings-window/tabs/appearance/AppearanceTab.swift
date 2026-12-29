@@ -373,6 +373,7 @@ class AppearanceTab: NSObject {
     static var customizeStyleButton: NSButton!
     static var animationsButton: NSButton!
     static var customizeStyleSheet: CustomizeStyleSheet!
+    private(set) static var pendingCustomizeStyleTitle: String?
     static var animationsSheet: AnimationsSheet!
 
     /// One icon button per overridable preference, parked at the trailing edge of each row (same
@@ -384,9 +385,7 @@ class AppearanceTab: NSObject {
     static func initTab() -> NSView {
         customizeStyleButton = NSButton(title: getCustomizeStyleButtonTitle(), target: self, action: #selector(showCustomizeStyleSheet))
         animationsButton = NSButton(title: NSLocalizedString("Animations", comment: "") + "…", target: self, action: #selector(showAnimationsSheet))
-        // Sheets are constructed lazily on first show — see `showCustomizeStyleSheet` /
-        // `showAnimationsSheet`. Pre-build search is satisfied by the sheets' static
-        // `searchableStrings`, consulted through `SettingsSearchIndex`.
+        // Initial search uses the sheets' static `searchableStrings` through `SettingsSearchIndex`.
         return makeView()
     }
 
@@ -397,6 +396,7 @@ class AppearanceTab: NSObject {
         customizeStyleButton = nil
         animationsButton = nil
         customizeStyleSheet = nil
+        pendingCustomizeStyleTitle = nil
         animationsSheet = nil
         overrideInfoIcons.removeAll()
     }
@@ -535,13 +535,26 @@ class AppearanceTab: NSObject {
     }
 
     @objc static func toggleCustomizeStyleButton() {
-        // Recreate the sheet so the next open rebuilds with current style preference baked in.
-        // (This is the "appearance style changed → reset the customize sheet" path.)
+        // A style click makes the sheet title and Done searchable even before the sheet is built.
+        pendingCustomizeStyleTitle = Preferences.appearanceStyle.localizedString
+        customizeStyleSheet = nil
+    }
+
+    /// Import can defer restarting. A style already selected in this Settings session must keep
+    /// its sheet title and control values even after the stored preferences are replaced.
+    static func preservePendingCustomizationBeforeImport() {
+        guard pendingCustomizeStyleTitle != nil else { return }
+        prepareCustomizeStyleSheet()
+    }
+
+    private static func prepareCustomizeStyleSheet() {
+        guard customizeStyleSheet == nil else { return }
         customizeStyleSheet = CustomizeStyleSheet()
+        pendingCustomizeStyleTitle = nil
     }
 
     @objc static func showCustomizeStyleSheet() {
-        if customizeStyleSheet == nil { customizeStyleSheet = CustomizeStyleSheet() }
+        prepareCustomizeStyleSheet()
         SettingsWindow.shared.beginSheetWithSearchHighlight(customizeStyleSheet)
     }
 

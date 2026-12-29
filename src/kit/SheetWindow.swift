@@ -22,6 +22,7 @@ class SheetWindow: NSWindow {
     }
 
     static let width = CGFloat(500)
+    static let doneButtonTitle = NSLocalizedString("Done", comment: "")
     let separator = NSView()
     var doneButton: NSButton!
 
@@ -61,7 +62,7 @@ class SheetWindow: NSWindow {
     }
 
     private func makeDoneButton() {
-        doneButton = NSButton(title: NSLocalizedString("Done", comment: ""), target: self, action: #selector(cancel))
+        doneButton = NSButton(title: SheetWindow.doneButtonTitle, target: self, action: #selector(cancel))
         doneButton.keyEquivalent = "\r"
         doneButton.translatesAutoresizingMaskIntoConstraints = false
         doneButton.widthAnchor.constraint(equalToConstant: 70).isActive = true

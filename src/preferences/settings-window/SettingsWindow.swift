@@ -689,11 +689,8 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
     }
 
     static func highlightTarget(_ button: NSButton) -> SettingsSearchHighlightTarget? {
-        // Buttons that open one of the known sheets are search targets. Pre-build path: consult
-        // the sheet class's static `searchableStrings`. Post-build path: also walk the live view
-        // tree so any string the static list doesn't cover (or is added later inside the sheet)
-        // still matches. Either path makes the button itself the visual highlight target — we
-        // don't try to dive into the sheet's controls for in-sheet highlighting from out here.
+        // Highlight the opener using static labels plus the live sheet's text. Until a selected
+        // style's sheet exists, its title and Done button supply the remaining search terms.
         let staticStrings: [String]?
         if let action = button.action {
             staticStrings = SettingsSearchIndex.sheetSearchableStrings(forButtonAction: action)
@@ -708,6 +705,10 @@ class SettingsWindow: NSWindow, SettingsKeyViewLoopWindow {
             if let staticStrings { values.append(contentsOf: staticStrings) }
             if let sheet = SettingsWindow.sheet(forSearchButton: button) {
                 values.append(contentsOf: SettingsWindow.sheetSearchStrings(sheet))
+            } else if button === AppearanceTab.customizeStyleButton,
+                      let title = AppearanceTab.pendingCustomizeStyleTitle {
+                SettingsWindow.appendTrimmed(title, &values)
+                SettingsWindow.appendTrimmed(SheetWindow.doneButtonTitle, &values)
             }
             return Array(Set(values))
         }
