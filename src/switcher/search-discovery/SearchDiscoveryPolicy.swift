@@ -46,6 +46,10 @@ enum SearchDiscoveryPolicy {
 
         mutating func recordSearch() { hasSearched = true }
 
+        var hasExhaustedTips: Bool {
+            exposures >= maximumExposures || (hasSearched == true && hasUsedExtraShortcut == true)
+        }
+
         func canPresent(at now: Date) -> Bool {
             guard exposures >= 0, exposures < maximumExposures else { return false }
             guard let lastExposure else { return exposures == 0 }
@@ -86,6 +90,10 @@ enum SearchDiscoveryPolicy {
             guard !scheduled, !cancelled else { return false }
             scheduled = true
             return true
+        }
+
+        func shouldQueueHintCheck(history: History) -> Bool {
+            !recordsHistory || !history.hasExhaustedTips
         }
 
         func cancel() { cancelled = true }

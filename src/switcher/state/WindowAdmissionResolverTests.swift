@@ -264,6 +264,46 @@ final class WindowAdmissionResolverTests: XCTestCase {
         XCTAssertFalse(WindowAdmissionResolver.shouldAcquireSemantics(physical(parentWid: 2)))
     }
 
+    func testDiscoverySkipsBothReadsWhenNeitherChannelCanAdmit() {
+        for (p, s) in [(physical(parentWid: 9), semantic()), (physical(level: 3), semantic()),
+                       (physical(), semantic(subrole: kAXFloatingWindowSubrole, isMain: true)),
+                       (physical(), semantic(subrole: kAXUnknownSubrole, role: kAXGroupRole))] {
+            let result = WindowAdmissionResolver.discoveryObservations(p, s, isSelf: false, adoptedAsInactiveTab: false,
+                readTabs: { XCTFail("Unexpected tab read"); return .standalone },
+                readSpaces: { XCTFail("Unexpected Space query"); return [] })
+            XCTAssertEqual(result.tabs, .unknown)
+            XCTAssertEqual(result.spaces, .unavailable)
+        }
+    }
+
+    func testDiscoveryReadsTabsAndSpacesForMixedRolesAndAttentionOnlyDestinations() {
+        for s in [semantic(), semantic(role: kAXTextFieldRole), semantic(subrole: kAXDialogSubrole, role: kAXGroupRole),
+                  semantic(title: "", subrole: kAXDialogSubrole), semantic(subrole: kAXUnknownSubrole, role: nil)] {
+            let result = WindowAdmissionResolver.discoveryObservations(physical(), s, isSelf: false,
+                adoptedAsInactiveTab: false, readTabs: { .group(titles: ["A", "B"], token: 1) }, readSpaces: { [3] })
+            XCTAssertEqual(result.tabs, .group(titles: ["A", "B"], token: 1))
+            XCTAssertEqual(result.spaces, .known([3]))
+        }
+    }
+
+    func testDiscoveryDistinguishesMissingAndEmptySpaceAnswers() {
+        for answer: [UInt64]? in [nil, []] {
+            let result = WindowAdmissionResolver.discoveryObservations(physical(), semantic(), isSelf: false,
+                adoptedAsInactiveTab: false, readTabs: { .standalone }, readSpaces: { answer })
+            XCTAssertEqual(result.spaces, answer == nil ? .unavailable : .known([]))
+        }
+    }
+
+    func testAdmissibleSelfAndAdoptedTabsSkipSpaceQueries() {
+        for isSelf in [true, false] {
+            let result = WindowAdmissionResolver.discoveryObservations(physical(), semantic(), isSelf: isSelf,
+                adoptedAsInactiveTab: !isSelf, readTabs: { XCTAssertFalse(isSelf); return .standalone },
+                readSpaces: { XCTFail("Unexpected Space query"); return [3] })
+            XCTAssertEqual(result.tabs, isSelf ? .unknown : .standalone)
+            XCTAssertEqual(result.spaces, .known([]))
+        }
+    }
+
     func testMutableEvidenceIsReevaluatedWithoutLatching() {
         let p = physical()
         XCTAssertEqual(WindowAdmissionResolver.resolve(p, semantic()), .destination(.conventionalWindow))
