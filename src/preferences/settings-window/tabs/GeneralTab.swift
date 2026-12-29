@@ -119,6 +119,7 @@ class GeneralTab {
             alert.present(attachedTo: SettingsWindow.shared) { _ in }
             return
         }
+        AppearanceTab.preservePendingCustomizationBeforeImport()
         UserDefaults.standard.setPersistentDomain(domain, forName: App.bundleIdentifier)
         CachedUserDefaults.cache.withLock { $0.removeAll() }
         Preferences.invalidateAllCache()
